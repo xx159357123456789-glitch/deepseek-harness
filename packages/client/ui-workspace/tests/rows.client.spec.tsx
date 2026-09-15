@@ -57,19 +57,22 @@ function fireDrag(row: HTMLElement, kind: 'dragOver' | 'drop', clientY: number):
 }
 
 describe('workspace browser rows', () => {
-  it('omits only an empty leading status slot in the hierarchy-free flat list', () => {
+  it('states the status as a glyph plus text in both the flat and grouped bodies', () => {
     const idle: SessionNode = {
       id: sid('flat'), title: 'Flat Session', blank: false, running: false,
       runningSubagentCount: 0, completed: false, hasActiveSchedule: false, updatedAt: 0,
     }
     const view = render(<SessionNodeItem node={idle} currentId={undefined} now={0} onOpen={vi.fn()}
       onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} flat t={t} />)
-    const title = screen.getByText('Flat Session')
-    expect(title.previousElementSibling).toBeNull()
+    const settled = screen.getByText('已完成').closest('[data-status]') as HTMLElement
+    expect(settled.getAttribute('data-status')).toBe('settled')
+    expect(settled.querySelector('[data-mark="settled"]')).toBeTruthy()
 
     view.rerender(<SessionNodeItem node={{ ...idle, running: true }} currentId={undefined} now={0}
       onOpen={vi.fn()} onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} flat t={t} />)
-    expect(screen.getByText('Flat Session').previousElementSibling?.querySelector('[data-state="ongoing"]')).toBeTruthy()
+    const active = screen.getByText('调研中').closest('[data-status]') as HTMLElement
+    expect(active.getAttribute('data-status')).toBe('active')
+    expect(active.querySelector('[data-mark="active"]')).toBeTruthy()
   })
 
   it('renders a selected content-search row and opens only its session', () => {
@@ -89,8 +92,8 @@ describe('workspace browser rows', () => {
     expect(row.getAttribute('aria-selected')).toBe('true')
     expect(screen.getByText('Workspace context')).toBeTruthy()
     expect(screen.getByText('matching message excerpt')).toBeTruthy()
-    expect(row.querySelector('[data-state="ongoing"]')).toBeTruthy()
-    expect(screen.getByText('进行中')).toBeTruthy()
+    expect(row.querySelector('[data-mark="active"]')).toBeTruthy()
+    expect(screen.getByText('调研中')).toBeTruthy()
     expect(row.hasAttribute('draggable')).toBe(false)
     fireEvent.click(row)
     expect(onOpen).toHaveBeenCalledWith(result.id)
@@ -128,8 +131,8 @@ describe('workspace browser rows', () => {
     }
     render(<SearchResultItem result={result} currentId={undefined} onOpen={vi.fn()} t={t} />)
     const row = screen.getByRole('treeitem')
-    expect(row.querySelector('[data-state="warning"]')).toBeTruthy()
-    expect(row.querySelector('[data-state="ongoing"]')).toBeNull()
+    expect(row.querySelector('[data-mark="attention"]')).toBeTruthy()
+    expect(row.querySelector('[data-mark="active"]')).toBeNull()
     expect(screen.getByText(label)).toBeTruthy()
   })
 
@@ -201,7 +204,7 @@ describe('workspace browser rows', () => {
     assertIndicator()
   })
 
-  it('shows the green done dot only on a finished, unviewed session (live activity wins the slot)', () => {
+  it('shows the finished-unviewed reply reminder only on a finished, unread session (live activity wins the slot)', () => {
     const renderRow = (over: Partial<SessionNode>) => render(
       <SessionNodeItem
         node={{
@@ -212,25 +215,27 @@ describe('workspace browser rows', () => {
         onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t}
       />,
     )
-    const stateDot = (view: ReturnType<typeof renderRow>) =>
-      view.container.querySelector('[data-state]')
-    // No completion reminder, not running: no state dot at all.
-    const plain = renderRow({})
-    expect(stateDot(plain)).toBeNull()
-    plain.unmount()
-    // Completed while unviewed: the green done dot.
-    const done = renderRow({ completed: true })
-    expect(done.container.querySelector('[data-state="done"]')).not.toBeNull()
-    done.unmount()
-    // Running wins the slot: the animated ongoing dot, no done dot.
+    const marks = (view: ReturnType<typeof renderRow>) =>
+      [...view.container.querySelectorAll('[data-status]')].map(mark => mark.getAttribute('data-status'))
+    // Finished and unread: the reply reminder.
+    const unread = renderRow({ completed: true })
+    expect(marks(unread)).toEqual(['settled'])
+    expect(screen.getByText('有新回复')).toBeTruthy()
+    unread.unmount()
+    // Finished and already read: the completed state, still stated.
+    const read = renderRow({})
+    expect(marks(read)).toEqual(['settled'])
+    expect(screen.getByText('已完成')).toBeTruthy()
+    read.unmount()
+    // Running wins the slot: the live status, no reply reminder.
     const running = renderRow({ completed: true, running: true })
-    expect(running.container.querySelector('[data-state="ongoing"]')).not.toBeNull()
-    expect(running.container.querySelector('[data-state="done"]')).toBeNull()
+    expect(marks(running)).toEqual(['active'])
+    expect(screen.getByText('调研中')).toBeTruthy()
     running.unmount()
     // Descendant activity also wins until the last running descendant stops.
     const delegated = renderRow({ completed: true, runningSubagentCount: 1 })
-    expect(delegated.container.querySelector('[data-state="ongoing"]')).not.toBeNull()
-    expect(delegated.container.querySelector('[data-state="done"]')).toBeNull()
+    expect(marks(delegated)).toEqual(['active'])
+    expect(screen.getByText('1 个子代理运行中')).toBeTruthy()
   })
 
   it('shows descendant activity without describing an idle parent as running', () => {
@@ -243,9 +248,9 @@ describe('workspace browser rows', () => {
       render(<SessionNodeItem node={node} currentId={undefined} now={0} onOpen={vi.fn()}
         onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t} />)
       const row = screen.getByRole('treeitem')
-      expect(row.querySelector('[data-state="ongoing"]')).not.toBeNull()
+      expect(row.querySelector('[data-mark="active"]')).not.toBeNull()
       expect(screen.getByText('2 个子代理运行中')).toBeTruthy()
-      expect(screen.queryByText('进行中')).toBeNull()
+      expect(screen.queryByText('调研中')).toBeNull()
 
       fireEvent.pointerEnter(row.parentElement as HTMLElement)
       act(() => { vi.advanceTimersByTime(500) })
@@ -265,13 +270,13 @@ describe('workspace browser rows', () => {
       render(<SessionNodeItem node={node} currentId={undefined} now={0} onOpen={vi.fn()}
         onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t} />)
       const row = screen.getByRole('treeitem')
-      expect(row.querySelectorAll('[data-state="ongoing"]')).toHaveLength(1)
-      expect(screen.getByText('进行中')).toBeTruthy()
+      expect(row.querySelectorAll('[data-status="active"]')).toHaveLength(2)
+      expect(screen.getByText('调研中')).toBeTruthy()
       expect(screen.getByText('1 个子代理运行中')).toBeTruthy()
 
       fireEvent.pointerEnter(row.parentElement as HTMLElement)
       act(() => { vi.advanceTimersByTime(500) })
-      expect(screen.getAllByText('进行中')).toHaveLength(2)
+      expect(screen.getAllByText('调研中')).toHaveLength(2)
       expect(screen.getAllByText('1 个子代理运行中')).toHaveLength(2)
     } finally {
       vi.useRealTimers()
@@ -286,13 +291,15 @@ describe('workspace browser rows', () => {
     render(<SessionNodeItem node={node} currentId={undefined} now={0} onOpen={vi.fn()}
       onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t} />)
     const row = screen.getByRole('treeitem')
-    expect(row.querySelector('[data-state="warning"]')).not.toBeNull()
-    expect(row.querySelector('[data-state="ongoing"]')).toBeNull()
+    // User attention is the row's primary pair; the descendant keeps its own
+    // pair after it, so nothing about the running child is dropped.
+    expect([...row.querySelectorAll('[data-status]')].map(mark => mark.getAttribute('data-status')))
+      .toEqual(['attention', 'active'])
     expect(screen.getByText('等待回答')).toBeTruthy()
     expect(screen.getByText('1 个子代理运行中')).toBeTruthy()
   })
 
-  it('shows the green done dot on a finished search result row', () => {
+  it('states a finished search result as a status pair', () => {
     render(<SearchResultItem
       result={{
         id: sid('result'), title: 'Done', workspace: 'Workspace', running: false,
@@ -300,7 +307,8 @@ describe('workspace browser rows', () => {
       }}
       currentId={undefined} onOpen={vi.fn()} t={t}
     />)
-    expect(screen.getByRole('treeitem').querySelector('[data-state="done"]')).not.toBeNull()
+    expect(screen.getByRole('treeitem').querySelector('[data-status="settled"]')).not.toBeNull()
+    expect(screen.getByText('有新回复')).toBeTruthy()
   })
 
   it('workspace row menu opens on the ellipsis, renames, and shows the danger delete row', () => {
@@ -423,7 +431,7 @@ describe('workspace browser rows', () => {
     expect(screen.queryByRole('button', { name: /工作区/ })).toBeNull()
   })
 
-  it('blank New Session rows carry no menu, no time label, and no hover-card time', () => {
+  it('blank New Session rows carry no status, no menu, no time label, and no hover-card time', () => {
     vi.useFakeTimers()
     try {
       const node: SessionNode = {
@@ -432,17 +440,18 @@ describe('workspace browser rows', () => {
       }
       render(<SessionNodeItem node={node} currentId={node.id} now={0} onOpen={vi.fn()}
         onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t} />)
-      // The placeholder has no content yet: no row verbs, no "now" stamp.
+      // The placeholder has no content yet: no row verbs, no "now" stamp, and
+      // no status — nothing has run, so nothing is finished.
+      expect(screen.getByRole('treeitem').querySelector('[data-status]')).toBeNull()
       expect(screen.queryByRole('button', { name: /会话.*的操作/ })).toBeNull()
       expect(screen.queryByText('刚刚')).toBeNull()
-      // The hover card keeps title + status but drops the timestamp line.
+      // The hover card keeps the title and drops both the status and the timestamp.
       const wrapper = screen.getByRole('treeitem').parentElement as HTMLElement
       fireEvent.pointerEnter(wrapper)
       act(() => { vi.advanceTimersByTime(500) })
       expect(screen.getAllByText('新会话').length).toBeGreaterThanOrEqual(2)
-      expect(screen.getByText('空闲')).toBeTruthy()
+      expect(screen.queryByText('已完成')).toBeNull()
       expect(screen.queryByText('刚刚')).toBeNull()
-      expect(screen.getByText('空闲').closest('[role="button"]')).toBeNull()
     } finally {
       vi.useRealTimers()
     }
@@ -499,7 +508,7 @@ describe('workspace browser rows', () => {
       // Card body: full title + relative time + running status.
       expect(screen.getAllByText('Hovered')).toHaveLength(2)
       expect(screen.getByText('1分钟前')).toBeTruthy()
-      expect(screen.getAllByText('进行中')).toHaveLength(2)
+      expect(screen.getAllByText('调研中')).toHaveLength(2)
       fireEvent.pointerLeave(wrapper)
       // Menu open (disabled=true) suppresses the card for the same hover.
       fireEvent.click(screen.getByRole('button', { name: '会话“Hovered”的操作' }))
@@ -526,24 +535,24 @@ describe('workspace browser rows', () => {
       const view = render(<SessionNodeItem node={node} currentId={undefined} now={0} onOpen={vi.fn()}
         onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t} />)
       const row = screen.getByRole('treeitem')
-      expect(row.querySelector('[data-state="warning"]')).toBeTruthy()
-      expect(row.querySelector('[data-state="ongoing"]')).toBeNull()
+      expect(row.querySelector('[data-mark="attention"]')).toBeTruthy()
+      expect(row.querySelector('[data-mark="active"]')).toBeNull()
       expect(screen.getByText(label)).toBeTruthy()
 
       view.rerender(<SessionNodeItem node={{ ...node, running: false }} currentId={undefined} now={0}
         onOpen={vi.fn()} onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t} />)
-      expect(screen.getByRole('treeitem').querySelector('[data-state="warning"]')).toBeTruthy()
+      expect(screen.getByRole('treeitem').querySelector('[data-mark="attention"]')).toBeTruthy()
 
       fireEvent.pointerEnter(screen.getByRole('treeitem').parentElement as HTMLElement)
       act(() => { vi.advanceTimersByTime(500) })
       expect(screen.getAllByText(label)).toHaveLength(2)
-      expect(document.querySelectorAll('[data-state="warning"]')).toHaveLength(2)
+      expect(document.querySelectorAll('[data-mark="attention"]')).toHaveLength(2)
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('idle hover card shows the Idle status line', () => {
+  it('idle hover card shows the Completed status line', () => {
     vi.useFakeTimers()
     try {
       const node: SessionNode = {
@@ -554,14 +563,14 @@ describe('workspace browser rows', () => {
         onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t} />)
       fireEvent.pointerEnter(screen.getByRole('treeitem').parentElement as HTMLElement)
       act(() => { vi.advanceTimersByTime(500) })
-      expect(screen.getByText('空闲')).toBeTruthy()
+      expect(screen.getAllByText('已完成')).toHaveLength(2)
       expect(screen.getAllByText('刚刚')).toHaveLength(2)
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('completed hover card shows the Completed status line', () => {
+  it('completed hover card shows the New reply status line', () => {
     vi.useFakeTimers()
     try {
       const node: SessionNode = {
@@ -572,8 +581,8 @@ describe('workspace browser rows', () => {
         onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t} />)
       fireEvent.pointerEnter(screen.getByRole('treeitem').parentElement as HTMLElement)
       act(() => { vi.advanceTimersByTime(500) })
-      // Row's visually-hidden reminder label plus the hover card's status line.
-      expect(screen.getAllByText('已完成')).toHaveLength(2)
+      // The row's own status pair plus the hover card's status line.
+      expect(screen.getAllByText('有新回复')).toHaveLength(2)
     } finally {
       vi.useRealTimers()
     }

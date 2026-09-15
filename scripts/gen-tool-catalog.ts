@@ -6,8 +6,9 @@
  * `.agents/notes/archived/process/2026-07-02-tool-schema-catalog.md`.
  */
 
-import { globSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, resolve } from 'node:path'
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, join, resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
 import type { ToolSchema } from '@deepseek-ai/dsh-llm'
@@ -52,6 +53,9 @@ import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
 import * as ToolStrReplaceEditor from '@deepseek-ai/dsh-tool-str-replace-editor'
 import TerminalSessionService from '@deepseek-ai/dsh-terminal'
 import * as ToolPty from '@deepseek-ai/dsh-tool-terminal'
+import * as ToolGbd from '@deepseek-ai/dsh-tool-gbd'
+import * as ToolLiterature from '@deepseek-ai/dsh-tool-literature'
+import * as ToolQa from '@deepseek-ai/dsh-tool-qa'
 import * as ToolGoal from '@deepseek-ai/dsh-tool-goal'
 import * as ToolSchedule from '@deepseek-ai/dsh-schedule'
 import Lsp from '@deepseek-ai/dsh-lsp'
@@ -113,6 +117,29 @@ function registerCatalogSubagentProvider(ctx: Context, name: string): void {
     prepareContinuable: () => Promise.reject(new Error('tool-catalog provider cannot prepare a child')),
   }
   ctx.subagents.registerProvider(provider)
+}
+
+/** The `src` modules `@deepseek-ai/dsh-tool-qa` checks for at activation. */
+const SERVICE_MODULES = ['answer', 'triage', 'phenotype', 'server', 'store'] as const
+
+/**
+ * The checkout `@deepseek-ai/dsh-tool-qa`'s harvest activates against.
+ *
+ * `qaServiceRoot` is a deployment value with no repository default, so this
+ * harvest uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it. Otherwise
+ * it writes a scratch checkout holding the five `src` modules activation stats:
+ * activation only checks that those files exist and imports none of them, so no
+ * deployment's knowledge, rules, or data is read either way. The scratch
+ * directory is returned for the caller to remove.
+ * @returns the checkout path, and the scratch directory to remove (if any).
+ */
+function resolveQaServiceRoot(): { root: string, scratch?: string } {
+  const configured = process.env.TAOLU_QA_SERVICE_ROOT?.trim() ?? ''
+  if (configured !== '') return { root: configured }
+  const scratch = mkdtempSync(join(tmpdir(), 'dsh-tool-catalog-qa-'))
+  mkdirSync(join(scratch, 'src'), { recursive: true })
+  for (const module of SERVICE_MODULES) writeFileSync(join(scratch, 'src', `${module}.ts`), '')
+  return { root: scratch, scratch }
 }
 
 /** Minted child-scope keys for packages whose tools are never global. */
@@ -358,6 +385,106 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-gbd',
+    dir: 'tool-gbd',
+    source: 'packages/taolu/tool-gbd/src/tool.ts',
+    requires: ['ctx.tools', 'ctx.web', 'ctx.sessionProjections', 'a workbook readable at the configured dataPath (activation)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // `dataPath` is required with no default and activation only stats the
+      // configured source, so the harvest owns one scratch workbook under the
+      // OS temp directory instead of reading any deployment's classified data.
+      const scratch = join(tmpdir(), `dsh-tool-catalog-gbd-${String(process.pid)}`)
+      mkdirSync(scratch, { recursive: true })
+      const dataPath = join(scratch, 'GBD.xlsx')
+      writeFileSync(dataPath, '')
+      await ctx.plugin(WebRuntime)
+      try {
+        await ctx.plugin(ToolGbd, {
+          // The bound set `dsh-taolu-web` ships; `maxQueryChars` is the one bound
+          // the harvested schema states, in the parameter description.
+          dataPath,
+          maxWorkbookBytes: 4194304,
+          maxWorkbookRows: 5000,
+          maxRowColumns: 8,
+          maxCellChars: 512,
+          maxQueryChars: 500,
+          maxMatchCandidates: 8,
+          pubmedBaseUrl: ToolGbd.PUBMED_EUTILS_BASE_URL,
+          pubmedRequestTimeoutMs: 15000,
+          pubmedMaxRetries: ToolGbd.MAX_PUBMED_RETRIES,
+          pubmedMaxArticles: 2,
+          pubmedMaxTitleChars: 512,
+          pubmedMaxAbstractChars: 4096,
+          pubmedMaxSourceChars: 256,
+          pubmedMaxResponseChars: 524288,
+        })
+      } finally {
+        // Activation only stats this source, so the directory leaves with the
+        // mount rather than accumulating one tree per run in the OS temp directory.
+        rmSync(scratch, { recursive: true, force: true })
+      }
+    },
+    note:
+      'The workbook path is required with no default and belongs to the deployment, so the catalog boots a scratch source file under the OS temp directory — activation only stats it — with the bounds `dsh-taolu-web` ships; `maxQueryChars` is the one bound the harvested parameter description states. The harvest reads no workbook content and issues no PubMed request; a deployment supplies its own path and bounds.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-literature',
+    dir: 'tool-literature',
+    source: 'packages/taolu/tool-literature/src/tool.ts',
+    requires: ['ctx.tools', 'ctx.web', 'ctx.sessionProjections', 'the optional NCBI_API_KEY at execution time for a higher request rate'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Activation validates the bounds and registers both contributions; it
+      // reads no source and issues no PubMed request, so the harvest needs no
+      // fixture beyond the fetch provider the tool injects.
+      await ctx.plugin(WebRuntime)
+      await ctx.plugin(ToolLiterature, {
+        // The bound set `dsh-taolu-web` ships; `maxQueryChars` is the one bound
+        // the harvested schema states, in the parameter description.
+        pubmedBaseUrl: ToolLiterature.PUBMED_EUTILS_BASE_URL,
+        pubmedApiKey: '',
+        pubmedRequestTimeoutMs: 15000,
+        pubmedMaxRetries: ToolLiterature.MAX_PUBMED_RETRIES,
+        pubmedMaxTopArticles: 10,
+        pubmedMaxSimilarTopics: 3,
+        pubmedMaxTitleChars: 512,
+        pubmedMaxSourceChars: 256,
+        pubmedMaxResponseChars: 524288,
+        maxQueryChars: 300,
+      })
+    },
+    note:
+      'The PubMed endpoint needs no deployment input; `maxQueryChars` is the one bound the harvested parameter description states, and it is the request bound the tool enforces. `pubmedApiKey` is optional and only raises the request rate limit — it is never persisted, and the model-facing result states which rate mode the run used.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-qa',
+    dir: 'tool-qa',
+    source: 'packages/taolu/tool-qa/src/tool.ts',
+    requires: ['ctx.tools', 'ctx.sessionProjections', 'a qa-service checkout readable at the configured qaServiceRoot (activation)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      const { root: qaServiceRoot, scratch } = resolveQaServiceRoot()
+      try {
+        await ctx.plugin(ToolQa, {
+          // The bound set `dsh-taolu-web` ships; `maxTextChars` is the one bound
+          // the harvested parameter descriptions state.
+          qaServiceRoot,
+          maxTextChars: 30000,
+          maxAnswerItems: 64,
+          maxKnowledgeEntries: 256,
+          maxPmids: 128,
+          maxFieldChars: 4096,
+        })
+      } finally {
+        // The scratch checkout exists only so activation's file check passes.
+        if (scratch !== undefined) rmSync(scratch, { recursive: true, force: true })
+      }
+    },
+    note:
+      'The qa-service checkout belongs to the deployment: `qaServiceRoot` is required with no default and this catalog uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it, otherwise a scratch checkout whose five `src` modules are empty. Activation only checks that those files exist and imports nothing, so the harvest reads no checkout\'s knowledge, rules, or data, and calls no service function. The four tools are one endpoint function each; this adapter adds no classification, retrieval, gating, or answer assembly of its own.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-terminal',

@@ -290,3 +290,62 @@ describe('SidebarRightTabRegistry — lifetime', () => {
     expect(registry.entries()).not.toBe(first)
   })
 })
+
+describe('SidebarRightTabRegistry — the default page', () => {
+  /** A page type titled by its kind, optionally declaring the default page. */
+  const page = (kind: string, extra: Partial<SidebarRightTabDefinition> = {}): SidebarRightTabDefinition =>
+    typeFor(kind, [], { title: () => `${kind} page`, ...extra })
+
+  it('lets a declared default page outrank the sole guide entry, and the guide entry rule return when it goes', () => {
+    const registry = new SidebarRightTabRegistry(new Context())
+    registry.register(page('guide'))
+    registry.register(typeFor('files', [], { guide: [{ order: 10, title: () => 'Files' }] }))
+    // One guide entry names Files; the declaration names the workbench instead.
+    const workbench = registry.register(page('workbench', { defaultPage: true, priority: 'builtin' }))
+    expect(registry.defaultPageKind()).toBe('workbench')
+    expect(defaultSeed(registry)).toEqual({ kind: 'workbench', title: 'workbench page' })
+    // The declaration is the registration's, not the registry's: it leaves with it.
+    workbench()
+    expect(registry.defaultPageKind()).toBeUndefined()
+    expect(defaultSeed(registry)).toEqual({ kind: 'files', title: 'files:sidebar://files' })
+  })
+
+  it('falls back to the guide when nothing declares a default page and the entries are ambiguous', () => {
+    const registry = new SidebarRightTabRegistry(new Context())
+    registry.register(page('guide'))
+    registry.register(typeFor('files', [], { guide: [{ order: 10, title: () => 'Files' }] }))
+    registry.register(typeFor('artifacts', [], { guide: [{ order: 20, title: () => 'Artifacts' }] }))
+    expect(registry.defaultPageKind()).toBeUndefined()
+    expect(defaultSeed(registry)).toEqual({ kind: 'guide', title: 'guide page' })
+  })
+
+  it('refuses a second declaration while the first is registered, and admits one after it leaves', () => {
+    const registry = new SidebarRightTabRegistry(new Context())
+    const workbench = registry.register(page('workbench', { defaultPage: true, priority: 'builtin' }))
+    expect(() => registry.register(page('other', { defaultPage: true, priority: 'builtin' })))
+      .toThrow('declares the default page already declared by "test/workbench"')
+    workbench()
+    const successor = registry.register(page('other', { defaultPage: true, priority: 'builtin' }))
+    expect(registry.defaultPageKind()).toBe('other')
+    successor()
+  })
+
+  it('refuses a second declaration within one registration batch, before either effect settles', () => {
+    const registry = new SidebarRightTabRegistry(new Context())
+    expect(() => {
+      registry.register(page('workbench', { defaultPage: true, priority: 'builtin' }))
+      registry.register(page('other', { defaultPage: true, priority: 'builtin' }))
+    }).toThrow('declares the default page already declared by "test/workbench"')
+    expect(registry.defaultPageKind()).toBe('workbench')
+  })
+
+  it('keeps the declaration of a type shadowed under its kind, and reads the kind in force for it', () => {
+    const registry = new SidebarRightTabRegistry(new Context())
+    const shipped = registry.register(page('workbench', { defaultPage: true, priority: 'builtin' }))
+    // An extension takes the kind over; the default page is still this page.
+    registry.register(page('workbench', { id: 'ext/workbench' }))
+    expect(registry.defaultPageKind()).toBe('workbench')
+    shipped()
+    expect(registry.defaultPageKind()).toBeUndefined()
+  })
+})

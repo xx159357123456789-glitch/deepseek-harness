@@ -287,6 +287,19 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
+/* New Session carries the primary action (pixel-spec, left column step 4): the
+   deep teal fill with white lettering. Both values are literals for the same
+   reason forest.module.css carries literals — the primary alias pair is
+   scheme-scoped (its fill goes light and its foreground dark under the dark
+   scheme), and this column is deliberately not. Declared after the rail rules:
+   the expanded bar is the teal one, and `.collapsed .newSession` above still
+   returns the rail control to its transparent box. */
+.newSession {
+  border-color: transparent;
+  background: rgb(15, 92, 92);
+  color: rgb(255, 255, 255);
+}
+
 .newSessionLabel {
   max-width: 200px;
   overflow: hidden;

@@ -100,36 +100,46 @@ describe('createSidebarRightStore — the sequence', () => {
     expect(Object.values(layout().tabs)).toHaveLength(1)
   })
 
-  it.each([false, true])('does not split an empty collapsed pane after close=%s', (afterClose) => {
+  it('does not split a pane holding no tab, and leaves a collapsed one collapsed', () => {
     const { actions, layout, surface } = harness()
-    if (afterClose) {
-      actions.openContent(SESSION, { kind: 'text', contentId: 'file:a', title: 'a' }, () => {})
-      actions.closeTab(SESSION, Object.values(layout().tabs)[0]!.id)
-    }
+    actions.openContent(SESSION, { kind: 'text', contentId: 'file:a', title: 'a' }, () => {})
     const before = surface()
+    // Closing the guide leaves the opened page alone in the pane, so the next
+    // close takes the column with it: one pane, no tabs, collapsed.
+    actions.closeTab(SESSION, Object.values(layout().tabs).find(tab => tab.kind === 'guide')!.id)
+    expect(Object.values(layout().tabs)).toHaveLength(1)
+    actions.closeTab(SESSION, Object.values(layout().tabs)[0]!.id)
+    const collapsed = surface()
+    expect(Object.keys(layout().tabs)).toHaveLength(0)
+    expect(layout().expanded).toBe(false)
     const settled = vi.fn()
     actions.splitPane(SESSION, undefined, settled)
-    expect(surface()).toBe(before)
+    expect(surface()).toBe(collapsed)
     expect(settled).not.toHaveBeenCalled()
-    expect(layout().expanded).toBe(false)
-    expect(Object.keys(layout().tabs)).toHaveLength(0)
+    expect(surface()).not.toBe(before)
   })
 
   it.each(['guide', 'files'])('opens %s in the requested pane and merges a moved duplicate there', (kind) => {
     const { actions, layout } = harness()
     const address = pageAddress(kind)
     actions.openContent(SESSION, { kind, contentId: address, title: kind }, () => {})
-    const first = Object.values(layout().tabs)[0]!
+    // A fresh surface already holds the seeded guide, so the tab this open
+    // settles on is the last one rather than the only one.
+    const first = Object.values(layout().tabs).at(-1)!
     const firstPane = layout().activePaneId
     actions.splitPane(SESSION)
     const secondPane = layout().activePaneId
+    // The split moved the opened page into the new pane and backfilled the
+    // vacated one with a fresh seed, so the first pane no longer holds it.
     const seed = getPane(layout(), secondPane).tabs[0]!
     actions.openContent(SESSION, { kind: 'text', contentId: 'file:b', title: 'b', replaceTab: seed }, () => {})
     const opened = vi.fn<(tabId: TabId) => void>()
     actions.openContent(SESSION, { kind, contentId: address, title: kind, paneId: secondPane }, opened)
     const second = opened.mock.calls[0]![0]
     expect(second).not.toBe(first.id)
-    expect(getPane(layout(), firstPane).tabs).toEqual([first.id])
+    // The open lands in the named pane: `first` stays where the split put it.
+    expect(getPane(layout(), secondPane).tabs).toContain(second)
+    expect(getPane(layout(), firstPane).tabs).not.toContain(second)
     expect(getPane(layout(), secondPane).activeTabId).toBe(second)
     expect(layout().activePaneId).toBe(secondPane)
     const held = vi.fn()
@@ -138,7 +148,6 @@ describe('createSidebarRightStore — the sequence', () => {
     actions.dropTab(SESSION, first.id, secondPane, 'center')
     expect(layout().tabs[first.id]).toBeUndefined()
     expect(getPane(layout(), secondPane).activeTabId).toBe(second)
-    expect(dockPaneIds(layout())).toEqual([secondPane])
   })
 
   it('allows two docked panes and rejects further splits without recording', () => {
@@ -173,21 +182,16 @@ describe('createSidebarRightStore — the sequence', () => {
     expect(entries()).toBe(splitCount)
   })
 
-  it('materializes a session empty on open without recording, then seeds the guide with the first expansion', () => {
+  it('materializes a session expanded with its seeded page, recording no history for either', () => {
     const { actions, layout, entries } = harness()
-    expect(layout().expanded).toBe(false)
-    expect(Object.values(layout().tabs)).toHaveLength(0)
-    expect(entries()).toBe(0)
-    // The expansion and the seed it makes visible are one recorded entry.
-    actions.setExpanded(SESSION, true)
     expect(layout().expanded).toBe(true)
     expect(Object.values(layout().tabs)).toHaveLength(1)
-    expect(entries()).toBe(1)
+    expect(entries()).toBe(0)
     // Already expanded: nothing to plan, nothing recorded, the surface kept by reference.
     const before = layout()
     actions.setExpanded(SESSION, true)
     expect(layout()).toBe(before)
-    expect(entries()).toBe(1)
+    expect(entries()).toBe(0)
     // Collapsing keeps the seeded guide; the next expansion has nothing to seed.
     actions.setExpanded(SESSION, false)
     actions.setExpanded(SESSION, true)
@@ -207,18 +211,19 @@ describe('createSidebarRightStore — the sequence', () => {
     expect(entries()).toBe(recorded)
   })
 
-  it('steps nowhere before the first entry, and forward again through an undone one', () => {
+  it('steps back off the collapse intent, and forward onto it again', () => {
     const { actions, surface, layout } = harness()
     const start = surface()
+    // The seeded expansion is starting state, not a step the user can undo.
     actions.undo(SESSION)
     expect(surface()).toBe(start)
     actions.redo(SESSION)
     expect(surface()).toBe(start)
     actions.toggleExpanded(SESSION)
     actions.undo(SESSION)
-    expect(layout().expanded).toBe(false)
-    actions.redo(SESSION)
     expect(layout().expanded).toBe(true)
+    actions.redo(SESSION)
+    expect(layout().expanded).toBe(false)
   })
 })
 

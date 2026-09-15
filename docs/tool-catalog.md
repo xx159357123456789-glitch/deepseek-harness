@@ -27,6 +27,9 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`, `ctx.fs` | `tool/call`, `fs/observed after view presence/absence, edit absence, or successful mutation`, `tool/result` | - | Standalone view/create/unique literal replace/line insert tool over the filesystem seam; it composes with any shell or terminal API. |
 | `@deepseek-ai/dsh-tool-fs` | `edit`, `read`, `read_image`, `write` | `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent or fs/edit-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@deepseek-ai/dsh-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); a deployment that loads these tools is expected to also load it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`, `grep` | `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
+| `@deepseek-ai/dsh-tool-gbd` | `taolu_gbd_feasibility` | `ctx.tools`, `ctx.web`, `ctx.sessionProjections`, `a workbook readable at the configured dataPath (activation)` | `tool/call`, `tool/result` | - | The workbook path is required with no default and belongs to the deployment, so the catalog boots a scratch source file under the OS temp directory — activation only stats it — with the bounds `dsh-taolu-web` ships; `maxQueryChars` is the one bound the harvested parameter description states. The harvest reads no workbook content and issues no PubMed request; a deployment supplies its own path and bounds. |
+| `@deepseek-ai/dsh-tool-literature` | `taolu_literature_feasibility` | `ctx.tools`, `ctx.web`, `ctx.sessionProjections`, `the optional NCBI_API_KEY at execution time for a higher request rate` | `tool/call`, `tool/result` | - | The PubMed endpoint needs no deployment input; `maxQueryChars` is the one bound the harvested parameter description states, and it is the request bound the tool enforces. `pubmedApiKey` is optional and only raises the request rate limit — it is never persisted, and the model-facing result states which rate mode the run used. |
+| `@deepseek-ai/dsh-tool-qa` | `qa_answer`, `qa_knowledge`, `qa_phenotype_source`, `qa_triage` | `ctx.tools`, `ctx.sessionProjections`, `a qa-service checkout readable at the configured qaServiceRoot (activation)` | `tool/call`, `tool/result` | - | The qa-service checkout belongs to the deployment: `qaServiceRoot` is required with no default and this catalog uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it, otherwise a scratch checkout whose five `src` modules are empty. Activation only checks that those files exist and imports nothing, so the harvest reads no checkout's knowledge, rules, or data, and calls no service function. The four tools are one endpoint function each; this adapter adds no classification, retrieval, gating, or answer assembly of its own. |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`, `terminal_list`, `terminal_open`, `terminal_read`, `terminal_send`, `terminal_signal` | `ctx.tools`, `ctx.terminals`, `ctx.systemPrompt`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema. |
 | `@deepseek-ai/dsh-tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
 | `@deepseek-ai/dsh-schedule` | `schedule_create`, `schedule_delete`, `schedule_list` | `ctx.tools`, `ctx.sessions`, `Session persistence`, `a future live root Agent` | `tool/call`, `schedule/change create or delete`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in Schedule plugin loads. Version 1 accepts after_seconds, explicit absolute at, and bounded fixed-rate every_seconds, and discloses session-local delivery; management reads and mutations require the shared Session persistence barrier. |
@@ -880,6 +883,142 @@ Search file contents with a ripgrep regular expression. Returns matching lines w
 Source: [`packages/fs/tool-fs-search/src/index.ts`](../packages/fs/tool-fs-search/src/index.ts)
 
 glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments.
+
+<a id="deepseek-aidsh-tool-gbd"></a>
+
+## `@deepseek-ai/dsh-tool-gbd`
+
+### `taolu_gbd_feasibility`
+
+Check whether a disease or health topic is a verified entry in the configured GBD classification workbook and verify matching GBD literature through PubMed. Returns the workbook row provenance, the PubMed query record, the articles read, and the actual reading scope; it does not return incidence, mortality, or DALY values.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "diseaseOrTopic": {
+      "type": "string",
+      "description": "Disease or research topic to check, at most 500 characters."
+    }
+  },
+  "required": [
+    "diseaseOrTopic"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-gbd/src/tool.ts`](../packages/taolu/tool-gbd/src/tool.ts)
+
+The workbook path is required with no default and belongs to the deployment, so the catalog boots a scratch source file under the OS temp directory — activation only stats it — with the bounds `dsh-taolu-web` ships; `maxQueryChars` is the one bound the harvested parameter description states. The harvest reads no workbook content and issues no PubMed request; a deployment supplies its own path and bounds.
+
+<a id="deepseek-aidsh-tool-literature"></a>
+
+## `@deepseek-ai/dsh-tool-literature`
+
+### `taolu_literature_feasibility`
+
+Assess whether a disease or research topic can carry a bibliometric study: report how many PubMed records the topic has, how many of those match a bibliometric query, the most relevant candidate articles, and the neighbouring topics those articles suggest. It returns no full text and no citation counts, and neither a large volume nor a close count is sufficient evidence that the topic is already duplicated.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "diseaseOrTopic": {
+      "type": "string",
+      "description": "Disease or research topic to assess, at most 300 characters. A Chinese topic must have a curated English term; otherwise the tool reports TRANSLATION_UNAVAILABLE without searching."
+    }
+  },
+  "required": [
+    "diseaseOrTopic"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-literature/src/tool.ts`](../packages/taolu/tool-literature/src/tool.ts)
+
+The PubMed endpoint needs no deployment input; `maxQueryChars` is the one bound the harvested parameter description states, and it is the request bound the tool enforces. `pubmedApiKey` is optional and only raises the request rate limit — it is never persisted, and the model-facing result states which rate mode the run used.
+
+<a id="deepseek-aidsh-tool-qa"></a>
+
+## `@deepseek-ai/dsh-tool-qa`
+
+### `qa_answer`
+
+Extract and answer the questions in one scheme document or customer message through the deployment's scheme-answer knowledge service: a question an approved knowledge entry covers is answered, and every other question is routed to the person or step that owns it. Returns one item per question with its outcome, the answer draft or the routing target and reason, the boundary text that applies to it, and the entry ids the draft came from. Answers are drafts for an internal scheme reviewer, not customer-facing text.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Scheme document, question list, or single question, at most 30000 characters."
+    }
+  },
+  "required": [
+    "text"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
+
+### `qa_knowledge`
+
+List the approved scheme-answer knowledge entries the deployment's knowledge service would answer from, with the revision of the knowledge file they were read from. An audit view for checking what the service can answer; it is not a search interface and takes no query.
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+Source: [`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
+
+### `qa_phenotype_source`
+
+Look up the reference sources behind a phenotype through the deployment's phenotype knowledge base and PubMed, and return the PMIDs of the references that resolved to exactly one article. The answer is PMIDs only: no disease name, journal, impact factor, author, or gene count is added.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Question naming one phenotype, at most 30000 characters."
+    }
+  },
+  "required": [
+    "text"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
+
+### `qa_triage`
+
+Classify one scheme question or message into the seven scheme-answer types (A knowledge can answer, B needs research, C needs analysis, D the customer already decided, E commercial or service boundary, F general explanation, G scheme check) and report the next action, the checklist that type carries, and any scheme-check finding. It returns the classification only, never a knowledge-base answer.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Question or text to classify, at most 30000 characters."
+    }
+  },
+  "required": [
+    "text"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
+
+The qa-service checkout belongs to the deployment: `qaServiceRoot` is required with no default and this catalog uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it, otherwise a scratch checkout whose five `src` modules are empty. Activation only checks that those files exist and imports nothing, so the harvest reads no checkout's knowledge, rules, or data, and calls no service function. The four tools are one endpoint function each; this adapter adds no classification, retrieval, gating, or answer assembly of its own.
 
 <a id="deepseek-aidsh-tool-terminal"></a>
 

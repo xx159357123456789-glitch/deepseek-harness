@@ -5,8 +5,8 @@ import type { SessionPendingInteractionBase } from '@deepseek-ai/dsh-client-ui-s
 import type { ScheduleId, ScheduleRecord } from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import {
-  deriveFlat, deriveGroups, deriveSearchResults, owningGroupKey, workspaceLabel,
-  UNGROUPED_KEY,
+  deriveFlat, deriveGroups, deriveSearchResults, owningGroupKey, owningGroupKeyFor,
+  timeBucketKey, timeBucketOf, workspaceLabel, UNGROUPED_KEY,
 } from '../src/client/tree.ts'
 import { createWorkspaceViewStore } from '../src/client/stores.ts'
 
@@ -48,6 +48,35 @@ describe('owningGroupKey', () => {
   })
 })
 
+describe('timeBucketOf', () => {
+  const hour = 60 * 60 * 1000
+  const day = 24 * hour
+  const now = 1_000 * day
+
+  it('splits updates into the 24-hour, 7-day, and earlier buckets at their bounds', () => {
+    expect(timeBucketOf(now, now)).toBe('today')
+    expect(timeBucketOf(now - 24 * hour, now)).toBe('today')
+    expect(timeBucketOf(now - 24 * hour - 1, now)).toBe('recent')
+    expect(timeBucketOf(now - 7 * day, now)).toBe('recent')
+    expect(timeBucketOf(now - 7 * day - 1, now)).toBe('earlier')
+  })
+
+  it('keeps a clock skew ahead of the reader inside the first bucket', () => {
+    expect(timeBucketOf(now + hour, now)).toBe('today')
+  })
+})
+
+describe('owningGroupKeyFor', () => {
+  it('resolves the selected Session through the active grouping mode only', () => {
+    const sessions = { ...list(summary('fresh', 999_000)), current: sid('fresh') }
+    const workspaces = [workspace('alpha', ['fresh'])]
+    expect(owningGroupKeyFor(sessions, workspaces, sid('fresh'), 'workspace', 1_000_000)).toBe('alpha')
+    expect(owningGroupKeyFor(sessions, workspaces, sid('fresh'), 'time', 1_000_000))
+      .toBe(timeBucketKey('today'))
+    expect(owningGroupKeyFor(sessions, workspaces, sid('fresh'), 'flat', 1_000_000)).toBe('alpha')
+  })
+})
+
 describe('deriveGroups', () => {
   it('keeps Host Workspace and sessionIds order without Client recency sorting', () => {
     const sessions = list(summary('newer', 20), summary('older', 10))
@@ -55,6 +84,45 @@ describe('deriveGroups', () => {
     const groups = deriveGroups(sessions, workspaces, noArchive, noAttention, view(['first']))
     expect(groups.map(group => group.key)).toEqual(['first', 'empty'])
     expect(groups[0]!.sessions.map(session => session.id)).toEqual([sid('older'), sid('newer')])
+  })
+
+  it('sections the visible Sessions into recency buckets instead of Workspaces', () => {
+    const now = 1_000 * 24 * 60 * 60 * 1000
+    const sessions = list(
+      summary('today-a', now - 1000),
+      summary('today-b', now - 2000),
+      summary('recent', now - 3 * 24 * 60 * 60 * 1000),
+      summary('earlier', now - 30 * 24 * 60 * 60 * 1000),
+    )
+    const groups = deriveGroups(
+      sessions,
+      [workspace('alpha', ['today-a', 'recent'])],
+      noArchive,
+      noAttention,
+      { expandedGroups: [timeBucketKey('today'), timeBucketKey('recent')], timeBuckets: true, now },
+    )
+    expect(groups.map(group => group.timeBucket)).toEqual(['today', 'recent', 'earlier'])
+    // Newest first inside a bucket, and no Workspace identity on a time header.
+    expect(groups[0]!.sessions.map(session => session.id)).toEqual([sid('today-a'), sid('today-b')])
+    expect(groups[0]!.workspaceId).toBeUndefined()
+    expect(groups[0]!.createdAt).toBeUndefined()
+    // An empty bucket is omitted rather than drawn as an empty section.
+    expect(groups).toHaveLength(3)
+  })
+
+  it('leaves the folds of a time section to the same expansion account', () => {
+    const now = 1_000 * 24 * 60 * 60 * 1000
+    const groups = deriveGroups(
+      list(summary('fresh', now)),
+      [],
+      noArchive,
+      noAttention,
+      { expandedGroups: [], timeBuckets: true, now },
+    )
+    expect(groups).toHaveLength(1)
+    expect(groups[0]!.expanded).toBe(false)
+    expect(groups[0]!.sessions).toEqual([])
+    expect(groups[0]!.sessionCount).toBe(1)
   })
 
   it('projects pending-interaction state into grouped and flat rows', () => {
@@ -492,7 +560,7 @@ describe('deriveSearchResults', () => {
 describe('createWorkspaceViewStore', () => {
   it('stores grouping, ordering, Workspace expansion, and recent-session view order', () => {
     const store = createWorkspaceViewStore().create()
-    expect(store.getSnapshot().groupBy).toBe('workspace')
+    expect(store.getSnapshot().groupBy).toBe('time')
     expect(store.getSnapshot().orderBy).toBe('updated')
     store.actions.setGroupBy('flat')
     store.actions.setOrderBy('updated')

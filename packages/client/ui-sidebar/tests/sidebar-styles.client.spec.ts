@@ -6,26 +6,42 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync(fileURLToPath(new URL('../src/client/SidebarRoot.module.css', import.meta.url)), 'utf8')
 
 /**
- * Declarations of one exact selector, keyed by property.
+ * Declarations of one exact selector, keyed by property. The LAST block wins,
+ * exactly as the cascade resolves two declarations of the same selector.
  * @param selector - exact selector text.
  * @returns the normalized declarations, or undefined when absent.
  */
 function declarations(selector: string): Map<string, string> | undefined {
-  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, ' ')
+  // Media-query blocks carry reduced-motion resets, not the resting contract;
+  // dropping them keeps the last-wins read on the sheet's own rules.
+  const withoutComments = css
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\}\s*)*\}/g, ' ')
+  const resolved = new Map<string, string>()
+  let found = false
   for (const [, selectorList = '', body = ''] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (!selectorList.split(',').map(value => value.trim()).includes(selector)) continue
-    const found = new Map<string, string>()
+    found = true
     for (const part of body.split(';')) {
       const colon = part.indexOf(':')
       if (colon === -1) continue
-      found.set(part.slice(0, colon).trim(), part.slice(colon + 1).trim().replace(/\s+/g, ' '))
+      resolved.set(part.slice(0, colon).trim(), part.slice(colon + 1).trim().replace(/\s+/g, ' '))
     }
-    return found
   }
-  return undefined
+  return found ? resolved : undefined
 }
 
 describe('SidebarRoot.module.css', () => {
+  it('paints New Session with the primary action and keeps the rail control plain', () => {
+    // Pixel spec, left column step 4: the main button is the deep teal fill
+    // with white lettering, and the rail's icon control stays transparent.
+    expect(declarations('.newSession')?.get('background')).toBe('rgb(15, 92, 92)')
+    expect(declarations('.newSession')?.get('color')).toBe('rgb(255, 255, 255)')
+    expect(declarations('.collapsed .newSession')?.get('background')).toBe('transparent')
+    // The literal fill has to sit after the rail rules to win the cascade.
+    expect(css.lastIndexOf('.newSession {')).toBeGreaterThan(css.lastIndexOf('.collapsed .newSession {'))
+  })
+
   it('shares and cancels the wide shell trailing padding structurally', () => {
     const root = declarations('.root')
     expect(root?.get('--dsh-sidebar-inline-padding')).toBe('12px')

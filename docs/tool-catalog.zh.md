@@ -31,6 +31,9 @@
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`、`ctx.fs` | `tool/call`、`fs/observed after view presence/absence, edit absence, or successful mutation`、`tool/result` | - | 基于文件系统 seam 的独立查看／创建／唯一字面量替换／按行插入工具；可与任何 shell 或终端接口组合。 |
 | `@deepseek-ai/dsh-tool-fs` | `edit`、`read`、`read_image`、`write` | `ctx.tools`、`ctx.fs`、`ctx.systemPrompt`、`ctx.attachments (image-tool registration)`、`ctx.llm + an image-capable route (image-tool execution)` | `tool/call`、`fs/write-intent or fs/edit-intent for mutations`、`fs/observed after read presence/absence or successful file operation`、`durable attachment (read_image)`、`tool/result` | - | 先读后写／编辑策略由 `@deepseek-ai/dsh-fs-observation-policy` 添加；它是一个 `fs/*` 事件门禁插件，不会改变 schema。加载这些工具的部署按预期也应加载该插件。没有 `ctx.attachments` 时图片工具不会注册；其 schema 与路由无关，执行时除非确切路由的模型声明图片输入，否则拒绝。 |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`、`grep` | `ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
+| `@deepseek-ai/dsh-tool-gbd` | `taolu_gbd_feasibility` | `ctx.tools`、`ctx.web`、`ctx.sessionProjections`、`配置的 dataPath 处可读的工作簿（activation 时）` | `tool/call`、`tool/result` | - | 工作簿路径为必填且无默认值，属于部署配置；因此目录引导时在 OS 临时目录下放一个空白扫描源——activation 只对其 stat——并采用 `dsh-taolu-web` 发布的 bound 集；采集到的参数描述中声明的唯一 bound 是 `maxQueryChars`。采集不读取工作簿内容，也不发起 PubMed 请求；部署需提供自己的路径与 bound。 |
+| `@deepseek-ai/dsh-tool-literature` | `taolu_literature_feasibility` | `ctx.tools`、`ctx.web`、`ctx.sessionProjections`、`执行时用于提高请求速率的可选 NCBI_API_KEY` | `tool/call`、`tool/result` | - | PubMed 端点不需要部署输入；采集到的参数描述中声明的唯一 bound 是 `maxQueryChars`，它也是工具实际执行的请求上限。`pubmedApiKey` 为可选，只提高请求速率上限——它永不落库，面向模型的结果会说明本次运行所用的速率模式。 |
+| `@deepseek-ai/dsh-tool-qa` | `qa_answer`、`qa_knowledge`、`qa_phenotype_source`、`qa_triage` | `ctx.tools`、`ctx.sessionProjections`、`配置的 qaServiceRoot 处可读的 qa-service 检出目录（activation 时）` | `tool/call`、`tool/result` | - | qa-service 检出目录属于部署：`qaServiceRoot` 为必填且无默认值；本目录在环境设置了 `TAOLU_QA_SERVICE_ROOT` 时使用该变量，否则使用 `src` 下五个模块均为空的临时检出。activation 只检查这些文件是否存在、不导入任何模块，因此采集不读取任何检出目录的知识、规则或数据，也不调用任何服务函数。这四个工具各自对应一个端点函数；本适配层不自行做分类、检索、门控或答复组装。 |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`、`terminal_list`、`terminal_open`、`terminal_read`、`terminal_send`、`terminal_signal` | `ctx.tools`、`ctx.terminals`、`ctx.systemPrompt`、`ctx.jobs at call time for run_in_background` | `tool/call`、`tool/result` | - | 这 6 个终端工具需要选择启用，用于补充一次性 bash／文件系统工具。`terminal_send(run_in_background: true)` 会注册到 `ctx.jobs`；schema 不包含 TUI、具名按键序列、BEL、调整尺寸、自动启动和跨 agent 共享。 |
 | `@deepseek-ai/dsh-tool-goal` | `create_goal`、`get_goal`、`update_goal` | `ctx.tools`、`ctx.agents`、`ctx.goals`、`ctx.systemPrompt`、`a calling Agent in an authorized open turn` | `tool/call`、`goal/change for mutations`、`tool/result` | - | create、edit、pause 和 resume 要求直接来自人类的根权限；complete 和 blocked 也接受确切的当前 Goal Round。blocked 的默认下限是 3 个获准的 Round。 |
 | `@deepseek-ai/dsh-schedule` | `schedule_create`、`schedule_delete`、`schedule_list` | `ctx.tools`、`ctx.sessions`、Session 持久化、未来创建的 live 根 Agent | `tool/call`、`schedule/change create or delete`、`tool/result` | - | 仅在选择启用的 Schedule 插件加载后创建的 live 根 Agent scope 内注册。版本 1 接受 after_seconds、显式绝对 at 和有界固定速率 every_seconds，并披露 session-local 交付；管理读取与变更必须通过共享的 Session 持久化 barrier。 |
@@ -886,6 +889,142 @@ pwsh 工具是 Windows 组合中 bash 执行器 seam 的 PowerShell 方言消费
 来源：[`packages/fs/tool-fs-search/src/index.ts`](../packages/fs/tool-fs-search/src/index.ts)
 
 glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。
+
+<a id="deepseek-aidsh-tool-gbd"></a>
+
+## `@deepseek-ai/dsh-tool-gbd`
+
+### `taolu_gbd_feasibility`
+
+检查疾病或健康主题是否是配置的 GBD 分类工作簿中已核验的条目，并通过 PubMed 核验匹配的 GBD 文献。返回工作簿行级来源、PubMed 查询记录、已读取的文献和实际阅读范围；不返回发病率、死亡率或 DALY 数值。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "diseaseOrTopic": {
+      "type": "string",
+      "description": "Disease or research topic to check, at most 500 characters."
+    }
+  },
+  "required": [
+    "diseaseOrTopic"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-gbd/src/tool.ts`](../packages/taolu/tool-gbd/src/tool.ts)
+
+工作簿路径为必填且无默认值，属于部署配置；因此目录引导时在 OS 临时目录下放一个空白扫描源——activation 只对其 stat——并采用 `dsh-taolu-web` 发布的 bound 集；采集到的参数描述中声明的唯一 bound 是 `maxQueryChars`。采集不读取工作簿内容，也不发起 PubMed 请求；部署需提供自己的路径与 bound。
+
+<a id="deepseek-aidsh-tool-literature"></a>
+
+## `@deepseek-ai/dsh-tool-literature`
+
+### `taolu_literature_feasibility`
+
+评估某个疾病或研究主题能否支撑一项文献计量学研究：报告该主题在 PubMed 中的记录数、其中匹配文献计量学检索式的记录数、最相关的候选文献，以及这些文献提示的相邻选题。它不返回全文与引用次数，且文献量大或数量接近都不构成该主题已被重复研究的充分证据。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "diseaseOrTopic": {
+      "type": "string",
+      "description": "Disease or research topic to assess, at most 300 characters. A Chinese topic must have a curated English term; otherwise the tool reports TRANSLATION_UNAVAILABLE without searching."
+    }
+  },
+  "required": [
+    "diseaseOrTopic"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-literature/src/tool.ts`](../packages/taolu/tool-literature/src/tool.ts)
+
+PubMed 端点不需要部署输入；采集到的参数描述中声明的唯一 bound 是 `maxQueryChars`，它也是工具实际执行的请求上限。`pubmedApiKey` 为可选，只提高请求速率上限——它永不落库，面向模型的结果会说明本次运行所用的速率模式。
+
+<a id="deepseek-aidsh-tool-qa"></a>
+
+## `@deepseek-ai/dsh-tool-qa`
+
+### `qa_answer`
+
+从一份方案文档或一条客户消息中提取并答复其中的问题：已审核知识条目覆盖的问题给出答复，其余问题转办给相应的负责人或环节。每个问题返回一条记录，包含其结果、答复草稿或转办去向与原因、适用的边界原文，以及草稿所依据的条目 id。答复是供内部方案人员审核的草稿，不是面向客户的文本。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Scheme document, question list, or single question, at most 30000 characters."
+    }
+  },
+  "required": [
+    "text"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
+
+### `qa_knowledge`
+
+列出该部署的知识服务会据以答复的已审核方案答疑条目，以及读取它们时所依据的知识文件修订号。这是用于核对服务能答复什么的审计视图；它不是检索接口，也不接受查询。
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+来源：[`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
+
+### `qa_phenotype_source`
+
+通过该部署的表型知识库与 PubMed 查找某个表型背后的参考文献来源，并返回唯一解析到一篇文献的那些 PMID。答复只给 PMID：不附加疾病名、期刊、影响因子、作者或基因个数。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Question naming one phenotype, at most 30000 characters."
+    }
+  },
+  "required": [
+    "text"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
+
+### `qa_triage`
+
+把一条方案提问或消息归入七类方案答疑类型之一（A 知识可直接答、B 需调研、C 需分析、D 客户已定、E 商务或服务边界、F 通用解释、G 方案体检），并给出下一步动作、该类型携带的清单，以及可能的方案体检发现。它只返回分类，绝不返回知识库答复。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Question or text to classify, at most 30000 characters."
+    }
+  },
+  "required": [
+    "text"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
+
+qa-service 检出目录属于部署：`qaServiceRoot` 为必填且无默认值；本目录在环境设置了 `TAOLU_QA_SERVICE_ROOT` 时使用该变量，否则使用 `src` 下五个模块均为空的临时检出。activation 只检查这些文件是否存在、不导入任何模块，因此采集不读取任何检出目录的知识、规则或数据，也不调用任何服务函数。这四个工具各自对应一个端点函数；本适配层不自行做分类、检索、门控或答复组装。
 
 <a id="deepseek-aidsh-tool-terminal"></a>
 

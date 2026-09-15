@@ -18,6 +18,7 @@ File-mention providers receive the viewed Session ID with the closing-turn owner
 - [System prompt row](#system-prompt-row)
 - [Turn token usage](#turn-token-usage)
 - [Completed-turn footer](#completed-turn-footer)
+- [Message surfaces](#message-surfaces)
 - [Turn Process Folding](#turn-process-folding)
 - [Scroll ownership](#scroll-ownership)
 - [Model Experience](#model-experience)
@@ -45,6 +46,13 @@ A completed Turn shows an expandable usage row only when the loaded window inclu
 ## Completed-turn footer
 
 The completed-turn action footer starts 20px below the preceding prose or extension content.
+
+<a id="message-surfaces"></a>
+## Message surfaces
+
+A user or steering message is a right-aligned bubble on the product's pale teal fill (the fixed value `rgb(232, 244, 240)`, see `MessageItem.module.css`). One fill serves both color schemes, so the bubble carries its own fixed ink rather than the scheme-dependent label alias, which would paint the dark scheme's near-white on that ground; `tests/chat-surface-styles.client.spec.ts` measures the pair against WCAG AA.
+
+An Assistant step opens with an attribution row: the product's mark, the name from the `assistant.name` key of the `conversation` dictionary, and the step's own logged time formatted through the same clock the user row uses. The mark is decorative — the name beside it is the text. A step that produced no visible block and is not running draws no row, so the name never introduces an empty answer.
 
 -----
 

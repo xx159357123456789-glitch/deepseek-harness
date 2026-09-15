@@ -1,0 +1,92 @@
+[
+  {
+    "所属 Category": "Demographics",
+    "数据模块": "DEMO_L",
+    "变量名称": "riagendr",
+    "变量简介-英文": "Gender",
+    "变量详情-中文": "性别",
+    "变量详情-英文": "Gender",
+    "变量针对的调查人群": "All individuals 0 YEARS - 150 YEARS"
+  },
+  {
+    "所属 Category": "Examination",
+    "数据模块": "BMX_J",
+    "变量名称": "bmxbmi",
+    "变量简介-英文": "Body Mass Index (kg/m**2)",
+    "变量详情-中文": "体质指数（千克/平方米）",
+    "变量详情-英文": "Body Mass Index (kg/m**2)",
+    "变量针对的调查人群": "Both males and females 2 YEARS - 150 YEARS"
+  },
+  {
+    "所属 Category": "Examination",
+    "数据模块": "BMX_J",
+    "变量名称": "bmxwt",
+    "变量简介-英文": "Weight (kg)",
+    "变量详情-中文": "体重（千克）",
+    "变量详情-英文": "Weight (kg)",
+    "变量针对的调查人群": "Both males and females 2 YEARS - 150 YEARS"
+  },
+  {
+    "所属 Category": "Examination",
+    "数据模块": "BPX_J",
+    "变量名称": "bpxdiast",
+    "变量简介-英文": "Diastolic: blood pressure (mm Hg)",
+    "变量详情-中文": "舒张压（毫米汞柱）",
+    "变量详情-英文": "Diastolic: blood pressure (mm Hg)",
+    "变量针对的调查人群": "Both males and females 8 YEARS - 150 YEARS"
+  },
+  {
+    "所属 Category": "Examination",
+    "数据模块": "BPX_J",
+    "变量名称": "bpxsystl",
+    "变量简介-英文": "Systolic: blood pressure (mm Hg)",
+    "变量详情-中文": "收缩压（毫米汞柱）",
+    "变量详情-英文": "Systolic: blood pressure (mm Hg)",
+    "变量针对的调查人群": "Both males and females 8 YEARS - 150 YEARS"
+  },
+  {
+    "所属 Category": "Examination",
+    "数据模块": "BPXO_J",
+    "变量名称": "bpxdiast",
+    "变量简介-英文": "Diastolic: blood pressure (mm Hg)",
+    "变量详情-中文": "舒张压（毫米汞柱）",
+    "变量详情-英文": "Diastolic: blood pressure (mm Hg)",
+    "变量针对的调查人群": "Both males and females 8 YEARS - 150 YEARS"
+  },
+  {
+    "所属 Category": "Questionnaire",
+    "数据模块": "DIQ_L",
+    "变量名称": "diq010",
+    "变量简介-英文": "Doctor told you have diabetes",
+    "变量详情-中文": "医生告知患糖尿病",
+    "变量详情-英文": "Doctor told you have diabetes",
+    "变量针对的调查人群": "Both males and females 1 YEARS - 150 YEARS"
+  },
+  {
+    "所属 Category": "Questionnaire",
+    "数据模块": "DIQ_L",
+    "变量名称": "diq160",
+    "变量简介-英文": "Doctor told you have prediabetes",
+    "变量详情-中文": "医生告知患糖尿病前期",
+    "变量详情-英文": "Doctor told you have prediabetes",
+    "变量针对的调查人群": "Both males and females 12 YEARS - 150 YEARS"
+  },
+  {
+    "所属 Category": "Laboratory",
+    "数据模块": "GHB_L",
+    "变量名称": "lbxgh",
+    "变量简介-英文": "Glycohemoglobin (%)",
+    "变量详情-中文": "糖化血红蛋白（%）",
+    "变量详情-英文": "Glycohemoglobin (%)",
+    "变量针对的调查人群": "Both males and females 12 YEARS - 150 YEARS"
+  },
+  {
+    "所属 Category": "Laboratory",
+    "数据模块": "TRIGLY_J",
+    "变量名称": "lbxtr",
+    "变量简介-英文": "Triglycerides (mg/dL)",
+    "变量详情-中文": "",
+    "变量详情-英文": "Triglycerides (mg/dL)",
+    "变量针对的调查人群": "Fasting subsample 12 YEARS - 150 YEARS"
+  }
+]

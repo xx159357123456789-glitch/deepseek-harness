@@ -1,0 +1,214 @@
+/* The module command palette a card at the sidebar foot opens. The card is the
+   shipped `Modal` dialog, portaled to `document.body` so one colour scheme
+   supplies its surface and its ink together; this sheet owns its width, its
+   two-column module grid, and the row anatomy. Every colour rides a semantic
+   alias. */
+
+.palette {
+  /* The primitive ships `width: min(380px, 100%)` for its own dialog: a palette
+     with two columns, a search field, and four headed groups needs the room, and
+     this class is how the caller overrides it. It carries no surface or ink of
+     its own — both stay the theme's `.dialog` pair. */
+  width: min(760px, 100%);
+  padding: 0;
+  /* The type scale's 11px role is the smallest the theme ships; the palette's
+     supporting lines read at 12px beside it. */
+  --taolu-palette-support-size: var(--dsw-font-xxs-12-font-size);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 24px 12px;
+}
+
+.title {
+  font-size: var(--dsw-font-xxs-12-font-size);
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.subtitle {
+  font-size: var(--taolu-palette-support-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px 12px;
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+}
+
+.search::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.hint {
+  flex: none;
+  padding: 2px 6px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* The height cap is a design decision, not a measurement: nine modules in two
+     columns exceed it, so the list scrolls inside the card. */
+  max-height: min(52vh, 460px);
+  overflow-y: auto;
+  padding: 0 24px 4px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The direction heading: a micro-label over its own group of rows. */
+.groupHeading {
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* Two columns: the registry's nine modules read as four directions of two or
+   three rows instead of one column nine rows long. */
+.groupRows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  /* Registered on the dialog's own ground: the theme's ink over the theme's
+     surface, never an inherited ink over a scheme-following fill. */
+  color: var(--dsw-alias-label-primary);
+}
+
+/* Only the active row carries a fill, and it comes from the same alias family
+   the rest of the client draws a hovered row with. */
+.optionActive {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.optionDisabled {
+  /* The refusal is stated in words by the row's badge; the opacity only quiets
+     a row that cannot be picked. */
+  opacity: 0.55;
+}
+
+.optionGlyph {
+  display: inline-flex;
+  flex: none;
+  margin-top: 1px;
+  color: inherit;
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.optionName {
+  overflow-wrap: anywhere;
+}
+
+.optionDescription {
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* The state badge: the dot and its word, so colour is never the only carrier.
+   The word rides the theme's own label ink because the state colours do not hold
+   the AA ratio on these surfaces (the success green measures 2.04:1 on the light
+   one); the dot beside it is the supplementary mark. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.badgeText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The empty state a query with no match reaches: a distinct block, not an empty
+   list. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px;
+  text-align: center;
+}
+
+.emptyTitle {
+  color: var(--dsw-alias-label-primary);
+}
+
+.emptyDetail {
+  font-size: var(--taolu-palette-support-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 24px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.count,
+.keys {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

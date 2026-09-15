@@ -40,7 +40,7 @@ import {
 import { TurnTailNodeView } from '../src/client/chat/TurnTailNodeView.tsx'
 import { TurnProcessNodeView } from '../src/client/chat/TurnProcessNodeView.tsx'
 import { SystemPromptNodeView } from '../src/client/chat/SystemPromptRow.tsx'
-import { formatRunDuration } from '../src/client/chat/message-chrome.ts'
+import { formatMessageClock, formatRunDuration } from '../src/client/chat/message-chrome.ts'
 import { ChatSnapshotBuilder } from '../src/client/conversation-nodes/chat-snapshot-builder.ts'
 import type { TurnProcessSpec } from '../src/client/contract/turn-process.ts'
 import { chatSnapshotFixture } from './chat-snapshot-fixture.client.ts'
@@ -952,6 +952,21 @@ describe('ChatView', () => {
         'fixture:user:1', 'fixture:turn-process:1', 'fixture:assistant:2',
         'fixture:tool:a', 'call:a', 'fixture:tool:b', 'call:b',
       ])
+  })
+
+  it('attributes an assistant step to the product name and its own clock', () => {
+    const h = makeHarness({ nodes: [user(1, 'do the thing'), assistant(2, 'running tools')] })
+    const view = render(<h.ChatView {...h.props} />)
+
+    // The name is the attributed actor over the step's mark, stated once for
+    // the step; the clock is the step's own logged time.
+    const name = view.getByText('Taolu Research Agent')
+    expect(view.getAllByText('Taolu Research Agent')).toHaveLength(1)
+    const header = name.parentElement as HTMLElement
+    expect(header.querySelector('svg')).not.toBeNull()
+    expect(header.lastElementChild?.textContent)
+      .toBe(formatMessageClock(2_000, h.props.t))
+    expect(view.getByText('running tools')).toBeTruthy()
   })
 
   it('renders Host-pending steering at the flow tail and hands off to the durable node', () => {

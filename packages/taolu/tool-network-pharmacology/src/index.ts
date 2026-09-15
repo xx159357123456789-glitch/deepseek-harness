@@ -1,0 +1,64 @@
+/**
+ * `@deepseek-ai/dsh-tool-network-pharmacology`: the model-facing
+ * `taolu_network_pharmacology_feasibility` tool over a configured read-only
+ * network-pharmacology asset directory.
+ *
+ * The package combines the Service Definition, Provider, and Consumer roles
+ * of its capability: one deployment-configured directory read in place and
+ * never copied, and one tool that pre-checks a name against it. A general
+ * research-module registry is deferred until a second module needs a shared
+ * operation.
+ *
+ * Activation validates its configuration and the configured directory, so a
+ * deployment that cannot run fails at load. It reads no file content and
+ * performs no network request until the model calls the tool.
+ *
+ * The exports here are the plugin protocol the Loader needs — `name`,
+ * `inject`, `Config`, `apply` — beside the constants a deployment or a reader
+ * names. Client aggregates read shapes from `./types`; this package's own
+ * modules and specs import their sibling sources directly.
+ * @module @deepseek-ai/dsh-tool-network-pharmacology
+ */
+
+import { join } from 'node:path'
+import type { Context } from '@deepseek-ai/cordis'
+import type { TaoluNetworkPharmacologyConfig } from './types.ts'
+import { assertConfigBounds } from './config.ts'
+import { inspectBoundedFile } from './reader.ts'
+import { CTD_CACHE_PATH, CTD_SOURCE, locateWorkbook, NETWORK_PHARMACOLOGY_SOURCES } from './sources.ts'
+import { applyNetworkPharmacologyTool } from './tool.ts'
+
+/** The plugin config schema the Loader validates a row's `config` against. */
+export { Config } from './config.ts'
+export { NetworkPharmacologyError, NetworkPharmacologySourceUnavailableError, type NetworkPharmacologySourceState } from './errors.ts'
+export { TAOLU_NETWORK_PHARMACOLOGY_META_VERSION, TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME } from './constants.ts'
+export { CTD_CACHE_PATH, CTD_SOURCE, NETWORK_PHARMACOLOGY_SOURCES } from './sources.ts'
+export type { TaoluNetworkPharmacologyConfig } from './types.ts'
+
+/** Stable Cordis plugin name. */
+export const name = 'taolu-network-pharmacology'
+
+/** Services the tool contributes to. */
+export const inject = ['tools']
+
+/**
+ * Register the network-pharmacology pre-check tool.
+ *
+ * The configured directory and every required file are located and inspected
+ * here, so a missing or over-bound source fails at load with its stable
+ * source state. Each file is read again per tool call, which is what reports
+ * a source removed or replaced after activation.
+ * @param ctx - context carrying `tools`.
+ * @param config - validated {@link TaoluNetworkPharmacologyConfig}.
+ * @throws {NetworkPharmacologySourceUnavailableError} when the configured directory or one required file cannot be used at all.
+ * @throws {Error} when a configured bound cannot produce a bounded read.
+ */
+export function apply(ctx: Context, config: TaoluNetworkPharmacologyConfig): void {
+  assertConfigBounds(config)
+  for (const declaration of NETWORK_PHARMACOLOGY_SOURCES) {
+    const { filePath } = locateWorkbook(config.dataRoot, declaration.filenamePart, declaration.source)
+    inspectBoundedFile(filePath, config.maxFileBytes, declaration.source)
+  }
+  inspectBoundedFile(join(config.dataRoot, CTD_CACHE_PATH), config.maxFileBytes, CTD_SOURCE)
+  applyNetworkPharmacologyTool(ctx, config)
+}

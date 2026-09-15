@@ -1,0 +1,41 @@
+/* The Assistant step's attribution row: the product's mark and name, then when
+   the step ran. The clock is the step's own logged time, formatted by the
+   conversation dictionary exactly as a user row's is. */
+
+.assistantHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 4px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: calc(18px + var(--dsh-content-font-delta-secondary, 0px));
+}
+
+/* Decorative: the name beside it, not the glyph, is what the reader reads. Its
+   ink is the row's own secondary colour, which every scheme keeps legible on the
+   content ground — a brand-filled disc would need a foreground the palette does
+   not pair with it in both schemes. */
+.assistantAvatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: inherit;
+}
+
+.assistantName {
+  flex: none;
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--dsw-alias-label-primary);
+}
+
+.assistantClock {
+  flex: none;
+  margin-left: 2px;
+  color: var(--dsw-alias-label-tertiary);
+}

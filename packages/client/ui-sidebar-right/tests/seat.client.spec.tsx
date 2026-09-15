@@ -57,7 +57,7 @@ function transition(property = 'transform') {
   }
 }
 
-async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0) {
+async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0, collapsed = false) {
   const runtime = await SlotTestRuntime.create()
   runtimes.push(runtime)
   const frame = { openRightbar: vi.fn(), closeRightbar: vi.fn() }
@@ -107,6 +107,10 @@ async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0) {
     act(() => { controller.openResource(`dsh-resource://file/session/s-test/${name}`, options) })
     return controller.active()!
   }
+  // A fresh surface is already expanded (pixel-spec §右栏 1: the column never
+  // starts folded). Suites that assert the entry transition start from the
+  // collapsed state the user reaches through the collapse control.
+  if (collapsed) act(() => { instance.actions.setExpanded(SESSION, false) })
   return { runtime, feature, controller, instance, actions: instance.actions, layout, open, frame, pin, bodies, titles, hooks, view }
 }
 
@@ -132,7 +136,6 @@ describe('RightbarSeat presentation', () => {
 
   it.each([0, 1, 2])('selects the default from %i guide entries and protects only a sole guide', async (entryCount) => {
     const h = await mountSeat(1440, true, entryCount)
-    act(() => { h.controller.toggleExpanded() })
     const initial = Object.values(h.layout().tabs)[0]!
     expect(initial.kind).toBe(entryCount === 1 ? 'text' : 'guide')
     if (entryCount !== 1) {
@@ -188,9 +191,38 @@ describe('RightbarSeat presentation', () => {
     expect(getPane(h.layout(), h.layout().rootId).tabs).toHaveLength(1)
   })
 
+  it('draws a lone tab\'s strip as chrome over the body and restores it with a second tab', async () => {
+    const h = await mountSeat()
+    // The fresh surface holds exactly one tab (its seeded guide), so the strip
+    // is already the lone state.
+    const panel = element(h.view.container, '[data-sidebar-right-panel]')
+    // The lone state rides the box the strip is drawn in: the kit renders the
+    // strip, so the embedder's only lever over it is that box.
+    const body = panel.firstElementChild as HTMLElement
+    // The strip stays mounted — its controls hold the add and presentation
+    // verbs — while its chip box is what the lone state hides.
+    const strip = element(h.view.container, '[data-dockkit-strip]')
+    expect(body.querySelector('[data-dockkit-strip]')).toBe(strip)
+    expect(strip.querySelector('[data-dockkit-strip-tabs]')).not.toBeNull()
+    expect(body.className).toContain('loneTab')
+
+    // A second tab is a sibling to select against: the chip box comes back with
+    // the row it lives in.
+    const second = h.open('second.txt')
+    expect(body.className).not.toContain('loneTab')
+    expect(strip.querySelector(`[data-dockkit-tab="${second.id}"]`)).not.toBeNull()
+
+    act(() => { h.actions.closeTab(SESSION, second.id) })
+    expect(Object.keys(h.layout().tabs)).toHaveLength(1)
+    expect(body.className).toContain('loneTab')
+  })
+
   it('keeps the panel mounted while collapsed and releases the frame on unmount', async () => {
     const h = await mountSeat()
     const panel = element(h.view.container, '[data-sidebar-right-panel]')
+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
+    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
+    act(() => { h.controller.toggleExpanded() })
     expect(panel.getAttribute('aria-hidden')).toBe('true')
     expect(h.frame.closeRightbar).toHaveBeenCalled()
     h.open()
@@ -279,20 +311,17 @@ describe('RightbarSeat presentation', () => {
 })
 
 describe('RightbarSeat fullscreen entry', () => {
-  it('retains the previous report until its transform finishes, then leaves the track in place on exit', async () => {
-    const h = await mountSeat()
+  it('reports the covering fullscreen only through the frame it leaves behind, and restores push on exit', async () => {
+    const h = await mountSeat(1440, true, 0, true)
     act(() => { h.actions.setMode(SESSION, 'fullscreen') })
     const panel = element(h.view.container, '[data-sidebar-right-panel]')
-    const slide = transition()
     const unrelated = transition('opacity')
-    vi.spyOn(panel, 'getAnimations').mockReturnValue([slide.animation, unrelated.animation])
-    h.frame.closeRightbar.mockClear()
+    vi.spyOn(panel, 'getAnimations').mockReturnValue([unrelated.animation])
+    // The mounted column reported its collapsed-but-drawn state on mount.
+    h.frame.openRightbar.mockClear()
     h.open()
     expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
     expect(panel.dataset['sidebarRightPanel']).toBe('fullscreen')
-    expect(h.frame.openRightbar).not.toHaveBeenCalled()
-    expect(h.frame.closeRightbar).not.toHaveBeenCalled()
-    await act(async () => { slide.finish(); await slide.animation.finished })
     expect(h.frame.openRightbar).toHaveBeenCalledExactlyOnceWith(true, true)
     fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
     expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
@@ -300,7 +329,8 @@ describe('RightbarSeat fullscreen entry', () => {
   })
 
   it('reports immediately without a transform transition, including zero-duration and reduced-motion entry', async () => {
-    const h = await mountSeat()
+    const h = await mountSeat(1440, true, 0, true)
+    h.frame.openRightbar.mockClear()
     act(() => { h.actions.setMode(SESSION, 'fullscreen') })
     const unrelated = transition('opacity')
     const ended = transition()
@@ -313,7 +343,8 @@ describe('RightbarSeat fullscreen entry', () => {
   })
 
   it('reports when reduced motion cancels the entering transition', async () => {
-    const h = await mountSeat(767, false)
+    const h = await mountSeat(767, false, 0, true)
+    h.frame.openRightbar.mockClear()
     const slide = transition()
     vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations').mockReturnValue([slide.animation])
     h.open()
@@ -323,7 +354,8 @@ describe('RightbarSeat fullscreen entry', () => {
   })
 
   it('waits for a replacement transform after cancellation', async () => {
-    const h = await mountSeat(767, false)
+    const h = await mountSeat(767, false, 0, true)
+    h.frame.openRightbar.mockClear()
     const first = transition()
     const replacement = transition()
     const animations = vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations')
@@ -337,7 +369,8 @@ describe('RightbarSeat fullscreen entry', () => {
   })
 
   it.each(['close', 'push', 'session', 'unmount'])('ignores a late completion after %s', async (change) => {
-    const h = await mountSeat()
+    const h = await mountSeat(1440, true, 0, true)
+    h.frame.openRightbar.mockClear()
     act(() => { h.actions.setMode(SESSION, 'fullscreen') })
     const slide = transition()
     vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations').mockReturnValue([slide.animation])
@@ -357,7 +390,8 @@ describe('RightbarSeat fullscreen entry', () => {
   })
 
   it('uses the current viewport report when entry crosses the fullscreen breakpoint', async () => {
-    const h = await mountSeat()
+    const h = await mountSeat(1440, true, 0, true)
+    h.frame.openRightbar.mockClear()
     act(() => { h.actions.setMode(SESSION, 'fullscreen') })
     const slide = transition()
     vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations').mockReturnValue([slide.animation])
@@ -369,7 +403,8 @@ describe('RightbarSeat fullscreen entry', () => {
   })
 
   it('does not delay normal presentation behind its slide', async () => {
-    const h = await mountSeat()
+    const h = await mountSeat(1440, true, 0, true)
+    h.frame.openRightbar.mockClear()
     const slide = transition()
     const animations = vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations')
       .mockReturnValue([slide.animation])
@@ -453,8 +488,6 @@ describe('slot-owned useTabInfo', () => {
 
   it('updates guide replacements through the same hook and guide boxes through framework injection', async () => {
     const h = await mountSeat()
-    // The first expansion seeds the guide the replacement renders over.
-    act(() => { h.controller.toggleExpanded() })
     let captured: SidebarRightTabInfo | undefined
     await act(async () => {
       h.runtime.ctx.sidebarRightTabs.register({

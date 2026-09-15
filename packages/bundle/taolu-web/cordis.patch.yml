@@ -1,0 +1,133 @@
+# The taolu (presales solution agent) layer: the product's default model route,
+# the browser workbench roster row, the agent-preset roster its four entries are
+# chosen from, and the settings rows this product removes. Apply after
+# dsh-web-app — this layer owns the ui-taolu-research row and the agent-presets
+# roster, and the id-target overrides below restate rows dsh-base and
+# dsh-web-app inserted.
+#
+# Deployment inputs are read from the environment because no machine or
+# repository default exists. This file names the root of the four entry presets;
+# each preset's own `agent.cordis.yml` reads the workbook path, the qa-service
+# checkout, and the optional NCBI API key its rows need.
+#
+# A patch replaces the targeted row's whole `config`, so each override below
+# restates every key it owns.
+
+# ── the product's default model route ───────────────────────────────────────
+
+# One catalog route: `zai-coding-cn` ships in pi-ai, so the endpoint protocol
+# and model metadata come from the installed catalog; `models` narrows that
+# catalog to the single model this product serves. The key resolves per request
+# through `ZHIPU_API_KEY` (inherited environment or the credential seam), so no
+# secret is stored in this file. A user-settings `llm-pi-ai:` section overrides
+# this row live, exactly as it does for any other route.
+- id: llm-pi-ai
+  config:
+    providers:
+      zai-coding-cn:
+        displayName: 智谱 GLM
+        apiKeyEnv: ZHIPU_API_KEY
+        baseURL: https://open.bigmodel.cn/api/paas/v4
+        models:
+          - id: glm-5.3-flash
+
+# The transport-independent default for Agents created by entry points, moved
+# onto the route above. Settings may still supply a saved selection, which this
+# layer does not remove.
+- id: agent-default-model
+  config:
+    provider: zai-coding-cn
+    model: glm-5.3-flash
+
+# ── the taolu research surface ──────────────────────────────────────────────
+
+- insert:
+    # Browser roster row: the left module entry and the Session-scoped GBD page
+    # over the taoluGbd projection. The row is declared here rather than by
+    # dsh-web-app because the workbench is this product's surface, not the
+    # generic Web build's.
+    - id: ui-taolu-research
+      name: '@deepseek-ai/dsh-client-ui-taolu-research'
+
+# ── the four entries ────────────────────────────────────────────────────────
+
+# The product's preset roster IS the four entries: `yunying`, `shouqian`,
+# `fangan`, and `shouhou`, shipped as this bundle's own `presets/` directory and
+# named by absolute path from the environment — no repository or deployed-machine
+# default exists. Every capability difference between the entries is composition:
+# the tools an entry may call are the rows its own composition names, so no
+# `taolu_*` tool is registered for the whole process and every session's catalog
+# follows from the entry it runs.
+#
+# `includeShippedRoot: false` keeps the coding presets (`standard`, `ptc`,
+# `cordis`, `minimal`) out of the picker. dsh-web-app inserted this row with
+# `default: standard`, which this roster does not carry, so the layer restates
+# the default beside every other key it owns.
+#
+# The root is `system`-trusted: the four entry compositions ship with the
+# product, so the picker cannot delete or overwrite them. `includeUserRoot`
+# keeps its schema default, which is how a deployment still authors its own
+# preset under `$DSH_HOME/.agent-presets`.
+#
+# The default is the entry whose composition carries all three product tools
+# (GBD, literature, scheme-answer): the workbench's left navigator marks those
+# modules as connected, so a session created without naming an entry must still
+# be able to call them.
+#
+# `scanRoot` reads a root as `resolve(expandHomePath(path))`, and `resolve('')`
+# is the process working directory, so an unset `TAOLU_PRESET_ROOT` contributes
+# NO root at all rather than scanning wherever the process happens to be
+# started. The roster then supplies none of these four ids, and its default
+# fails loud at resolution instead of composing a session with no entry.
+- id: agent-presets
+  config:
+    default: fangan
+    roots: !!js "process.env.TAOLU_PRESET_ROOT ? [{ path: process.env.TAOLU_PRESET_ROOT, trust: 'system' }] : []"
+    includeShippedRoot: false
+
+# ── settings removal ────────────────────────────────────────────────────────
+
+# This product ships fully pre-configured, so its settings surface is removed
+# rather than emptied: no reachable entry point, and no `$DSH_HOME/settings.yaml`
+# able to override the model route, the preset default, or any plugin row above.
+# Rows are disabled, never deleted, because dsh-base and dsh-web-app are shared
+# layers and a row absent from an overlay silently reappears the day a
+# composition above this one is reordered.
+#
+# `ui-settings` and `ui-agent-preset` deliberately stay. The first is the sole
+# provider of `settingsScope`/`settingsSchema`, which theme, locale, chat,
+# conversation, and permission hard-inject — disabling it leaves those fibers
+# pending with no timeout and no error. The second's picker and session-header
+# label are how a session states which entry it runs, not settings features.
+- id: ui-settings-general
+  disabled: true
+
+- id: ui-settings-models
+  disabled: true
+
+- id: ui-settings-plugin-inventory
+  disabled: true
+
+- id: ui-settings-plugins
+  disabled: true
+
+# The user-settings document provider itself (dsh-base's `settings` row,
+# `@deepseek-ai/dsh-settings-file`). Without a provider, every settings-namespace
+# consumer keeps the value its own composition entry supplies.
+- id: settings
+  disabled: true
+
+# Product surface removals (user decision 2026-09-13): the session header must
+# not expose the machine's filesystem or developer tooling to the end user.
+# Disabling these rows removes the "Open In..." explorer button, the session
+# trajectory tab (whose removal also collapses the tab strip to the single
+# conversation view), and the session-export menu. The workspace crumb stays:
+# it tells the user which workspace the session runs in.
+- id: ui-open-in-app
+  disabled: true
+
+- id: ui-trajectory
+  disabled: true
+
+- id: session-log-download
+  disabled: true

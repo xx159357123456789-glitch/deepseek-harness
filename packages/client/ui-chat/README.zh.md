@@ -18,6 +18,7 @@ kind: "package-reference"
 - [系统提示词行](#system-prompt-row)
 - [轮次 token 用量](#turn-token-usage)
 - [已完成轮次的页脚](#completed-turn-footer)
+- [消息呈现](#message-surfaces)
 - [轮次过程折叠](#turn-process-folding)
 - [滚动归属](#scroll-ownership)
 - [模型体验](#model-experience)
@@ -47,6 +48,13 @@ kind: "package-reference"
 ## 已完成轮次的页脚
 
 已完成轮次的操作页脚位于前方正文或扩展内容下方 20px。
+
+<a id="message-surfaces"></a>
+## 消息呈现
+
+用户与 steering 消息是右对齐气泡，底色为产品固定的浅青值 `rgb(232, 244, 240)`（见 `MessageItem.module.css`）。该底色在两种颜色方案下共用同一个值，因此气泡自带固定的墨色，而不是随方案变化的 label alias——后者会把深色方案的近白墨色画在这种底色上；`tests/chat-surface-styles.client.spec.ts` 按 WCAG AA 对该组合做度量。
+
+Assistant 步骤以一行署名开场：产品标记、`conversation` 字典中 `assistant.name` 键的名称，以及该步骤自身记录的时间——用与用户行相同的时钟格式化。标记只是装饰，其旁的名称才是文字。没有产生任何可见块且未在运行的步骤不绘制该行，因此名称不会为空的回答作引。
 
 -----
 

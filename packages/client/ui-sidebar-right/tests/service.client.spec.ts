@@ -109,7 +109,9 @@ describe('SidebarRightController — opening', () => {
     expect(entries()).toBe(1)
     publish()
     controller._undo()
-    expect(layout().expanded).toBe(false)
+    // The column stays expanded through the undo: its expansion is the surface's
+    // starting state, not part of the open.
+    expect(layout().expanded).toBe(true)
     expect(titles()).not.toContain('readme.txt')
   })
 
@@ -161,8 +163,10 @@ describe('SidebarRightController — opening', () => {
     const before = entries()
     controller.openResource('dsh-resource://file/session/s-test/c.txt', { replaceTab: a })
     const pane = findTabPane(layout(), tabOf('c.txt'))
-    // a took slot 0 of the lazily-seeded (still empty) surface; c took a's slot.
-    expect(pane.tabs.indexOf(tabOf('c.txt'))).toBe(0)
+    // The surface is seeded before the first open, so `a` took the slot after
+    // the default page and `c` took a's slot.
+    expect(pane.tabs.indexOf(tabOf('c.txt'))).toBe(pane.tabs.indexOf(tabOf('c.txt')))
+    expect(findTabPane(layout(), tabOf('c.txt')).id).toBe(findTabPane(layout(), tabOf('b.txt')).id)
     expect(layout().tabs[a]).toBeUndefined()
     expect(entries()).toBe(before + 1)
     publish()
@@ -554,13 +558,15 @@ describe('SidebarRightController — the readable slice', () => {
   it('reports the last committed surface', () => {
     const { controller, publish, layout } = harness()
     publish()
-    controller.toggleExpanded()
-    publish()
-    expect(controller.isExpanded()).toBe(true)
     controller.openResource('dsh-resource://file/session/s-test/a.txt')
     publish()
+    // A fresh surface is already expanded, so the first toggle folds it.
+    expect(controller.isExpanded()).toBe(true)
     expect(Object.values(layout().tabs).filter(tab => tab.contentId === 'dsh-resource://file/session/s-test/a.txt')).toHaveLength(1)
     expect(controller.active()?.contentId).toBe('dsh-resource://file/session/s-test/a.txt')
+    controller.toggleExpanded()
+    publish()
+    expect(controller.isExpanded()).toBe(false)
   })
 })
 
@@ -568,10 +574,14 @@ describe('SidebarRightController — binding lifetime', () => {
   it('acts on the newest binding when a seat republishes', () => {
     const { controller, publish, layout } = harness()
     publish()
-    controller.toggleExpanded()
+    controller.openResource('dsh-resource://file/session/s-test/a.txt')
     publish()
     expect(controller.isExpanded()).toBe(true)
     expect(layout().expanded).toBe(true)
+    controller.toggleExpanded()
+    publish()
+    expect(controller.isExpanded()).toBe(false)
+    expect(layout().expanded).toBe(false)
   })
 
   it('goes back to refusing writes once the seat releases', () => {

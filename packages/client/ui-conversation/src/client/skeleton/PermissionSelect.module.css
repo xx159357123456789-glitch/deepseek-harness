@@ -11,8 +11,13 @@
   border-radius: 24px;
   outline: none;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
+  color: var(--dsw-alias-label-tertiary);
+  /* The weakened chip of the pixel-spec composer (中栏 3): the access mode
+     states itself without competing with the message about to be sent. Kept at
+     12px on the tertiary ink and dimmed until it is used — never hidden, never
+     disabled, because it is still the control that changes the mode. */
+  font-size: var(--dsw-font-xxs-12-font-size);
+  opacity: 0.78;
   line-height: 20px;
   font-weight: 500;
   cursor: pointer;

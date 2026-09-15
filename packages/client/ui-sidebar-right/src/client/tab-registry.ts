@@ -3,7 +3,8 @@
  *
  * A registration is purely static — which addresses the type recognizes, how it
  * ranks against other types that recognize the same one, what the tab chip says,
- * and whether the type offers an entry box on the guide page. Nothing here is
+ * whether the type offers an entry box on the guide page, and whether its page
+ * is the column's default. Nothing here is
  * per-tab, per-session, or a runtime hook: stage two is the keyed
  * `sidebar.right.pane.tab` registration that supplies the body under the same
  * `kind`, and everything a body needs at runtime arrives in its props.
@@ -19,7 +20,8 @@
  * extension is the one in force — claims, `get`, the guide page, and the body
  * and title, which the seat finds under the definition's own `id` — and the
  * builtin resumes when the extension unregisters. Everything else colliding on
- * a kind throws, as does a second registration of an `id`.
+ * a kind throws, as does a second registration of an `id`, and a second type
+ * declaring `defaultPage`.
  *
  * Thunked copy (`title`, `guide[].title`, `guide[].description`) is read again
  * on every use, so a language change needs no re-registration.
@@ -125,6 +127,22 @@ export interface SidebarRightTabDefinition {
   readonly title: (address: string) => string
   /** Entry boxes for the guide page. Omit to stay off it. */
   readonly guide?: readonly SidebarRightGuideEntry[]
+  /**
+   * Whether this type's own page is the column's default page: the tab a fresh
+   * pane is seeded with, and the page a pane falls back to when it would
+   * otherwise stand empty.
+   *
+   * At most one registered type may declare it — two default pages are a
+   * wiring mistake, not a ranking, so the second registration throws. The
+   * declaration is not ranked against the guide-entry rule `contract/seed.ts`
+   * applies when nothing declares one: an explicit default page outranks it.
+   *
+   * The declaration belongs to the type, not to a precedence band: a
+   * registration that is shadowed under its kind still holds it, and a
+   * `defaultPage` type registered under a kind an `extension` already took
+   * over still supplies the default page.
+   */
+  readonly defaultPage?: boolean
 }
 
 /** What a routing decision settles on: who draws the address, and as what. */
@@ -218,6 +236,8 @@ function matcherFor(pattern: string): (address: string) => boolean {
 export class SidebarRightTabRegistry {
   private readonly kinds = new Map<string, KindSlot>()
   private readonly ids = new Set<string>()
+  /** The ids of the registrations declaring `defaultPage`, today's proof that at most one does. */
+  private readonly defaultPageIds = new Set<string>()
   private readonly listeners = new Set<() => void>()
   private registrations = 0
   private cached: readonly SidebarRightTabDefinition[] = []
@@ -234,15 +254,18 @@ export class SidebarRightTabRegistry {
    * An `extension` may register a kind a `builtin` already holds and takes it
    * over until it unregisters; a second registration in the same band, or any
    * registration meeting a `fallback` of the same kind, is a wiring mistake, and
-   * so is an `id` already in use.
+   * so is an `id` already in use, or a second type declaring `defaultPage`.
    * @param definition - the contributed type.
    * @returns idempotent disposer.
-   * @throws when the id is taken, or the kind is already registered in a way this one cannot coexist with.
+   * @throws when the id is taken, or the kind is already registered in a way this one cannot coexist with, or another type already declared the default page.
    */
   register(definition: SidebarRightTabDefinition): () => void {
     const { id, kind } = definition
     const band = definition.priority ?? DEFAULT_BAND
     if (this.ids.has(id)) throw new Error(`sidebarRight: tab type id "${id}" is already registered`)
+    if (definition.defaultPage === true && this.defaultPageIds.size > 0) {
+      throw new Error(`sidebarRight: tab type "${id}" declares the default page already declared by "${[...this.defaultPageIds][0]!}"`)
+    }
     const held = this.kinds.get(kind)
     if (held !== undefined && !coexists(held, band)) {
       throw new Error(`sidebarRight: tab kind "${kind}" is already registered (${held.inForce.band})`)
@@ -256,10 +279,12 @@ export class SidebarRightTabRegistry {
     }
     const dispose = this.ctx.effect(() => {
       this.ids.add(id)
+      if (definition.defaultPage === true) this.defaultPageIds.add(id)
       const slot = this.enter(kind, entry)
       this.refresh()
       return () => {
         this.ids.delete(id)
+        this.defaultPageIds.delete(id)
         this.leave(kind, slot, entry)
         this.refresh()
       }
@@ -324,6 +349,22 @@ export class SidebarRightTabRegistry {
    */
   get(kind: string): SidebarRightTabDefinition | undefined {
     return this.kinds.get(kind)?.inForce.definition
+  }
+
+  /**
+   * The kind whose type declared `defaultPage`.
+   * @returns the kind, or `undefined` when no registration declares one.
+   */
+  defaultPageKind(): string | undefined {
+    const [id] = this.defaultPageIds
+    if (id === undefined) return undefined
+    for (const slot of this.kinds.values()) {
+      for (const registered of [slot.inForce, slot.shadowed]) {
+        if (registered?.definition.id === id) return registered.definition.kind
+      }
+    }
+    /* v8 ignore next -- a set member without a registration is unreachable: register() adds both in one effect, and its teardown removes both. */
+    return undefined
   }
 
   /**

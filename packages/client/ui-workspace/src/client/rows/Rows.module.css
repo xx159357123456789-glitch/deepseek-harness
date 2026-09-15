@@ -10,6 +10,69 @@
   color: var(--dsw-alias-label-primary);
 }
 
+/* The current-Workspace card at the head of the browsing region (pixel-spec
+   左栏 3). It reads as a card rather than a row: its own ground and outline, the
+   small label over the Workspace name, and the chevron that raises the picker.
+   Both colours are alias tokens, so the card follows the sidebar's re-bound
+   values inside the forest-green column. */
+.workspaceCard {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspaceCard:hover {
+  background: var(--dsw-alias-interactive-bg-active);
+}
+
+.workspaceCardLabel,
+.workspaceCardName {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceCardLabel {
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: 14px;
+}
+
+.workspaceCardName {
+  font-size: var(--dsw-font-xs-13-font-size);
+  line-height: var(--dsw-font-xs-13-line-height);
+}
+
+/* The chevron trails the name on the card's own first line, so the card stays
+   two text lines tall however long the Workspace name is. */
+.workspaceCardGlyph {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: inline-flex;
+  color: var(--dsw-alias-label-secondary);
+  transform: translateY(-50%);
+}
+
+.workspaceCardName {
+  padding-right: 18px;
+}
+
 .projectRow:hover,
 .sessionRow:hover {
   background: var(--dsw-alias-interactive-bg-hover);
@@ -52,12 +115,21 @@
 .searchResultTitle {
   flex: 0 1 auto;
   min-width: 0;
-  margin-left: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 14px;
   line-height: 20px;
+}
+
+/* The status pair keeps the row's own 4px title gap on its trailing edge, so a
+   search row and a session row space their status from the title alike. */
+.searchResultStatus {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-right: 4px;
+  color: var(--dsw-alias-label-secondary);
 }
 
 .searchResultMeta {
@@ -100,7 +172,10 @@
   height: 20px;
 }
 
-/* Session cell (figma): pad 8, a 16px status slot, then a 4px title gap. */
+/* Session cell (figma): pad 8, a 16px status glyph slot, the status text, then
+   the title. Every row states its status as a glyph plus text
+   (pixel-spec, left column step 6); the glyph is decorative and the text is
+   the accessible name, so the pair never depends on colour. */
 .sessionRow {
   height: 32px;
   gap: 0;
@@ -111,10 +186,6 @@
 
 .sessionRow .title {
   margin: 0 6px 0 4px;
-}
-
-.flatSessionRowWithoutStatus .title {
-  margin-left: 0;
 }
 
 @keyframes row-in {
@@ -129,6 +200,35 @@
   align-items: center;
   justify-content: center;
   color: var(--dsw-alias-label-tertiary);
+}
+
+/* The tone rides the row's own status text and re-tones the glyph that
+   precedes it, so one class carries both halves of the pair. */
+.status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.statusMark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 20px;
+}
+
+.statusActive {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.statusAttention {
+  color: var(--dsw-alias-state-warn-label);
 }
 
 .visuallyHidden {
@@ -332,6 +432,14 @@
   font-size: 12px;
   line-height: 20px;
   color: #ADB2B8;
+}
+
+/* The hover card paints its own fixed surface in both schemes, so the status
+   pair takes the card's tone rather than the row's scheme-scoped ones. */
+.hoverStatus .status {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .iconButton {

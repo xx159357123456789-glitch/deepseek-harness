@@ -1,6 +1,9 @@
 import { memo, useCallback, useMemo } from 'react'
+import { IconSparkle16 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ChatNodeViewProps, TurnTailOwnerProps } from '../contract/slots.ts'
 import { AssistantMarkdown } from './AssistantMarkdown.tsx'
+import { formatMessageClock } from './message-chrome.ts'
+import css from './AssistantNodeView.module.css'
 
 /** Streaming, settled, and interrupted Assistant states share one keyed renderer instance. */
 export const AssistantNodeView = memo(function AssistantNodeView({
@@ -26,16 +29,31 @@ export const AssistantNodeView = memo(function AssistantNodeView({
     && turnProcess.spec.inlineReasoning
     && !turnProcess.open
   const revealProcess = useCallback(() => { turnProcess?.setOpen(true) }, [turnProcess])
+  // A step that produced nothing a reader can see — the interrupted arm after
+  // its notice was already stated — gets no attribution row: the name would
+  // introduce no answer.
+  const attributed = data.blocks.length > 0 || data.status === 'running'
   return (
-    <AssistantMarkdown
-      blocks={data.blocks}
-      streaming={data.status === 'running'}
-      interrupted={data.status === 'interrupted'}
-      renderMessageImages={renderMessageImages}
-      reasoningHidden={reasoningHidden}
-      revealProcess={revealProcess}
-      mentions={mentions}
-      t={t}
-    />
+    <>
+      {attributed && (
+        <div className={css.assistantHeader}>
+          <span className={css.assistantAvatar} aria-hidden>
+            <IconSparkle16 size={14} />
+          </span>
+          <span className={css.assistantName}>{t('assistant.name')}</span>
+          <span className={css.assistantClock}>{formatMessageClock(data.time, t)}</span>
+        </div>
+      )}
+      <AssistantMarkdown
+        blocks={data.blocks}
+        streaming={data.status === 'running'}
+        interrupted={data.status === 'interrupted'}
+        renderMessageImages={renderMessageImages}
+        reasoningHidden={reasoningHidden}
+        revealProcess={revealProcess}
+        mentions={mentions}
+        t={t}
+      />
+    </>
   )
 })

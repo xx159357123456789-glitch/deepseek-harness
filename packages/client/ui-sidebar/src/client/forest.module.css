@@ -1,0 +1,36 @@
+/*
+ * The left column's fixed colors (pixel-spec 全局 + 左栏 1).
+ *
+ * The navigation column is the product's anchor: one deep forest green in both
+ * color schemes, with a light ink for everything drawn on it. The values are
+ * CSS literals rather than alias tokens because the token layer is
+ * scheme-dependent, and this column deliberately is not: a scheme-scoped fill
+ * would repaint the column sage under the light scheme (ui-taolu-research's
+ * palette layer, `theme.ts`).
+ *
+ * The ink, hover, active, and divider values are re-bound here so every
+ * descendant that reads an alias token still resolves it inside the column:
+ * `--dsw-alias-label-*` and `--dsw-alias-interactive-bg-hover` are what the
+ * sidebar shell, the workspace browser, and the module navigator already
+ * consume. The light values match ui-taolu-research's dark scheme, so the light
+ * and dark schemes paint the same column.
+ */
+
+.forest {
+  --dsw-alias-label-primary: rgb(240, 245, 241);
+  --dsw-alias-label-secondary: rgb(203, 216, 207);
+  --dsw-alias-label-tertiary: rgb(166, 184, 172);
+  --dsw-alias-label-caption: rgb(166, 184, 172);
+  --dsw-alias-label-dimmed: rgb(166, 184, 172);
+  --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.10);
+  --dsw-alias-interactive-bg-hover-solid: rgba(255, 255, 255, 0.10);
+  --dsw-alias-interactive-bg-active: rgba(255, 255, 255, 0.16);
+  --dsw-alias-border-l1: rgba(255, 255, 255, 0.12);
+  --dsw-alias-border-l3: rgba(255, 255, 255, 0.14);
+  --dsw-alias-border-l4: rgba(255, 255, 255, 0.14);
+  /* The column ground. `--dsw-specific-sidebar-fill` is re-bound too, because
+     the workspace browser's fade and the layout column both read it. */
+  --dsw-specific-sidebar-fill: rgb(20, 40, 31);
+  background: rgb(20, 40, 31);
+  color: var(--dsw-alias-label-primary);
+}

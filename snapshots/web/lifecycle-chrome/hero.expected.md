@@ -4,23 +4,23 @@
 - button "New session":
   - img
   - text: New Session
-- text: Workspaces
+- text: Sessions
 - button "Search sessions":
   - img
-- textbox "Search sessions..."
+- textbox "Search past conversations…"
 - button "View options":
   - img
 - button "Add workspace":
   - img
 - tree "Sessions":
-  - treeitem "workspace" [expanded]:
+  - treeitem "Today" [expanded]:
     - img
-    - text: workspace
+    - text: Today
   - treeitem "New Session" [selected]
 - button "Settings":
   - img
   - text: Settings
-- text: Into the Unknown Preview
+- text: Presales Solution Agent
 - button "Choose workspace":
   - img
   - text: workspace
@@ -29,8 +29,7 @@
   - img
   - text: Standard mode
   - img
-- textbox "Describe what you want to build, / commands, @ files or sessions":
-  - paragraph
+- textbox "Ask a question or paste relevant content…"
 - button "Add files or run commands":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
@@ -38,3 +37,19 @@
   - text: DeepSeek-V4-Flash
   - img
 - button "Send message" [disabled]
+- tablist:
+  - tab "Files Close" [selected]:
+    - text: Files
+    - button "Close":
+      - img
+  - button "New tab":
+    - img
+  - button "Split"
+  - button "Fullscreen"
+  - button "Collapse right sidebar":
+    - img
+- text: {{cwd}}\workspace
+- button "Reload":
+  - img
+- list:
+  - listitem: Empty directory

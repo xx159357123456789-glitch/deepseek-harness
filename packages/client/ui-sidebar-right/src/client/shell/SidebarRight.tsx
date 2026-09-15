@@ -30,6 +30,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { clsx } from 'clsx'
 import { IconPanelLeftOutline16, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
@@ -105,6 +106,14 @@ export interface SidebarRightInjected {
   }
   /** Read a committed record's lifetime; never creates an occurrence. */
   readonly occurrence: (tab: Pick<TabRecord, 'id'>) => TabOccurrence
+  /**
+   * The no-Session guide's copy.
+   *
+   * The column root is a root-scope seat and this package binds its dictionary
+   * through the apply closure, so the words arrive here already localized: the
+   * root renders them and owns no dictionary of its own.
+   */
+  readonly guideCopy: { readonly title: string; readonly detail: string }
 }
 
 /** The column seat's props: session scope, so the session arrives as a standard prop. */
@@ -136,6 +145,27 @@ interface PanelProps {
 /** The guide tab one pane holds, if any: a pane holds at most one. */
 function guideIn(layout: LayoutState, paneId: PaneId): TabId | undefined {
   return findPaneContentTab(layout, paneId, pageAddress(GUIDE_KIND), GUIDE_KIND)
+}
+
+/**
+ * Whether the dock holds exactly one content tab.
+ *
+ * A lone tab has no sibling to select against, so its chip is a label rather
+ * than a choice, and the strip is one row of chrome above a workspace that is
+ * already the whole column. The panel then draws that row over the body
+ * instead of above it: the tab's own chip box is hidden, while the add, split,
+ * and panel controls keep their seats at the strip's end.
+ * @param layout - the session's committed dock layout.
+ * @returns whether one content tab is the whole dock.
+ */
+function holdsLoneTab(layout: LayoutState): boolean {
+  const tabCount = (paneId: PaneId): number => {
+    const node = layout.nodes[paneId]
+    return node?.kind === 'pane' ? node.tabs.length : 0
+  }
+  const count = dockPaneIds(layout).reduce((total, paneId) => total + tabCount(paneId), 0)
+    + layout.floats.reduce((total, paneId) => total + tabCount(paneId), 0)
+  return count === 1
 }
 
 /**
@@ -302,7 +332,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
       // accessibility tree.
       aria-hidden={!expanded || undefined}
     >
-      <div className={css.panelBody}>
+      <div className={clsx(css.panelBody, holdsLoneTab(surface.layout) && css.loneTab)}>
         <DockSurface
           state={surface.layout}
           canSplit={canSplit(surface.layout) && dockPaneIds(surface.layout).length < 2}

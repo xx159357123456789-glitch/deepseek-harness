@@ -317,8 +317,10 @@
   cursor: default;
 }
 
-/* Plan / Read-only / model — native <select>, chip-like closed chrome
-   (figma ToggleButton: 13/20 medium secondary, 12px chevron). */
+/* Plan / Read-only / model — native <select>, chip-like closed chrome. Weakened
+   to the pixel-spec's 中栏 3 treatment: 12px on the tertiary ink, dimmed until
+   it is used. It is still the control that changes the model, so it stays
+   enabled and reachable. */
 .select {
   max-width: 220px;
   height: 28px;
@@ -331,8 +333,9 @@
   background-repeat: no-repeat;
   background-position: right 4px center;
   background-size: 12px 12px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  opacity: 0.78;
   line-height: 20px;
   font-weight: 500;
   white-space: nowrap;
@@ -349,37 +352,80 @@
   cursor: default;
 }
 
-/* Primary send (figma IconButton 34:10465): 34px circle, #3964FE light /
-   #679EFE dark — the info-fill pair (500→400), NOT button-primary (ink);
-   white glyph; empty text = 0.4 opacity. */
+/* Primary send: the product's filled pill (pixel-spec 中栏 3) — the deep-teal
+   brand fill under the design system's foreground ink, with the glyph beside the
+   verb rather than a bare icon button. Its fill follows the active theme's
+   `--dsw-alias-brand-primary`. */
 .primary {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   flex: none;
-  width: 34px;
-  height: 34px;
+  min-height: 32px;
+  padding: 0 14px;
   border: none;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-alias-button-info-fill);
-  /* Static white, not the foreground token: the arrow stays white on the blue
-     fill in both themes (design 34:10465). */
-  color: #fff;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-family: inherit;
+  font-size: var(--dsw-font-xs-13-font-size);
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 100ms ease;
-  /* Opts out of the row's 2px downward shift (.row top pad): the send circle
+  /* Opts out of the row's 2px downward shift (.row top pad): the send pill
      keeps its original seat while the smaller chips sit lower. Transform, not
      margin, so flex centering math is untouched. */
   transform: translateY(-2px);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--dsw-alias-button-info-hover);
+  background: var(--dsw-alias-button-primary-hover);
 }
 
 .primary:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.primaryLabel {
+  white-space: nowrap;
+}
+
+/* Secondary stop: the same pill outline beside a primary that has become the
+   send verb again (a continuable child keeps both). */
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: 999px;
+  corner-shape: round;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xs-13-font-size);
+  font-weight: 500;
+  cursor: pointer;
+  transform: translateY(-2px);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.secondary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.secondaryLabel {
+  white-space: nowrap;
 }
 
 .retry {

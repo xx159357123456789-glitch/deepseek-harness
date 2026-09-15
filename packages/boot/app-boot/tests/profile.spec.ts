@@ -224,6 +224,10 @@ describe('loadProfile', () => {
       bundles: ['@deepseek-ai/dsh-sdk-minimal'],
       patchReload: 'startup',
     })
+    expect(PROFILE_TEMPLATES.taolu).toEqual({
+      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-taolu-web'],
+      patchReload: 'live',
+    })
     try {
       loadProfile('t', 'web', anchor, home)
     } catch {

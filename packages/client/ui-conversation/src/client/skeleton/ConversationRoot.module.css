@@ -77,6 +77,61 @@
   white-space: nowrap;
 }
 
+/* Workspace breadcrumb (pixel-spec, center column step 1): the column the
+   Session works in, above the Session's own ancestry. It is a statement, not
+   a control — no Workspace view is reachable from this header. */
+.workspaceCrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  margin-bottom: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.workspaceCrumb .crumbSep {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.crumbWorkspace {
+  flex: none;
+  color: var(--dsw-alias-label-caption);
+}
+
+.crumbWorkspaceName {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  text-overflow: ellipsis;
+}
+
+/* The running capsule: icon plus text on one rounded pill, so the state never
+   rests on colour or shape alone. */
+.statusCapsule {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 11px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.statusCapsuleMark {
+  flex: none;
+  color: var(--dsw-alias-state-success-primary);
+}
+
 .crumbSeg {
   display: inline-flex;
   align-items: center;

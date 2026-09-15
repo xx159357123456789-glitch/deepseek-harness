@@ -29,6 +29,8 @@ export const zh = {
   'dock.drop.bottom': '下分栏',
   'tab.guide.title': '开始',
   'tab.unavailable': '这类内容还没有可用的查看方式。',
+  'guide.noSession.title': '选择或新建会话后开始研究',
+  'guide.noSession.detail': '研究模块的参数、结论与证据都在这一栏显示。',
 } satisfies Record<string, string>
 
 /** Right-Sidebar dictionary key union. */
@@ -57,4 +59,6 @@ export const en = {
   'dock.drop.bottom': 'Add bottom split',
   'tab.guide.title': 'Start',
   'tab.unavailable': 'Nothing here can view this kind of content yet.',
+  'guide.noSession.title': 'Select or start a session to begin research',
+  'guide.noSession.detail': 'This column shows the research module\'s parameters, conclusion, and evidence.',
 } satisfies Record<SidebarRightKey, string>

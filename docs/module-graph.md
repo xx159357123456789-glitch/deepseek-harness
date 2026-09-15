@@ -132,6 +132,7 @@ flowchart TD
     pkg_headless["headless"]
     pkg_sdk_app["sdk-app"]
     pkg_sdk_minimal["sdk-minimal"]
+    pkg_taolu_web["taolu-web"]
     pkg_web_app["web-app"]
   end
   subgraph group_client["packages/client"]
@@ -179,6 +180,7 @@ flowchart TD
     pkg_client_ui_skill["client-ui-skill"]
     pkg_client_ui_slots["client-ui-slots"]
     pkg_client_ui_subagent["client-ui-subagent"]
+    pkg_client_ui_taolu_research["client-ui-taolu-research"]
     pkg_client_ui_theme["client-ui-theme"]
     pkg_client_ui_tool["client-ui-tool"]
     pkg_client_ui_trajectory["client-ui-trajectory"]
@@ -341,6 +343,20 @@ flowchart TD
     pkg_subprocess["subprocess"]
     pkg_subprocess_local["subprocess-local"]
     pkg_win32_process["win32-process"]
+  end
+  subgraph group_taolu["packages/taolu"]
+    pkg_research_rules["research-rules"]
+    pkg_taolu_disease_taxonomy["taolu-disease-taxonomy"]
+    pkg_tool_cohort_dictionary["tool-cohort-dictionary"]
+    pkg_tool_faers["tool-faers"]
+    pkg_tool_gbd["tool-gbd"]
+    pkg_tool_geo["tool-geo"]
+    pkg_tool_literature["tool-literature"]
+    pkg_tool_mimic["tool-mimic"]
+    pkg_tool_mr["tool-mr"]
+    pkg_tool_network_pharmacology["tool-network-pharmacology"]
+    pkg_tool_nhanes["tool-nhanes"]
+    pkg_tool_qa["tool-qa"]
   end
   subgraph group_terminal["packages/terminal"]
     pkg_terminal["terminal"]
@@ -874,6 +890,33 @@ flowchart TD
   pkg_tool_pwsh_persistent --> pkg_terminal
   pkg_tool_pwsh_persistent --> pkg_timeout
   pkg_tool_pwsh_persistent --> pkg_tools
+  pkg_tool_cohort_dictionary --> pkg_session
+  pkg_tool_cohort_dictionary --> pkg_session_projection
+  pkg_tool_cohort_dictionary --> pkg_tools
+  pkg_tool_cohort_dictionary --> pkg_util_values
+  pkg_tool_faers --> pkg_tools
+  pkg_tool_gbd --> pkg_session
+  pkg_tool_gbd --> pkg_session_projection
+  pkg_tool_gbd --> pkg_timeout
+  pkg_tool_gbd --> pkg_tools
+  pkg_tool_gbd --> pkg_web
+  pkg_tool_geo --> pkg_llm
+  pkg_tool_geo --> pkg_session
+  pkg_tool_geo --> pkg_session_projection
+  pkg_tool_geo --> pkg_timeout
+  pkg_tool_geo --> pkg_tools
+  pkg_tool_literature --> pkg_llm
+  pkg_tool_literature --> pkg_session
+  pkg_tool_literature --> pkg_session_projection
+  pkg_tool_literature --> pkg_timeout
+  pkg_tool_literature --> pkg_tools
+  pkg_tool_literature --> pkg_web
+  pkg_tool_mimic --> pkg_tools
+  pkg_tool_mr --> pkg_tools
+  pkg_tool_network_pharmacology --> pkg_tools
+  pkg_tool_qa --> pkg_session
+  pkg_tool_qa --> pkg_session_projection
+  pkg_tool_qa --> pkg_tools
   pkg_tool_terminal --> pkg_agent
   pkg_tool_terminal --> pkg_jobs
   pkg_tool_terminal --> pkg_llm
@@ -1210,6 +1253,7 @@ flowchart TD
 | [`base`](../packages/bundle/base) | `bundle` | — |
 | [`sdk-app`](../packages/bundle/sdk-app) | `bundle` | — |
 | [`sdk-minimal`](../packages/bundle/sdk-minimal) | `bundle` | — |
+| [`taolu-web`](../packages/bundle/taolu-web) | `bundle` | — |
 | [`client-connection`](../packages/client/connection) | `client` | — |
 | [`client-hmr`](../packages/client/hmr) | `client` | — |
 | [`client-locale`](../packages/client/locale) | `client` | — |
@@ -1253,6 +1297,7 @@ flowchart TD
 | [`client-ui-skill`](../packages/client/ui-skill) | `client` | — |
 | [`client-ui-slots`](../packages/client/ui-slots) | `client` | — |
 | [`client-ui-subagent`](../packages/client/ui-subagent) | `client` | — |
+| [`client-ui-taolu-research`](../packages/client/ui-taolu-research) | `client` | — |
 | [`client-ui-theme`](../packages/client/ui-theme) | `client` | — |
 | [`client-ui-tool`](../packages/client/ui-tool) | `client` | — |
 | [`client-ui-trajectory`](../packages/client/ui-trajectory) | `client` | — |
@@ -1279,6 +1324,9 @@ flowchart TD
 | [`session-format-v2-to-v3`](../packages/session/session-format-v2-to-v3) | `session` | — |
 | [`storage`](../packages/storage/storage) | `storage` | — |
 | [`win32-process`](../packages/subprocess/win32-process) | `subprocess` | — |
+| [`research-rules`](../packages/taolu/research-rules) | `taolu` | — |
+| [`taolu-disease-taxonomy`](../packages/taolu/disease-taxonomy) | `taolu` | — |
+| [`tool-nhanes`](../packages/taolu/tool-nhanes) | `taolu` | — |
 | [`llm-mock-server`](../packages/test-support/llm-mock-server) | `test-support` | — |
 | [`remote-mock`](../packages/test-support/remote-mock) | `test-support` | — |
 | [`typert-generator`](../packages/typert/generator) | `typert` | — |
@@ -1412,6 +1460,15 @@ flowchart TD
 | [`shell-env`](../packages/shell/shell-env) | `shell` | [`home-paths`](../packages/util/home-paths), [`shell`](../packages/shell/shell), [`tools`](../packages/core/tools) |
 | [`tool-bash-persistent`](../packages/shell/tool-bash-persistent) | `shell` | [`agent`](../packages/core/agent), [`terminal`](../packages/terminal/terminal), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
 | [`tool-pwsh-persistent`](../packages/shell/tool-pwsh-persistent) | `shell` | [`agent`](../packages/core/agent), [`terminal`](../packages/terminal/terminal), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
+| [`tool-cohort-dictionary`](../packages/taolu/tool-cohort-dictionary) | `taolu` | [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`tools`](../packages/core/tools), [`util-values`](../packages/util/values) |
+| [`tool-faers`](../packages/taolu/tool-faers) | `taolu` | [`tools`](../packages/core/tools) |
+| [`tool-gbd`](../packages/taolu/tool-gbd) | `taolu` | [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools), [`web`](../packages/web/web) |
+| [`tool-geo`](../packages/taolu/tool-geo) | `taolu` | [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
+| [`tool-literature`](../packages/taolu/tool-literature) | `taolu` | [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools), [`web`](../packages/web/web) |
+| [`tool-mimic`](../packages/taolu/tool-mimic) | `taolu` | [`tools`](../packages/core/tools) |
+| [`tool-mr`](../packages/taolu/tool-mr) | `taolu` | [`tools`](../packages/core/tools) |
+| [`tool-network-pharmacology`](../packages/taolu/tool-network-pharmacology) | `taolu` | [`tools`](../packages/core/tools) |
+| [`tool-qa`](../packages/taolu/tool-qa) | `taolu` | [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`tools`](../packages/core/tools) |
 | [`tool-terminal`](../packages/terminal/tool-terminal) | `terminal` | [`agent`](../packages/core/agent), [`jobs`](../packages/jobs/jobs), [`llm`](../packages/llm/llm), [`output-retention`](../packages/util/output-retention), [`system-prompt`](../packages/core/system-prompt), [`terminal`](../packages/terminal/terminal), [`tools`](../packages/core/tools) |
 | [`llm-replay`](../packages/test-support/llm-replay) | `test-support` | [`compaction`](../packages/compaction/compaction), [`deepseek-llm-api-extensions`](../packages/llm/deepseek-llm-api-extensions), [`llm`](../packages/llm/llm), [`session`](../packages/core/session) |
 | [`tool-workflow`](../packages/workflow/tool-workflow) | `workflow` | [`agent`](../packages/core/agent), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workflow`](../packages/workflow/workflow) |

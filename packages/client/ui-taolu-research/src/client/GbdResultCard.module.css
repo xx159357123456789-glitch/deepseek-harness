@@ -1,0 +1,87 @@
+/* The settled GBD call's result card in the transcript. A card on the warm
+   conversation ground: the product's own hairline for its edge and its light
+   lift for the shadow, whose values the palette layer supplies. Semantic tokens
+   and minted product tokens only; no literal colour. */
+
+.root {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 4px 0 2px;
+  border: 1px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-specific-taolu-card-shadow);
+}
+
+/* The card body is the control that opens the record: its own visible text is
+   its accessible name, so no aria-label restates it. */
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.body:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.body:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.summary {
+  display: block;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+}
+
+.count {
+  display: block;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.cta {
+  display: block;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-link);
+}
+
+/* The copy control sits beside the body inside the card, never inside it: a
+   button nested in the card's own button is invalid, and a copy click must not
+   open the dialog. */
+.copy {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin: 8px 8px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.copy:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}

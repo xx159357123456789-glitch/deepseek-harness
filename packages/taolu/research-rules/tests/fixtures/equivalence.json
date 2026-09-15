@@ -1,0 +1,1638 @@
+{
+  "meta": {
+    "sourceDigests": {
+      "D:\\claude\\yunying\\config\\snowball_routes.yaml": "34bd249989f5c503740d4744c6c935c665410c227b98b92b2b8aa54087b6d3e8",
+      "D:\\claude\\yunying\\core\\snowball_catalog.py": "6c247f6c73c9bd671a952dae0da04baad8a1ab4dc2980fb38662e1f0407f2ac9",
+      "D:\\claude\\yunying\\core\\snowball_screening.py": "fb6f17d1dfa3dac8ea1ba1cc98ded38f72fff9361edf950c92dac048215e5501",
+      "D:\\claude\\yunying\\core\\redline.py": "50e700ba051e074b55dc2fd07f20787743602fdc3151e21505bd877c8e3ad1c4"
+    },
+    "pythonVersion": "3.14.3",
+    "generator": "tests/fixtures/generate_fixtures.py"
+  },
+  "routes": {
+    "meta": {
+      "sourceDigests": {
+        "D:\\claude\\yunying\\config\\snowball_routes.yaml": "34bd249989f5c503740d4744c6c935c665410c227b98b92b2b8aa54087b6d3e8",
+        "D:\\claude\\yunying\\core\\snowball_catalog.py": "6c247f6c73c9bd671a952dae0da04baad8a1ab4dc2980fb38662e1f0407f2ac9",
+        "D:\\claude\\yunying\\core\\snowball_screening.py": "fb6f17d1dfa3dac8ea1ba1cc98ded38f72fff9361edf950c92dac048215e5501",
+        "D:\\claude\\yunying\\core\\redline.py": "50e700ba051e074b55dc2fd07f20787743602fdc3151e21505bd877c8e3ad1c4"
+      },
+      "pythonVersion": "3.14.3",
+      "routeCount": 14,
+      "manualRequirementCount": 7,
+      "deliveryMonthCount": 4
+    },
+    "routes": {
+      "transcriptomics": {
+        "name": "转录组",
+        "start_price_wan": 2,
+        "price_text": "2 万起",
+        "evidence_query": "GEO",
+        "screening_rule": "geo_gse",
+        "greenMinimumDeclared": false
+      },
+      "single_cell": {
+        "name": "单细胞转录组",
+        "start_price_wan": 3,
+        "price_text": "3–10 万",
+        "evidence_query": "GEO AND (scRNA-seq OR single cell RNA)",
+        "screening_rule": "geo_gse",
+        "greenMinimumDeclared": false
+      },
+      "spatial_transcriptomics": {
+        "name": "空间转录组",
+        "start_price_wan": 4,
+        "price_text": "4 万起",
+        "evidence_query": "spatial transcriptomics OR spatially resolved transcriptomics",
+        "screening_rule": "geo_gse",
+        "greenMinimumDeclared": false
+      },
+      "mr": {
+        "name": "孟德尔随机化",
+        "start_price_wan": 2,
+        "price_text": "2–10 万",
+        "evidence_query": "Mendelian randomization",
+        "screening_rule": "direct_literature",
+        "green_minimum": 3,
+        "greenMinimumDeclared": true
+      },
+      "mimic": {
+        "name": "MIMIC",
+        "start_price_wan": 3,
+        "price_text": "3 万起",
+        "evidence_query": "MIMIC",
+        "screening_rule": "database_literature",
+        "greenMinimumDeclared": false
+      },
+      "nhanes": {
+        "name": "NHANES",
+        "start_price_wan": 3,
+        "price_text": "3 万起",
+        "evidence_query": "NHANES",
+        "screening_rule": "database_literature",
+        "greenMinimumDeclared": false
+      },
+      "seer": {
+        "name": "SEER",
+        "start_price_wan": 3,
+        "price_text": "3 万起",
+        "evidence_query": "SEER",
+        "screening_rule": "database_literature",
+        "greenMinimumDeclared": false
+      },
+      "gbd": {
+        "name": "GBD",
+        "start_price_wan": 5,
+        "price_text": "5 万起",
+        "evidence_query": "GBD",
+        "screening_rule": "database_literature",
+        "greenMinimumDeclared": false
+      },
+      "faers": {
+        "name": "FAERS",
+        "start_price_wan": 3,
+        "price_text": "3 万起",
+        "evidence_query": "FAERS",
+        "screening_rule": "database_literature",
+        "greenMinimumDeclared": false
+      },
+      "meta": {
+        "name": "Meta 分析",
+        "start_price_wan": 3,
+        "price_text": "3 万起",
+        "evidence_query": "clinical study",
+        "screening_rule": "direct_literature",
+        "green_minimum": 3,
+        "greenMinimumDeclared": true
+      },
+      "bibliometric": {
+        "name": "文献计量学",
+        "start_price_wan": 3,
+        "price_text": "3 万起",
+        "evidence_query": "",
+        "screening_rule": "volume",
+        "green_minimum": 300,
+        "greenMinimumDeclared": true
+      },
+      "clinical_ml": {
+        "name": "临床数据库 + 机器学习",
+        "start_price_wan": 6,
+        "price_text": "6 万起，具体方案人工评估",
+        "evidence_query": "machine learning",
+        "screening_rule": "database_literature",
+        "greenMinimumDeclared": false
+      },
+      "network_pharmacology": {
+        "name": "网络药理学",
+        "start_price_wan": 2,
+        "price_text": "2–10 万",
+        "evidence_query": "network pharmacology AND enrichment analysis",
+        "screening_rule": "duplicate_check",
+        "greenMinimumDeclared": false
+      },
+      "network_toxicology": {
+        "name": "网络毒理学",
+        "start_price_wan": 2,
+        "price_text": "2–10 万",
+        "evidence_query": "network toxicology AND enrichment analysis",
+        "screening_rule": "duplicate_check",
+        "greenMinimumDeclared": false
+      }
+    },
+    "routeIds": [
+      "transcriptomics",
+      "single_cell",
+      "spatial_transcriptomics",
+      "mr",
+      "mimic",
+      "nhanes",
+      "seer",
+      "gbd",
+      "faers",
+      "meta",
+      "bibliometric",
+      "clinical_ml",
+      "network_pharmacology",
+      "network_toxicology"
+    ],
+    "manualRequirements": [
+      "自测转录组",
+      "蛋白组",
+      "代谢组",
+      "临床问卷",
+      "影像组学",
+      "Shiny 数据库搭建",
+      "多中心临床数据库"
+    ],
+    "regularDeliveryMonths": {
+      "1-4分": "2 个月",
+      "5-6分": "3 个月",
+      "7-8分": "3.5–4 个月",
+      "9-10分": "4.5–5 个月"
+    }
+  },
+  "screening": {
+    "meta": {
+      "sourceDigests": {
+        "D:\\claude\\yunying\\config\\snowball_routes.yaml": "34bd249989f5c503740d4744c6c935c665410c227b98b92b2b8aa54087b6d3e8",
+        "D:\\claude\\yunying\\core\\snowball_catalog.py": "6c247f6c73c9bd671a952dae0da04baad8a1ab4dc2980fb38662e1f0407f2ac9",
+        "D:\\claude\\yunying\\core\\snowball_screening.py": "fb6f17d1dfa3dac8ea1ba1cc98ded38f72fff9361edf950c92dac048215e5501",
+        "D:\\claude\\yunying\\core\\redline.py": "50e700ba051e074b55dc2fd07f20787743602fdc3151e21505bd877c8e3ad1c4"
+      },
+      "pythonVersion": "3.14.3",
+      "classifyCaseCount": 31,
+      "filterCaseCount": 25,
+      "extractCaseCount": 9
+    },
+    "routeEvidenceTerms": {
+      "bibliometric": [
+        "bibliometric",
+        "scientometric"
+      ],
+      "faers": [
+        "FAERS",
+        "FDA Adverse Event Reporting System"
+      ],
+      "gbd": [
+        "GBD",
+        "Global Burden of Disease"
+      ],
+      "meta": [
+        "clinical",
+        "cohort",
+        "trial",
+        "randomized",
+        "randomised"
+      ],
+      "mimic": [
+        "MIMIC",
+        "Medical Information Mart for Intensive Care"
+      ],
+      "mr": [
+        "Mendelian randomization",
+        "Mendelian randomisation"
+      ],
+      "network_pharmacology": [
+        "network pharmacology"
+      ],
+      "network_toxicology": [
+        "network toxicology"
+      ],
+      "nhanes": [
+        "NHANES",
+        "National Health and Nutrition Examination Survey"
+      ],
+      "seer": [
+        "SEER",
+        "Surveillance, Epidemiology, and End Results"
+      ],
+      "single_cell": [
+        "single-cell",
+        "single cell",
+        "scRNA",
+        "snRNA",
+        "GEO",
+        "GSE",
+        "GSM"
+      ],
+      "spatial_transcriptomics": [
+        "spatial transcriptomics",
+        "spatially resolved transcriptomics"
+      ],
+      "transcriptomics": [
+        "GEO",
+        "GSE",
+        "GSM"
+      ]
+    },
+    "databaseRoutes": [
+      "clinical_ml",
+      "faers",
+      "gbd",
+      "mimic",
+      "nhanes",
+      "seer"
+    ],
+    "titleDiseaseRoutes": [
+      "clinical_ml",
+      "faers",
+      "gbd",
+      "mimic",
+      "mr",
+      "nhanes",
+      "seer"
+    ],
+    "classify": [
+      {
+        "label": "volume_yellow_just_below",
+        "routeId": "bibliometric",
+        "count": 299,
+        "articles": [],
+        "expected": {
+          "routeId": "bibliometric",
+          "routeName": "文献计量学",
+          "status": "yellow",
+          "reason": "相关题目/摘要文献数未达到 300 篇门槛，需人工复核",
+          "count": 299,
+          "evidencePmids": []
+        }
+      },
+      {
+        "label": "volume_green_exactly_at",
+        "routeId": "bibliometric",
+        "count": 300,
+        "articles": [],
+        "expected": {
+          "routeId": "bibliometric",
+          "routeName": "文献计量学",
+          "status": "green",
+          "reason": "相关题目/摘要文献数达到 300 篇门槛",
+          "count": 300,
+          "evidencePmids": []
+        }
+      },
+      {
+        "label": "volume_green_above",
+        "routeId": "bibliometric",
+        "count": 301,
+        "articles": [],
+        "expected": {
+          "routeId": "bibliometric",
+          "routeName": "文献计量学",
+          "status": "green",
+          "reason": "相关题目/摘要文献数达到 300 篇门槛",
+          "count": 301,
+          "evidencePmids": []
+        }
+      },
+      {
+        "label": "volume_green_zero_articles",
+        "routeId": "bibliometric",
+        "count": 5000,
+        "articles": [],
+        "expected": {
+          "routeId": "bibliometric",
+          "routeName": "文献计量学",
+          "status": "green",
+          "reason": "相关题目/摘要文献数达到 300 篇门槛",
+          "count": 5000,
+          "evidencePmids": []
+        }
+      },
+      {
+        "label": "geo_gse_green_gse",
+        "routeId": "transcriptomics",
+        "count": 40,
+        "articles": [
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          }
+        ],
+        "expected": {
+          "routeId": "transcriptomics",
+          "routeName": "转录组",
+          "status": "green",
+          "reason": "前 5 篇直接相关文献中可见 GSE 数据集凭证",
+          "count": 40,
+          "evidencePmids": [
+            "10000001"
+          ]
+        }
+      },
+      {
+        "label": "geo_gse_green_gsm_only",
+        "routeId": "transcriptomics",
+        "count": 1,
+        "articles": [
+          {
+            "pmid": "10000006",
+            "title": "Pan-cancer atlas",
+            "abstract": "DIFFUSE glioma was analysed using GSE889900 and GSM112233."
+          }
+        ],
+        "expected": {
+          "routeId": "transcriptomics",
+          "routeName": "转录组",
+          "status": "green",
+          "reason": "前 5 篇直接相关文献中可见 GSE 数据集凭证",
+          "count": 1,
+          "evidencePmids": [
+            "10000006"
+          ]
+        }
+      },
+      {
+        "label": "geo_gse_yellow_no_accession",
+        "routeId": "transcriptomics",
+        "count": 40,
+        "articles": [
+          {
+            "pmid": "10000003",
+            "title": "DIFFUSE glioma survival",
+            "abstract": "A retrospective review of 400 patients with no public dataset."
+          }
+        ],
+        "expected": {
+          "routeId": "transcriptomics",
+          "routeName": "转录组",
+          "status": "yellow",
+          "reason": "检索到相关文献，但前 5 篇未见 GSE 数据集凭证，需人工复核",
+          "count": 40,
+          "evidencePmids": [
+            "10000003"
+          ]
+        }
+      },
+      {
+        "label": "geo_gse_yellow_no_articles",
+        "routeId": "transcriptomics",
+        "count": 40,
+        "articles": [],
+        "expected": {
+          "routeId": "transcriptomics",
+          "routeName": "转录组",
+          "status": "yellow",
+          "reason": "检索到相关文献，但前 5 篇未见 GSE 数据集凭证，需人工复核",
+          "count": 40,
+          "evidencePmids": []
+        }
+      },
+      {
+        "label": "geo_gse_single_cell_green",
+        "routeId": "single_cell",
+        "count": 12,
+        "articles": [
+          {
+            "pmid": "10000011",
+            "title": "DIFFUSE glioma single-cell landscape",
+            "abstract": "We performed scRNA-seq and deposited data in GSE200001."
+          }
+        ],
+        "expected": {
+          "routeId": "single_cell",
+          "routeName": "单细胞转录组",
+          "status": "green",
+          "reason": "前 5 篇直接相关文献中可见 GSE 数据集凭证",
+          "count": 12,
+          "evidencePmids": [
+            "10000011"
+          ]
+        }
+      },
+      {
+        "label": "geo_gse_single_cell_yellow_repository_only",
+        "routeId": "single_cell",
+        "count": 12,
+        "articles": [
+          {
+            "pmid": "10000012",
+            "title": "DIFFUSE glioma transcriptome",
+            "abstract": "Data came from GSE200002, a bulk RNA-seq cohort."
+          }
+        ],
+        "expected": {
+          "routeId": "single_cell",
+          "routeName": "单细胞转录组",
+          "status": "green",
+          "reason": "前 5 篇直接相关文献中可见 GSE 数据集凭证",
+          "count": 12,
+          "evidencePmids": [
+            "10000012"
+          ]
+        }
+      },
+      {
+        "label": "geo_gse_spatial_no_terms_yellow",
+        "routeId": "spatial_transcriptomics",
+        "count": 7,
+        "articles": [
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          }
+        ],
+        "expected": {
+          "routeId": "spatial_transcriptomics",
+          "routeName": "空间转录组",
+          "status": "green",
+          "reason": "前 5 篇直接相关文献中可见 GSE 数据集凭证",
+          "count": 7,
+          "evidencePmids": [
+            "10000001"
+          ]
+        }
+      },
+      {
+        "label": "direct_default_yellow_zero_count",
+        "routeId": "network_pharmacology",
+        "count": 0,
+        "articles": [],
+        "expected": {
+          "routeId": "network_pharmacology",
+          "routeName": "网络药理学",
+          "status": "yellow",
+          "reason": "需结合药物/毒物研究对象开展 PubMed 与 CNKI 查重，不能仅凭疾病自动判定",
+          "count": 0,
+          "evidencePmids": []
+        }
+      },
+      {
+        "label": "direct_default_green_one",
+        "routeId": "meta",
+        "count": 1,
+        "articles": [
+          {
+            "pmid": "10000041",
+            "title": "DIFFUSE glioma treatment",
+            "abstract": "A randomized clinical trial in a prospective cohort."
+          }
+        ],
+        "expected": {
+          "routeId": "meta",
+          "routeName": "Meta 分析",
+          "status": "yellow",
+          "reason": "仅检索到 1 篇，低于 3 篇初筛门槛，需人工复核",
+          "count": 1,
+          "evidencePmids": [
+            "10000041"
+          ]
+        }
+      },
+      {
+        "label": "direct_default_green_exactly_at",
+        "routeId": "meta",
+        "count": 3,
+        "articles": [
+          {
+            "pmid": "10000041",
+            "title": "DIFFUSE glioma treatment",
+            "abstract": "A randomized clinical trial in a prospective cohort."
+          }
+        ],
+        "expected": {
+          "routeId": "meta",
+          "routeName": "Meta 分析",
+          "status": "green",
+          "reason": "达到 3 篇，可作为初筛研究基础",
+          "count": 3,
+          "evidencePmids": [
+            "10000041"
+          ]
+        }
+      },
+      {
+        "label": "direct_default_green_many",
+        "routeId": "meta",
+        "count": 91,
+        "articles": [
+          {
+            "pmid": "10000041",
+            "title": "DIFFUSE glioma treatment",
+            "abstract": "A randomized clinical trial in a prospective cohort."
+          }
+        ],
+        "expected": {
+          "routeId": "meta",
+          "routeName": "Meta 分析",
+          "status": "green",
+          "reason": "达到 3 篇，可作为初筛研究基础",
+          "count": 91,
+          "evidencePmids": [
+            "10000041"
+          ]
+        }
+      },
+      {
+        "label": "direct_three_yellow_count_zero",
+        "routeId": "mr",
+        "count": 0,
+        "articles": [],
+        "expected": {
+          "routeId": "mr",
+          "routeName": "孟德尔随机化",
+          "status": "red",
+          "reason": "未检索到直接相关文献凭证",
+          "count": 0,
+          "evidencePmids": []
+        }
+      },
+      {
+        "label": "direct_three_yellow_just_below",
+        "routeId": "mr",
+        "count": 2,
+        "articles": [
+          {
+            "pmid": "10000031",
+            "title": "DIFFUSE glioma risk",
+            "abstract": "A two-sample Mendelian randomization analysis was performed."
+          }
+        ],
+        "expected": {
+          "routeId": "mr",
+          "routeName": "孟德尔随机化",
+          "status": "yellow",
+          "reason": "仅检索到 2 篇，低于 3 篇初筛门槛，需人工复核",
+          "count": 2,
+          "evidencePmids": [
+            "10000031"
+          ]
+        }
+      },
+      {
+        "label": "direct_three_green_exactly_at",
+        "routeId": "mr",
+        "count": 3,
+        "articles": [
+          {
+            "pmid": "10000031",
+            "title": "DIFFUSE glioma risk",
+            "abstract": "A two-sample Mendelian randomization analysis was performed."
+          },
+          {
+            "pmid": "10000032",
+            "title": "DIFFUSE glioma risk",
+            "abstract": "We conducted Mendelian randomisation using summary statistics."
+          }
+        ],
+        "expected": {
+          "routeId": "mr",
+          "routeName": "孟德尔随机化",
+          "status": "green",
+          "reason": "达到 3 篇，可作为初筛研究基础",
+          "count": 3,
+          "evidencePmids": [
+            "10000031",
+            "10000032"
+          ]
+        }
+      },
+      {
+        "label": "direct_three_green_above",
+        "routeId": "mr",
+        "count": 4,
+        "articles": [
+          {
+            "pmid": "10000031",
+            "title": "DIFFUSE glioma risk",
+            "abstract": "A two-sample Mendelian randomization analysis was performed."
+          },
+          {
+            "pmid": "10000032",
+            "title": "DIFFUSE glioma risk",
+            "abstract": "We conducted Mendelian randomisation using summary statistics."
+          }
+        ],
+        "expected": {
+          "routeId": "mr",
+          "routeName": "孟德尔随机化",
+          "status": "green",
+          "reason": "达到 3 篇，可作为初筛研究基础",
+          "count": 4,
+          "evidencePmids": [
+            "10000031",
+            "10000032"
+          ]
+        }
+      },
+      {
+        "label": "database_default_yellow_zero_count",
+        "routeId": "mimic",
+        "count": 0,
+        "articles": [],
+        "expected": {
+          "routeId": "mimic",
+          "routeName": "MIMIC",
+          "status": "red",
+          "reason": "未检索到直接相关文献凭证",
+          "count": 0,
+          "evidencePmids": []
+        }
+      },
+      {
+        "label": "database_default_green_one",
+        "routeId": "mimic",
+        "count": 1,
+        "articles": [
+          {
+            "pmid": "10000021",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "We analysed MIMIC-IV records of 12 000 admissions."
+          }
+        ],
+        "expected": {
+          "routeId": "mimic",
+          "routeName": "MIMIC",
+          "status": "green",
+          "reason": "检索到直接相关文献，可作为初筛研究基础",
+          "count": 1,
+          "evidencePmids": [
+            "10000021"
+          ]
+        }
+      },
+      {
+        "label": "database_default_green_negated_still_counts",
+        "routeId": "mimic",
+        "count": 9,
+        "articles": [
+          {
+            "pmid": "10000022",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "We did not analyse MIMIC-IV records; the study used a single-centre cohort."
+          }
+        ],
+        "expected": {
+          "routeId": "mimic",
+          "routeName": "MIMIC",
+          "status": "green",
+          "reason": "检索到直接相关文献，可作为初筛研究基础",
+          "count": 9,
+          "evidencePmids": [
+            "10000022"
+          ]
+        }
+      },
+      {
+        "label": "database_default_green_data_from",
+        "routeId": "nhanes",
+        "count": 5,
+        "articles": [
+          {
+            "pmid": "10000025",
+            "title": "DIFFUSE hypertension prevalence",
+            "abstract": "Data from NHANES were analysed for 8 000 adults."
+          }
+        ],
+        "expected": {
+          "routeId": "nhanes",
+          "routeName": "NHANES",
+          "status": "green",
+          "reason": "检索到直接相关文献，可作为初筛研究基础",
+          "count": 5,
+          "evidencePmids": [
+            "10000025"
+          ]
+        }
+      },
+      {
+        "label": "database_default_green_lowercase_word",
+        "routeId": "nhanes",
+        "count": 4,
+        "articles": [
+          {
+            "pmid": "10000024",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "Patients mimic sepsis presentations, and we used a local registry."
+          }
+        ],
+        "expected": {
+          "routeId": "nhanes",
+          "routeName": "NHANES",
+          "status": "green",
+          "reason": "检索到直接相关文献，可作为初筛研究基础",
+          "count": 4,
+          "evidencePmids": [
+            "10000024"
+          ]
+        }
+      },
+      {
+        "label": "database_default_green_seer",
+        "routeId": "seer",
+        "count": 6,
+        "articles": [
+          {
+            "pmid": "10000026",
+            "title": "DIFFUSE melanoma incidence",
+            "abstract": "We retrieved records from the Surveillance, Epidemiology, and End Results registry."
+          }
+        ],
+        "expected": {
+          "routeId": "seer",
+          "routeName": "SEER",
+          "status": "green",
+          "reason": "检索到直接相关文献，可作为初筛研究基础",
+          "count": 6,
+          "evidencePmids": [
+            "10000026"
+          ]
+        }
+      },
+      {
+        "label": "database_default_green_gbd",
+        "routeId": "gbd",
+        "count": 8,
+        "articles": [
+          {
+            "pmid": "10000027",
+            "title": "DIFFUSE low back pain burden",
+            "abstract": "Estimates came from GBD 2021 data."
+          }
+        ],
+        "expected": {
+          "routeId": "gbd",
+          "routeName": "GBD",
+          "status": "green",
+          "reason": "检索到直接相关文献，可作为初筛研究基础",
+          "count": 8,
+          "evidencePmids": [
+            "10000027"
+          ]
+        }
+      },
+      {
+        "label": "database_default_green_faers",
+        "routeId": "faers",
+        "count": 2,
+        "articles": [
+          {
+            "pmid": "10000028",
+            "title": "DIFFUSE hepatotoxicity signals",
+            "abstract": "Cases enrolled in FAERS were screened for the drug."
+          }
+        ],
+        "expected": {
+          "routeId": "faers",
+          "routeName": "FAERS",
+          "status": "green",
+          "reason": "检索到直接相关文献，可作为初筛研究基础",
+          "count": 2,
+          "evidencePmids": [
+            "10000028"
+          ]
+        }
+      },
+      {
+        "label": "database_default_green_clinical_ml",
+        "routeId": "clinical_ml",
+        "count": 3,
+        "articles": [
+          {
+            "pmid": "10000021",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "We analysed MIMIC-IV records of 12 000 admissions."
+          }
+        ],
+        "expected": {
+          "routeId": "clinical_ml",
+          "routeName": "临床数据库 + 机器学习",
+          "status": "green",
+          "reason": "检索到直接相关文献，可作为初筛研究基础",
+          "count": 3,
+          "evidencePmids": [
+            "10000021"
+          ]
+        }
+      },
+      {
+        "label": "database_default_green_no_articles",
+        "routeId": "clinical_ml",
+        "count": 3,
+        "articles": [],
+        "expected": {
+          "routeId": "clinical_ml",
+          "routeName": "临床数据库 + 机器学习",
+          "status": "green",
+          "reason": "检索到直接相关文献，可作为初筛研究基础",
+          "count": 3,
+          "evidencePmids": []
+        }
+      },
+      {
+        "label": "duplicate_check_pharmacology",
+        "routeId": "network_pharmacology",
+        "count": 25,
+        "articles": [
+          {
+            "pmid": "10000061",
+            "title": "DIFFUSE glioma targets",
+            "abstract": "Network pharmacology and enrichment analysis identified targets."
+          }
+        ],
+        "expected": {
+          "routeId": "network_pharmacology",
+          "routeName": "网络药理学",
+          "status": "yellow",
+          "reason": "需结合药物/毒物研究对象开展 PubMed 与 CNKI 查重，不能仅凭疾病自动判定",
+          "count": 25,
+          "evidencePmids": [
+            "10000061"
+          ]
+        }
+      },
+      {
+        "label": "duplicate_check_toxicology_zero",
+        "routeId": "network_toxicology",
+        "count": 0,
+        "articles": [],
+        "expected": {
+          "routeId": "network_toxicology",
+          "routeName": "网络毒理学",
+          "status": "yellow",
+          "reason": "需结合药物/毒物研究对象开展 PubMed 与 CNKI 查重，不能仅凭疾病自动判定",
+          "count": 0,
+          "evidencePmids": []
+        }
+      }
+    ],
+    "filter": [
+      {
+        "label": "quoted_query_matches_title_and_route",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          }
+        ],
+        "expectedPmids": [
+          "10000001"
+        ]
+      },
+      {
+        "label": "unquoted_query_falls_back_whole",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "DIFFUSE glioma",
+        "articles": [
+          {
+            "pmid": "10000002",
+            "title": "DIFFUSE glioma survival",
+            "abstract": "Data came from GSE223344 covering 400 patients."
+          }
+        ],
+        "expectedPmids": [
+          "10000002"
+        ]
+      },
+      {
+        "label": "empty_query_returns_empty",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "",
+        "articles": [
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "blank_query_returns_empty",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "   ",
+        "articles": [
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "disease_absent_from_title_and_abstract",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000004",
+            "title": "SEER trends in an unrelated malignancy",
+            "abstract": "We analysed GEO dataset GSE556677."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "disease_only_before_the_600_char_cut",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000005",
+            "title": "Pan-cancer atlas",
+            "abstract": "TAILPARAGRAPH filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. DIFFUSE glioma is discussed. GSE778899 was used."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "disease_inside_the_abstract_prefix",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000006",
+            "title": "Pan-cancer atlas",
+            "abstract": "DIFFUSE glioma was analysed using GSE889900 and GSM112233."
+          }
+        ],
+        "expectedPmids": [
+          "10000006"
+        ]
+      },
+      {
+        "label": "accession_only_abstract_rejected",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000007",
+            "title": "DIFFUSE glioma dataset release",
+            "abstract": "GSE111111"
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "empty_abstract_rejected",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000008",
+            "title": "DIFFUSE glioma dataset release",
+            "abstract": ""
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "route_term_absent",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000003",
+            "title": "DIFFUSE glioma survival",
+            "abstract": "A retrospective review of 400 patients with no public dataset."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "single_cell_needs_method_and_repository",
+        "routeId": "single_cell",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000011",
+            "title": "DIFFUSE glioma single-cell landscape",
+            "abstract": "We performed scRNA-seq and deposited data in GSE200001."
+          }
+        ],
+        "expectedPmids": [
+          "10000011"
+        ]
+      },
+      {
+        "label": "single_cell_repository_without_method",
+        "routeId": "single_cell",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000012",
+            "title": "DIFFUSE glioma transcriptome",
+            "abstract": "Data came from GSE200002, a bulk RNA-seq cohort."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "database_route_requires_title_disease",
+        "routeId": "mimic",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000021",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "We analysed MIMIC-IV records of 12 000 admissions."
+          }
+        ],
+        "expectedPmids": [
+          "10000021"
+        ]
+      },
+      {
+        "label": "database_route_negated_usage",
+        "routeId": "mimic",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000022",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "We did not analyse MIMIC-IV records; the study used a single-centre cohort."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "database_route_background_only",
+        "routeId": "mimic",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000023",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "MIMIC is a widely used resource. Our cohort came from a single centre."
+          }
+        ],
+        "expectedPmids": [
+          "10000023"
+        ]
+      },
+      {
+        "label": "database_route_lowercase_homograph",
+        "routeId": "mimic",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000024",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "Patients mimic sepsis presentations, and we used a local registry."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "database_route_usage_word_too_far",
+        "routeId": "mimic",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000029",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "We analysed the registry. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. filler sentence. MIMIC is described in the supplement."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "database_route_non_database_rule",
+        "routeId": "nhanes",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000025",
+            "title": "DIFFUSE hypertension prevalence",
+            "abstract": "Data from NHANES were analysed for 8 000 adults."
+          }
+        ],
+        "expectedPmids": [
+          "10000025"
+        ]
+      },
+      {
+        "label": "mr_requires_title_disease",
+        "routeId": "mr",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000031",
+            "title": "DIFFUSE glioma risk",
+            "abstract": "A two-sample Mendelian randomization analysis was performed."
+          }
+        ],
+        "expectedPmids": [
+          "10000031"
+        ]
+      },
+      {
+        "label": "meta_route_evidence_terms",
+        "routeId": "meta",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000041",
+            "title": "DIFFUSE glioma treatment",
+            "abstract": "A randomized clinical trial in a prospective cohort."
+          }
+        ],
+        "expectedPmids": [
+          "10000041"
+        ]
+      },
+      {
+        "label": "bibliometric_route_evidence_terms",
+        "routeId": "bibliometric",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000051",
+            "title": "DIFFUSE glioma bibliometric analysis",
+            "abstract": "We performed a bibliometric and scientometric review."
+          }
+        ],
+        "expectedPmids": [
+          "10000051"
+        ]
+      },
+      {
+        "label": "clinical_ml_is_a_database_route",
+        "routeId": "clinical_ml",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000021",
+            "title": "DIFFUSE sepsis in critical care",
+            "abstract": "We analysed MIMIC-IV records of 12 000 admissions."
+          }
+        ],
+        "expectedPmids": [
+          "10000021"
+        ]
+      },
+      {
+        "label": "route_without_evidence_terms_is_open",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000081",
+            "title": "DIFFUSE glioma follow-up",
+            "abstract": "Data came from GSE300001."
+          }
+        ],
+        "expectedPmids": [
+          "10000081"
+        ]
+      },
+      {
+        "label": "first_five_articles_only",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000003",
+            "title": "DIFFUSE glioma survival",
+            "abstract": "A retrospective review of 400 patients with no public dataset."
+          },
+          {
+            "pmid": "10000003",
+            "title": "DIFFUSE glioma survival",
+            "abstract": "A retrospective review of 400 patients with no public dataset."
+          },
+          {
+            "pmid": "10000003",
+            "title": "DIFFUSE glioma survival",
+            "abstract": "A retrospective review of 400 patients with no public dataset."
+          },
+          {
+            "pmid": "10000003",
+            "title": "DIFFUSE glioma survival",
+            "abstract": "A retrospective review of 400 patients with no public dataset."
+          },
+          {
+            "pmid": "10000003",
+            "title": "DIFFUSE glioma survival",
+            "abstract": "A retrospective review of 400 patients with no public dataset."
+          },
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          }
+        ],
+        "expectedPmids": []
+      },
+      {
+        "label": "sixth_article_is_out_of_window",
+        "routeId": "transcriptomics",
+        "diseaseQuery": "\"DIFFUSE\"",
+        "articles": [
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          },
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          },
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          },
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          },
+          {
+            "pmid": "10000001",
+            "title": "DIFFUSE large B-cell lymphoma outcomes",
+            "abstract": "We analysed GEO dataset GSE12345 and GSM987654 for the cohort."
+          },
+          {
+            "pmid": "10000011",
+            "title": "DIFFUSE glioma single-cell landscape",
+            "abstract": "We performed scRNA-seq and deposited data in GSE200001."
+          }
+        ],
+        "expectedPmids": [
+          "10000001",
+          "10000001",
+          "10000001",
+          "10000001",
+          "10000001"
+        ]
+      }
+    ],
+    "extractQueryPhrases": [
+      {
+        "query": "glioma AND \"diffuse glioma\" AND \"glioma\"",
+        "expected": [
+          "diffuse glioma",
+          "glioma"
+        ]
+      },
+      {
+        "query": "",
+        "expected": []
+      },
+      {
+        "query": "   ",
+        "expected": []
+      },
+      {
+        "query": "glioma AND lymphoma",
+        "expected": [
+          "glioma AND lymphoma"
+        ]
+      },
+      {
+        "query": "\"\"",
+        "expected": [
+          "\"\""
+        ]
+      },
+      {
+        "query": "\"  \"",
+        "expected": [
+          "\"  \""
+        ]
+      },
+      {
+        "query": "\"  spaced  \" AND other",
+        "expected": [
+          "spaced"
+        ]
+      },
+      {
+        "query": "\"one\" \"two\" \"one\"",
+        "expected": [
+          "one",
+          "two"
+        ]
+      },
+      {
+        "query": "a \"b\" c \"d\"",
+        "expected": [
+          "b",
+          "d"
+        ]
+      }
+    ],
+    "unknownRule": {
+      "routeId": "meta",
+      "rule": "no_such_screening_rule",
+      "expectedMessage": "未知雪球初筛规则：no_such_screening_rule"
+    }
+  },
+  "redline": {
+    "meta": {
+      "sourceDigests": {
+        "D:\\claude\\yunying\\config\\snowball_routes.yaml": "34bd249989f5c503740d4744c6c935c665410c227b98b92b2b8aa54087b6d3e8",
+        "D:\\claude\\yunying\\core\\snowball_catalog.py": "6c247f6c73c9bd671a952dae0da04baad8a1ab4dc2980fb38662e1f0407f2ac9",
+        "D:\\claude\\yunying\\core\\snowball_screening.py": "fb6f17d1dfa3dac8ea1ba1cc98ded38f72fff9361edf950c92dac048215e5501",
+        "D:\\claude\\yunying\\core\\redline.py": "50e700ba051e074b55dc2fd07f20787743602fdc3151e21505bd877c8e3ad1c4"
+      },
+      "pythonVersion": "3.14.3",
+      "sectionCaseCount": 14
+    },
+    "numberPattern": "\\d+(?:\\.\\d+)?",
+    "pmidPattern": "\\b\\d{7,9}\\b",
+    "rangePattern": "(\\d+(?:\\.\\d+)?)\\s*[-–—~到]\\s*(\\d+(?:\\.\\d+)?)",
+    "sections": [
+      {
+        "label": "number_present_in_facts",
+        "section": {
+          "key": "assessment",
+          "missing": "",
+          "narrative": "检索到 12 篇直接相关文献，其中 3 篇为随机对照试验。",
+          "facts": [
+            {
+              "label": "文献数",
+              "value": "12",
+              "ref": "PMID:10000001"
+            },
+            {
+              "label": "随机对照",
+              "value": "3",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": []
+      },
+      {
+        "label": "number_absent_from_facts",
+        "section": {
+          "key": "assessment",
+          "missing": "",
+          "narrative": "检索到 12 篇直接相关文献，其中 7 篇为随机对照试验。",
+          "facts": [
+            {
+              "label": "文献数",
+              "value": "12",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": [
+          "数字 7 在事实区无出处"
+        ]
+      },
+      {
+        "label": "multi_number_partial_hit",
+        "section": {
+          "key": "direction",
+          "missing": "",
+          "narrative": "IF 8.5 的期刊发表 45 篇，另有 2 篇在投。",
+          "facts": [
+            {
+              "label": "2025IF",
+              "value": "8.5",
+              "ref": ""
+            },
+            {
+              "label": "发文量",
+              "value": "45",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": []
+      },
+      {
+        "label": "no_number_at_all",
+        "section": {
+          "key": "notes",
+          "missing": "",
+          "narrative": "本报告仅基于公开数据检索结果，不含研究方案与成果承诺。",
+          "facts": [
+            {
+              "label": "说明",
+              "value": "无",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": []
+      },
+      {
+        "label": "range_in_facts",
+        "section": {
+          "key": "fund",
+          "missing": "",
+          "narrative": "目标区间为 8-16 个月。",
+          "facts": [
+            {
+              "label": "周期",
+              "value": "8-16",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": []
+      },
+      {
+        "label": "range_component_matches_fact",
+        "section": {
+          "key": "fund",
+          "missing": "",
+          "narrative": "目标区间为 8–16 个月。",
+          "facts": [
+            {
+              "label": "周期",
+              "value": "8",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": []
+      },
+      {
+        "label": "range_absent_from_facts",
+        "section": {
+          "key": "fund",
+          "missing": "",
+          "narrative": "目标区间为 8-16 个月。",
+          "facts": [
+            {
+              "label": "周期",
+              "value": "10",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": []
+      },
+      {
+        "label": "list_marker_skipped",
+        "section": {
+          "key": "action",
+          "missing": "",
+          "narrative": "1. 先确认研究问题\n2) 再确认数据可得性",
+          "facts": [
+            {
+              "label": "步骤",
+              "value": "无",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": []
+      },
+      {
+        "label": "inline_number_is_not_a_list_marker",
+        "section": {
+          "key": "action",
+          "missing": "",
+          "narrative": "共 2 个步骤。1. 先确认研究问题",
+          "facts": [
+            {
+              "label": "步骤",
+              "value": "无",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": [
+          "数字 2 在事实区无出处",
+          "数字 1 在事实区无出处"
+        ]
+      },
+      {
+        "label": "label_carries_the_number",
+        "section": {
+          "key": "direction",
+          "missing": "",
+          "narrative": "该刊 2025 年影响因子为 8.5。",
+          "facts": [
+            {
+              "label": "2025IF",
+              "value": "8.5",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": []
+      },
+      {
+        "label": "missing_section_is_not_checked",
+        "section": {
+          "key": "assessment",
+          "missing": "PubMed 检索无结果",
+          "narrative": "本章节数据缺失，共 99 篇待补。",
+          "facts": []
+        },
+        "expected": []
+      },
+      {
+        "label": "decimal_absent_from_facts",
+        "section": {
+          "key": "direction",
+          "missing": "",
+          "narrative": "影响因子 9.7。",
+          "facts": [
+            {
+              "label": "2025IF",
+              "value": "8.5",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": [
+          "数字 9.7 在事实区无出处"
+        ]
+      },
+      {
+        "label": "substring_match_counts_as_present",
+        "section": {
+          "key": "direction",
+          "missing": "",
+          "narrative": "影响因子 8。",
+          "facts": [
+            {
+              "label": "2025IF",
+              "value": "8.5",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": []
+      },
+      {
+        "label": "doi_and_pmid_style_numbers",
+        "section": {
+          "key": "main_product",
+          "missing": "",
+          "narrative": "见 PMID 10000001 与 10.1000/182。",
+          "facts": [
+            {
+              "label": "PMID",
+              "value": "10000001",
+              "ref": ""
+            }
+          ]
+        },
+        "expected": [
+          "数字 10.1000 在事实区无出处",
+          "数字 182 在事实区无出处"
+        ]
+      }
+    ],
+    "report": {
+      "sectionKeys": [
+        "assessment",
+        "assessment",
+        "direction",
+        "notes",
+        "fund",
+        "fund",
+        "fund",
+        "action",
+        "action",
+        "direction",
+        "assessment",
+        "direction",
+        "direction",
+        "main_product"
+      ],
+      "expected": {
+        "assessment": [
+          "数字 7 在事实区无出处"
+        ],
+        "action": [
+          "数字 2 在事实区无出处",
+          "数字 1 在事实区无出处"
+        ],
+        "direction": [
+          "数字 9.7 在事实区无出处"
+        ],
+        "main_product": [
+          "数字 10.1000 在事实区无出处",
+          "数字 182 在事实区无出处"
+        ]
+      }
+    }
+  }
+}

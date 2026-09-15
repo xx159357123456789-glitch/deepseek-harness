@@ -19,14 +19,20 @@ export interface SidebarRightSeed {
 }
 
 /**
- * Resolve the default page from the registered entry count.
+ * Resolve the default page the registry declares, or the one its guide entries
+ * imply.
+ *
+ * A type that declares `defaultPage` outranks the guide-count rule: the product
+ * says which page the column opens on, and a guide entry is not a claim about
+ * that. Without such a declaration the older rule stands: exactly one guide
+ * entry opens its page directly, and zero or multiple entries open the guide.
  * @param tabs - current tab registry.
- * @returns the sole entry, or the guide when there are zero or multiple entries.
+ * @returns the declaring type's page, the sole entry, or the guide when there are zero or multiple entries.
  */
 export function defaultSeed(tabs: SidebarRightTabRegistry): SidebarRightSeed {
   const [only, ...others] = tabs.guide()
   const single = only !== undefined && others.length === 0
-  const kind = single ? only.kind : GUIDE_KIND
+  const kind = tabs.defaultPageKind() ?? (single ? only.kind : GUIDE_KIND)
   const definition = tabs.get(kind)
   if (definition === undefined) throw new Error(`sidebarRight: default tab kind "${kind}" is not registered`)
   return { kind, title: definition.title(pageAddress(kind)) }

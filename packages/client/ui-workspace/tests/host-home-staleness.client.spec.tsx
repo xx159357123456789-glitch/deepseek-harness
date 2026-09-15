@@ -37,6 +37,9 @@ async function bench() {
   const locale = new LocaleRuntime(runtime.ctx)
   runtime.ctx.provide('locale', locale)
   runtime.slots.installLocale(locale)
+  // The row under test is the Workspace row, which the shipped recency
+  // sections do not draw; the grouping mode is switched through its own
+  // control below, the way a reader reaches it.
   await runtime.workspaces.update((draft) => {
     draft.items = [{
       workspaceId: 'w1' as WorkspaceId, title: 'Project', path: '/home/u/Documents/project',
@@ -74,6 +77,9 @@ describe('Host home in the assembled browsing region', () => {
     runtime.renderRoot()
     vi.useFakeTimers()
     try {
+      // Reach the Workspace section through its own control.
+      fireEvent.click(screen.getByRole('button', { name: '视图选项' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: '按工作区' }))
       openHoverCard()
       expect(screen.getByText('/home/u/Documents/project')).toBeTruthy()
       closeHoverCard()

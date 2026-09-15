@@ -33,7 +33,7 @@ import { GuideBody, type GuideInjected } from './tabs/guide/GuideBody.tsx'
 import { GuideTitle } from './tabs/guide/GuideTitle.tsx'
 import { ExpandButton } from './shell/ExpandButton.tsx'
 import { RightbarSeat, type SidebarRightInjected } from './shell/SidebarRight.tsx'
-import { RightbarRoot } from './shell/RightbarRoot.tsx'
+import { RightbarRoot, type RightbarRootInjected } from './shell/RightbarRoot.tsx'
 import { createSidebarRightController, type SidebarRightController } from './service.ts'
 import { SidebarRightTabRegistry } from './tab-registry.ts'
 import { createSidebarRightStore } from './stores.ts'
@@ -143,6 +143,7 @@ export function apply(ctx: ClientContext): void {
       bindService: binding => controller.bind(binding),
       openTab: (kind, options) => { controller.openTab(kind, options) },
       hooks: { tabTypes: { subscribe: listener => tabs.subscribe(listener), getSnapshot: () => tabs.entries() } },
+      guideCopy: { title: t('guide.noSession.title'), detail: t('guide.noSession.detail') },
     }
 
     const disposeTypes = [tabs.register(guideDefinition(t))]
@@ -150,6 +151,12 @@ export function apply(ctx: ClientContext): void {
       yield ctx.slots.register({
         name: 'rightbar',
         children: { 'rightbar.session': { kind: 'single', scope: 'session' } },
+        // The column root owns the no-Session guide's geometry and words: with
+        // no Session there is no Session-scoped seat to report either.
+        inject: (): RightbarRootInjected => ({
+          syncPresentation: injected.syncPresentation,
+          guideCopy: { title: t('guide.noSession.title'), detail: t('guide.noSession.detail') },
+        }),
       }, RightbarRoot)
       yield ctx.slots.register({
         name: 'rightbar.session',

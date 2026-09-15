@@ -98,6 +98,78 @@
   min-height: 0;
 }
 
+/*
+ * A lone tab's strip is chrome without a choice: the dock holds one content tab,
+ * so its chip is a label, not a sibling to select against, and a whole row above
+ * the workspace would state nothing the body's own heading does not.
+ *
+ * The row stays mounted — its controls (add tab, split, the panel's own two) are
+ * the only way to open a second tab or leave the workspace — but it is taken out
+ * of the flow and pinned to the panel's top-right, and its chip box is hidden.
+ * The entry is still drawn by the kit, so the control that opens a second tab
+ * restores the chip box and the row with it.
+ */
+.loneTab [data-dockkit-strip] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: auto;
+  z-index: 1;
+  height: 28px;
+  padding: 0 6px 0 10px;
+}
+
+.loneTab [data-dockkit-strip-tabs] {
+  display: none;
+}
+
+/*
+ * The no-Session guide. It is the column's own box — same anchor, same width,
+ * same ground and edge as `.panel` — so the column looks identical whether or
+ * not a Session is current; only the content changes.
+ */
+.guide {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--dsw-alias-bg-base);
+  border-left: 0.5px solid var(--dsw-alias-border-l4);
+}
+
+.guideCard {
+  max-width: 300px;
+  padding: 20px;
+  box-sizing: border-box;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-2);
+  text-align: center;
+}
+
+.guideTitle {
+  margin: 0 0 8px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.guideDetail {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xs-13-font-size);
+  line-height: var(--dsw-font-xs-13-line-height);
+}
+
 .unavailable {
   margin: 0;
   padding: 12px;

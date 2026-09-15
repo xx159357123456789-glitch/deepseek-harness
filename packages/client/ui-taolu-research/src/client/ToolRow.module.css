@@ -1,0 +1,59 @@
+/* One qa adapter call in the transcript: one thin row — state glyph, the phase
+   it states, and a progress rail while the call runs. Shared by the GBD row and
+   the scheme-answer row so the two transcript rows of this package cannot drift
+   apart. Semantic tokens only; the workbench's own panels own the run detail. */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: calc(18px + var(--dsh-content-font-delta-secondary, 0px));
+}
+
+.glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: inherit;
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The indeterminate rail: the call reports no item count on the log, so the
+   bar states work in flight rather than a share that is not known. */
+.rail {
+  flex: 1;
+  min-width: 24px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--dsw-alias-border-l2);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--dsw-alias-state-business-primary) 50%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 40% 100%;
+  animation: taolu-tool-progress 1.2s ease-in-out infinite;
+}
+
+@keyframes taolu-tool-progress {
+  from { background-position: -60% 0; }
+  to { background-position: 160% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    background-image: none;
+    background-color: var(--dsw-alias-state-business-primary);
+    animation: none;
+  }
+}

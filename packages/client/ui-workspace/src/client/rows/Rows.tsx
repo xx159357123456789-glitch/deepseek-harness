@@ -9,11 +9,11 @@ import { useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   HoverCard, IconAlarmClockOutline16, IconArchiveOutline20, IconBranchOutline16,
-  IconEditOutline16, IconEllipsisOutline16, IconFolderClose16, IconFolderOpen16,
+  IconCheckOutline14, IconEditOutline16, IconEllipsisOutline16, IconFolderClose16,
+  IconFolderOpen16, IconLoadingOutline16,
   IconPlusOutline16, IconTrashOutline16, IconTriangleRightFill14, Menu, relativeTime,
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
 import { abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path'
 import type { WorkspaceBrowserProps } from '../contract/slots.ts'
 import type { GroupNode, SearchResultNode, SessionNode } from '../tree.ts'
@@ -106,10 +106,12 @@ function rowHalf(e: { clientY: number; currentTarget: HTMLElement }): 'before' |
  * @param props.onCreate - start a frontend Session inside this Workspace.
  * @param props.drag - optional workspace-row drag wiring.
  * @param props.home - host account home for POSIX hover-path abbreviation.
+ * @param props.timeGroup - localized recency-section title; present only in the
+ *   time grouping, where the header is a fold control with no Workspace verbs.
  * @param props.t - the browser root's locale seat.
  * @returns the row element.
  */
-export function ProjectRowItem({ group, onToggle, onCreate, actions, drag, home, t }: {
+export function ProjectRowItem({ group, onToggle, onCreate, actions, drag, home, timeGroup, t }: {
   group: GroupNode
   onToggle: () => void
   onCreate: () => void
@@ -119,11 +121,13 @@ export function ProjectRowItem({ group, onToggle, onCreate, actions, drag, home,
   drag?: WorkspaceRowDragProps | undefined
   /** Host account home; POSIX home-rooted hover paths display as `~`. */
   home?: string | undefined
+  /** Localized recency-section title; the row is then not a Workspace. */
+  timeGroup?: string | undefined
   t: RowTranslate
 }) {
   const row = group
   // The ungrouped bucket has no workspace title: its label is dictionary copy.
-  const label = row.workspaceId === undefined ? t('group.ungrouped') : row.label
+  const label = timeGroup ?? (row.workspaceId === undefined ? t('group.ungrouped') : row.label)
   const active = group.expanded && group.containsCurrent
   const [menuOpen, setMenuOpen] = useState(false)
   const workspaceMenuItems = [
@@ -184,17 +188,22 @@ export function ProjectRowItem({ group, onToggle, onCreate, actions, drag, home,
             )}
           />
         )}
-        <button
-          type="button"
-          className={css.iconButton}
-          aria-label={t('actions.newSession.aria', { name: label })}
-          onClick={(e) => { e.stopPropagation(); onCreate() }}
-        >
-          <IconPlusOutline16 />
-        </button>
+        {timeGroup === undefined && (
+          <button
+            type="button"
+            className={css.iconButton}
+            aria-label={t('actions.newSession.aria', { name: label })}
+            onClick={(e) => { e.stopPropagation(); onCreate() }}
+          >
+            <IconPlusOutline16 />
+          </button>
+        )}
       </span>
     </div>
   )
+  // A recency section folds and nothing else: it has no backing Workspace, so
+  // it carries neither the hover card nor the Workspace verbs above.
+  if (timeGroup !== undefined) return ownRow
   // The ungrouped bucket has no backing Workspace: no card to show.
   if (row.createdAt === undefined) return ownRow
   return (
@@ -220,22 +229,30 @@ function assertNever(value: never): never {
 }
 
 interface SessionStatus {
-  state: StateDotState
+  /** The glyph tone class; the row renders the label text beside it. */
+  mark: 'active' | 'attention' | 'settled'
   label: string
 }
 
 /**
  * Session status presentation; pending interaction is primary and live activity
  * outranks completion reminders.
+ *
+ * A blank session states nothing: nothing has happened in it, so there is no
+ * run to report and no completion to claim.
+ * @param node - the derived session facts the statuses are read from.
+ * @param t - the browser root's locale seat.
+ * @returns the statuses, in display order; empty for a blank session.
  */
 function sessionStatuses(
-  node: Pick<SessionNode, 'pendingInteraction' | 'running' | 'runningSubagentCount' | 'completed'>,
+  node: Pick<SessionNode, 'pendingInteraction' | 'running' | 'runningSubagentCount' | 'completed'> & { blank?: boolean },
   t: RowTranslate,
-): readonly [SessionStatus, ...SessionStatus[]] {
+): readonly SessionStatus[] {
+  if (node.blank === true) return []
   const subagents: SessionStatus | undefined = node.runningSubagentCount === 0
     ? undefined
     : {
-      state: 'ongoing',
+      mark: 'active',
       label: t(
         node.runningSubagentCount === 1
           ? 'status.subagentsRunning.one'
@@ -246,13 +263,13 @@ function sessionStatuses(
   let pending: SessionStatus | undefined
   switch (node.pendingInteraction) {
     case 'approval':
-      pending = { state: 'warning', label: t('status.waitingApproval') }
+      pending = { mark: 'attention', label: t('status.waitingApproval') }
       break
     case 'plan-review':
-      pending = { state: 'warning', label: t('status.planReview') }
+      pending = { mark: 'attention', label: t('status.planReview') }
       break
     case 'question':
-      pending = { state: 'warning', label: t('status.waitingAnswer') }
+      pending = { mark: 'attention', label: t('status.waitingAnswer') }
       break
     case undefined: break
     /* v8 ignore next -- closed PendingInteractionStatus union */
@@ -260,21 +277,67 @@ function sessionStatuses(
   }
   if (pending !== undefined) return subagents === undefined ? [pending] : [pending, subagents]
   if (node.running) {
-    const primary: SessionStatus = { state: 'ongoing', label: t('status.running') }
+    const primary: SessionStatus = { mark: 'active', label: t('status.running') }
     return subagents === undefined ? [primary] : [primary, subagents]
   }
   if (subagents !== undefined) return [subagents]
-  if (node.completed) return [{ state: 'done', label: t('status.completed') }]
-  return [{ state: 'done', label: t('status.idle') }]
+  // A finished run the user has not opened is a result waiting to be read,
+  // not the same fact as a session that was already read.
+  if (node.completed) return [{ mark: 'settled', label: t('status.newReply') }]
+  return [{ mark: 'settled', label: t('status.completed') }]
 }
 
-/** Primary status dot plus every status's screen-reader label, shared by the search and session rows. */
-function SessionStatusDots({ statuses }: { statuses: readonly [SessionStatus, ...SessionStatus[]] }) {
+/**
+ * The tone classes of one status: the text tone, plus the class the glyph slot
+ * joins so the mark is drawn in the same tone.
+ */
+const STATUS_TONES = {
+  active: { text: css.statusActive, mark: css.statusActive },
+  attention: { text: css.statusAttention, mark: css.statusAttention },
+  settled: { text: undefined, mark: undefined },
+} as const satisfies Record<SessionStatus['mark'], { text: string | undefined; mark: string | undefined }>
+
+/**
+ * One status glyph. Decorative: the status text beside it is the accessible
+ * name, so a reader never depends on the shape or its colour.
+ * @param props.status - the presented status.
+ * @returns the glyph element.
+ */
+function StatusGlyph({ status }: { status: SessionStatus }) {
+  if (status.mark === 'attention') {
+    return (
+      <span className={clsx(css.statusMark, STATUS_TONES[status.mark].mark)} data-mark="attention">
+        <StateDot state="warning" size={8} />
+      </span>
+    )
+  }
+  if (status.mark === 'active') {
+    return (
+      <span className={clsx(css.statusMark, STATUS_TONES[status.mark].mark)} data-mark="active">
+        <IconLoadingOutline16 size={12} />
+      </span>
+    )
+  }
+  return (
+    <span className={css.statusMark} data-mark="settled">
+      <IconCheckOutline14 size={12} />
+    </span>
+  )
+}
+
+/** Every status's glyph and localized text, shared by the search and session rows. */
+function SessionStatusMarks({ statuses }: { statuses: readonly SessionStatus[] }) {
   return (
     <>
-      <StateDot state={statuses[0].state} />
       {statuses.map(status => (
-        <span className={css.visuallyHidden} key={status.label}>{status.label}</span>
+        <span
+          className={clsx(css.status, STATUS_TONES[status.mark].text)}
+          data-status={status.mark}
+          key={status.label}
+        >
+          <StatusGlyph status={status} />
+          <span>{status.label}</span>
+        </span>
       ))}
     </>
   )
@@ -306,8 +369,7 @@ function SessionHoverContent({ node, now, t }: { node: SessionNode; now: number;
       {!node.blank && <div className={css.hoverTime}>{hoverTimeLabel(node.updatedAt, now, t)}</div>}
       {statuses.map(status => (
         <div className={css.hoverStatus} key={status.label}>
-          <StateDot state={status.state} />
-          <span>{status.label}</span>
+          <SessionStatusMarks statuses={[status]} />
         </div>
       ))}
     </div>
@@ -332,7 +394,6 @@ export function SearchResultItem({ result, currentId, onOpen, t }: {
 }) {
   const selected = result.id === currentId
   const statuses = sessionStatuses(result, t)
-  const primaryStatus = statuses[0]
   return (
     <button
       type="button"
@@ -342,10 +403,8 @@ export function SearchResultItem({ result, currentId, onOpen, t }: {
       onClick={() => { onOpen(result.id) }}
     >
       <span className={css.searchResultHeading}>
-        <span className={css.slot}>
-          {(primaryStatus.state !== 'done' || result.completed) && (
-            <SessionStatusDots statuses={statuses} />
-          )}
+        <span className={css.searchResultStatus}>
+          <SessionStatusMarks statuses={statuses} />
         </span>
         <span className={css.searchResultTitle}>{result.title}</span>
         {result.hasActiveSchedule && <ActiveScheduleIndicator t={t} search />}
@@ -372,12 +431,14 @@ export function SearchResultItem({ result, currentId, onOpen, t }: {
  * @param props.onArchive - archive a session by id.
  * @param props.onReveal - scroll this row into view after search navigation, then acknowledge it.
  * @param props.drag - optional draggable-row wiring.
- * @param props.flat - omit the empty status slot in the hierarchy-free flat list.
+ * @param props.flat - the row is rendered without a parent Workspace header; the
+ *   status pair and title spacing are identical in both bodies, so the flag is
+ *   accepted for call-site uniformity and does not change this cell.
  * @param props.t - the browser root's locale seat.
  * @returns the session row.
  */
 export function SessionNodeItem({
-  node, currentId, now, onOpen, onRename, onFork, onArchive, onReveal, drag, flat = false, t,
+  node, currentId, now, onOpen, onRename, onFork, onArchive, onReveal, drag, t,
 }: {
   node: SessionNode
   currentId: string | undefined
@@ -401,8 +462,6 @@ export function SessionNodeItem({
   const title = displayTitle(node, t)
   const selected = node.id === currentId
   const statuses = sessionStatuses(node, t)
-  const primaryStatus = statuses[0]
-  const showStatus = primaryStatus.state !== 'done' || row.completed
   const [menuOpen, setMenuOpen] = useState(false)
   const rowRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -419,13 +478,12 @@ export function SessionNodeItem({
     // 20-native glyph in the menu's 16px icon slot (Menu.module.css .itemIcon).
     { id: 'archive', label: t('menu.archiveSession'), icon: <IconArchiveOutline20 size={16} /> },
   ]
-  // Figma session cell: pad 8, status slot 16, then a 4px title gap.
+  // Figma session cell: pad 8, status glyph 16, status text, then the title.
   const ownRow = (
     <div
       ref={rowRef}
       className={clsx(
         css.sessionRow, selected && css.selected, menuOpen && css.menuOpen,
-        flat && !showStatus && css.flatSessionRowWithoutStatus,
         drag?.marker === 'before' && css.dropBefore, drag?.marker === 'after' && css.dropAfter,
       )}
       role="treeitem"
@@ -458,12 +516,9 @@ export function SessionNodeItem({
     >
       {/* Pending interaction and own or descendant activity outrank the
           finished-but-unviewed reminder, which returns after activity stops
-          and is cleared by opening the session. */}
-      {(!flat || showStatus) && (
-        <span className={css.slot}>
-          {showStatus && <SessionStatusDots statuses={statuses} />}
-        </span>
-      )}
+          and is cleared by opening the session. A blank session has none of
+          them and draws no status cell at all. */}
+      <SessionStatusMarks statuses={statuses} />
       <span className={css.title}>{title}</span>
       {row.hasActiveSchedule && <ActiveScheduleIndicator t={t} />}
       {/* A blank New Session row is a provisional placeholder: nothing has

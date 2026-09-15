@@ -1,0 +1,224 @@
+/* The bibliometrics workspace: the topic control over the run record. Thin
+   dividers, semantic tokens only, and the amber caution alias reserved for the
+   states that actually need attention. Geometry and type sizes are the same
+   literals the GBD and scheme-answer workspaces use, so the three pages of one
+   column match. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.controlsTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xs-strong-13-font-size);
+  font-weight: var(--dsw-font-xs-strong-13-font-weight);
+  color: var(--dsw-alias-label-primary);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xs-13-font-size);
+}
+
+.counter {
+  margin: 0;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.counterOver {
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.detail {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.attention {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--dsw-font-xs-13-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+.start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-size: var(--dsw-font-xs-13-font-size);
+  cursor: pointer;
+}
+
+/* Decorative: the button's own text is its accessible name. */
+.startGlyph {
+  flex: none;
+}
+
+.start:disabled {
+  background: var(--dsw-alias-button-primary-dimmed);
+  color: var(--dsw-alias-label-tertiary);
+  cursor: not-allowed;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xs-strong-13-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* The settled-status badge: the text carries the state, so the chip is chrome. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+.badgeLabel {
+  white-space: nowrap;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One article's block: its title over the identifiers the record carries. */
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.article:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.articleTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xs-13-font-size);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+/* The stated limits ride the caution surface: this is the block a reader must
+   not skim past on the way to the conclusion. */
+.limits {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 0.5px solid var(--dsw-alias-state-warn-secondary);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-primary);
+}
+
+.limitsTitle {
+  margin: 0;
+  color: var(--dsw-alias-state-warn-label);
+}

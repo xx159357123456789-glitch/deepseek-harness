@@ -1,0 +1,191 @@
+/* The GBD result record and its dialog: the conclusion, the limits, the
+   evidence, the query record, and the artifact state. Semantic tokens only —
+   the result states its own status in words, and colour supplements them. */
+
+/* The record is long: the shared dialog widens, takes the white card face, and
+   its content column scrolls, so a full record stays readable on a short
+   viewport. */
+.dialog {
+  width: min(720px, 100%);
+  max-height: 85vh;
+  border-radius: 18px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.content {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* The status is a capsule, so its rounding is a full round: the global
+   superellipse smoothing needs `corner-shape: round` beside it to keep the arc
+   circular. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-layer-3);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+.badgeLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.topic {
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dsw-specific-taolu-hairline-soft);
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.blockNote {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.text {
+  display: block;
+  font-size: var(--dsw-font-xs-13-font-size);
+  line-height: var(--dsw-font-xs-13-line-height);
+  color: var(--dsw-alias-label-primary);
+}
+
+.muted {
+  display: block;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.error {
+  display: block;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.attention {
+  display: block;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.entryLabel {
+  font-size: var(--dsw-font-xs-13-font-size);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+.cells {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+}
+
+.cell {
+  display: flex;
+  gap: 6px;
+}
+
+.cellColumn {
+  flex: none;
+  min-width: 18px;
+  margin: 0;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.cellValue {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-primary-dimmed);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.query {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.rowLabel {
+  flex: none;
+  min-width: 96px;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.rowValue {
+  min-width: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-primary-dimmed);
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}

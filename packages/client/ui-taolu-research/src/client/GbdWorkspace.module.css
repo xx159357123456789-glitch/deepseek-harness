@@ -1,0 +1,206 @@
+/* The GBD module's workspace: the controls a next run is submitted with. An
+   input surface — the run's readings belong to its result card in the
+   conversation, so this sheet draws no record block. Thin dividers, semantic
+   tokens only, and the amber caution alias reserved for the states that
+   actually need attention. */
+
+/* The run configuration, as a card on the panel face: the fields are the whole
+   content, so the card's edge is what separates them from the blocked area
+   below rather than a rule inside one surface. */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 20px;
+  padding: 12px 13px;
+  border: 1px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+/* A group's own name, above the fields it holds: the product's micro label,
+   quieter than a heading, so it never competes with the panel title. */
+.groupLabel {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: 0.13em;
+  color: var(--dsw-specific-taolu-label-micro);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The two parameters a run is submitted with share one row; each column may
+   shrink below its content so a long topic does not push the language field
+   off the panel. */
+.fieldRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.fieldLabel {
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--dsw-font-xs-13-font-size);
+}
+
+.verification {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--dsw-font-xs-13-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* The check's own name over the one line that says what the check does. The
+   checkbox is the row's control; the text column shrinks below its content so a
+   long translated name wraps inside the panel. */
+.verificationText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.verificationDetail {
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* An inert control that states the deployment's value: it reads as a field,
+   not as something a click would change. */
+.inertSelect {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xs-13-font-size);
+}
+
+/* The locked row (pixel-spec, right column step 3): a named capability, a lock
+   glyph, and the badge that says why it cannot be chosen. */
+.locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  border: 1px dashed var(--dsw-specific-taolu-hairline);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+}
+
+.lock {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.lockedLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.lockedBadge {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-caption);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-size: var(--dsw-font-xs-13-font-size);
+  cursor: pointer;
+}
+
+/* Decorative: the button's own text is its accessible name. */
+.startGlyph {
+  flex: none;
+}
+
+.start:hover:not(:disabled) {
+  background: var(--dsw-alias-button-primary-hover);
+}
+
+.start:disabled {
+  background: var(--dsw-alias-button-primary-dimmed);
+  color: var(--dsw-alias-label-tertiary);
+  cursor: not-allowed;
+}
+
+.detail {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--dsw-font-xs-13-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.attention {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-state-warn-primary);
+}

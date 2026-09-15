@@ -1,0 +1,33 @@
+/* Status and availability tones. Colour rides the semantic state tokens; every
+   one of these classes is applied to a wrapper whose text already states the
+   same fact, so nothing here is load-bearing on its own. */
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.connected {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.running {
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.settled {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.attention {
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.failed {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.inert {
+  color: var(--dsw-alias-label-tertiary);
+}

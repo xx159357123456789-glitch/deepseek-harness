@@ -13,12 +13,95 @@ import type {
 import type {} from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
+import type { WorkspaceKey } from './locales.ts'
 import {
   indexSubagentDescendants, type SubagentDescendantSummary,
 } from './subagent-lineage.ts'
 
 /** Group key for Sessions outside every Workspace. */
 export const UNGROUPED_KEY = ''
+
+/** The browser's session-list grouping modes. */
+export type SessionGroupBy = 'workspace' | 'time' | 'flat'
+
+/**
+ * The group that owns one Session under the selected grouping mode.
+ *
+ * A section header is a reading aid, not a second account: the time buckets
+ * and the Workspace sections hold the same visible Sessions, so selection,
+ * reveal, and the active-group tint all resolve through this one function.
+ * @param list - sessions list snapshot.
+ * @param workspaces - authoritative Workspace membership.
+ * @param sessionId - Session whose group is required.
+ * @param groupBy - the selected grouping mode.
+ * @param now - the reader's clock, for the time buckets.
+ * @returns the owning group key.
+ */
+export function owningGroupKeyFor(
+  list: SessionListState,
+  workspaces: readonly WorkspaceView[],
+  sessionId: SessionId,
+  groupBy: SessionGroupBy,
+  now: number,
+): string {
+  if (groupBy !== 'time') return owningGroupKey(workspaces, sessionId)
+  return timeBucketKey(timeBucketOf(list.byId[sessionId]?.updatedAt ?? now, now))
+}
+
+/** Group key prefix of one time bucket (see {@link TIME_BUCKET_KEYS}). */
+export const TIME_BUCKET_PREFIX = 'time:'
+
+/** The time buckets the browser groups Sessions into, newest first. */
+export type SessionTimeBucket = 'today' | 'recent' | 'earlier'
+
+/** Every time bucket, in render order. */
+export const TIME_BUCKETS: readonly SessionTimeBucket[] = ['today', 'recent', 'earlier']
+
+/** Localized section title of each time bucket. */
+export const TIME_BUCKET_LABEL_KEYS = {
+  today: 'group.time.today',
+  recent: 'group.time.recent',
+  earlier: 'group.time.earlier',
+} as const satisfies Record<SessionTimeBucket, WorkspaceKey>
+
+/**
+ * Group key of one time bucket.
+ * @param bucket - the time bucket to name.
+ * @returns the group key that {@link timeBucketOfGroupKey} maps back to this bucket.
+ */
+export function timeBucketKey(bucket: SessionTimeBucket): string {
+  return `${TIME_BUCKET_PREFIX}${bucket}`
+}
+
+/**
+ * The bucket a time-group key names.
+ * @param key - a group key produced by {@link timeBucketKey}.
+ * @returns the bucket, or undefined for a key that names no bucket.
+ */
+export function timeBucketOfGroupKey(key: string): SessionTimeBucket | undefined {
+  const bucket = key.startsWith(TIME_BUCKET_PREFIX) ? key.slice(TIME_BUCKET_PREFIX.length) : ''
+  return (TIME_BUCKETS as readonly string[]).includes(bucket) ? bucket as SessionTimeBucket : undefined
+}
+
+/** One hour, the width of the "today" bucket. */
+const HOUR_MS = 60 * 60 * 1000
+
+/**
+ * The time bucket one update timestamp falls in.
+ *
+ * "Today" is the last 24 hours rather than the local calendar day: the bucket
+ * boundary then never moves under a row while it is on screen, and no Session
+ * crosses buckets at midnight while the user is reading the column.
+ * @param updatedAt - the Session's last update, epoch ms.
+ * @param now - the reader's clock, epoch ms.
+ * @returns the bucket that owns the timestamp.
+ */
+export function timeBucketOf(updatedAt: number, now: number): SessionTimeBucket {
+  const age = now - updatedAt
+  if (age <= 24 * HOUR_MS) return 'today'
+  if (age <= 7 * 24 * HOUR_MS) return 'recent'
+  return 'earlier'
+}
 
 /**
  * Resolve the Workspace browser group that owns one Session.
@@ -77,6 +160,11 @@ export interface GroupNode {
   containsCurrent: boolean
   /** Visible session rows (empty while the group is folded). */
   sessions: readonly SessionNode[]
+  /**
+   * The update-recency bucket this section covers, present only in the time
+   * grouping. The header renders its localized label and no Workspace verbs.
+   */
+  timeBucket?: SessionTimeBucket
 }
 
 /** One flat search row combining list metadata with an optional content match. */
@@ -107,6 +195,13 @@ export interface TreeView {
   expandedGroups: readonly string[]
   /** Browser-local order for Sessions without a backing Workspace account. */
   ungroupedOrder?: readonly string[]
+  /**
+   * Group by update recency instead of by Workspace. The Workspace account
+   * still decides membership and selection; only the section headers change.
+   */
+  timeBuckets?: boolean
+  /** The reader's clock for the time buckets; required by {@link TreeView.timeBuckets}. */
+  now?: number
 }
 
 interface Group {
@@ -243,6 +338,40 @@ function groupByWorkspace(
   return groups
 }
 
+/**
+ * Group Sessions by update recency: one section per bucket that holds a
+ * visible Session, newest first, each internally newest-first.
+ *
+ * This is a sectioning of the same visible set, not a second account: the
+ * Workspace membership, the archive set, the blank-session rule, and the
+ * selection all stay with {@link groupByWorkspace}. Empty buckets are omitted
+ * rather than drawn as empty sections.
+ */
+function groupByTime(
+  list: SessionListState,
+  archived: ReadonlySet<SessionId>,
+  now: number,
+): Group[] {
+  const members = new Map<SessionTimeBucket, SessionSummary[]>()
+  for (const id of list.ids) {
+    const summary = list.byId[id]
+    if (summary === undefined || !sessionVisible(summary, list.current, archived)) continue
+    const bucket = timeBucketOf(summary.updatedAt, now)
+    const existing = members.get(bucket)
+    if (existing === undefined) members.set(bucket, [summary])
+    else existing.push(summary)
+  }
+  const groups: Group[] = []
+  for (const bucket of TIME_BUCKETS) {
+    const bucketMembers = members.get(bucket)
+    if (bucketMembers === undefined || bucketMembers.length === 0) continue
+    groups.push(buildGroup(
+      timeBucketKey(bucket), undefined, undefined, undefined, '', bucketMembers, 'recency',
+    ))
+  }
+  return groups
+}
+
 /** Keep navigation presentation independent from domain-owned interaction objects. */
 function visiblePendingKind(kind: string | undefined): SessionPendingInteractionStatus | undefined {
   switch (kind) {
@@ -286,7 +415,7 @@ function sessionNode(
  * @param workspaces - real workspaces in stable Host order.
  * @param archivedSessionIds - registry-global archive set.
  * @param pendingInteractions - pending UI interactions by Session.
- * @param view - local expansion arrays.
+ * @param view - local expansion arrays, with the recency sectioning flags.
  * @returns group sections in render order.
  */
 export function deriveGroups(
@@ -299,12 +428,18 @@ export function deriveGroups(
   const archived = new Set(archivedSessionIds)
   const expandedGroups = new Set(view.expandedGroups)
   const descendants = indexSubagentDescendants(list.byId)
+  const byTime = view.timeBuckets === true
+  const now = view.now ?? Date.now()
   const currentGroup = list.current === undefined
     ? undefined
-    : owningGroupKey(workspaces, list.current)
+    : owningGroupKeyFor(list, workspaces, list.current, byTime ? 'time' : 'workspace', now)
+  const source = byTime
+    ? groupByTime(list, archived, now)
+    : groupByWorkspace(list, workspaces, archived, view.ungroupedOrder)
   const groups: GroupNode[] = []
-  for (const g of groupByWorkspace(list, workspaces, archived, view.ungroupedOrder)) {
+  for (const g of source) {
     const expanded = expandedGroups.has(g.key)
+    const bucket = byTime ? timeBucketOfGroupKey(g.key) : undefined
     groups.push({
       key: g.key,
       workspaceId: g.workspaceId,
@@ -317,6 +452,7 @@ export function deriveGroups(
       sessions: expanded
         ? g.sessions.map(session => sessionNode(session, descendants, pendingInteractions))
         : [],
+      ...bucket === undefined ? {} : { timeBucket: bucket },
     })
   }
   return groups

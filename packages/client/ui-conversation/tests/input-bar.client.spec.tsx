@@ -537,9 +537,9 @@ describe('Enter semantics', () => {
   })
 
   it('keeps the owning placeholder or ordinary guidance when whole-queue steering is unavailable', () => {
-    expect(bench({ running: true }).placeholder).toBe('发消息或创建任务, / 调用指令, @ 文件或对话')
-    expect(bench({ queue: [row('q-1')] }).placeholder).toBe('发消息或创建任务, / 调用指令, @ 文件或对话')
-    expect(bench({ running: true, queue: [row('q-1')], draft: '消息' }).placeholder).toBe('发消息或创建任务, / 调用指令, @ 文件或对话')
+    expect(bench({ running: true }).placeholder).toBe('继续追问或补充研究范围…')
+    expect(bench({ queue: [row('q-1')] }).placeholder).toBe('继续追问或补充研究范围…')
+    expect(bench({ running: true, queue: [row('q-1')], draft: '消息' }).placeholder).toBe('继续追问或补充研究范围…')
     expect(bench({
       running: true,
       queue: [row('q-1')],
@@ -551,7 +551,7 @@ describe('Enter semantics', () => {
       running: true,
       queue: [row('q-1')],
       commandMenuOpen: true,
-    }).placeholder).toBe('发消息或创建任务, / 调用指令, @ 文件或对话')
+    }).placeholder).toBe('继续追问或补充研究范围…')
     // The steer hint intentionally outranks the plan placeholder: while it
     // shows, the whole-queue gesture is genuinely available in plan mode.
     expect(bench({
@@ -1105,6 +1105,36 @@ describe('running and lock semantics', () => {
     expect(empty.button.disabled).toBe(true)
   })
 
+  it('states the primary verb in words, and the words follow the click', () => {
+    const idle = bench({ draft: 'go' })
+    expect(idle.button.textContent).toBe('发送')
+    // The glyph is decorative: the accessible name stays the full sentence.
+    expect(idle.button.querySelector('svg')).not.toBeNull()
+    expect(idle.button.getAttribute('aria-label')).toBe('发送消息')
+
+    // A running turn with an empty draft: the same pill performs Stop, and says
+    // so.
+    const running = bench({ running: true })
+    expect(running.button.textContent).toBe('停止')
+    expect(running.button.getAttribute('aria-label')).toBe('停止生成')
+  })
+
+  it('keeps a secondary Stop beside the primary when the child stays continuable', () => {
+    const subagent = {
+      address: {
+        parentSessionId: 'parent' as SessionId,
+        childSessionId: SID,
+        mode: 'continuable' as const,
+      },
+      parentAvailable: true,
+    }
+    const { interruptButton, button } = bench({ running: true, subagent })
+    expect(interruptButton).not.toBeNull()
+    expect(interruptButton!.textContent).toBe('停止')
+    expect(interruptButton!.className).not.toBe(button.className)
+    expect(button.textContent).toBe('发送')
+  })
+
   it('unlock refocuses the surface; mousedown on the button keeps focus', () => {
     const first = bench({ disabled: true, draft: 'x' })
     const textarea = first.view.container.querySelector<HTMLDivElement>('[data-composer-input]')!
@@ -1210,7 +1240,7 @@ describe('running and lock semantics', () => {
   it('disabled state shows the unavailable placeholder; custom placeholder wins', () => {
     expect(bench({ disabled: true }).placeholder).toBe('会话不可用')
     const live = bench()
-    expect(live.placeholder).toBe('发消息或创建任务, / 调用指令, @ 文件或对话')
+    expect(live.placeholder).toBe('继续追问或补充研究范围…')
     const custom = bench({ placeholder: 'Custom placeholder' })
     expect(custom.placeholder).toBe('Custom placeholder')
   })
@@ -1257,7 +1287,7 @@ describe('running and lock semantics', () => {
     expect(entering.placeholder).toBe('描述你的任务以生成计划')
     // Pending exit: target is default again.
     const leaving = bench({ plan: { active: true, pending: true } })
-    expect(leaving.placeholder).toBe('发消息或创建任务, / 调用指令, @ 文件或对话')
+    expect(leaving.placeholder).toBe('继续追问或补充研究范围…')
     // Owner placeholder outranks the plan swap.
     const custom = bench({ plan: { active: true, pending: false }, placeholder: 'Custom placeholder' })
     expect(custom.placeholder).toBe('Custom placeholder')

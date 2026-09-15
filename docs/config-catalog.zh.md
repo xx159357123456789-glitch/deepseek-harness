@@ -2803,6 +2803,58 @@ export interface Config {
 
 来源：[`packages/fs/tool-fs-search/src/index.ts:73`](../packages/fs/tool-fs-search/src/index.ts)
 
+<a id="deepseek-aidsh-tool-gbd"></a>
+
+## `@deepseek-ai/dsh-tool-gbd`
+
+需要：`tools` · `web` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Every deployment-varying value this capability reads, validated at plugin
+ * activation. There is no machine or repository default for {@link dataPath}:
+ * a deployment that omits it fails to load rather than guessing a location.
+ */
+export interface TaoluGbdConfig {
+  /**
+   * Absolute path, or a path this deployment resolves, of the classification
+   * workbook. Required. The path stays on the Host: results carry the file
+   * name only.
+   */
+  dataPath: string
+  /** Upper bound on the bytes read from the configured workbook. */
+  maxWorkbookBytes: number
+  /** Upper bound on worksheet rows read from the configured sheet. */
+  maxWorkbookRows: number
+  /** Upper bound on columns retained per source row. */
+  maxRowColumns: number
+  /** Upper bound on characters retained from one cell. */
+  maxCellChars: number
+  /** Upper bound on the label text a request may carry, in characters. */
+  maxQueryChars: number
+  /** Upper bound on exact matches one request reports. */
+  maxMatchCandidates: number
+  /** PubMed E-utilities base URL; the request paths are protocol-owned. */
+  pubmedBaseUrl: string
+  /** Cooperative timeout of one PubMed request, ms. */
+  pubmedRequestTimeoutMs: number
+  /** Automatic retries after a temporary PubMed failure; at most 1. */
+  pubmedMaxRetries: number
+  /** Upper bound on articles one verification reads. */
+  pubmedMaxArticles: number
+  /** Upper bound on characters retained from one article title. */
+  pubmedMaxTitleChars: number
+  /** Upper bound on characters retained from one article abstract. */
+  pubmedMaxAbstractChars: number
+  /** Upper bound on characters retained from one journal or source name. */
+  pubmedMaxSourceChars: number
+  /** Upper bound on characters read from one PubMed response body. */
+  pubmedMaxResponseChars: number
+}
+```
+
+来源：[`packages/taolu/tool-gbd/src/types.ts:58`](../packages/taolu/tool-gbd/src/types.ts)
+
 <a id="deepseek-aidsh-tool-goal"></a>
 
 ## `@deepseek-ai/dsh-tool-goal`
@@ -2852,6 +2904,48 @@ export type CompletionDelivery = 'quiet' | 'wakeup'
 ```
 
 来源：[`packages/jobs/tool-jobs/src/index.ts:31`](../packages/jobs/tool-jobs/src/index.ts)
+
+<a id="deepseek-aidsh-tool-literature"></a>
+
+## `@deepseek-ai/dsh-tool-literature`
+
+需要： `tools` · `web` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Every deployment-varying value this capability reads, validated at plugin
+ * activation. The PubMed endpoint and the retry count carry defaults because
+ * they are protocol terms; every bound is required, so a deployment states its
+ * own limits rather than inheriting hidden ones.
+ */
+export interface TaoluLitConfig {
+  /** PubMed E-utilities base URL; the request paths are protocol-owned. */
+  pubmedBaseUrl: string
+  /**
+   * Optional NCBI API key. It raises the request rate limit and is never
+   * persisted: no result field, locator, or message carries it.
+   */
+  pubmedApiKey: string
+  /** Cooperative timeout of one PubMed request, ms. */
+  pubmedRequestTimeoutMs: number
+  /** Automatic retries after a temporary PubMed failure; at most 1. */
+  pubmedMaxRetries: number
+  /** Upper bound on candidate articles one run reads. */
+  pubmedMaxTopArticles: number
+  /** Upper bound on similar topics one run measures. */
+  pubmedMaxSimilarTopics: number
+  /** Upper bound on characters retained from one article title. */
+  pubmedMaxTitleChars: number
+  /** Upper bound on characters retained from one journal name. */
+  pubmedMaxSourceChars: number
+  /** Upper bound on characters read from one PubMed response body. */
+  pubmedMaxResponseChars: number
+  /** Upper bound on the disease or topic text one call may carry, in characters. */
+  maxQueryChars: number
+}
+```
+
+来源： [`packages/taolu/tool-literature/src/types.ts:67`](../packages/taolu/tool-literature/src/types.ts)
 
 <a id="deepseek-aidsh-tool-lsp"></a>
 
@@ -2926,6 +3020,45 @@ export interface Config {
 ```
 
 来源：[`packages/shell/tool-pwsh-persistent/src/index.ts:472`](../packages/shell/tool-pwsh-persistent/src/index.ts)
+
+<a id="deepseek-aidsh-tool-qa"></a>
+
+## `@deepseek-ai/dsh-tool-qa`
+
+需要：`tools` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Every deployment-varying value this capability reads, validated at plugin
+ * activation. There is no machine or repository default for
+ * {@link TaoluQaConfig.qaServiceRoot}: a deployment that omits it fails to load
+ * rather than guessing a checkout location.
+ */
+export interface TaoluQaConfig {
+  /**
+   * Directory holding the qa-service checkout whose `src` modules this plugin
+   * loads. Required. The path stays on the Host: results never carry it.
+   */
+  qaServiceRoot: string
+  /**
+   * Character bound on one request text. Must not exceed qa-service's own
+   * `MAX_TEXT_LENGTH`, the bound its HTTP endpoints apply to the same
+   * functions, so this adapter cannot hand the service a request it would have
+   * rejected.
+   */
+  maxTextChars: number
+  /** Items one `qa_answer` result retains before it reports `itemsTruncated`. */
+  maxAnswerItems: number
+  /** Entries one `qa_knowledge` result retains before it reports `entriesTruncated`. */
+  maxKnowledgeEntries: number
+  /** PMIDs one `qa_phenotype_source` answer may resolve before the call fails. */
+  maxPmids: number
+  /** Characters retained from one field, inside that field's protocol ceiling. */
+  maxFieldChars: number
+}
+```
+
+来源：[`packages/taolu/tool-qa/src/types.ts:39`](../packages/taolu/tool-qa/src/types.ts)
 
 <a id="deepseek-aidsh-tool-ralph"></a>
 
@@ -3488,6 +3621,7 @@ export interface Config {
 - `@deepseek-ai/dsh-client-ui-sidebar-right`（[`packages/client/ui-sidebar-right/src/index.ts`](../packages/client/ui-sidebar-right/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-skill`（[`packages/client/ui-skill/src/index.ts`](../packages/client/ui-skill/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-subagent`（[`packages/client/ui-subagent/src/index.ts`](../packages/client/ui-subagent/src/index.ts)）
+- `@deepseek-ai/dsh-client-ui-taolu-research`（[`packages/client/ui-taolu-research/src/index.ts`](../packages/client/ui-taolu-research/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-theme`（[`packages/client/ui-theme/src/index.ts`](../packages/client/ui-theme/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-tool`（[`packages/client/ui-tool/src/index.ts`](../packages/client/ui-tool/src/index.ts)）
 - `@deepseek-ai/dsh-client-ui-trajectory`（[`packages/client/ui-trajectory/src/index.ts`](../packages/client/ui-trajectory/src/index.ts)）
@@ -3595,6 +3729,7 @@ export interface Config {
 - `@deepseek-ai/dsh-session-telemetry`（[`packages/session/session-telemetry/src/index.ts`](../packages/session/session-telemetry/src/index.ts)）
 - `@deepseek-ai/dsh-session-title-llm`（[`packages/session/session-title-llm/src/index.ts`](../packages/session/session-title-llm/src/index.ts)）
 - `@deepseek-ai/dsh-subagent-in-process-driver`（[`packages/subagent/subagent-in-process-driver/src/index.ts`](../packages/subagent/subagent-in-process-driver/src/index.ts)）
+- `@deepseek-ai/dsh-taolu-web`（[`packages/bundle/taolu-web/src/index.ts`](../packages/bundle/taolu-web/src/index.ts)）
 - `@deepseek-ai/dsh-timeout`（[`packages/util/timeout/src/index.ts`](../packages/util/timeout/src/index.ts)）
 - `@deepseek-ai/dsh-typert-generator`（[`packages/typert/generator/src/index.ts`](../packages/typert/generator/src/index.ts)）
 - `@deepseek-ai/dsh-typert-protocol`（[`packages/typert/protocol/src/index.ts`](../packages/typert/protocol/src/index.ts)）

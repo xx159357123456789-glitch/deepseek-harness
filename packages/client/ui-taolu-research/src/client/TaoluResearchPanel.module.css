@@ -1,0 +1,93 @@
+/* The research-module page: the GBD input surface over the block that states
+   which run is in flight, or how the last one settled. Semantic tokens only. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* The column's header: the display serif the product titles with, over the
+   panel face. */
+.head {
+  display: flex;
+  align-items: center;
+  padding: 15px 20px 12px;
+  border-bottom: 1px solid var(--dsw-specific-taolu-hairline);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.panelTitle {
+  margin: 0;
+  font: var(--dsw-specific-taolu-title-panel);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* The freed block. It is a statement, not a control: no hover, no pointer, and
+   nothing in it navigates. */
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 12px 20px;
+  padding: 10px 13px;
+  border: 1px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.runTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.runBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px 10px;
+  border: 1px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+.runState {
+  margin: 0;
+  font-size: var(--dsw-font-xs-13-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+.runTopic {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.runDetail {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* Where the record lives. Stated as prose because no seat reachable from an
+   occupant addresses a transcript anchor, so there is nothing to put a link on. */
+.runHint {
+  margin: 2px 0 0;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: var(--dsw-font-xxxs-11-line-height);
+  color: var(--dsw-alias-label-tertiary);
+}

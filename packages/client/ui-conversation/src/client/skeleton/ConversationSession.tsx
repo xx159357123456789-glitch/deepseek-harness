@@ -1,7 +1,8 @@
 /** Strict per-session header/body content inserted into the resident conversation layout. */
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import clsx from 'clsx'
+import { IconLoadingOutline16 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
@@ -21,6 +22,25 @@ interface Breadcrumb {
   readonly id: SessionId
   readonly displayTitle: string
   readonly subagent: boolean
+}
+
+/**
+ * The display name of the Workspace that owns one Session.
+ *
+ * Matching is by the directory the Session runs in, which is the same
+ * directory the Workspace entry names; a Session accounted by no Workspace —
+ * or one whose directory the Workspace list does not know — has no name, and
+ * the header omits the crumb rather than inventing one.
+ * @param workspaces - current Workspace items.
+ * @param cwd - the Session's directory, when the host projected one.
+ * @returns the Workspace title, or undefined.
+ */
+function workspaceNameOf(
+  workspaces: readonly { readonly path: string; readonly title: string }[],
+  cwd: string | undefined,
+): string | undefined {
+  if (cwd === undefined) return undefined
+  return workspaces.find(workspace => workspace.path === cwd)?.title
 }
 
 function deriveAncestry(list: SessionListState, id: SessionId): readonly Breadcrumb[] {
@@ -57,13 +77,23 @@ function equalBreadcrumbs(left: readonly Breadcrumb[], right: readonly Breadcrum
  * @returns the hidden blank-session header or visible title and tabs.
  */
 export function ConversationSessionHeader({
-  sessionId, useSession, useSessions, useConversation, useConversationViews, useStore,
+  sessionId, useSession, useSessions, useWorkspaces, useConversation, useConversationViews, useStore,
   renderSlot, open, selectView, t,
 }: ConversationSessionHeaderProps) {
   const tabs = useConversationViews(value => value)
   const selectedId = useStore(s => s.view)
   const active = resolveActiveView(tabs, selectedId)
   const ancestry = useSessions(s => deriveAncestry(s, sessionId), equalBreadcrumbs)
+  // The cwd is a scalar, so re-selecting it costs no extra render, and the
+  // ref keeps the Workspace selector reading the current value without
+  // subscribing to session-list churn.
+  const sessionCwd = useSessions(s => s.byId[sessionId]?.cwd)
+  const cwdRef = useRef(sessionCwd)
+  cwdRef.current = sessionCwd
+  // The Workspace breadcrumb names the directory this Session runs in; the
+  // selector reduces the Workspace list to that one title, so every unrelated
+  // Workspace update leaves the subscription's value identical.
+  const workspaceName = useWorkspaces(state => workspaceNameOf(state.items, cwdRef.current))
   const session = useSession(s => s)
   const conversation = useConversation(s => s)
   const hideChrome = session.blank && conversationPhase(session, conversation) === 'blank'
@@ -75,6 +105,13 @@ export function ConversationSessionHeader({
     >
       {!hideChrome && (
         <>
+          {workspaceName !== undefined && (
+            <nav className={css.workspaceCrumb} aria-label={t('session.workspaceRoot')}>
+              <span className={css.crumbWorkspace}>{t('session.workspaceRoot')}</span>
+              <span className={css.crumbSep}>/</span>
+              <span className={css.crumbWorkspaceName}>{workspaceName}</span>
+            </nav>
+          )}
           <div className={css.titleRow}>
             <div className={css.titleCluster}>
               <nav className={css.crumbs} aria-label={t('session.hierarchy')}>
@@ -129,6 +166,15 @@ export function ConversationSessionHeader({
               <div className={css.headerActions}>
                 {renderSlot('conversation.session.header.actions', {})}
               </div>
+              {/* The Session's live state as a capsule: the same "still
+                  investigating" fact the transcript's own activity line
+                  carries, stated where a reader looks first. */}
+              {session.running && (
+                <span className={css.statusCapsule} role="status">
+                  <IconLoadingOutline16 className={css.statusCapsuleMark} size={12} />
+                  <span>{t('status.running')}</span>
+                </span>
+              )}
             </div>
             <div className={css.headerUtilities}>
               {renderSlot('conversation.session.header.utilities', {})}

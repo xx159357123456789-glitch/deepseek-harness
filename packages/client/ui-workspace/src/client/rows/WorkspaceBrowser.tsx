@@ -10,9 +10,10 @@
  * (same package — direct composition, no slot between them).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { MutableRefObject } from 'react'
 import clsx from 'clsx'
 import {
-  Button, IconCloseFill14, IconPersonalizationOutline16,
+  Button, IconChevronDownOutline14, IconCloseFill14, IconPersonalizationOutline16,
   IconProjectAddOutline16, IconSearchOutline16, Menu, Modal, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type {
@@ -21,9 +22,10 @@ import type {
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceBrowserProps } from '../contract/slots.ts'
-import type { SessionNode, SessionOrderBy } from '../tree.ts'
+import type { SessionGroupBy, SessionNode, SessionOrderBy } from '../tree.ts'
 import {
-  deriveFlat, deriveGroups, deriveSearchResults, owningGroupKey, UNGROUPED_KEY,
+  TIME_BUCKET_LABEL_KEYS, deriveFlat, deriveGroups, deriveSearchResults, owningGroupKey,
+  owningGroupKeyFor, UNGROUPED_KEY,
 } from '../tree.ts'
 import { ProjectRowItem, SearchResultItem, SessionNodeItem } from './Rows.tsx'
 import { FLAT_SESSION_ORDER_KEY } from '../stores.ts'
@@ -162,11 +164,15 @@ function nextSessionOrderAccount({
   return { order, updatedAt, changed: orderChanged || timestampsChanged }
 }
 
-/** Grouping and ordering menu; own open state so it resets with the wide chrome. */
+/**
+ * Grouping and ordering menu; own open state so it resets with the wide chrome.
+ * The grouping rows mirror the store's whole mode domain, so a mode the store
+ * can hold is always reachable from the control that picks one.
+ */
 function ViewOptionsMenu({ groupBy, orderBy, onGroupPick, onOrderPick, t }: {
-  groupBy: 'workspace' | 'flat'
+  groupBy: SessionGroupBy
   orderBy: SessionOrderBy
-  onGroupPick: (mode: 'workspace' | 'flat') => void
+  onGroupPick: (mode: SessionGroupBy) => void
   onOrderPick: (mode: SessionOrderBy) => void
   t: WorkspaceBrowserProps['t']
 }) {
@@ -177,6 +183,7 @@ function ViewOptionsMenu({ groupBy, orderBy, onGroupPick, onOrderPick, t }: {
       onClose={() => { setOpen(false) }}
       items={[
         { type: 'label' as const, id: 'group-by', text: t('groupBy.label') },
+        { id: 'time', label: t('groupBy.time') },
         { id: 'workspace', label: t('groupBy.workspace') },
         { id: 'flat', label: t('groupBy.flat') },
         { type: 'separator' as const, id: 'order-by-separator' },
@@ -186,7 +193,7 @@ function ViewOptionsMenu({ groupBy, orderBy, onGroupPick, onOrderPick, t }: {
       ]}
       selectedIds={[groupBy, orderBy]}
       onSelect={(id) => {
-        if (id === 'workspace' || id === 'flat') onGroupPick(id)
+        if (id === 'workspace' || id === 'time' || id === 'flat') onGroupPick(id)
         else if (id === 'manual' || id === 'updated') onOrderPick(id)
         setOpen(false)
       }}
@@ -264,8 +271,12 @@ type SessionTreeProps = Pick<
   onSessionRename: (sessionId: SessionNode['id'], currentTitle: string) => void
   /** Archive a session (row menu action; the row disappears on the state echo). */
   onSessionArchive: (sessionId: SessionNode['id']) => void
-  /** Session order behavior: fixed after edits, or additionally promoted by user activity. */
+  /** Settings sentinel: a Session order behavior, or a shared sort account. */
   orderBy: SessionOrderBy
+  /** Session-list grouping mode: Workspace sections, recency sections, or one flat list. */
+  groupBy: SessionGroupBy
+  /** The reader's clock for the recency sections (one value per render). */
+  now: number
   /** One Session chosen from search that must be exposed and scrolled into view. */
   revealSessionId?: SessionId | undefined
   /** Acknowledge that the chosen Session row has been revealed. */
@@ -277,7 +288,7 @@ function SessionTree({
   useSessions, useSessionPendingInteraction, startSession, open, forkSession, workspaces, archivedSessionIds,
   workspaceReady, usePanelInfo,
   onRenameRequest, onDeleteRequest, onSessionRename, onSessionArchive,
-  insertWorkspaceBefore, insertSessionBefore, orderBy,
+  insertWorkspaceBefore, insertSessionBefore, orderBy, groupBy, now,
   groupExpansion, setGroupExpanded,
   sessionOrderByAccount, sessionUpdatedAtByAccount, syncSessionOrderAccount, setSessionOrder, home, t,
   revealSessionId, onSessionRevealed,
@@ -288,7 +299,7 @@ function SessionTree({
   const current = panelActive ? undefined : list.current
   const revealGroup = revealSessionId === undefined || !workspaceReady
     ? undefined
-    : owningGroupKey(workspaces, revealSessionId)
+    : owningGroupKeyFor(list, workspaces, revealSessionId, groupBy, now)
   const [expandedSessionGroups, setExpandedSessionGroups] = useState<string[]>([])
   // Transient drag marker state; the selected mode owns the resulting order.
   const [drag, setDrag] = useState<DragState | null>(null)
@@ -300,7 +311,7 @@ function SessionTree({
   useNativeDragAcceptance(nativeDragActive)
   const currentGroup = current === undefined || !workspaceReady
     ? undefined
-    : owningGroupKey(workspaces, current)
+    : owningGroupKeyFor(list, workspaces, current, groupBy, now)
   useEffect(() => {
     if (current === undefined || currentGroup === undefined || Object.hasOwn(groupExpansion, currentGroup)) return
     setGroupExpanded(currentGroup, true)
@@ -317,6 +328,9 @@ function SessionTree({
     if (list.phase !== 'ready') return
     const switchedToUpdated = previousOrderBy.current !== 'updated' && orderBy === 'updated'
     previousOrderBy.current = orderBy
+    // The recency sections re-derive from updatedAt every render, so they hold
+    // no order account: writing one there would be state nothing reads.
+    if (groupBy === 'time') return
     const accounts = [
       ...workspaces.map(workspace => ({
         key: workspace.workspaceId as string,
@@ -339,7 +353,7 @@ function SessionTree({
         syncSessionOrderAccount(key, next.order.map(id => id as string), next.updatedAt)
       }
     }
-  }, [list, orderBy, sessionOrderByAccount, sessionUpdatedAtByAccount, syncSessionOrderAccount, ungroupedSessionIds, workspaces])
+  }, [list, orderBy, groupBy, sessionOrderByAccount, sessionUpdatedAtByAccount, syncSessionOrderAccount, ungroupedSessionIds, workspaces])
   const orderedWorkspaces = useMemo(() => {
     return workspaces.map((workspace) => {
       const stored = sessionOrderByAccount[workspace.workspaceId as string]
@@ -354,11 +368,13 @@ function SessionTree({
   const groups = useMemo(
     () => deriveGroups(list, orderedWorkspaces, archivedSessionIds, pendingInteractions, {
       expandedGroups,
+      timeBuckets: groupBy === 'time',
+      now,
       ...(sessionOrderByAccount[UNGROUPED_KEY] === undefined
         ? {}
         : { ungroupedOrder: sessionOrderByAccount[UNGROUPED_KEY] }),
     }),
-    [list, orderedWorkspaces, archivedSessionIds, pendingInteractions, expandedGroups, sessionOrderByAccount],
+    [list, orderedWorkspaces, archivedSessionIds, pendingInteractions, expandedGroups, sessionOrderByAccount, groupBy, now],
   )
   useEffect(() => {
     if (revealGroup === undefined || groupExpansion[revealGroup] === true) return
@@ -371,7 +387,6 @@ function SessionTree({
     if (collapsedSessionRows(group.sessions).rows.some(row => row.id === revealSessionId)) return
     setExpandedSessionGroups(keys => keys.includes(revealGroup) ? keys : [...keys, revealGroup])
   }, [groups, revealGroup, revealSessionId])
-  const now = Date.now()
   const commitSessionDrag = (activeDrag: DragState, over: NonNullable<DragState['over']>): void => {
     if (sessionDropCommitted.current) return
     sessionDropCommitted.current = true
@@ -458,7 +473,7 @@ function SessionTree({
         aria-label={t('section.sessions')}
       >
         {groups.length === 0 && (
-          <div className={css.empty}>{t('empty.none')}</div>
+          <div className={css.empty}>{t('empty.guide')}</div>
         )}
         {groups.map((group) => {
           const workspaceId = group.workspaceId
@@ -522,6 +537,9 @@ function SessionTree({
               <ProjectRowItem
                 group={group}
                 home={home}
+                timeGroup={group.timeBucket === undefined
+                  ? undefined
+                  : t(TIME_BUCKET_LABEL_KEYS[group.timeBucket])}
                 t={t}
                 onToggle={() => {
                   if (group.expanded) {
@@ -701,7 +719,7 @@ function FlatList({
     <div className={clsx(css.treeBody, css.wide)}>
       <div className={clsx(css.list, css.flatList)} role="tree" aria-label={t('section.sessions')}>
         {rows.length === 0 && (
-          <div className={css.empty}>{t('empty.none')}</div>
+          <div className={css.empty}>{t('empty.guide')}</div>
         )}
         {rows.map((node) => {
           const active = drag !== null
@@ -753,6 +771,40 @@ interface RemoteSearchState {
   status: 'idle' | 'loading' | 'ready' | 'error'
   items: readonly SessionSearchResultItem[]
   hasMore: boolean
+}
+
+/**
+ * The current Workspace card at the head of the browsing region (pixel-spec
+ * 左栏 3): the Workspace the current Session belongs to, over the chevron that
+ * raises the same picker the add control uses. It renders for a current Session
+ * a real Workspace owns — with no current Session, or one the Workspace account
+ * does not hold (the browser-local Ungrouped bucket), there is no Workspace to
+ * name and the card is absent rather than blank.
+ */
+function CurrentWorkspaceCard({ title, open, anchorRef, onClick, t }: {
+  title: string
+  open: boolean
+  anchorRef: MutableRefObject<HTMLButtonElement | null>
+  onClick: () => void
+  t: WorkspaceBrowserProps['t']
+}) {
+  return (
+    <button
+      ref={anchorRef}
+      type="button"
+      className={css.workspaceCard}
+      data-testid="workspace-current"
+      data-workspace-current={title}
+      aria-label={t('workspace.current')}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      onClick={onClick}
+    >
+      <span className={css.workspaceCardLabel}>{t('workspace.current')}</span>
+      <span className={css.workspaceCardName}>{title}</span>
+      <span className={css.workspaceCardGlyph} aria-hidden><IconChevronDownOutline14 /></span>
+    </button>
+  )
 }
 
 /** Flat search body: local metadata matches plus the current Host result page. */
@@ -879,6 +931,13 @@ export function WorkspaceBrowser({
     const current = state.current
     return current !== undefined && state.byId[current]?.blank === true ? current : undefined
   })
+  // The current Session's Workspace, which the head card names. A Session the
+  // Workspace account does not hold (the browser-local Ungrouped bucket) has no
+  // Workspace to switch to, so the card stays absent there.
+  const currentSessionId = useSessions(state => state.current)
+  const currentWorkspace = currentSessionId === undefined
+    ? undefined
+    : workspaces.find(workspace => workspace.sessionIds.includes(currentSessionId))
   const currentBlankAccount = currentBlankSessionId === undefined
     || workspacePhase !== 'ready'
     ? undefined
@@ -912,7 +971,17 @@ export function WorkspaceBrowser({
   // The query outlives the tree and the input (both wide-only) so collapsing
   // does not silently drop an in-progress filter.
   const [query, setQuery] = useState('')
-  const [searchExpanded, setSearchExpanded] = useState(false)
+  // One clock for the recency sections and the row time labels of a render, so
+  // a Session never appears to sit in two buckets at once.
+  const now = Date.now()
+  // The search field is a permanent part of the region (pixel-spec 左栏 5): it
+  // is drawn expanded from the first render, and the magnifier still collapses
+  // it to the icon for a reader who wants the list's full width.
+  const [searchExpanded, setSearchExpanded] = useState(true)
+  // The head card's picker opens through the same flow the header's add control
+  // raises, so switching Workspace needs no second interaction path.
+  const [currentWorkspaceMenuOpen, setCurrentWorkspaceMenuOpen] = useState(false)
+  const currentWorkspaceAnchor = useRef<HTMLButtonElement>(null)
   const [revealSessionId, setRevealSessionId] = useState<SessionId | undefined>(undefined)
   const normalizedQuery = sanitizeSearchQuery(query).trim()
   const [remoteSearch, setRemoteSearch] = useState<RemoteSearchState>({
@@ -1122,10 +1191,43 @@ export function WorkspaceBrowser({
 
   return (
     <div className={clsx(css.root, !wide && css.rail)}>
+      {/* The current Workspace card heads the region in the wide state: it is
+          the switch target for the Workspace the list below is about. The rail
+          has no room for it, and its picker would compete with the rail's own
+          add control. */}
+      {wide && currentWorkspace !== undefined && (
+        <CurrentWorkspaceCard
+          title={currentWorkspace.title}
+          open={currentWorkspaceMenuOpen}
+          anchorRef={currentWorkspaceAnchor}
+          onClick={() => { setCurrentWorkspaceMenuOpen(value => !value) }}
+          t={t}
+        />
+      )}
+      <WorkspacePickFlow
+        t={t}
+        open={currentWorkspaceMenuOpen}
+        anchorRef={currentWorkspaceAnchor}
+        useWorkspaces={useWorkspaces}
+        createWorkspace={createWorkspace}
+        useDirectoryFlow={useDirectoryFlow}
+        renderDirectoryFlow={owner => renderSlot('sidebar.workspaces.directoryFlow', owner)}
+        selectedId={currentWorkspace?.workspaceId}
+        side="bottom"
+        onPick={(workspaceId) => {
+          setCurrentWorkspaceMenuOpen(false)
+          startSession(workspaceId)
+        }}
+        onClose={() => { setCurrentWorkspaceMenuOpen(false) }}
+      />
       <div className={css.sectionHeader}>
         {wide && (
-          <span className={clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden)}>
-            {groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}
+          <span className={css.sectionLabel}>
+            {/* Only the Workspace grouping lists Workspaces: the flat list and
+                the recency sections both list Sessions. The label keeps its
+                place while the permanent search field is open: hiding it would
+                leave the region's own subject unnamed in its factory state. */}
+            {groupBy === 'workspace' ? t('section.workspaces') : t('section.sessions')}
           </span>
         )}
         {wide && (
@@ -1309,6 +1411,8 @@ export function WorkspaceBrowser({
                 insertWorkspaceBefore={insertWorkspaceBefore}
                 insertSessionBefore={insertSessionBefore}
                 orderBy={orderBy}
+                groupBy={groupBy}
+                now={now}
                 revealSessionId={revealSessionId}
                 onSessionRevealed={acknowledgeSessionReveal}
                 home={home}

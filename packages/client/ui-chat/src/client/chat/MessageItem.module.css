@@ -25,7 +25,13 @@
      the bubble widens with a user-dragged or adaptive column; percentage
      keeps narrow windows sane. */
   max-width: 100%;
-  background: var(--dsw-specific-bubble);
+  /* The product's pale teal user bubble (pixel-spec 中栏 2), a fixed value like
+     the workspace column's own literals: the design system's bubble pair
+     resolves to a blue-grey that reads as neither scheme's answer. A fixed ground
+     takes a fixed ink: the label alias would paint the dark scheme's near-white
+     on this fill at 1.2:1 (tests/chat-surface-styles.client.spec.ts). */
+  background: rgb(232, 244, 240);
+  color: rgb(15, 17, 21);
   border-radius: 22px;
   /* 42px single-line bubble at the default size: 22 line + 10 vertical
      padding each side; the Settings font-size preference moves size and line
@@ -33,7 +39,6 @@
   padding: 10px 16px;
   font-size: var(--dsh-content-font-size, 14px);
   line-height: calc(22px + var(--dsh-content-font-delta, 0px));
-  color: var(--dsw-alias-label-primary);
   /* The projected user text is inline runs; the bubble owns wrapping so a
      decorated single-line message stays one line. */
   white-space: pre-wrap;
