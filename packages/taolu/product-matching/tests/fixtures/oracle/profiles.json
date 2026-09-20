@@ -1,0 +1,500 @@
+{
+  "comment": "Client-profile fixtures for the Python-TS oracle (tests/oracle/run_oracle.py generates expected.json from these; tests/oracle.spec.ts feeds the same profiles to the TypeScript port). Ids are stable test keys; profile objects are ClientProfile keyword dicts, and every absent field means the upstream dataclass default ('', null for grant_deadline_days).",
+  "profiles": [
+    {
+      "id": "graduation-master-delivery-yes",
+      "profile": {
+        "role": "硕士在读",
+        "disease": "三阴性乳腺癌",
+        "goal": "毕业",
+        "data_situation": "有测序数据",
+        "budget": "10W内",
+        "timeline": "1年内",
+        "has_degree_delivery": "是"
+      }
+    },
+    {
+      "id": "graduation-phd-delivery-yes-placeholder-problem",
+      "profile": {
+        "role": "博士在读",
+        "disease": "结直肠癌",
+        "goal": "毕业",
+        "data_situation": "有临床数据",
+        "budget": "20W内",
+        "timeline": "1年以上",
+        "has_degree_delivery": "是",
+        "research_problem": "无"
+      }
+    },
+    {
+      "id": "graduation-doctor-delivery-yes",
+      "profile": {
+        "role": "临床医生",
+        "disease": "肺癌",
+        "goal": "毕业",
+        "data_situation": "无数据",
+        "budget": "待定",
+        "timeline": "1年内",
+        "has_degree_delivery": "是"
+      }
+    },
+    {
+      "id": "graduation-delivery-no-unknown-role",
+      "profile": {
+        "role": "医生",
+        "disease": "胃癌",
+        "goal": "毕业",
+        "data_situation": "有临床数据",
+        "budget": "10W内",
+        "timeline": "半年内",
+        "has_degree_delivery": "否"
+      }
+    },
+    {
+      "id": "graduation-scope-without-xueqiu-manual",
+      "profile": {
+        "role": "硕士在读",
+        "disease": "乳腺癌",
+        "goal": "毕业",
+        "data_situation": "有测序数据",
+        "budget": "15W内",
+        "timeline": "1年内",
+        "has_degree_delivery": "否",
+        "evaluation_products": "shuobo,zhuoyue"
+      }
+    },
+    {
+      "id": "graduation-master-delivery-scope-shuobo-only",
+      "profile": {
+        "role": "硕士在读",
+        "disease": "胃癌",
+        "goal": "毕业",
+        "data_situation": "有测序数据",
+        "budget": "12W内",
+        "timeline": "1年内",
+        "has_degree_delivery": "是",
+        "evaluation_products": "shuobo"
+      }
+    },
+    {
+      "id": "publish-self-learn-half-year",
+      "profile": {
+        "role": "临床医生",
+        "disease": "肝癌",
+        "goal": "发文",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "半年内",
+        "learning_preference": "希望自己学习",
+        "has_project": "有"
+      }
+    },
+    {
+      "id": "publish-self-learn-3-months",
+      "profile": {
+        "role": "硕士在读",
+        "disease": "乳腺癌",
+        "goal": "发文",
+        "data_situation": "有测序数据",
+        "budget": "10W内",
+        "timeline": "3个月内",
+        "learning_preference": "希望自己学习",
+        "has_degree_delivery": "是"
+      }
+    },
+    {
+      "id": "publish-direct-service",
+      "profile": {
+        "role": "临床医生",
+        "disease": "结直肠癌",
+        "goal": "发文",
+        "data_situation": "有临床数据",
+        "budget": "20W内",
+        "timeline": "1年以上",
+        "learning_preference": "希望直接做服务",
+        "degree_type": "博士生"
+      }
+    },
+    {
+      "id": "publish-has-project-signal",
+      "profile": {
+        "role": "临床医生",
+        "disease": "肺癌",
+        "goal": "发文",
+        "data_situation": "有临床数据",
+        "budget": "20W内",
+        "timeline": "半年内",
+        "learning_preference": "希望直接做服务",
+        "has_project": "有"
+      }
+    },
+    {
+      "id": "publish-support-items-signal",
+      "profile": {
+        "role": "临床医生",
+        "disease": "肝癌",
+        "goal": "发文",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "半年内",
+        "learning_preference": "希望自己学习",
+        "grant_support_items": "分析报告与写作指导"
+      }
+    },
+    {
+      "id": "publish-deadline-signal",
+      "profile": {
+        "role": "硕士在读",
+        "disease": "乳腺癌",
+        "goal": "发文",
+        "data_situation": "有测序数据",
+        "budget": "10W内",
+        "timeline": "3个月内",
+        "learning_preference": "希望自己学习",
+        "has_degree_delivery": "是",
+        "grant_deadline_days": 20
+      }
+    },
+    {
+      "id": "publish-xueqiu-scope-short-timeline",
+      "profile": {
+        "role": "硕士在读",
+        "disease": "肺癌",
+        "goal": "发文",
+        "data_situation": "无数据",
+        "budget": "5W内",
+        "timeline": "3个月内",
+        "learning_preference": "希望自己学习",
+        "has_degree_delivery": "是",
+        "evaluation_products": "xueqiu"
+      }
+    },
+    {
+      "id": "publish-zhuoyue-scope-short-timeline-manual",
+      "profile": {
+        "role": "临床医生",
+        "disease": "胃癌",
+        "goal": "发文",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "3个月内",
+        "learning_preference": "希望老师陪跑",
+        "evaluation_products": "zhuoyue"
+      }
+    },
+    {
+      "id": "publish-zhuoyue-scope-ok-timeline",
+      "profile": {
+        "role": "临床医生",
+        "disease": "胃癌",
+        "goal": "发文",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "半年内",
+        "learning_preference": "希望直接做服务",
+        "evaluation_products": "zhuoyue"
+      }
+    },
+    {
+      "id": "publish-scope-without-products-manual",
+      "profile": {
+        "role": "临床医生",
+        "disease": "胃癌",
+        "goal": "发文",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "半年内",
+        "learning_preference": "希望直接做服务",
+        "evaluation_products": "shuobo"
+      }
+    },
+    {
+      "id": "grant-longmen-insufficient-hours-manual",
+      "profile": {
+        "role": "临床医生",
+        "disease": "结直肠癌",
+        "goal": "课题申报",
+        "data_situation": "有临床数据",
+        "budget": "30W内",
+        "timeline": "1年内",
+        "learning_preference": "希望自己学习",
+        "weekly_hours": "少于5小时",
+        "research_problem": "结直肠癌免疫微环境与预后关联的公共数据验证",
+        "current_stage": "选题"
+      }
+    },
+    {
+      "id": "grant-longmen-empty-hours-no-foundation",
+      "profile": {
+        "role": "博士在读",
+        "disease": "肝癌",
+        "goal": "课题申报",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "3个月内",
+        "learning_preference": "希望自己学习",
+        "weekly_hours": "",
+        "research_foundation": "   ",
+        "experiment_condition": "无"
+      }
+    },
+    {
+      "id": "grant-longmen-full-hours-with-foundation",
+      "profile": {
+        "role": "硕士在读",
+        "disease": "乳腺癌",
+        "goal": "课题申报",
+        "data_situation": "有测序数据",
+        "budget": "25W内",
+        "timeline": "半年内",
+        "learning_preference": "希望自己学习",
+        "weekly_hours": "6-8小时",
+        "research_foundation": "已发表1篇SCI论文，并有初步测序数据",
+        "grant_year": "2027",
+        "grant_type": "省自然"
+      }
+    },
+    {
+      "id": "grant-sci-status-longmen-unknown-timeline",
+      "profile": {
+        "role": "博士在读",
+        "disease": "肝癌",
+        "goal": "课题申报",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "未知",
+        "learning_preference": "希望自己学习",
+        "weekly_hours": "8小时以上",
+        "sci_status": "是，发表过"
+      }
+    },
+    {
+      "id": "grant-linghang-direct-service-foundation",
+      "profile": {
+        "role": "临床医生",
+        "disease": "肺癌",
+        "goal": "课题申报",
+        "data_situation": "有临床数据",
+        "budget": "30W内",
+        "timeline": "半年内",
+        "learning_preference": "希望直接做服务",
+        "research_foundation": "已有临床样本队列与回顾性数据",
+        "grant_deadline_days": 45,
+        "grant_materials": "已有标书提纲"
+      }
+    },
+    {
+      "id": "grant-linghang-urgent-no-teaching-backup",
+      "profile": {
+        "role": "临床医生",
+        "disease": "结直肠癌",
+        "goal": "课题申报",
+        "data_situation": "有临床数据",
+        "budget": "30W内",
+        "timeline": "2周内",
+        "learning_preference": "希望 AI 辅助",
+        "research_foundation": "已发表2篇SCI论文",
+        "grant_deadline_days": 15,
+        "has_project": "有"
+      }
+    },
+    {
+      "id": "grant-linghang-clinical-sample-foundation",
+      "profile": {
+        "role": "博士在读",
+        "disease": "肺癌",
+        "goal": "课题申报",
+        "data_situation": "有临床数据",
+        "budget": "25W内",
+        "timeline": "半年内",
+        "learning_preference": "希望 AI 辅助",
+        "clinical_sample": "有门诊随访队列"
+      }
+    },
+    {
+      "id": "grant-linghang-experiment-foundation-29day",
+      "profile": {
+        "role": "临床医生",
+        "disease": "结直肠癌",
+        "goal": "课题申报",
+        "data_situation": "有临床数据",
+        "budget": "30W内",
+        "timeline": "半年内",
+        "learning_preference": "希望直接做服务",
+        "research_foundation": "",
+        "sample_models": "",
+        "experiment_condition": "有细胞培养与实验台条件",
+        "grant_deadline_days": 29
+      }
+    },
+    {
+      "id": "grant-linghang-sample-models-foundation",
+      "profile": {
+        "role": "临床医生",
+        "disease": "胰腺癌",
+        "goal": "课题申报",
+        "data_situation": "有临床数据",
+        "budget": "28W内",
+        "timeline": "半年内",
+        "learning_preference": "希望直接做服务",
+        "research_foundation": "",
+        "sample_models": "人源肿瘤移植瘤模型（PDX）",
+        "experiment_condition": "无"
+      }
+    },
+    {
+      "id": "grant-linghang-no-foundation-manual",
+      "profile": {
+        "role": "临床医生",
+        "disease": "胰腺癌",
+        "goal": "课题申报",
+        "data_situation": "无数据",
+        "budget": "20W内",
+        "timeline": "1年内",
+        "learning_preference": "希望AI辅助",
+        "evaluation_products": "linghang",
+        "research_foundation": "",
+        "clinical_sample": "无法获取任何临床样本"
+      }
+    },
+    {
+      "id": "grant-xueqiu-only-scope-manual",
+      "profile": {
+        "role": "在校老师",
+        "disease": "结直肠癌",
+        "goal": "课题申报",
+        "data_situation": "有临床数据",
+        "budget": "30W内",
+        "timeline": "1年内",
+        "learning_preference": "希望自己学习",
+        "sci_status": "投稿阶段，还未发表",
+        "evaluation_products": "xueqiu"
+      }
+    },
+    {
+      "id": "grant-longmen-no-learning-ok-timeline",
+      "profile": {
+        "role": "临床医生",
+        "disease": "肺癌",
+        "goal": "课题申报",
+        "data_situation": "无数据",
+        "budget": "20W内",
+        "timeline": "半年内",
+        "learning_preference": "希望直接做服务",
+        "research_foundation": "",
+        "evaluation_products": "longmen"
+      }
+    },
+    {
+      "id": "grant-longmen-no-learning-short-timeline-manual",
+      "profile": {
+        "role": "临床医生",
+        "disease": "肺癌",
+        "goal": "课题申报",
+        "data_situation": "无数据",
+        "budget": "20W内",
+        "timeline": "3个月内",
+        "learning_preference": "希望直接做服务",
+        "research_foundation": "",
+        "evaluation_products": "longmen"
+      }
+    },
+    {
+      "id": "skill-zhuoyue",
+      "profile": {
+        "role": "在校老师",
+        "disease": "乳腺癌",
+        "goal": "学技能",
+        "data_situation": "无数据",
+        "budget": "5W内",
+        "timeline": "半年内",
+        "learning_preference": "希望自己学习"
+      }
+    },
+    {
+      "id": "skill-zhuoyue-short-timeline",
+      "profile": {
+        "role": "在校老师",
+        "disease": "乳腺癌",
+        "goal": "学技能",
+        "data_situation": "无数据",
+        "budget": "5W内",
+        "timeline": "3个月内",
+        "learning_preference": "希望自己学习"
+      }
+    },
+    {
+      "id": "skill-longmen-ok-timeline",
+      "profile": {
+        "role": "临床医生",
+        "disease": "肝癌",
+        "goal": "学技能",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "半年内",
+        "evaluation_products": "longmen"
+      }
+    },
+    {
+      "id": "skill-longmen-short-timeline",
+      "profile": {
+        "role": "临床医生",
+        "disease": "肝癌",
+        "goal": "学技能",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "3个月内",
+        "evaluation_products": "longmen"
+      }
+    },
+    {
+      "id": "skill-xueqiu-scope-manual",
+      "profile": {
+        "role": "临床医生",
+        "disease": "胃癌",
+        "goal": "学技能",
+        "data_situation": "无数据",
+        "budget": "10W内",
+        "timeline": "半年内",
+        "evaluation_products": "xueqiu"
+      }
+    },
+    {
+      "id": "goal-lost-manual",
+      "profile": {
+        "role": "其他",
+        "disease": "甲状腺结节",
+        "goal": "迷茫",
+        "data_situation": "无数据",
+        "budget": "待定",
+        "timeline": "未定"
+      }
+    },
+    {
+      "id": "grant-shenjijin-alias",
+      "profile": {
+        "role": "在校老师",
+        "disease": "结直肠癌",
+        "goal": "申基金",
+        "data_situation": "有临床数据",
+        "budget": "30W内",
+        "timeline": "半年内",
+        "learning_preference": "希望老师陪跑",
+        "research_foundation": "已主持院校级课题并发表核心期刊论文1篇",
+        "grant_year": "2027"
+      }
+    },
+    {
+      "id": "empty-goal-xueqiu-tutor-scope",
+      "profile": {
+        "role": "其他",
+        "disease": "肺结节",
+        "goal": "",
+        "data_situation": "无数据",
+        "budget": "未知",
+        "timeline": "未知",
+        "evaluation_products": " xueqiu_tutor , 不存在的产品 "
+      }
+    }
+  ]
+}

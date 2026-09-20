@@ -1,0 +1,85 @@
+/**
+ * `@deepseek-ai/dsh-tool-geo-datasets`: the model-facing
+ * `taolu_geo_dataset_search` tool over the deployed GEO dataset index, plus the
+ * `taoluGeoDatasets` Session projection a client reads.
+ *
+ * The package also owns the pure build that turns the reviewed workbook into
+ * that index; the build is a separate entry (`scripts/build-geo-library.ts`)
+ * and is not part of the plugin's runtime path.
+ *
+ * Activation validates its configuration and creates the index cache on the
+ * plugin fiber. It reads no index content, so a deployment that cannot reach
+ * its index fails on the first tool call with `SOURCE_MISSING` rather than at
+ * load, and the index is read once per `cacheTtlMs` rather than per call.
+ *
+ * The exports here are the plugin protocol the Loader needs — `name`, `inject`,
+ * `Config`, `apply` — beside the constants a deployment or a reader names.
+ * @module @deepseek-ai/dsh-tool-geo-datasets
+ */
+
+import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-session-projection'
+import { assertConfigBounds } from './config.ts'
+import { GeoLibraryCache } from './library.ts'
+import { taoluGeoDatasetProjectionDefinition } from './projection.ts'
+import { applyTaoluGeoDatasetTool } from './tool.ts'
+import type { TaoluGeoDatasetConfig } from './types.ts'
+
+/** The plugin config schema the Loader validates a row's `config` against. */
+export { Config } from './config.ts'
+export { TaoluGeoDatasetError, type TaoluGeoDatasetErrorCode } from './errors.ts'
+export {
+  GEO_INDEX_MAX_ENTRIES,
+  GEO_INDEX_MAX_RETAINED_BYTES,
+  GEO_SEQUENCING_TYPES,
+  GEO_SPECIES,
+  GEO_TERM_COVERAGE_LIMIT,
+  GEO_TOOL_DESCRIPTION,
+  GEO_TUMOR_TYPES,
+  TAOLU_GEO_DATASET_META_VERSION,
+  TAOLU_GEO_DATASET_TOOL_NAME,
+} from './constants.ts'
+export { GEO_INDEX_RETENTION, GeoLibraryCache, type GeoLibraryIndex, type GeoLibraryLimits } from './library.ts'
+export type {
+  TaoluGeoDatasetMatch,
+  TaoluGeoDatasetProvenance,
+  TaoluGeoDatasetResult,
+  TaoluGeoDatasetResultStatus,
+} from './wire.ts'
+export type {
+  GeoDatasetRecord,
+  GeoSequencingType,
+  TaoluGeoDatasetConfig,
+  TaoluGeoDatasetFilters,
+  TaoluGeoDatasetPresentedRun,
+  TaoluGeoDatasetPresentedStatus,
+  TaoluGeoDatasetProjection,
+  TaoluGeoDatasetProjectionState,
+  TaoluGeoDatasetRequest,
+  TaoluGeoDatasetRun,
+  TaoluGeoDatasetRunInput,
+  TaoluGeoDatasetStatus,
+} from './types.ts'
+
+/** Stable Cordis plugin name. */
+export const name = 'taolu-geo-datasets'
+
+/** The services the tool and its projection contribute to. */
+export const inject = ['tools', 'sessionProjections']
+
+/**
+ * Register the Geo dataset search tool and its projection.
+ *
+ * The index cache is created here rather than in module scope, because
+ * registrations are effects and a module-level cache would outlive the fiber
+ * that owns it. Nothing is read until the model calls the tool.
+ * @param ctx - context carrying `tools` and `sessionProjections`.
+ * @param config - validated {@link TaoluGeoDatasetConfig}.
+ * @throws {Error} when a configured bound cannot produce a readable result.
+ */
+export function apply(ctx: Context, config: TaoluGeoDatasetConfig): void {
+  assertConfigBounds(config)
+  const library = new GeoLibraryCache(config.cacheTtlMs)
+  ctx.sessionProjections.register(taoluGeoDatasetProjectionDefinition)
+  applyTaoluGeoDatasetTool(ctx, config, { loadLibrary: (path, limits) => library.load(path, limits) })
+}
