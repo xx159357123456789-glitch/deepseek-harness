@@ -1,0 +1,58 @@
+{
+  "taskId": "PRESALES-DELIVERY-002",
+  "cwd": "D:\\sqtl",
+  "head": "785add13c7c30f362cd3ff6a5e6679884382d26a",
+  "porcelain": "",
+  "allow": [
+    "packages/host/desktop-update-feed/",
+    "packages/host/README.md",
+    "packages/bundle/taolu-web/cordis.patch.yml",
+    "packages/bundle/taolu-web/package.json",
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+    "apps/desktop/scripts/publish-to-gateway.ts",
+    "apps/desktop/tests/publish-to-gateway.spec.ts",
+    "architect/launch/watchdog.ps1",
+    "architect/launch/register-watchdog.ps1",
+    "architect/launch/installers/.gitignore",
+    "architect/launch/README.md"
+  ],
+  "fingerprints": {},
+  "externalFingerprints": {
+    "packages/host/desktop-update-feed/": {
+      "absent": true
+    },
+    "packages/host/README.md": {
+      "sha256": "53c31efe773ecf1dc920d26c453848956618aa610f5476e92b2107d40cfd51e0"
+    },
+    "packages/bundle/taolu-web/cordis.patch.yml": {
+      "sha256": "fa6e1c58b750e4b56538a08229de4299861208a06c296c708f5b4a033ccea20f"
+    },
+    "packages/bundle/taolu-web/package.json": {
+      "sha256": "379af84387e371421425f3453127e1eb5d6436382130d02288f691fc71e4bfe2"
+    },
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts": {
+      "sha256": "dd81e4b924916f3bd34885ae619ced105d3aa83e9e8e0902bcf2f602496685b7"
+    },
+    "apps/desktop/scripts/publish-to-gateway.ts": {
+      "sha256": "3b5b1521e9f8303a7bd631e0a8201862d2c5a2cd9dbe44cd0900fd7a9c537de1"
+    },
+    "apps/desktop/tests/publish-to-gateway.spec.ts": {
+      "sha256": "57616f99c600dc32b97aa9774a0a011dc1d28b2b94db78f7e89f9a3541fc9a68"
+    },
+    "architect/launch/watchdog.ps1": {
+      "absent": true
+    },
+    "architect/launch/register-watchdog.ps1": {
+      "absent": true
+    },
+    "architect/launch/installers/.gitignore": {
+      "absent": true
+    },
+    "architect/launch/README.md": {
+      "absent": true
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\PRESALES-DELIVERY-002.json",
+  "planDigest": "4a663b43951365f2d13db02a934d738a2ba8b274182993000e0a8212726ae7ef",
+  "createdAt": "2026-09-20T04:31:52.562Z"
+}
