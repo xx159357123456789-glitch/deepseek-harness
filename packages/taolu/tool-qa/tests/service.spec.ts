@@ -7,11 +7,14 @@
  * checks, and the return validation together.
  */
 
-import { rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TaoluQaError } from '../src/errors.ts'
-import { inspectServiceRoot, loadService } from '../src/service.ts'
+import { CONFIG_CEILINGS } from '../src/wire.ts'
+import { assembleAnswerRequest, inspectServiceRoot, loadService } from '../src/service.ts'
+import type { TaoluQaConfig } from '../src/types.ts'
 import {
   answerItem,
   answerPackage,
@@ -26,6 +29,34 @@ import {
 
 const roots: string[] = []
 let fixture: FixtureScript
+
+/** A shipped-bounds configuration; the file bound is the ceiling unless a case says otherwise. */
+function configFor(overrides: Partial<TaoluQaConfig> = {}): TaoluQaConfig {
+  return {
+    qaServiceRoot: SERVICE_ROOT,
+    maxTextChars: CONFIG_CEILINGS.maxTextChars,
+    maxAnswerItems: CONFIG_CEILINGS.maxAnswerItems,
+    maxKnowledgeEntries: CONFIG_CEILINGS.maxKnowledgeEntries,
+    maxPmids: CONFIG_CEILINGS.maxPmids,
+    maxFieldChars: CONFIG_CEILINGS.maxFieldChars,
+    maxAnswerFileBytes: CONFIG_CEILINGS.maxAnswerFileBytes,
+    ...overrides,
+  }
+}
+
+/**
+ * One saved scheme file under a tracked temp root, with the bytes a case wants.
+ * @param name - the file name the request will name it by.
+ * @param content - the bytes to write.
+ * @returns the file's path.
+ */
+async function schemeFile(name: string, content: string): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-qa-file-'))
+  roots.push(root)
+  const path = join(root, name)
+  await writeFile(path, content, 'utf8')
+  return path
+}
 
 beforeEach(async () => {
   fixture = await loadScript()
@@ -181,5 +212,124 @@ describe('service calls', () => {
     fixture.script.knowledge = [{ id: 'only-an-id' }]
     const service = await loadService(SERVICE_ROOT)
     expect(() => service.readKnowledge()).toThrow(/returned a value outside its published contract/u)
+  })
+})
+
+describe('answer request assembly', () => {
+  it('reads a docx through the service reader, keeping its comments as question material', async () => {
+    const path = await schemeFile('方案.docx', [
+      '方案标题行',
+      '样本量多少？',
+      '#comment author=客户 context=样本量多少？',
+      '这个方案做不了吧',
+      '#extra label=word/footer1.xml',
+      '页脚声明',
+      '',
+    ].join('\n'))
+    const service = await loadService(SERVICE_ROOT)
+
+    const merged = await assembleAnswerRequest({ files: [path] }, service, configFor())
+
+    expect(merged).toContain('方案材料 1，文件 方案.docx：')
+    expect(merged).toContain('样本量多少？')
+    // The comment the customer wrote in the document is material the extraction
+    // can read: its author, the paragraph it hangs on, and its own text.
+    expect(merged).toContain('docx 批注（作者 客户）')
+    expect(merged).toContain('所评论的正文段落为「样本量多少？」')
+    expect(merged).toContain('这个方案做不了吧')
+    expect(merged).toContain('文档附加文本（word/footer1.xml）')
+    expect(merged).toContain('页脚声明')
+  })
+
+  it('reads txt and md files verbatim', async () => {
+    const txt = await schemeFile('清单.txt', '第一行\n第二行\n')
+    const md = await schemeFile('方案.md', '# 标题\n')
+    const service = await loadService(SERVICE_ROOT)
+
+    const merged = await assembleAnswerRequest({ files: [txt, md] }, service, configFor())
+
+    // One blank line parts each file's header from its own text, so the reader
+    // can tell a file boundary from a paragraph break inside one file.
+    expect(merged).toContain('方案材料 1，文件 清单.txt：\n\n第一行\n第二行\n')
+    expect(merged).toContain('方案材料 2，文件 方案.md：\n\n# 标题\n')
+  })
+
+  it('merges every file in order and appends the pasted text last', async () => {
+    const first = await schemeFile('a.txt', 'A')
+    const second = await schemeFile('b.md', 'B')
+    const service = await loadService(SERVICE_ROOT)
+
+    const merged = await assembleAnswerRequest({ files: [first, second], text: '补充一句' }, service, configFor())
+
+    expect(merged.indexOf('方案材料 1')).toBeLessThan(merged.indexOf('方案材料 2'))
+    expect(merged.indexOf('方案材料 2')).toBeLessThan(merged.indexOf('补充一句'))
+  })
+
+  it('passes pasted text through unchanged when no file is given', async () => {
+    const service = await loadService(SERVICE_ROOT)
+    expect(await assembleAnswerRequest({ text: '  一只问题  ' }, service, configFor()))
+      .toBe('  一只问题  ')
+  })
+
+  it('refuses a file type the reader cannot parse, naming the extension', async () => {
+    const path = await schemeFile('方案.pdf', 'not a scheme')
+    const service = await loadService(SERVICE_ROOT)
+
+    await expect(assembleAnswerRequest({ files: [path] }, service, configFor())).rejects.toMatchObject({
+      code: 'FILE_TYPE_UNSUPPORTED',
+      message: expect.stringContaining('.pdf'),
+    })
+  })
+
+  it('refuses a file with no extension at all', async () => {
+    const path = await schemeFile('方案', 'text without a name')
+    const service = await loadService(SERVICE_ROOT)
+
+    await expect(assembleAnswerRequest({ files: [path] }, service, configFor())).rejects.toMatchObject({
+      code: 'FILE_TYPE_UNSUPPORTED',
+      message: expect.stringContaining('no extension'),
+    })
+  })
+
+  it('refuses a file the Host cannot reach', async () => {
+    const service = await loadService(SERVICE_ROOT)
+    const absent = join(SERVICE_ROOT, 'not-a-file.txt')
+
+    await expect(assembleAnswerRequest({ files: [absent] }, service, configFor())).rejects.toMatchObject({
+      code: 'FILE_UNREADABLE',
+    })
+  })
+
+  it('refuses a file above the configured byte bound before reading it', async () => {
+    const path = await schemeFile('big.txt', 'x'.repeat(64))
+    const service = await loadService(SERVICE_ROOT)
+
+    await expect(assembleAnswerRequest({ files: [path] }, service, configFor({ maxAnswerFileBytes: 8 })))
+      .rejects.toMatchObject({
+        code: 'FILE_TOO_LARGE',
+        message: expect.stringContaining('8-byte bound'),
+      })
+  })
+
+  it('reports a docx the service reader cannot parse as unreadable, not as a service failure', async () => {
+    const path = await schemeFile('broken.docx', 'not a zip')
+    const service = await loadService(SERVICE_ROOT)
+    vi.spyOn(service, 'readDocx').mockRejectedValue(new Error('不是有效的 zip/docx 文件'))
+
+    await expect(assembleAnswerRequest({ files: [path] }, service, configFor())).rejects.toMatchObject({
+      code: 'FILE_UNREADABLE',
+      message: expect.stringContaining('could not be read as docx'),
+    })
+  })
+
+  it('keeps a service contract violation as its own code rather than blaming the file', async () => {
+    const path = await schemeFile('方案.docx', 'anything')
+    const service = await loadService(SERVICE_ROOT)
+    vi.spyOn(service, 'readDocx')
+      .mockRejectedValue(new TaoluQaError('SERVICE_RESULT_INVALID', 'readDocx returned an outside value'))
+
+    await expect(assembleAnswerRequest({ files: [path] }, service, configFor())).rejects.toMatchObject({
+      code: 'SERVICE_RESULT_INVALID',
+    })
   })
 })

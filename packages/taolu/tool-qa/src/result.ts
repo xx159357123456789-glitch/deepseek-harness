@@ -41,6 +41,9 @@ const FAILURE_STATUS = {
   FEISHU_CREDENTIALS_MISSING: 'failed',
   MODEL_PATH_UNSUPPORTED: 'failed',
   INVALID_INPUT: 'failed',
+  FILE_TYPE_UNSUPPORTED: 'failed',
+  FILE_UNREADABLE: 'failed',
+  FILE_TOO_LARGE: 'failed',
   PMID_OVER_BOUND: 'failed',
 } as const satisfies Record<TaoluQaErrorCode | 'ABORTED' | 'ABORTED_BEFORE_DISPATCH', TaoluQaSettledStatus>
 

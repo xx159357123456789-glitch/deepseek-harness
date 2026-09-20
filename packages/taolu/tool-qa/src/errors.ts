@@ -30,6 +30,12 @@ export type TaoluQaErrorCode =
   | 'MODEL_PATH_UNSUPPORTED'
   /** The request text is empty or longer than the configured bound. */
   | 'INVALID_INPUT'
+  /** One `qa_answer` file has an extension outside the accepted set. */
+  | 'FILE_TYPE_UNSUPPORTED'
+  /** One `qa_answer` file could not be read or parsed. */
+  | 'FILE_UNREADABLE'
+  /** One `qa_answer` file exceeds the configured byte bound. */
+  | 'FILE_TOO_LARGE'
   /** The phenotype answer resolved more PMIDs than the configured bound. */
   | 'PMID_OVER_BOUND'
   /** The caller aborted the call. */

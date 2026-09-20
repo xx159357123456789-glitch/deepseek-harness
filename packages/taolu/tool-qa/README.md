@@ -54,21 +54,24 @@ Mount the plugin where a Session should be able to answer scheme questions from 
 | `maxKnowledgeEntries` | yes | Entries one `qa_knowledge` result retains, under the same truncation rule |
 | `maxPmids` | yes | PMIDs one `qa_phenotype_source` answer may resolve. A longer answer fails with `PMID_OVER_BOUND` rather than returning a shortened list |
 | `maxFieldChars` | yes | Characters retained from one field, lowered by the protocol ceiling that field's schema declares |
+| `maxAnswerFileBytes` | yes | Byte bound on one scheme file a `qa_answer` call reads. Checked before the file is opened, so an oversized file never enters a request text |
 
-Activation also checks each bound against the ceiling its own reader and schema enforce, so a configuration cannot produce a payload the package's own validation would reject.
+Activation also checks each bound against the ceiling its own reader and schema enforce, so a configuration cannot produce a payload the package's own validation would reject. The checkout must carry `src/docx.ts` as well, because `qa_answer` reads docx material through the service's own zero-dependency reader; a checkout without it fails at activation under `SERVICE_ROOT_MISSING`.
 
 ### Tools
 
 | Tool | Service function | Returns |
 |---|---|---|
-| `qa_answer` | `src/answer.ts` `answerPackage` | One item per extracted question: its outcome, the answer draft or the routing target and reason, the boundary and advisory lines that apply, and the entry ids behind it |
+| `qa_answer` | `src/answer.ts` `answerPackage` (+ `src/docx.ts` `readDocx` for docx files) | One item per extracted question: its outcome, the answer draft or the routing target and reason, the boundary and advisory lines that apply, and the entry ids behind it |
 | `qa_triage` | `src/triage.ts` `triage` | The seven-type classification, its next action, its checklist, and any scheme-check finding |
 | `qa_phenotype_source` | `src/phenotype.ts` `phenotypeSource` | The PMIDs of the references that resolved to exactly one article, and nothing else |
 | `qa_knowledge` | `src/server.ts` `revisionOf` + `src/store.ts` `listPublicEntries` | The approved entries and the revision of the knowledge file they were read from |
 
+`qa_answer` takes the material two ways: `text` for a pasted scheme or question list, and `files` for saved scheme-file paths (at most 16 per call). Files merge in order under a numbered header, then the pasted text, into the one request text the service extracts the questions from — so a caller that uploaded a docx states its saved path instead of restating the document. Only `.docx`, `.txt`, and `.md` are read; a docx contributes its body paragraphs, its comments with their authors and annotated paragraphs, and its footnotes, headers, and footers, which is where a customer's questions often are.
+
 ### Failures and recovery
 
-Every failure carries a stable code: `SERVICE_ROOT_MISSING`, `SERVICE_UNLOADABLE`, `SERVICE_FAILED`, `SERVICE_RESULT_INVALID`, `FEISHU_CREDENTIALS_MISSING`, `MODEL_PATH_UNSUPPORTED`, `INVALID_INPUT`, `PMID_OVER_BOUND`, or `CANCELLED`. A service that raises contributes its own message; a service that returns a value outside its published contract fails with the offending field path. A checkout removed after activation fails the affected call rather than silently reading something else.
+Every failure carries a stable code: `SERVICE_ROOT_MISSING`, `SERVICE_UNLOADABLE`, `SERVICE_FAILED`, `SERVICE_RESULT_INVALID`, `FEISHU_CREDENTIALS_MISSING`, `MODEL_PATH_UNSUPPORTED`, `INVALID_INPUT`, `PMID_OVER_BOUND`, `FILE_TYPE_UNSUPPORTED`, `FILE_UNREADABLE`, `FILE_TOO_LARGE`, or `CANCELLED`. The three file codes belong to the request, not to the service: a path outside the accepted extensions, a file the Host cannot read, and a file above `maxAnswerFileBytes` are all answers to a request this adapter refuses. A service that raises contributes its own message; a service that returns a value outside its published contract fails with the offending field path. A checkout removed after activation fails the affected call rather than silently reading something else.
 
 The client view is the `taoluQa` projection key. It folds the durable `tool/call` and `tool/result` events of all four tool names, correlates them by call id, and serves the latest run plus a pending count. A call without a result is presented as `running` while the session runs and as `interrupted` once it does not; it is never presented as completed. Unmounting the plugin removes the four tools and the key.
 
@@ -153,6 +156,7 @@ These limits define what a result describes and what this package does not own.
 - **The knowledge base's truth lives in the deployment's own store** — `qa_knowledge` reports what the service's knowledge file currently holds. Refreshing that file is the service's own synchronization job, not a tool here.
 - **Tool catalog and generator wiring are deferred** — this package's tools are not yet harvested into `docs/tool-catalog.md`, and `scripts/gen-tool-catalog.ts` does not name it. That integration, with its generated catalog rows, is a separate change.
 - **Mounted only where its services are composed** — without `tools` and `sessionProjections` the fiber stays pending and neither the tools nor the key exists.
+- **A docx reaches the service as text, not through the service's own file intake** — `qa_answer` reads a docx with the service's `readDocx` and merges that reading into the request text, so the extraction runs over text. qa-service's own `intakeFromPaths` does more: it maps a comment to a question by its author's role and keeps our own reviewers' comments out of the question list. This adapter's route therefore reads every comment as material; on a shipped scheme template it asked four questions where the service's intake asked two. No question the service finds is lost (`tests/consistency.spec.ts` pins that against the real checkout), but a deployment that needs the author-role reading should call the service's intake path, which this package does not load.
 
 <a id="dev-note"></a>
 ### Dev Note

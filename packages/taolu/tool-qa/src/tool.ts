@@ -30,7 +30,7 @@ import {
 import { TaoluQaError, type TaoluQaErrorCode } from './errors.ts'
 import { toAnswerRecord, toKnowledgeRecord, toPhenotypeRecord, toTriageRecord } from './convert.ts'
 import { qaMetaFromResult, qaPresentationMeta } from './result.ts'
-import { loadService, type QaService } from './service.ts'
+import { loadService, assembleAnswerRequest, type QaService } from './service.ts'
 import { WIRE_BOUNDS } from './wire.ts'
 import type {
   TaoluQaAnswerRecord,
@@ -83,6 +83,41 @@ function checkRequest<T>(text: string, config: TaoluQaConfig): TaoluQaOutcome<T>
 }
 
 /**
+ * One `qa_answer` request: pasted text, saved scheme files, or both. At least
+ * one of the two must be present.
+ */
+export interface TaoluQaAnswerRequest {
+  /** Pasted request text; optional when `files` carries at least one path. */
+  text?: string
+  /** Saved scheme-file paths, merged in order; at most {@link WIRE_BOUNDS.answerFiles}. */
+  files?: readonly string[]
+}
+
+/**
+ * Check one answer request's presence, file count, and — for a text-only
+ * request — its character bound. Per-file checks run where the file is read,
+ * so a file refusal names its own path.
+ * @param request - the request exactly as the model supplied it.
+ * @param config - the deployment configuration supplying the character bound.
+ * @returns the failure to report, or `undefined` when the request is acceptable.
+ */
+function checkAnswerRequest<T>(request: TaoluQaAnswerRequest, config: TaoluQaConfig): TaoluQaOutcome<T> | undefined {
+  const files = request.files ?? []
+  const hasText = typeof request.text === 'string' && request.text.trim() !== ''
+  if (!hasText && files.length === 0) {
+    return failure('INVALID_INPUT', 'the request needs pasted text or at least one scheme file')
+  }
+  if (files.length > WIRE_BOUNDS.answerFiles) {
+    return failure(
+      'INVALID_INPUT',
+      `the request carries at most ${String(WIRE_BOUNDS.answerFiles)} scheme files, got ${String(files.length)}`,
+    )
+  }
+  if (files.length === 0) return checkRequest(request.text ?? '', config)
+  return undefined
+}
+
+/**
  * Run one adapter call: load the configured service, perform the call, and
  * convert its reading.
  * @param config - the deployment configuration.
@@ -110,21 +145,32 @@ async function perform<T>(
 }
 
 /**
- * Run one answer call.
- * @param text - the request text exactly as the model supplied it.
+ * Run one answer call: the pasted text and every saved scheme file merge into
+ * one request text, which is then held to the same character bound a pasted
+ * request is, before the service extracts the questions from it.
+ * @param request - the pasted text and the saved file paths, at least one present.
  * @param config - the deployment configuration.
  * @param signal - the caller's cancellation signal.
  * @returns the settled answer reading, or the stable failure that replaced it.
  * @throws {DOMException} `AbortError` when the caller aborted.
  */
 export async function runAnswer(
-  text: string,
+  request: TaoluQaAnswerRequest,
   config: TaoluQaConfig,
   signal: AbortSignal,
 ): Promise<TaoluQaOutcome<TaoluQaAnswerRecord>> {
-  const rejected = checkRequest<TaoluQaAnswerRecord>(text, config)
+  const rejected = checkAnswerRequest<TaoluQaAnswerRecord>(request, config)
   if (rejected !== undefined) return rejected
-  return await perform(config, signal, async service => toAnswerRecord(await service.answerPackage(text), config))
+  return await perform(config, signal, async (service) => {
+    const text = await assembleAnswerRequest(request, service, config)
+    // The merge reads real files, so the merged text is checked at the only
+    // point its length is known; a file refusal above throws its own code.
+    const overBound = checkRequest<TaoluQaAnswerRecord>(text, config)
+    if (overBound !== undefined && overBound.kind === 'failure') {
+      throw new TaoluQaError(overBound.code, overBound.message)
+    }
+    return toAnswerRecord(await service.answerPackage(text), config)
+  })
 }
 
 /**
@@ -449,12 +495,21 @@ export function applyTaoluQaTools(ctx: Context, config: TaoluQaConfig): () => vo
         + 'deployment\'s scheme-answer knowledge service: a question an approved knowledge entry covers is answered, '
         + 'and every other question is routed to the person or step that owns it. Returns one item per question with '
         + 'its outcome, the answer draft or the routing target and reason, the boundary text that applies to it, and '
-        + 'the entry ids the draft came from. Answers are drafts for an internal scheme reviewer, not customer-facing text.',
+        + 'the entry ids the draft came from. Answers are drafts for an internal scheme reviewer, not customer-facing text. '
+        + 'The questions are extracted from the material itself — pasted text, uploaded files, or both — so no separate '
+        + 'question argument exists; a document\'s question lists and docx comments are extracted with the body text. '
+        + 'When the user\'s message carries scheme-file attachments, pass each one\'s saved copy path — the path in its '
+        + 'attachment handle text after "saved at" — in files.',
       parameters: {
         text: {
           type: 'string',
-          required: true,
-          description: `Scheme document, question list, or single question, at most ${String(config.maxTextChars)} characters.`,
+          description: `Pasted scheme text, question list, or single question, at most ${String(config.maxTextChars)} characters. Omit when the material is all in files.`,
+        },
+        files: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Saved paths of uploaded scheme files (.docx, .txt, .md), at most 16, merged in order into one request. '
+            + 'Take each path from the attachment handle text in the user\'s message.',
         },
       },
       output: {
@@ -464,8 +519,8 @@ export function applyTaoluQaTools(ctx: Context, config: TaoluQaConfig): () => vo
       },
       isConcurrencySafe: () => true,
       async execute(args, exec) {
-        const request = args as { text: string }
-        return valueOrThrow(await runAnswer(request.text, config, exec.signal))
+        const request = args as TaoluQaAnswerRequest
+        return valueOrThrow(await runAnswer(request, config, exec.signal))
       },
       presentCall: args => presentTaoluQaCall(args as { text?: string }, QA_ANSWER_TOOL_NAME),
       presentResult: (_args, result) => presentTaoluQaResult(result),

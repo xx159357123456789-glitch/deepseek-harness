@@ -56,6 +56,7 @@ async function loadComposition(qaServiceRoot: string): Promise<Context> {
     `    maxKnowledgeEntries: ${String(CONFIG_CEILINGS.maxKnowledgeEntries)}`,
     `    maxPmids: ${String(CONFIG_CEILINGS.maxPmids)}`,
     `    maxFieldChars: ${String(CONFIG_CEILINGS.maxFieldChars)}`,
+    `    maxAnswerFileBytes: ${String(CONFIG_CEILINGS.maxAnswerFileBytes)}`,
     '',
   ].join('\n'))
 

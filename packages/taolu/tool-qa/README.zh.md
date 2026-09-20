@@ -54,21 +54,24 @@ kind: "package-reference"
 | `maxKnowledgeEntries` | 是 | 一次 `qa_knowledge` 结果保留的条目数，截断规则相同 |
 | `maxPmids` | 是 | 一次 `qa_phenotype_source` 答复可解析的 PMID 数。更长的答复以 `PMID_OVER_BOUND` 失败，而不是返回被裁短的清单 |
 | `maxFieldChars` | 是 | 单个字段保留的字符数，并受该字段 schema 声明的协议上限进一步压低 |
+| `maxAnswerFileBytes` | 是 | 一次 `qa_answer` 调用读取的单个方案文件的字节上限。在打开文件前即校验，因此超限文件永远不会进入请求文本 |
 
-激活时还会对每个上限校验其读取方与 schema 所施加的上限，因此配置无法产出本包自身校验会拒绝的载荷。
+激活时还会对每个上限校验其读取方与 schema 所施加的上限，因此配置无法产出本包自身校验会拒绝的载荷。检出目录还必须带有 `src/docx.ts`：`qa_answer` 通过服务自带的零依赖读取器读取 docx 材料，缺少该模块的检出目录会在激活时以 `SERVICE_ROOT_MISSING` 失败。
 
 ### 工具
 
 | 工具 | 服务函数 | 返回 |
 |---|---|---|
-| `qa_answer` | `src/answer.ts` 的 `answerPackage` | 每个提取出的问题一条：结果、答复草稿或转办去向与原因、适用的边界与提示原文、以及其依据条目 id |
+| `qa_answer` | `src/answer.ts` 的 `answerPackage`（docx 文件另经 `src/docx.ts` 的 `readDocx`） | 每个提取出的问题一条：结果、答复草稿或转办去向与原因、适用的边界与提示原文、以及其依据条目 id |
 | `qa_triage` | `src/triage.ts` 的 `triage` | 七类分类、其下一步动作、清单，以及可能的方案体检发现 |
 | `qa_phenotype_source` | `src/phenotype.ts` 的 `phenotypeSource` | 唯一解析到一篇文献的参考文献 PMID，除此之外不加任何内容 |
 | `qa_knowledge` | `src/server.ts` 的 `revisionOf` 与 `src/store.ts` 的 `listPublicEntries` | 已审核条目，以及读取它们时所依据的知识文件修订号 |
 
+`qa_answer` 有两条给出材料的途径：`text` 用于粘贴的方案或问题清单，`files` 用于已保存的方案文件路径（每次调用至多 16 个）。文件按顺序在编号标题下合并，随后接上粘贴文本，构成服务据以提取问题的唯一请求文本——因此上传了 docx 的调用方只需给出其保存路径，不必复述文档内容。只读 `.docx`、`.txt` 与 `.md`；docx 贡献正文段落、带作者与所评论段落的批注，以及脚注、页眉页脚——客户的问题常常正在这些位置。
+
 ### 失败与恢复
 
-每个失败都带稳定错误码：`SERVICE_ROOT_MISSING`、`SERVICE_UNLOADABLE`、`SERVICE_FAILED`、`SERVICE_RESULT_INVALID`、`FEISHU_CREDENTIALS_MISSING`、`MODEL_PATH_UNSUPPORTED`、`INVALID_INPUT`、`PMID_OVER_BOUND`、`CANCELLED`。服务抛错时沿用其自身消息；服务返回超出其公开契约的值时，失败信息给出出错字段路径。激活后被移除的检出目录只让受影响的调用失败，而不会静默改读其他内容。
+每个失败都带稳定错误码：`SERVICE_ROOT_MISSING`、`SERVICE_UNLOADABLE`、`SERVICE_FAILED`、`SERVICE_RESULT_INVALID`、`FEISHU_CREDENTIALS_MISSING`、`MODEL_PATH_UNSUPPORTED`、`INVALID_INPUT`、`PMID_OVER_BOUND`、`FILE_TYPE_UNSUPPORTED`、`FILE_UNREADABLE`、`FILE_TOO_LARGE`、`CANCELLED`。三个文件类错误码属于请求而不属于服务：扩展名不在允许集合内、Host 读不到该文件、以及文件超过 `maxAnswerFileBytes`，都是本适配器对一个请求的拒绝答复。服务抛错时沿用其自身消息；服务返回超出其公开契约的值时，失败信息给出出错字段路径。激活后被移除的检出目录只让受影响的调用失败，而不会静默改读其他内容。
 
 客户端视图是 `taoluQa` 投影键。它折叠四个工具名的持久 `tool/call` 与 `tool/result` 事件，按 call id 关联，并给出最近一次运行与待决计数。没有结果落地的调用在会话运行中呈现为 `running`，会话不再运行后呈现为 `interrupted`；它永远不会被呈现为已完成。卸载插件会同时移除四个工具与该键。
 
@@ -153,6 +156,7 @@ kind: "package-reference"
 - **知识库的事实源在部署自己的存储中** — `qa_knowledge` 报告服务知识文件当前持有的内容。刷新该文件是服务自己的同步任务，不是本包的工具。
 - **工具目录与生成器接线待办** — 本包的工具尚未被采集进 `docs/tool-catalog.md`，`scripts/gen-tool-catalog.ts` 也尚未登记本包。该集成与其生成目录行是另一项改动。
 - **仅在所需服务已组合处挂载** — 缺少 `tools` 与 `sessionProjections` 时，fiber 保持待决，工具与投影键均不存在。
+- **docx 以文本抵达服务，而非经由服务自带的文件入口** — `qa_answer` 用服务的 `readDocx` 读取 docx，并把该读数合并进请求文本，因此抽取是在文本上进行的。qa-service 自带的 `intakeFromPaths` 还多做一件事：按批注作者角色把批注映射成问题，并把我方审核者的批注排除在问题列表之外。本适配器的路径因此把每条批注都当作材料：在一份随仓库发布的方案模板上，它提出四个问题，而服务的 intake 提出两个。服务能找到的问题一个都不会丢（`tests/consistency.spec.ts` 针对真实检出目录钉住了这一点），但需要作者角色读法的部署应当调用服务的 intake 路径，本包不加载它。
 
 <a id="dev-note"></a>
 ### 开发备注

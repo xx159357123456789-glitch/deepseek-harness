@@ -20,6 +20,8 @@ export const Config: z<TaoluQaConfig> = z.object({
     .description('Directory of the qa-service checkout whose src modules this plugin loads.'),
   maxTextChars: z.natural().required()
     .description('Upper bound on characters in one request text; must not exceed the service text bound.'),
+  maxAnswerFileBytes: z.natural().required()
+    .description('Upper bound on bytes in one scheme file a qa_answer call reads; must not exceed the deployment ceiling.'),
   maxAnswerItems: z.natural().required()
     .description('Upper bound on answer items one qa_answer result retains.'),
   maxKnowledgeEntries: z.natural().required()
@@ -33,6 +35,7 @@ export const Config: z<TaoluQaConfig> = z.object({
 /** Configured fields that must be at least 1. */
 const POSITIVE_FIELDS: readonly (keyof TaoluQaConfig)[] = [
   'maxTextChars',
+  'maxAnswerFileBytes',
   'maxAnswerItems',
   'maxKnowledgeEntries',
   'maxPmids',
@@ -42,6 +45,7 @@ const POSITIVE_FIELDS: readonly (keyof TaoluQaConfig)[] = [
 /** Configured fields whose ceiling is a protocol or safety bound. */
 const CEILING_FIELDS: readonly (readonly [keyof TaoluQaConfig, number])[] = [
   ['maxTextChars', CONFIG_CEILINGS.maxTextChars],
+  ['maxAnswerFileBytes', CONFIG_CEILINGS.maxAnswerFileBytes],
   ['maxAnswerItems', CONFIG_CEILINGS.maxAnswerItems],
   ['maxKnowledgeEntries', CONFIG_CEILINGS.maxKnowledgeEntries],
   ['maxPmids', CONFIG_CEILINGS.maxPmids],

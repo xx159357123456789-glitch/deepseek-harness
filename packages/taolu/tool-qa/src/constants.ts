@@ -42,3 +42,11 @@ export type TaoluQaToolName = typeof TAOLU_QA_TOOL_NAMES[number]
  * the durable `tool/call` and `tool/result` events are unchanged.
  */
 export const TAOLU_QA_META_VERSION = 1
+
+/**
+ * File extensions one `qa_answer` call accepts for its `files` argument,
+ * lowercase with the leading dot. A path outside this set is a
+ * `FILE_TYPE_UNSUPPORTED` refusal, so a `.pdf` scheme reaches the model as a
+ * routable error instead of as a binary blob in a request text.
+ */
+export const QA_ANSWER_FILE_EXTENSIONS = ['.docx', '.txt', '.md'] as const

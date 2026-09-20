@@ -49,6 +49,12 @@ export interface TaoluQaConfig {
    * rejected.
    */
   maxTextChars: number
+  /**
+   * Byte bound on one scheme file the model hands to `qa_answer`. Checked per
+   * file before any content is read, so an oversized upload fails with
+   * `FILE_TOO_LARGE` instead of entering a request text.
+   */
+  maxAnswerFileBytes: number
   /** Items one `qa_answer` result retains before it reports `itemsTruncated`. */
   maxAnswerItems: number
   /** Entries one `qa_knowledge` result retains before it reports `entriesTruncated`. */

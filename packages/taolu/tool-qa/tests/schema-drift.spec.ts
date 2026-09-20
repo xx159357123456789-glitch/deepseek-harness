@@ -51,6 +51,7 @@ function configFor(): TaoluQaConfig {
     maxKnowledgeEntries: CONFIG_CEILINGS.maxKnowledgeEntries,
     maxPmids: CONFIG_CEILINGS.maxPmids,
     maxFieldChars: CONFIG_CEILINGS.maxFieldChars,
+    maxAnswerFileBytes: CONFIG_CEILINGS.maxAnswerFileBytes,
   }
 }
 
@@ -158,7 +159,7 @@ describe('output schema drift through the tool registry', () => {
           .toMatchObject({ card: 'generic', title: '暴露变量的界定', kind: 'search' })
         // Replay-only presentation validates softly: arguments a schema no
         // longer accepts fall back to the generic card instead of throwing.
-        expect(definition?.presentCall?.({})).toBeUndefined()
+        expect(definition?.presentCall?.({ text: 42 })).toBeUndefined()
         // Only the phenotype lookup shares a paced external limit.
         expect(definition?.isConcurrencySafe?.({ text: 'x' })).toBe(name !== QA_PHENOTYPE_SOURCE_TOOL_NAME)
         const result = await ctx.tools.execute({

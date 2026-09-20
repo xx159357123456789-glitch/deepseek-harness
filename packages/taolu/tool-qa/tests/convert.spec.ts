@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { toAnswerRecord, toKnowledgeRecord, toPhenotypeRecord, toTriageRecord } from '../src/convert.ts'
 import { TaoluQaError } from '../src/errors.ts'
 import {
+  CONFIG_CEILINGS,
   serviceAnswerPackageSchema,
   serviceKnowledgeSchema,
   servicePhenotypeResultSchema,
@@ -25,6 +26,7 @@ function configFor(overrides: Partial<TaoluQaConfig> = {}): TaoluQaConfig {
     maxKnowledgeEntries: WIRE_BOUNDS.entries,
     maxPmids: WIRE_BOUNDS.pmids,
     maxFieldChars: WIRE_BOUNDS.text,
+    maxAnswerFileBytes: CONFIG_CEILINGS.maxAnswerFileBytes,
     ...overrides,
   }
 }

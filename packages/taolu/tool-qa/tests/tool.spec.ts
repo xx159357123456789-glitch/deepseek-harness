@@ -5,7 +5,9 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { ToolResult } from '@deepseek-ai/dsh-tools'
 import { CONFIG_CEILINGS, WIRE_BOUNDS } from '../src/wire.ts'
 import { assertConfigBounds, withinConfigCeiling } from '../src/config.ts'
@@ -71,6 +73,7 @@ function configFor(overrides: Partial<TaoluQaConfig> = {}): TaoluQaConfig {
     maxKnowledgeEntries: CONFIG_CEILINGS.maxKnowledgeEntries,
     maxPmids: CONFIG_CEILINGS.maxPmids,
     maxFieldChars: CONFIG_CEILINGS.maxFieldChars,
+    maxAnswerFileBytes: CONFIG_CEILINGS.maxAnswerFileBytes,
     ...overrides,
   }
 }
@@ -82,7 +85,7 @@ describe('request checks', () => {
   it('rejects an empty and a whitespace-only request without reaching the service', async () => {
     const config = configFor()
     for (const text of ['', '   \n ']) {
-      expect(await runAnswer(text, config, live())).toMatchObject({ kind: 'failure', code: 'INVALID_INPUT' })
+      expect(await runAnswer({ text }, config, live())).toMatchObject({ kind: 'failure', code: 'INVALID_INPUT' })
     }
     expect(await runTriage('', config, live())).toMatchObject({ code: 'INVALID_INPUT' })
     expect(await runPhenotypeSource('  ', config, live())).toMatchObject({ code: 'INVALID_INPUT' })
@@ -90,16 +93,90 @@ describe('request checks', () => {
   })
 
   it('rejects a request longer than the configured bound', async () => {
-    const outcome = await runAnswer('x'.repeat(11), configFor({ maxTextChars: 10 }), live())
+    const outcome = await runAnswer({ text: 'x'.repeat(11) }, configFor({ maxTextChars: 10 }), live())
     expect(outcome).toMatchObject({ kind: 'failure', code: 'INVALID_INPUT' })
     expect(outcome.kind === 'failure' ? outcome.message : '').toMatch(/at most 10 characters/u)
+  })
+})
+
+describe('answer requests carrying scheme files', () => {
+  /**
+   * One saved scheme file under a tracked temp root.
+   * @param name - the file name the merged request will header.
+   * @param content - the bytes to write.
+   * @returns the file's path.
+   */
+  async function schemeFile(name: string, content: string): Promise<string> {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-qa-tool-file-'))
+    roots.push(root)
+    const path = join(root, name)
+    await writeFile(path, content, 'utf8')
+    return path
+  }
+
+  it('answers the material the files carry, not the paths', async () => {
+    fixture.script.answer = answerPackage([answerItem()])
+    const path = await schemeFile('方案.docx', '样本量多少？\n')
+
+    const outcome = await runAnswer({ files: [path] }, configFor(), live())
+
+    expect(outcome.kind).toBe('settled')
+    // The service is handed the material, so the extraction reads the file's own
+    // text — the model never has to restate a docx it cannot parse.
+    expect(fixture.calls[0]).toContain('样本量多少？')
+    expect(fixture.calls[0]).toContain('方案材料 1，文件 方案.docx：')
+    expect(fixture.calls[0]).not.toContain(path)
+  })
+
+  it('rejects a request with neither pasted text nor a file', async () => {
+    const outcome = await runAnswer({}, configFor(), live())
+
+    expect(outcome).toMatchObject({ kind: 'failure', code: 'INVALID_INPUT' })
+    expect(outcome.kind === 'failure' ? outcome.message : '').toMatch(/needs pasted text or at least one scheme file/u)
+    expect(fixture.calls).toEqual([])
+  })
+
+  it('rejects more files than one call may carry, before opening any of them', async () => {
+    const files = Array.from({ length: WIRE_BOUNDS.answerFiles + 1 }, (_, index) => `/saved/方案-${String(index)}.txt`)
+
+    const outcome = await runAnswer({ files }, configFor(), live())
+
+    expect(outcome).toMatchObject({ kind: 'failure', code: 'INVALID_INPUT' })
+    expect(outcome.kind === 'failure' ? outcome.message : '')
+      .toMatch(new RegExp(`at most ${String(WIRE_BOUNDS.answerFiles)} scheme files`, 'u'))
+    expect(fixture.calls).toEqual([])
+  })
+
+  it('holds the merged material to the same character bound a pasted request has', async () => {
+    const path = await schemeFile('方案.txt', 'x'.repeat(40))
+
+    const outcome = await runAnswer({ files: [path] }, configFor({ maxTextChars: 10 }), live())
+
+    expect(outcome).toMatchObject({ kind: 'failure', code: 'INVALID_INPUT' })
+    expect(outcome.kind === 'failure' ? outcome.message : '').toMatch(/at most 10 characters/u)
+    expect(fixture.calls).toEqual([])
+  })
+
+  it('reports a file refusal with its own stable code', async () => {
+    const path = await schemeFile('方案.pdf', 'not a scheme')
+
+    const outcome = await runAnswer({ files: [path] }, configFor(), live())
+
+    expect(outcome).toMatchObject({ kind: 'failure', code: 'FILE_TYPE_UNSUPPORTED' })
+    expect(fixture.calls).toEqual([])
+  })
+
+  it('maps every request-file code to a failed run, never to a cancellation', () => {
+    for (const code of ['FILE_TYPE_UNSUPPORTED', 'FILE_UNREADABLE', 'FILE_TOO_LARGE'] as const) {
+      expect(qaStatusFromFailure({ name: 'TaoluQaError', code })).toEqual({ status: 'failed', code })
+    }
   })
 })
 
 describe('settled runs', () => {
   it('answers through the configured service and carries its counts', async () => {
     fixture.script.answer = answerPackage([answerItem()])
-    const outcome = await runAnswer('暴露变量的界定', configFor(), live())
+    const outcome = await runAnswer({ text: '暴露变量的界定' }, configFor(), live())
     if (outcome.kind !== 'settled') throw new Error('expected a settled run')
     expect(outcome.record.stats).toMatchObject({ total: 1, answered: 1, routed: 0 })
     expect(outcome.record.engine).toBe('local')
@@ -132,7 +209,7 @@ describe('cancellation', () => {
   it('aborts before the service is reached', async () => {
     const aborted = new AbortController()
     aborted.abort()
-    await expect(runAnswer('x', configFor(), aborted.signal)).rejects.toThrow(/cancelled/u)
+    await expect(runAnswer({ text: 'x' }, configFor(), aborted.signal)).rejects.toThrow(/cancelled/u)
     expect(fixture.calls).toEqual([])
   })
 
@@ -141,7 +218,7 @@ describe('cancellation', () => {
     fixture.script.gate = new Promise<void>((resolve) => { release = resolve })
     fixture.script.answer = answerPackage([answerItem()])
     const controller = new AbortController()
-    const pending = runAnswer('暴露变量的界定', configFor(), controller.signal)
+    const pending = runAnswer({ text: '暴露变量的界定' }, configFor(), controller.signal)
     while (fixture.calls.length === 0) await new Promise(resolve => setTimeout(resolve, 1))
     controller.abort()
     release()
@@ -189,7 +266,7 @@ describe('model-facing text', () => {
       boundaries: ['不得照搬到其他方案'],
       advisories: ['引用前须确认'],
     })])
-    const outcome = await runAnswer('暴露变量的界定', configFor(), live())
+    const outcome = await runAnswer({ text: '暴露变量的界定' }, configFor(), live())
     if (outcome.kind !== 'settled') throw new Error('expected a settled run')
     const text = renderAnswerRecord(outcome.record)
     expect(text).toContain('q-1 (A, answered): 暴露变量的界定')
@@ -205,7 +282,7 @@ describe('model-facing text', () => {
       routeTo: '人工复核',
       routeReason: '命中条目 kb-hist-ckd-04 的硬拦截边界（HARD），不得自动答复',
     })])
-    const outcome = await runAnswer('这个数据集的可靠性结论如何确定？', configFor(), live())
+    const outcome = await runAnswer({ text: '这个数据集的可靠性结论如何确定？' }, configFor(), live())
     if (outcome.kind !== 'settled') throw new Error('expected a settled run')
     const text = renderAnswerRecord(outcome.record)
     expect(text).toContain('routed to: 人工复核')
@@ -214,7 +291,7 @@ describe('model-facing text', () => {
 
   it('renders a routed item the service left without a target or a reason', async () => {
     fixture.script.answer = answerPackage([answerItem({ outcome: 'routed' })])
-    const outcome = await runAnswer('x', configFor(), live())
+    const outcome = await runAnswer({ text: 'x' }, configFor(), live())
     if (outcome.kind !== 'settled') throw new Error('expected a settled run')
     expect(renderAnswerRecord(outcome.record)).toContain('routed to: (unstated)')
     expect(renderAnswerRecord(outcome.record)).toContain('reason: (unstated)')
@@ -314,7 +391,7 @@ describe('cards', () => {
 
   it('titles a completed card by the reading it reached, and none for a failure', async () => {
     fixture.script.answer = answerPackage([answerItem()])
-    const outcome = await runAnswer('x', configFor(), live())
+    const outcome = await runAnswer({ text: 'x' }, configFor(), live())
     if (outcome.kind !== 'settled') throw new Error('expected a settled run')
     const meta = qaMetaFromValue(outcome.record)
     expect(presentTaoluQaResult({ isError: false, meta } as unknown as ToolResult))
@@ -337,7 +414,7 @@ describe('result envelope', () => {
 
   it('refuses a durable payload outside the record schema', async () => {
     fixture.script.answer = answerPackage([answerItem()])
-    const outcome = await runAnswer('x', configFor(), live())
+    const outcome = await runAnswer({ text: 'x' }, configFor(), live())
     if (outcome.kind !== 'settled') throw new Error('expected a settled run')
     const meta = qaMetaFromValue(outcome.record)
     expect(meta.metaVersion).toBe(TAOLU_QA_META_VERSION)

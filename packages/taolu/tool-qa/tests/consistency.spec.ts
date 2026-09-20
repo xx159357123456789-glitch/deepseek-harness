@@ -94,9 +94,14 @@ describe.skipIf(!available)('qa-service consistency', () => {
       maxKnowledgeEntries: CONFIG_CEILINGS.maxKnowledgeEntries,
       maxPmids: CONFIG_CEILINGS.maxPmids,
       maxFieldChars: CONFIG_CEILINGS.maxFieldChars,
+      maxAnswerFileBytes: CONFIG_CEILINGS.maxAnswerFileBytes,
     }
     const expected = cliPackage()
-    const outcome = await runAnswer(readFileSync(DOCUMENT, 'utf8'), config, new AbortController().signal)
+    const outcome = await runAnswer(
+      { text: readFileSync(DOCUMENT, 'utf8') },
+      config,
+      new AbortController().signal,
+    )
     if (outcome.kind !== 'settled') throw new Error(`the adapter failed: ${outcome.code} ${outcome.message}`)
     const actual = outcome.record
 
@@ -112,10 +117,46 @@ describe.skipIf(!available)('qa-service consistency', () => {
     expect(actual.items.map(item => item.routeReason ?? null)).toEqual(expected.items.map(item => item.routeReason ?? null))
     expect(actual.itemsTruncated).toBe(false)
     expect(actual.fieldsTruncated).toBe(false)
-  })
+  }, 120_000)
 
   it('pins its request bound to the service text bound the endpoints apply', async () => {
     const service = await import(pathToFileURL(join(QA_ROOT, 'src', 'triage.ts')).href) as { MAX_TEXT_LENGTH: number }
     expect(CONFIG_CEILINGS.maxTextChars).toBe(service.MAX_TEXT_LENGTH)
   })
+
+  it('reads every question the service reads out of a real scheme docx', async () => {
+    // A template this repository ships: the docx the panel's picker hands over.
+    // The service's own command line reads a docx through its structured intake
+    // (comments mapped to questions by author role); this adapter hands the
+    // service text and lets it extract. The reading this adapter publishes must
+    // therefore never lose a question the service itself finds — it may find
+    // more, which is the difference the package README states.
+    const docx = resolve(
+      import.meta.dirname,
+      '..', '..', '..', '..', 'assets', 'scheme', 'templates', '转录组', '肿瘤', '肿瘤 2+方案.docx',
+    )
+    if (!existsSync(docx)) throw new Error(`the shipped scheme template is absent: ${docx}`)
+    vi.stubEnv('OPENAI_API_KEY', '')
+    const config: TaoluQaConfig = {
+      qaServiceRoot: QA_ROOT,
+      maxTextChars: CONFIG_CEILINGS.maxTextChars,
+      maxAnswerItems: CONFIG_CEILINGS.maxAnswerItems,
+      maxKnowledgeEntries: CONFIG_CEILINGS.maxKnowledgeEntries,
+      maxPmids: CONFIG_CEILINGS.maxPmids,
+      maxFieldChars: CONFIG_CEILINGS.maxFieldChars,
+      maxAnswerFileBytes: CONFIG_CEILINGS.maxAnswerFileBytes,
+    }
+    const expected = JSON.parse(execFileSync(process.execPath, [CLI_ENTRY, docx], {
+      cwd: workDir,
+      encoding: 'utf8',
+      timeout: 120_000,
+      env: { ...process.env, OPENAI_API_KEY: '' },
+    })) as CliPackage
+    const outcome = await runAnswer({ files: [docx] }, config, new AbortController().signal)
+    if (outcome.kind !== 'settled') throw new Error(`the adapter failed: ${outcome.code} ${outcome.message}`)
+
+    const asked = outcome.record.items.map(item => item.rawQuestion)
+    expect(expected.items.length).toBeGreaterThan(0)
+    for (const item of expected.items) expect(asked).toContain(item.rawQuestion)
+  }, 120_000)
 })

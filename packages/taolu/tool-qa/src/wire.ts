@@ -60,6 +60,8 @@ export const WIRE_BOUNDS = {
   nested: 32,
   /** Distinct callIds one fold state may remember as awaiting a result. */
   pendingCallIds: 32,
+  /** Files one `qa_answer` call may carry; a fixed protocol bound, not a config field. */
+  answerFiles: 16,
 } as const
 
 /**
@@ -74,6 +76,12 @@ export const CONFIG_CEILINGS = {
    * consistency spec asserts the pin against the deployed service.
    */
   maxTextChars: 30_000,
+  /**
+   * Bytes in one scheme file a `qa_answer` call reads. Aligned with the
+   * per-file bound `dsh-tool-mr` ships, so every taolu tool refuses the same
+   * oversized upload at the same line.
+   */
+  maxAnswerFileBytes: 67_108_864,
   /** Items a `qa_answer` result may retain. */
   maxAnswerItems: WIRE_BOUNDS.items,
   /** Entries a `qa_knowledge` result may retain. */
@@ -229,6 +237,29 @@ export const serviceKnowledgeSchema = z.object({
 
 /** One `GET /v1/knowledge` reading. */
 export type ServiceKnowledge = z.infer<typeof serviceKnowledgeSchema>
+
+/**
+ * One `readDocx` return, as qa-service publishes it: the body paragraphs, the
+ * comments (each with its author and the paragraph it annotates), and the
+ * footnote/endnote/header/footer blocks. Tolerates unknown keys, because the
+ * service owns its own envelope.
+ */
+export const serviceDocxSchema = z.object({
+  paragraphs: z.array(z.string()).max(WIRE_BOUNDS.serviceItems),
+  comments: z.array(z.object({
+    id: z.string(),
+    author: z.string(),
+    text: z.string(),
+    context: z.string(),
+  })).max(WIRE_BOUNDS.serviceItems),
+  extras: z.array(z.object({
+    label: z.string(),
+    paragraphs: z.array(z.string()).max(WIRE_BOUNDS.serviceItems),
+  })).max(WIRE_BOUNDS.serviceItems),
+})
+
+/** One `readDocx` return. */
+export type ServiceDocxDoc = z.infer<typeof serviceDocxSchema>
 
 // ---------------------------------------------------------------------------
 // Retained records: the durable and wire boundary

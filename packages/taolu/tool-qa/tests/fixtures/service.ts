@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 export const SERVICE_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'service')
 
 /** The `src` modules `inspectServiceRoot` requires a checkout to hold. */
-export const SERVICE_MODULE_FILES = ['answer.ts', 'triage.ts', 'phenotype.ts', 'server.ts', 'store.ts'] as const
+export const SERVICE_MODULE_FILES = ['answer.ts', 'docx.ts', 'triage.ts', 'phenotype.ts', 'server.ts', 'store.ts'] as const
 
 /** The fixture script module's own surface, as `script.ts` declares it. */
 export interface FixtureScript {
@@ -27,7 +27,7 @@ export interface FixtureScript {
     triage?: unknown
     phenotype?: unknown
     knowledge?: unknown
-    failWith?: { module: string, message: string }
+    failWith?: { module: string; message: string }
     gate?: Promise<void>
   }
   calls: string[]
