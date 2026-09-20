@@ -1,12 +1,13 @@
 /**
- * Publish the unsigned Windows installer set to the LAN gateway's
+ * Publish the unsigned Windows installer set to the product process's
  * distribution directory.
  *
- * The gateway (apps/gateway) serves `installers/` as the generic update feed
- * for policy-C auto-updates: the executable, its differential blockmap, and
- * the electron-builder channel document. This script validates all three
- * against the real executable hash before copying anything, then writes
- * `version.json` last — the gateway reads it as the publication commit point.
+ * The always-on product process (the desktop-update-feed host plugin) serves
+ * this directory as the generic update feed for policy-C auto-updates: the
+ * executable, its differential blockmap, and the electron-builder channel
+ * document. This script validates all three against the real executable hash
+ * before copying anything, then writes `version.json` last — the feed reads it
+ * as the publication commit point.
  */
 
 import { createHash } from 'node:crypto'
@@ -171,7 +172,7 @@ export async function publishToGateway(options: GatewayPublishOptions = {}): Pro
   const appRoot = options.appRoot ?? APP_ROOT
   const artifactsRoot = options.artifactsRoot
     ?? join(desktopTargetBuildPaths(TARGET_NAME).root, UNSIGNED_ARTIFACTS_DIR)
-  const outDir = options.outDir ?? join(APP_ROOT, '..', 'gateway', 'installers')
+  const outDir = options.outDir ?? join(REPOSITORY_ROOT, 'architect', 'launch', 'installers')
 
   const dshVersion = manifestVersion(join(repositoryRoot, 'package.json'), 'dsh package')
   const desktopVersion = manifestVersion(join(appRoot, 'package.json'), 'desktop package')

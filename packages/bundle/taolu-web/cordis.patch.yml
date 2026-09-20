@@ -59,6 +59,19 @@
 # ── the taolu research surface ──────────────────────────────────────────────
 
 - insert:
+    # Host row (strategy-C delivery, PRESALES-DELIVERY-002): the always-on
+    # product process serves the desktop installer feed itself, so the
+    # standalone gateway process stays out of the delivery path. The feed
+    # routes are anonymous by design (electron-updater carries no browser
+    # session); see the plugin's README for the full trust story. The feed
+    # root is a deployment input like the preset root: the watchdog and both
+    # launchers export TAOLU_UPDATE_FEED_ROOT, and an unset value fails the
+    # row's mount loudly instead of composing a product with no update feed.
+    - id: desktop-update-feed
+      name: '@deepseek-ai/dsh-host-desktop-update-feed'
+      config:
+        feedRoot: !!js "process.env.TAOLU_UPDATE_FEED_ROOT ?? ''"
+
     # Browser roster row: the left module entry and the Session-scoped GBD page
     # over the taoluGbd projection. The row is declared here rather than by
     # dsh-web-app because the workbench is this product's surface, not the

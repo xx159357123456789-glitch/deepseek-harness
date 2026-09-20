@@ -150,7 +150,8 @@ const saved: Record<
   | 'TAOLU_MR_CATALOG_DIR'
   | 'TAOLU_NETPHARM_DATA_ROOT'
   | 'TAOLU_PRESET_ROOT'
-  | 'TAOLU_QA_SERVICE_ROOT',
+  | 'TAOLU_QA_SERVICE_ROOT'
+  | 'TAOLU_UPDATE_FEED_ROOT',
   string | undefined
 > = {
   DSH_HOME: undefined,
@@ -164,6 +165,7 @@ const saved: Record<
   TAOLU_NETPHARM_DATA_ROOT: undefined,
   TAOLU_PRESET_ROOT: undefined,
   TAOLU_QA_SERVICE_ROOT: undefined,
+  TAOLU_UPDATE_FEED_ROOT: undefined,
 }
 
 /** One booted product composition and the Harness home it owns. */
@@ -236,6 +238,14 @@ beforeAll(async () => {
   delete process.env.TAOLU_GBD_DATA_PATH
   delete process.env.TAOLU_QA_SERVICE_ROOT
 
+  // The desktop-update-feed row reads its feed root at patch application, so
+  // the value must exist before the product boots; an empty published feed is
+  // the honest "nothing published yet" state the feed routes answer with.
+  updateFeedRootParent = await mkdtemp(join(tmpdir(), 'taolu-entry-feed-'))
+  updateFeedRoot = join(updateFeedRootParent, 'installers')
+  await mkdir(updateFeedRoot, { recursive: true })
+  process.env.TAOLU_UPDATE_FEED_ROOT = updateFeedRoot
+
   const product = await bootProduct(PRESET_ROOT)
   ctx = product.ctx
   home = product.home
@@ -294,17 +304,40 @@ afterAll(async () => {
   const restored: (keyof typeof saved)[] = [
     'DSH_HOME', 'NCBI_CONTACT_EMAIL', 'TAOLU_COHORT_DICT_DIR', 'TAOLU_GBD_DATA_PATH',
     'TAOLU_GEO_LIBRARY_PATH', 'TAOLU_MIMIC_ICD_CODES_PATH', 'TAOLU_MIMIC_SQL_TEMPLATE_DIR', 'TAOLU_MR_CATALOG_DIR',
-    'TAOLU_NETPHARM_DATA_ROOT', 'TAOLU_PRESET_ROOT', 'TAOLU_QA_SERVICE_ROOT',
+    'TAOLU_NETPHARM_DATA_ROOT', 'TAOLU_PRESET_ROOT', 'TAOLU_QA_SERVICE_ROOT', 'TAOLU_UPDATE_FEED_ROOT',
   ]
   for (const name of restored) {
     if (saved[name] === undefined) Reflect.deleteProperty(process.env, name)
     else process.env[name] = saved[name]
   }
   if (home !== undefined) await rm(home, { recursive: true, force: true })
+  if (updateFeedRootParent !== undefined) await rm(updateFeedRootParent, { recursive: true, force: true })
 })
 
 /** The session Agent the tool registry routes an executor call through. */
 type SessionAgent = NonNullable<Parameters<typeof ctx.tools.execute>[0]['agent']>
+
+/** The feed root fixture directory and its removable temp parent. */
+let updateFeedRoot: string | undefined
+let updateFeedRootParent: string | undefined
+
+describe('the desktop-update-feed host row', () => {
+  // The composition here carries no `webServer` (the CLI app layer owns it),
+  // so the row's routes are proven over a real server in the plugin's own
+  // spec and end-to-end through the live product (PD-5). What this composition
+  // must pin is the wiring: the row ships in the patch and its package rides
+  // the bundle's dependencies, so a deployed taolu profile always mounts it.
+  it('declares the feed row and its package dependency in the shipped layer', async () => {
+    const patch = await readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+    expect(patch).toContain('id: desktop-update-feed')
+    expect(patch).toContain("'@deepseek-ai/dsh-host-desktop-update-feed'")
+    expect(patch).toContain('TAOLU_UPDATE_FEED_ROOT')
+    const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    expect(manifest.dependencies['@deepseek-ai/dsh-host-desktop-update-feed']).toBe('workspace:^')
+  })
+})
 
 /** One settled executor outcome, success or materialized failure. */
 type ToolOutcome = Awaited<ReturnType<typeof ctx.tools.execute>>
