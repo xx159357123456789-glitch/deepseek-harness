@@ -29,7 +29,7 @@ describe('the tcga skill file (V4)', () => {
       expect(frontmatterValue(key)?.length ?? 0).toBeGreaterThan(10)
     }
     // No fourth key: the skill catalog reads exactly name/description/whenToUse.
-    const keys = FRONTMATTER?.split(/\r?\n/u).map(line => line.split(':', 1)[0]).filter(line => line.length > 0)
+    const keys = FRONTMATTER?.split(/\r?\n/u).map(line => line.split(':', 1)[0] ?? '').filter(line => line.length > 0)
     expect(keys).toEqual(['name', 'description', 'whenToUse'])
   })
 

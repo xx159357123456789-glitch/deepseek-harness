@@ -56,16 +56,17 @@ function feasibility(overrides: Partial<TaoluMimicFeasibilityResult> = {}): Taol
 
 /** One settled degraded value: the source lacks a required field. */
 function degraded(): TaoluMimicFeasibilityResult {
-  return feasibility({
+  const base = feasibility({
     status: 'incomplete_source',
     conclusion: '配置的 MIMIC 来源缺少本人群定义所依赖的字段，本次未执行漏斗计数。',
     funnel: [
       { criterionId: 'base_population', label: 'ICU population', executed: false },
       { criterionId: 'sepsis', label: '脓毒症', executed: false },
     ],
-    finalCount: undefined,
     verdict: 'unable_to_determine',
   })
+  const { finalCount: _omitted, ...degradedResult } = base
+  return degradedResult
 }
 
 /**

@@ -99,7 +99,7 @@ async function loadComposition(dataDir: string, services: string[] = ['session',
 type ExecutedCall = Awaited<ReturnType<Context['tools']['execute']>>
 
 /** Append the durable call/result pair for one executed registry call. */
-function foldExecuted(loaded: Context, session: ReturnType<Context['sessions']['create']>, callId: string, args: string, executed: ExecutedCall): void {
+function foldExecuted(_loaded: Context, session: ReturnType<Context['sessions']['create']>, callId: string, args: string, executed: ExecutedCall): void {
   const call = session.append('tool/call', {
     turn: 1,
     step: 1,

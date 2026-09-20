@@ -205,6 +205,7 @@ function mount(
           useWorkspaces={props.useWorkspaces}
           useProjection={(() => undefined)}
           useInput={useInput}
+          useFileUploads={(() => undefined) as never}
           inputActions={inputActions}
           useStore={bindSnapshotSelector(store)}
           actions={store.actions}
@@ -232,6 +233,7 @@ function mount(
           useWorkspaces={props.useWorkspaces}
           useProjection={(() => undefined)}
           useInput={useInput}
+          useFileUploads={(() => undefined) as never}
           inputActions={inputActions}
           useStore={bindSnapshotSelector(store)}
           actions={store.actions}

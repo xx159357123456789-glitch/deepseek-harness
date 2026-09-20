@@ -113,7 +113,7 @@ describe('the taolu_research_report tool through the registry', () => {
     // from the persisted envelope, so the host presenter adds no duplicate.
     expect(tool?.presentResult?.(validArgs(), result)).toMatchObject({ card: 'generic', title: '铁死亡在结直肠癌中的作用' })
     // A failed result has no envelope, and the presenter says so by absence.
-    const failed: ToolExecutionResult = { ...result, isError: true }
+    const failed: ToolExecutionResult = { isError: true, error: { message: '没有可读的报告文件' }, content: [] }
     expect(tool?.presentResult?.(validArgs(), failed)).toBeUndefined()
     // A pure validation tool shares no source, so it may join a parallel group.
     expect(tool?.isConcurrencySafe?.(validArgs())).toBe(true)

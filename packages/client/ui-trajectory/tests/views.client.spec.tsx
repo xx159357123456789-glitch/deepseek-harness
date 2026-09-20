@@ -216,6 +216,7 @@ function standaloneProps(
   })
   const inputActions: InputActions = {
     setDraft: () => {},
+    addFiles: () => ({ status: 'unavailable' }),
     addAttachments: () => false,
     removeAttachment: () => {},
     pruneAttachments: () => {},
@@ -232,6 +233,7 @@ function standaloneProps(
     useWorkspaces: emptyWorkspaces(),
     useConversation: bindSnapshotSelector(createSnapshotStore(conversationSnapshot(trajectory))),
     useInput: bindSnapshotSelector(input),
+    useFileUploads: (() => undefined) as never,
     inputActions,
     useProjection,
     viewRequest: null,
@@ -339,6 +341,7 @@ function mount(fixture: Awaited<ReturnType<typeof bench>>) {
   }))
   const inputActions: InputActions = {
     setDraft: vi.fn(),
+    addFiles: vi.fn(() => ({ status: 'unavailable' as const })),
     addAttachments: vi.fn(() => false),
     removeAttachment: vi.fn(),
     pruneAttachments: vi.fn(),
@@ -357,6 +360,7 @@ function mount(fixture: Awaited<ReturnType<typeof bench>>) {
     useWorkspaces,
     useProjection,
     useInput,
+    useFileUploads: (() => undefined) as never,
     inputActions,
   }
   // Minimal outlet twin: resolve the ring entry by the `only` filter and

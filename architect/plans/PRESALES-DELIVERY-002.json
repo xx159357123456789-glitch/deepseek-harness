@@ -1,0 +1,202 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "spec 输出",
+      "id": "F-S1",
+      "layer": "L2",
+      "scenario": "feed 插件与发布组合单测：../ 与绝对路径拒绝（basename 白名单）、version.json 缺失时 /api/version 诚实省略 installer 段、损坏时 500 INSTALLER_METADATA_INVALID、安装包流式响应前两字节为 MZ、taolu profile 组合含 feed 行且根目录缺失时组装期 fail loud；无 cookie/无 token 的裸 HTTP GET 全部可达（electron-updater 无浏览器会话）"
+    },
+    {
+      "evidence": "schtasks query 与端口监听检测输出",
+      "id": "W-S1",
+      "layer": "L3",
+      "scenario": "注册的计划任务存在；kill dsh 与 lan-proxy 进程后一个守护周期内 3180/3181 恢复监听；重启机器后任务自启（用户重启时机验证）"
+    },
+    {
+      "evidence": "三条 curl 输出与内容摘录",
+      "id": "E-S1",
+      "layer": "L3",
+      "scenario": "经 http://192.168.90.77:3181 门：GET /api/version 含 installer 段；GET /_/harness/desktop/stable/win-x64/latest.yml 返回 200 且 version/files/path/sha512 齐全；GET 同目录 exe 返回 200 且 MZ 开头；打包产物 app-update.yml feed 指向同一 URL（R2 AU-S1 零回归）"
+    },
+    {
+      "evidence": "typecheck 与聚焦测试输出",
+      "id": "T-S1",
+      "layer": "L2",
+      "scenario": "实现完成后：pnpm run typecheck 全绿；受影响包聚焦测试全绿（desktop 更新套件、taolu-web 组合、新插件单测、tool-qa 回归）"
+    },
+    {
+      "evidence": "用户机器截图或升级日志",
+      "id": "U-S1",
+      "layer": "L4",
+      "scenario": "干净 Windows 机器安装 v1 后能启动产品界面；v2 发布后客户端自动升级且版本号=v2（用户协助验证）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "evidence": "git log 与推送输出",
+      "id": "PD-0",
+      "owner": "architect",
+      "action": "阶段 0（已完成，002 冻结前落地）：六个分组提交 c0c4c1a4f4 推送 shouqian main，工作树全净，日志/令牌/产物已忽略"
+    },
+    {
+      "evidence": "spec 输出",
+      "id": "PD-1",
+      "owner": "impl-feed",
+      "action": "新宿主插件 packages/host/desktop-update-feed：ctx.webServer.register 路由——feed 目录流式文件（latest.yml/exe/blockmap）+ /api/version + /api/download/:file；basename 防穿越；version.json 缺失诚实省略、损坏 500 INSTALLER_METADATA_INVALID；feed 路由不对浏览器会话认证设障（updater 无 cookie）；单测红绿；host README 组表补行"
+    },
+    {
+      "evidence": "entry-composition spec 输出",
+      "id": "PD-2",
+      "owner": "impl-feed",
+      "action": "taolu-web bundle 挂载 feed 插件行并注入 feed 根目录配置（architect/launch/installers，Config 校验拒绝缺失目录）；补组合测试与 publish spec 目标断言；补 installers/.gitignore",
+      "dependsOn": [
+        "PD-1"
+      ]
+    },
+    {
+      "evidence": "schtasks query 与杀进程恢复记录",
+      "id": "PD-4",
+      "owner": "impl-delivery",
+      "action": "watchdog.ps1 + register-watchdog.ps1：Windows 计划任务（开机自启 + 周期守护），检测并拉起 dsh taolu 3180 与 lan-proxy 3181，状态写日志；启动复用 start-taolu-production 的环境注入"
+    },
+    {
+      "evidence": "端到端命令行与输出",
+      "id": "PD-5",
+      "owner": "impl-delivery",
+      "action": "L3 端到端：watchdog 起服务 → publish 一版安装包 → 经 3181 门 curl /api/version + feed 三件套 → 杀 dsh/lan-proxy 验证自动恢复",
+      "dependsOn": [
+        "PD-2",
+        "PD-4"
+      ]
+    },
+    {
+      "evidence": "产物清单、版本号证据",
+      "id": "PD-6",
+      "owner": "architect",
+      "action": "v1 全链打包（DSH_DESKTOP_AUTO_UPDATE_ENV=test + DOWNLOAD_TEST_ORIGIN=http://192.168.90.77:3181 + DSH_DESKTOP_APP_ID）→ publish → 干净机器装 v1 验证能运行 → bump v2 发布 → 客户端自动升级实测（用户协助）",
+      "dependsOn": [
+        "PD-5"
+      ]
+    },
+    {
+      "evidence": "doc-sync 相关 gate 输出",
+      "id": "PD-7",
+      "owner": "architect",
+      "action": "文档与 Agent Note：gateway README 记录交付架构变更、architect/launch/README.md 使用手册、Note 三件套（含 supersession 检查）、生成目录刷新",
+      "dependsOn": [
+        "PD-2",
+        "PD-4"
+      ]
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 2,
+    "newPublicInterfaces": 2,
+    "newSchedulers": 1,
+    "productionFiles": 7,
+    "writingAgents": 2
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-feed",
+      "path": "packages/host/desktop-update-feed/",
+      "purpose": "新宿主插件：webServer 路由提供安装包 feed 目录流式分发 + /api/version + /api/download/:file（含单测与双语 README）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-feed",
+      "path": "packages/host/README.md",
+      "purpose": "host 组表补 desktop-update-feed 行"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-feed",
+      "path": "packages/bundle/taolu-web/cordis.patch.yml",
+      "purpose": "taolu profile 挂载 feed 插件行并注入 feed 根目录配置"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-feed",
+      "path": "packages/bundle/taolu-web/package.json",
+      "purpose": "插件 workspace 依赖行"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-feed",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "组合测试覆盖 feed 行与根目录校验"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-feed",
+      "path": "apps/desktop/scripts/publish-to-gateway.ts",
+      "purpose": "发布目标默认 outDir 切至 architect/launch/installers"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-feed",
+      "path": "apps/desktop/tests/publish-to-gateway.spec.ts",
+      "purpose": "发布目标断言同步"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-delivery",
+      "path": "architect/launch/watchdog.ps1",
+      "purpose": "守护循环：检测并拉起 dsh 3180 与 lan-proxy 3181"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-delivery",
+      "path": "architect/launch/register-watchdog.ps1",
+      "purpose": "注册 Windows 计划任务（开机自启 + 周期触发）"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-delivery",
+      "path": "architect/launch/installers/.gitignore",
+      "purpose": "安装包二进制不入 git"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-delivery",
+      "path": "architect/launch/README.md",
+      "purpose": "启动/守护/发布使用手册（单服务架构说明）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "002 系 001 的账本完备轮（2026-09-20）：冻结基线时发现 001 账本缺 publish spec、entry-composition spec、installers/.gitignore、launch README 四个实现必写面，围栏会挡住实现者。决策面零变更（同架构、同验收、同停止条件），账本补四项 + 预算恰等。阶段 0 已完成（六提交 c0c4c1a4f4 推送 shouqian main，typecheck 后台验证中）。",
+    "supersedes": "PRESALES-DELIVERY-001"
+  },
+  "smallestAlternative": "仅重跑 DESKTOP-AUTO-UPDATE-001-R2 的 AU-5：复活网关独立进程独占 3181 当更新门。被否：违背「单端口单服务、不同时维护两个进程」的用户裁定，且同事 Web 版入口会被挤掉。",
+  "stopConditions": [
+    "生产通道（https 强制 / COS 上传）路径被任何改动波及 → 停止（沿用 R2 发布红线）",
+    "需要改 dsh CLI 对 --host 0.0.0.0 的安全拒绝或放宽 webServer 信任姿态 → 停止（门保持 lan-proxy 哑转发）",
+    "unsigned + http feed 下 electron-updater 实际行为与预期不符（拒绝下载或执行）→ 停下报告实测证据，不得静默换方案",
+    "需要写账本外文件或新增运行时依赖 → 停止",
+    "v1→v2 自动升级在干净环境失败且与本次改动无关 → 停下报告",
+    "发现桌面客户端实际依赖网关业务端点（网关进程需复活进交付路径）→ 停下报告"
+  ],
+  "taskId": "PRESALES-DELIVERY-002",
+  "title": "售前方案平台局域网试用交付 002：账本完备轮（决策沿用 001，补实现必写面）",
+  "userConfirmation": "用户裁定（2026-09-20 会话问答）：①内部售前同事局域网试用，unsigned 可接受；②更新分发并入 3180 产品服务——「3180 端口的文件夹具有自动更新包上传功能，不用同时维护两个端口」，网关独立进程退出交付路径；③3180 服务看门狗守护、常开不管；④本轮验收=装得上、更得动、能运行（调研工具在同事机器的数据依赖不在本轮范围）；⑤知识库/skill 留在服务器本机，不进安装包；⑥先提交推送再打包（已完成：c0c4c1a4f4）；⑦192.168.90.77 是本机。002 仅补 001 账本缺面，决策零变更。",
+  "userQuestion": "售前方案 agent 平台可以给到用户了吗？桌面端+网关自动更新。",
+  "userVisibleResult": "同事从 http://192.168.90.77:3181 下载安装包，装上 v1 即能运行产品；本机服务崩溃或重启后看门狗自动恢复（3180 产品 + 3181 哑门常开）；发布 v2 后已装客户端自动检测、下载并升级；全程一个服务进程 + 一根转发管道，发布=一条 publish 命令。",
+  "whyNotSmaller": "同 001：用户裁定更新分发必须挂在常开产品服务上、看门狗常开、验收含闭环实测；002 只补账本缺面不缩范围。"
+}

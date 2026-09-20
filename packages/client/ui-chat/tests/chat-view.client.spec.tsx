@@ -382,8 +382,10 @@ function makeHarness(
     useWorkspaces: emptyWorkspaces(),
     useProjection: () => outlineValue,
     useInput: (() => { throw new Error('unused') }),
+    useFileUploads: (() => { throw new Error('unused') }),
     inputActions: {
       setDraft: () => {},
+      addFiles: () => ({ status: 'unavailable' }),
       addAttachments: () => true,
       removeAttachment: () => {},
       pruneAttachments: () => {},

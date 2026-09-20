@@ -17,7 +17,7 @@ import type { TaoluModulesProjection, TaoluModulesUnitState } from '../src/proje
 
 /** Fold a committed event list through the unit under test. */
 function fold(events: readonly SessionEvent[]): TaoluModulesUnitState {
-  let state = taoluModulesProjectionDefinition.init()
+  let state: TaoluModulesUnitState = taoluModulesProjectionDefinition.init()
   for (const event of events) state = taoluModulesProjectionDefinition.apply(state, event)
   return state
 }
@@ -32,7 +32,7 @@ function view(state: TaoluModulesUnitState): TaoluModulesProjection {
 /** A session carrying the given events, appended through the real log. */
 function logOf(
   append: (session: Session) => void,
-): { events: SessionEvent[]; session: Session } {
+): { events: readonly SessionEvent[]; session: Session } {
   const session = Session.create(SessionId('taolu-modules-fold'))
   append(session)
   return { events: session.snapshotEvents(), session }

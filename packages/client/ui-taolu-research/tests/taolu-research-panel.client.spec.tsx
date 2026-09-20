@@ -458,6 +458,7 @@ function panelProps(
     useConversation,
     useChat,
     useTrajectory,
+    useFileUploads: (() => undefined) as never,
     inputActions: { setDraft: vi.fn(), submit: vi.fn() } as unknown as TaoluResearchPanelProps['inputActions'],
     t: enSeat,
     ...overrides,

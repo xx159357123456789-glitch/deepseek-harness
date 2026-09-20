@@ -294,8 +294,9 @@ function presentedRunStatus<S extends string>(
   sessionRunning: boolean,
 ): S | 'interrupted' | undefined {
   if (run === null) return undefined
-  if (run.status !== 'running') return run.status
-  return sessionRunning ? 'running' : 'interrupted'
+  const status: S = run.status
+  if (status !== 'running') return status
+  return sessionRunning ? status : 'interrupted'
 }
 
 /**

@@ -281,8 +281,10 @@ describe('ImageGallery', () => {
       useChat,
       useTrajectory,
       useInput,
+      useFileUploads: (() => undefined) as never,
       inputActions: {
         setDraft: vi.fn(),
+        addFiles: vi.fn(() => ({ status: 'unavailable' as const })),
         addAttachments: vi.fn(() => true),
         removeAttachment: vi.fn(),
         pruneAttachments: vi.fn(),

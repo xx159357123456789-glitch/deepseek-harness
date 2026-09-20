@@ -33,22 +33,22 @@ function source(relative: string): Promise<string> {
 function clientModuleIds(clientModules: string): string[] {
   const union = /export type TaoluModuleId =([\s\S]*?)\n\n/.exec(clientModules)
   if (union === null) throw new Error('the Client module registry declares no TaoluModuleId union')
-  return [...union[1].matchAll(/'([\w-]+)'/gu)].map(match => match[1])
+  return [...(union[1] ?? '').matchAll(/'([\w-]+)'/gu)].map(match => match[1] ?? '')
 }
 
 /** The Client navigator's module order, read from its `TAOLU_MODULES` rows. */
 function clientModuleOrder(clientModules: string): string[] {
   const rows = /export const TAOLU_MODULES: readonly TaoluModule\[\] = \[([\s\S]*?)\n\]/.exec(clientModules)
   if (rows === null) throw new Error('the Client module registry declares no TAOLU_MODULES table')
-  return [...rows[1].matchAll(/id: '([\w-]+)'/gu)].map(match => match[1])
+  return [...(rows[1] ?? '').matchAll(/id: '([\w-]+)'/gu)].map(match => match[1] ?? '')
 }
 
 /** Module id → localized label key, read from the Client's own mapping. */
 function clientLabelKeys(clientModules: string): Record<string, string> {
   const table = /export const MODULE_LABEL_KEYS = \{([\s\S]*?)\n\} as const/u.exec(clientModules)
   if (table === null) throw new Error('the Client module registry declares no MODULE_LABEL_KEYS table')
-  return Object.fromEntries([...table[1].matchAll(/^\s{2}'?([\w-]+)'?: '([\w.]+)',$/gmu)]
-    .map(match => [match[1], match[2]]))
+  return Object.fromEntries([...(table[1] ?? '').matchAll(/^\s{2}'?([\w-]+)'?: '([\w.]+)',$/gmu)]
+    .flatMap(match => match[1] === undefined || match[2] === undefined ? [] : [[match[1], match[2]] as const]))
 }
 
 /** The Chinese label of every module the Client's locale dictionary names. */
@@ -57,7 +57,9 @@ function clientChineseLabels(locales: string): Record<string, string> {
   for (const match of locales.matchAll(/^ {2}'(module\.[\w.]+)': '(.+)',$/gmu)) {
     // The dictionary carries the Chinese page before the English one, and the
     // Chinese name is the one the workbench presents.
-    if (labels[match[1]] === undefined) labels[match[1]] = match[2]
+    const id = match[1]
+    const label = match[2]
+    if (id !== undefined && label !== undefined && labels[id] === undefined) labels[id] = label
   }
   return labels
 }
@@ -69,13 +71,15 @@ function clientChineseLabels(locales: string): Record<string, string> {
 function declaredToolNames(constants: string): string[] {
   const literals = new Map<string, string>()
   for (const match of constants.matchAll(/^export const ([A-Z0-9_]+) = '([^']+)'$/gmu)) {
-    literals.set(match[1], match[2])
+    const name = match[1]
+    const value = match[2]
+    if (name !== undefined && value !== undefined) literals.set(name, value)
   }
   const tuple = /^export const [A-Z0-9_]+_TOOL_NAMES = \[([\s\S]*?)\] as const$/mu.exec(constants)
   const names = tuple === null
     ? [...literals.entries()].filter(([constant]) => constant.endsWith('_TOOL_NAME')).map(([, value]) => value)
-    : [...tuple[1].matchAll(/[A-Z][A-Z0-9_]*/gu)].map(match => {
-      const value = literals.get(match[0])
+    : [...(tuple[1] ?? '').matchAll(/[A-Z][A-Z0-9_]*/gu)].map((match) => {
+      const value = literals.get(match[0] ?? '')
       if (value === undefined) throw new Error(`tool-name tuple member ${match[0]} has no string constant`)
       return value
     })
@@ -112,6 +116,7 @@ describe('the module table', () => {
     for (const module of TAOLU_MODULES) {
       const key = keyed[module.id]
       expect(key, module.id).toBeDefined()
+      if (key === undefined) throw new Error(`no client label key for module ${module.id}`)
       expect(module.label, module.id).toBe(labels[key])
     }
   })

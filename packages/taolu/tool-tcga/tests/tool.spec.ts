@@ -78,7 +78,7 @@ describe('the golden run (V1)', () => {
       title: 'TCGA-BRCA_clinical.xlsx',
       data: {
         '临床数据文件': 'TCGA-BRCA_clinical.xlsx',
-        '工作表': 'Sheet 1',
+        '工作表': 'Sheet 1' as const,
         '临床记录行数': '4',
         '主题匹配代码': 'BRCA',
       },
@@ -88,7 +88,7 @@ describe('the golden run (V1)', () => {
       title: '队列-乳腺癌临床.xlsx',
       data: {
         '临床数据文件': '队列-乳腺癌临床.xlsx',
-        '工作表': 'Sheet 1',
+        '工作表': 'Sheet 1' as const,
         '临床记录行数': '2',
         // 码按主题词解析一次（:288-289），对每条记录取 code ?? '文件名主题匹配'（:312）：
         // 即便该文件靠别名命中，标签仍是本次运行解析出的码。
@@ -286,7 +286,7 @@ describe('the registered tool surface through the registry', () => {
     const text = executed.content.map(block => block.type === 'text' ? block.text : '').join('')
     expect(text).toContain('命中 1 个临床数据文件')
     expect(text).toContain(AUTHORIZATION_STATEMENT)
-    expect(tool?.presentResult?.({ topic: '乳腺癌' }, executed)).toMatchObject({ card: 'generic', title: (executed.meta as TaoluTcgaResult).conclusion })
+    expect(tool?.presentResult?.({ topic: '乳腺癌' }, executed)).toMatchObject({ card: 'generic', title: (executed.meta as unknown as TaoluTcgaResult).conclusion })
     await ctx.fiber.dispose()
   })
 })
@@ -298,7 +298,7 @@ describe('the declared output schema', () => {
       title: 'TCGA-BRCA_clinical.xlsx',
       data: {
         '临床数据文件': 'TCGA-BRCA_clinical.xlsx',
-        '工作表': 'Sheet 1',
+        '工作表': 'Sheet 1' as const,
         '临床记录行数': '4',
         '主题匹配代码': 'BRCA',
       },

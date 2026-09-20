@@ -36,10 +36,13 @@ function uploadsFor(entries: readonly (readonly [string, 'uploading' | 'ready' |
  * @returns the submit spy, the staging spy, and the rendered container.
  */
 function mount(props: Partial<QaWorkspaceProps> = {}) {
-  const onSubmitRequest = props.onSubmitRequest ?? vi.fn()
-  const onAddFiles = props.onAddFiles
-    ?? vi.fn<(files: readonly File[]) => QaFileAdmission>(() => ({ status: 'added', ids: ['staged-1'] }))
-  const onRemoveAttachment = props.onRemoveAttachment ?? vi.fn()
+  // Every callback is a wrapper spy: an override in props decides the value,
+  // the default decides it otherwise, and callers above may always read `.mock`.
+  const onSubmitRequest = vi.fn<(request: string) => void>(request => props.onSubmitRequest?.(request))
+  const onAddFiles = vi.fn<(files: readonly File[]) => QaFileAdmission>(
+    files => props.onAddFiles?.(files) ?? { status: 'added', ids: ['staged-1'] },
+  )
+  const onRemoveAttachment = vi.fn<(id: string) => void>(id => props.onRemoveAttachment?.(id))
   const view = render(
     <QaWorkspace
       running
@@ -122,7 +125,7 @@ describe('QaWorkspace empty state', () => {
 describe('QaWorkspace staging files', () => {
   it('stages a dropped batch through the composer intake and shows one row per file', () => {
     const b = mount({
-      onAddFiles: vi.fn(() => ({ status: 'added', ids: ['staged-1', 'staged-2'] })),
+      onAddFiles: vi.fn(() => ({ status: 'added' as const, ids: ['staged-1', 'staged-2'] })),
       uploads: uploadsFor([['staged-1', 'ready'], ['staged-2', 'uploading']]),
       attachments: ['staged-1', 'staged-2'],
     })
@@ -141,7 +144,7 @@ describe('QaWorkspace staging files', () => {
   })
 
   it('stages a picked batch through the file input', () => {
-    const b = mount({ onAddFiles: vi.fn(() => ({ status: 'added', ids: ['staged-1'] })) })
+    const b = mount({ onAddFiles: vi.fn(() => ({ status: 'added' as const, ids: ['staged-1'] })) })
 
     fireEvent.change(b.container.querySelector('input[type="file"]')!, {
       target: { files: [pickedFile('方案.docx')] },
@@ -153,7 +156,7 @@ describe('QaWorkspace staging files', () => {
 
   it('drops one staged file from the draft when its row is removed', () => {
     const b = mount({
-      onAddFiles: vi.fn(() => ({ status: 'added', ids: ['staged-1'] })),
+      onAddFiles: vi.fn(() => ({ status: 'added' as const, ids: ['staged-1'] })),
       uploads: uploadsFor([['staged-1', 'ready']]),
       attachments: ['staged-1'],
     })

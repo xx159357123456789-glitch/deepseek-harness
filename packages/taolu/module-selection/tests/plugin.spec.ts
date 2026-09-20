@@ -33,7 +33,7 @@ interface Harness {
 /** Mount the plugin over real registries, with one real Session to key it by. */
 async function harness(): Promise<Harness> {
   const ctx = new Context()
-  await ctx.plugin(SessionProjectionRegistry, {})
+  await ctx.plugin(SessionProjectionRegistry, undefined)
   ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
   await ctx.plugin(SystemPrompt, {})
   await ctx.plugin(SkillRegistry, {})
@@ -165,7 +165,7 @@ describe('the skill visibility contribution', () => {
 
   it('is removed with the plugin fiber', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionProjectionRegistry, {})
+    await ctx.plugin(SessionProjectionRegistry, undefined)
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
     await ctx.plugin(SystemPrompt, {})
     await ctx.plugin(SkillRegistry, {})
