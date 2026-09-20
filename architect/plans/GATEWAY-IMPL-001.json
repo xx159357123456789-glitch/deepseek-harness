@@ -1,0 +1,39 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "实现者报告正文贴原始 JSON 响应", "id": "GW-A1", "layer": "L2", "scenario": "GET /api/nhanes/search?q=血压 返回 tool-nhanes 真实匹配（含上限字段），而非 stub message" },
+    { "evidence": "原始 JSON + HTTP 状态码（两个端点各贴一份）", "id": "GW-A2", "layer": "L2", "scenario": "DB 未配置时 POST /api/mimic/check 与 GET /api/faers/search 均返回 503 且 body 含 code:\"DB_NOT_CONFIGURED\"，与空结果形态可区分" },
+    { "evidence": "原始 JSON", "id": "GW-A3", "layer": "L2", "scenario": "GET /api/tcga/availability 返回 36 个 xlsx 计数与 limitations 数组（行数≠样本量限制随结果走）" },
+    { "evidence": "原始 JSON", "id": "GW-A4", "layer": "L2", "scenario": "GET /api/version 返回 version + 11 模块 + 7 个 skill 文件名" },
+    { "evidence": "进程命令行 + Get-NetTCPConnection 端口归属核查", "id": "GW-A5", "layer": "L3", "scenario": "3181 由 apps/gateway 新家进程服务（architect/launch 旧 stub 已删除，不存在回退路径）" }
+  ],
+  "actionChecklist": [
+    { "action": "落盘 apps/gateway/src/gateway.ts 全量端点实现（nhanes/mr/netpharm/geo/gbd/cohort 直连业务函数；mimic/faers 校验后 503 DB_NOT_CONFIGURED；tcga/availability 有界读取器）", "evidence": "文件内容 + node --import tsx/esm apps/gateway/src/gateway.ts 启动日志", "id": "GW-1", "owner": "impl-gateway" },
+    { "action": "替换 3181 旧进程（用 Get-NetTCPConnection -LocalPort 3181 定位 PID 后 kill）并从新家 apps/gateway/src/gateway.ts 启动", "dependsOn": ["GW-1"], "evidence": "Get-NetTCPConnection 显示新 PID + curl /api/version 返回 200", "id": "GW-2", "owner": "impl-gateway" },
+    { "action": "逐端点交付原始 JSON 证据（nhanes 真实检索、tcga 36 文件计数、mimic/faers 503、geo 真实或诚实失败态），全部贴进报告正文，不留仓库内临时文件", "dependsOn": ["GW-2"], "evidence": "报告正文中的原始响应与退出码", "id": "GW-3", "owner": "impl-gateway" }
+  ],
+  "complexityBudget": { "newBusinessStates": 2, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 11, "newSchedulers": 0, "productionFiles": 2, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "modify", "owner": "impl-gateway", "path": "apps/gateway/src/gateway.ts", "purpose": "stub 端点替换为全量业务实现：12 条工具包导入链、DB 未配置 503 契约、tcga/availability 有界读取器" },
+    { "kind": "production", "operation": "modify", "owner": "impl-gateway", "path": "apps/gateway/package.json", "purpose": "仅在需要时补 scripts/字段；零新依赖约束" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-gateway", "path": "apps/gateway/README.md", "purpose": "端点表/环境变量/启动方式与实现同步" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "2026-09-15 架构师复审通过：实现者预验证 12 条导入链与数据文件实存；零新依赖成立；MIMIC/FAERS 503 契约符合诚实不变量；账本最小化（3 文件，全部在 apps/gateway/，与 DEC-045 工作区地图一致）。注：register 工具 planReview 序列化缺陷复现（status 恒 undefined），按 WAVE2/WIRE 先例手写本计划。"
+  },
+  "smallestAlternative": "仅接通 /api/version + /api/nhanes/search + /api/tcga/availability 三个只读端点，其余保持 stub message",
+  "stopConditions": [
+    "运行时出现预验证 12 条之外的新依赖需求 → 停止打报告，不得自行安装依赖",
+    "需要写 apps/gateway/ 之外任何文件 → 停止打报告",
+    "NCBI/网络不可达 → geo 端点按 honesty 契约返回失败态并如实报告，不得伪装空结果",
+    "MIMIC/FAERS 无 DB 凭据不构成阻塞：按 503 契约交付（凭据是用户侧事项）"
+  ],
+  "taskId": "GATEWAY-IMPL-001",
+  "title": "网关全端点实现（apps/gateway 十一个端点接通工具包业务逻辑）",
+  "userConfirmation": "用户裁定（2026-09-15）：知识库网关为四大工作线之一，网关部署在用户本地服务器（已开防火墙）；MVP 快速搭框架，模块可并行",
+  "userVisibleResult": "局域网内任何人 curl 3181 的十一个端点拿到真实业务结果（或诚实失败态 503 DB_NOT_CONFIGURED），3181 由 apps/gateway 新家进程服务，architect/launch 旧 stub 已删",
+  "whyNotSmaller": "stub 端点对用户不可用（返回 message 而非结果）；实现者已完成导入链验证与数据实存核查，边际成本主要在落盘与端点测试"
+}

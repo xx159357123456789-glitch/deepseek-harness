@@ -1,0 +1,74 @@
+{
+  "taskId": "ENTRY-GATE-001-R3",
+  "title": "B1 复审要求的两处文档整改（仅改测试文件内的陈述，不改行为）",
+  "intentType": "cleanup",
+  "userVisibleResult": "无用户可见变化。此行改动只让两个测试文件里的文字与实际证据一致：去掉一处可复现为假的理由，并把一处只是镜像的断言标明它不是证据。",
+  "fileLedger": [
+    {
+      "path": "packages/client/ui-taolu-research/tests/inject-declaration.client.spec.ts",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "310a7b2f",
+      "purpose": "R1：把 :21-27 里那条不成立的理由（'rows load built lib/client.js artifacts — a build this task does not run'）换成经审查核实的理由——tsconfig paths 让行从 src 加载、无需构建，唯一障碍是 webApp 名册不含 taolu 行，且手搭名册未被证明可行；顺带按审查者指出的两处 false-red 收敛 MIXINS 与 ctx.get 断言的严格度"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/browser-plugin.client.spec.tsx",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "310a7b2f",
+      "purpose": "R2：这处改动上一轮未被申报；把 :95-100 标明为 inject 字面量镜像（与源码同步编辑时无论是否含 remote 都会绿），因此不构成证据"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "R1",
+      "action": "替换 inject-declaration.client.spec.ts:21-27 的不实理由为经核实的理由；并按审查者指出的盲点收敛 MIXINS（补入真实框架成员如 ctx.on/ctx.logger，避免将来合法代码误红）与第二条断言对 ctx.get 的过严要求",
+      "owner": "310a7b2f",
+      "evidence": "改后文件的相关段落原文，以及该 spec 仍为 3 passed"
+    },
+    {
+      "id": "R2",
+      "action": "在 browser-plugin.client.spec.tsx:95-100 标明这是 inject 字面量镜像、不是证据；并在报告中补报该文件属于上一轮改动",
+      "owner": "310a7b2f",
+      "evidence": "改后注释原文，以及该 spec 仍为 6 passed"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "inject-declaration.client.spec.ts 的说明文字不再包含'行需构建产物才能加载'这一已被证伪的理由，且对不可行路线的描述与审查者核实的障碍一致",
+      "evidence": "审查者读取该文件段落原文比对"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "browser-plugin.client.spec.tsx:95-100 明确标注为镜像断言而非证据",
+      "evidence": "审查者读取该段落原文"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "两处改动不改行为：包内全量测试数量不变（186），且 inject-declaration 去掉 remote 时仍然变红",
+      "evidence": "包内全量原始输出 + 一次临时去掉 remote 的变红证据（随后按哈希还原）"
+    }
+  ],
+  "stopConditions": [
+    "需要改动 src/** 或任何生产代码 → 停手回报：复审已明确实现按原样接受",
+    "需要改动授权范围外的文件 → 停手回报",
+    "发现某处陈述无法以证据支持也无法以证据推翻 → 改为如实标注不确定性，不得改写成另一个肯定断言"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 0,
+    "productionFiles": 0,
+    "writingAgents": 1
+  },
+  "userConfirmation": null,
+  "smallestAlternative": "只改两个测试文件里的文字，不动任何生产代码、不加测试文件、不改授权范围。",
+  "whyNotSmaller": "复审逐条指出这两处陈述与实际证据不符，且都落在已授权的测试文件内；不改则文档继续声称一个可被证伪的理由，并继续把镜像断言摆在证据清单里。",
+  "planReview": null
+}

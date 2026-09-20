@@ -1,0 +1,254 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "tests/input-bar.client.spec.tsx 的红/绿输出",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "composer 工具行不再渲染任何权限控件（按可访问名查询计数为 0）；InputBar.tsx 不再 import PermissionSelect；PermissionSelect.tsx 与 PermissionSelect.module.css 已删除。"
+    },
+    {
+      "evidence": "tests/input-bar.client.spec.tsx、verify-client-ui-i18n",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "ui-conversation 的 locales.ts 中仅被 PermissionSelect 读取的 9 键 × 2 语已删；InputBar.module.css 中引用已删组件的注释已修正，且 `container-type: inline-size` 保留（ui-model-selection 仍依赖同一匿名容器）。"
+    },
+    {
+      "evidence": "packages/interaction/permission-presets、packages/client/ui-permission-presets 未动（不在 allow 内，越界会被拒）",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "`/permission` 命令与设置页里的权限行仍可用；默认权限仍是 `workspace-write`；被删的只是三个权限界面之一（composer 工具行那一个）。"
+    },
+    {
+      "evidence": "DSH_SNAPSHOT=replay pnpm run test:web 的输出",
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "录制快照已刷新：snapshots/web/ 与 apps/web/tests/expected/ 中记录权限控件的期望已更新，三个点击它的 e2e（approval-composer / permission-policy-context / seeded-history）已同步，DSH_SNAPSHOT=replay pnpm run test:web 绿。"
+    },
+    {
+      "evidence": "真实运行截图 + 探针输出（含前置条件断言），由架构师或独立审查者核对",
+      "id": "S5",
+      "layer": "L4",
+      "scenario": "真实浏览器：工具行内四个具名控件的相对顺序为 `+` → 模块 chip → 模型 → 发送，且不存在权限控件（该行另有 ui-plan 的计划 chip 与 ContextMeter，非本行范围）。"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "先在 input-bar.client.spec.tsx 写「工具行内权限控件计数为 0」断言，贴红输出",
+      "evidence": "红输出",
+      "id": "B1",
+      "owner": "implementer"
+    },
+    {
+      "action": "InputBar.tsx 删除 accessSelect 的渲染与 import；InputBar.module.css 修正过时注释并保留 container-type",
+      "evidence": "B1 断言转绿",
+      "id": "B2",
+      "owner": "implementer"
+    },
+    {
+      "action": "删除 PermissionSelect.tsx 与 PermissionSelect.module.css；删除 composer-chip-styles.client.spec.ts",
+      "evidence": "typecheck 绿，无悬空 import",
+      "id": "B3",
+      "owner": "implementer"
+    },
+    {
+      "action": "删除 ui-conversation locales.ts 中只被 PermissionSelect 读取的 9 键 × 2 语",
+      "evidence": "verify-client-ui-i18n 绿",
+      "id": "B4",
+      "owner": "implementer"
+    },
+    {
+      "action": "刷新 snapshots/web/ 与 apps/web/tests/expected/，同步三个 e2e",
+      "evidence": "DSH_SNAPSHOT=replay pnpm run test:web 绿",
+      "id": "B5",
+      "owner": "implementer"
+    },
+    {
+      "action": "同步 README 三件套与 Agent Note 三件套；重建 lib/client.js；跑全部门禁逐字回报",
+      "evidence": "doc-sync / 配对 / Note 格式绿 + bundle 退出码",
+      "id": "B6",
+      "owner": "implementer"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 3,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/src/client/skeleton/InputBar.tsx",
+      "purpose": "删除 accessSelect 的定义（:392-394）与其 import（:38），并把 :526 的渲染移除；如 permissions/command 随之无消费者，一并收敛共未用参数。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/src/client/skeleton/InputBar.module.css",
+      "purpose": "修正 :260 处引用已删组件的过时注释；保留 :263 的 container-type: inline-size（ui-model-selection 的 ModelSelect.module.css 仍依赖同一匿名容器）。"
+    },
+    {
+      "kind": "production",
+      "operation": "delete",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/src/client/skeleton/PermissionSelect.tsx",
+      "purpose": "删除；原功能由 packages/interaction/permission-presets 的 /permission 命令与 packages/client/ui-permission-presets 的设置页权限行承担。"
+    },
+    {
+      "kind": "production",
+      "operation": "delete",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/src/client/skeleton/PermissionSelect.module.css",
+      "purpose": "删除；唯一消费者是同目录的 PermissionSelect.tsx。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/src/client/locales.ts",
+      "purpose": "删除只被 PermissionSelect 读取的文案：input.accessMode、access.preset.*、access.confirm.*（9 键 × zh/en 两语）。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/tests/input-bar.client.spec.tsx",
+      "purpose": "删除记录权限胶囊的用例（:1605-1799 的七个 chip 用例），改为断言工具行内权限控件计数为 0。"
+    },
+    {
+      "kind": "test",
+      "operation": "delete",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/tests/composer-chip-styles.client.spec.ts",
+      "purpose": "删除；它唯一的对象是已删的 PermissionSelect.module.css。"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "snapshots/web/",
+      "purpose": "刷新录制快照：约 65 个 .expected.md 里记录着 button \"Access mode, current: …\" 的权限控件。"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "apps/web/tests/expected/",
+      "purpose": "刷新约 20 个客户端期望输出，它们同样记录该控件。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "apps/web/tests/approval-composer.e2e.ts",
+      "purpose": "它在 :70 点击权限胶囊；改为不再依赖该控件。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "apps/web/tests/permission-policy-context.e2e.ts",
+      "purpose": "它在 :102、:114 操作该控件；改为走 /permission 命令或不再断言该表面。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "apps/web/tests/seeded-history.e2e.ts",
+      "purpose": "它在 :464 涉及该控件；同步。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/README.md",
+      "purpose": "composer 工具行不再包含权限胶囊；权限的可见入口只剩 /permission 命令与设置页行。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/README.zh.md",
+      "purpose": "中文页与英文页同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-conversation/README.i18n.yaml",
+      "purpose": "两侧改完后重录配对哈希。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-15-composer-drops-permission-chip.md",
+      "purpose": "新 Agent Note：为何从外壳包的 composer 移除权限胶囊、为何删除而非隐藏、剩下哪两个入口、以及对上游同步的影响。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-15-composer-drops-permission-chip.zh.md",
+      "purpose": "中文页与英文页同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-15-composer-drops-permission-chip.i18n.yaml",
+      "purpose": "与两份正文成对的翻译一致性 sidecar。"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".artifacts/ui-preview/v4b/",
+      "purpose": "浏览器探针与其红→绿输出、工具行截图（gitignored）。"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "acceptedScope": "行结构；权限胶囊为硬编码而非座位占位者（故只能改外壳包）；PermissionSelect 唯一消费者为 InputBar；/permission 命令与设置页行在另一包、删胶囊不影响；行 2 可在自身文件列内达成 typecheck + 本包测试 + per-file 100%",
+    "correctionsApplied": [
+      "补 packages/client/ui-conversation/src/client/locales.ts（9 键 × 2 语孤儿文案）",
+      "补 snapshots/web/、apps/web/tests/expected/ 与三个点击权限控件的 e2e——否则 DSH_SNAPSHOT=replay test:web 不可能绿",
+      "补 InputBar.module.css（过时注释）",
+      "措辞改正：被删的是三个权限界面之一，不是「工具行第三个控件」",
+      "§3 围栏改为排除本计划两行自己的文件，并点名 ui-model-selection 的注释保持过时"
+    ],
+    "residualRisks": [
+      "对共享外壳包的删除（不只是改样式）：未来与上游 DSH 同步会在 InputBar.tsx 上冲突，DEC-016 已接受该成本但那是针对样式改动",
+      "用户失去可见的权限信号与快捷切换，唯一入口变成 /permission 命令",
+      "snapshots/web/ 与 apps/web/tests/expected/ 体积大，刷新会产生大量机械 diff",
+      ".artifacts/ui-preview/v4b/ 被 gitignore，基线/范围核查机制看不见它"
+    ],
+    "reviewer": "independent read-only plan reviewer (subagent, distinct from the author)",
+    "rounds": 4,
+    "status": "accepted",
+    "summary": "随同一计划（UI-V4）的第 4 轮复审一并 accepted：该轮确认本行可在自身文件列内达成 typecheck、本包测试与 per-file 100%，并指出唯一剩余阻断是记录权限控件的 Web 期望快照不在任何行的列里（否则 DSH_SNAPSHOT=replay test:web 不可能绿）——已补入本行 allow。"
+  },
+  "stopConditions": [
+    "需要新的 slot、store、会话事件或注入动词 —— 停止并回报",
+    "改动溢出到本行 allow 之外（.agents/notes/ 与 .artifacts/ui-preview/v4b/ 除外）—— 停止并回报",
+    "需要修改 packages/client/ui-taolu-research/** —— 停止并回报（那是同一计划的另一行）",
+    "需要修改 packages/interaction/permission-presets/** 或 packages/client/ui-permission-presets/** —— 停止并回报（它们必须保持可用）",
+    "需要修改 packages/client/ui-primitives/** 或 packages/taolu/** —— 停止并回报",
+    "刷新快照时发现 diff 里包含本行之外的变更 —— 停止并回报，不得一并提交",
+    "每文件 100% 覆盖率无法在不造假行为的前提下达成 —— 停止并回报具体文件与行",
+    "真实应用无法驱动或探针前置条件不成立 —— S5 如实记「未做」，不得用构造数据冒充"
+  ],
+  "taskId": "IMPL-UI-V4-B",
+  "title": "移除 composer 权限胶囊（含孤儿组件、文案与录制快照）",
+  "userConfirmation": "用户在批注阶段明确选择「权限一律隐藏」（而非仅在非默认值时显示）。架构师已书面告知后果：默认仍是 workspace-write，但用户失去可见的权限信号与快捷切换，唯一入口变成 /permission 命令；且这是对共享外壳包的删除，未来与上游同步会在 InputBar.tsx 上冲突。用户以「执行吧」批准。",
+  "userQuestion": "用户在指出 composer 里的权限胶囊「这个显示给隐藏掉。不好看」后，经架构师追问「仅非默认时显示 / 一律隐藏」，回答「权限一律隐藏，默认是工作区内修改」。",
+  "userVisibleResult": "composer 工具行里不再有权限胶囊；该行的可见控件变为 `+`、模块入口 chip、模型选择器、发送。默认权限仍为「工作区内修改」，切换权限仍可用 `/permission` 命令或设置页。",
+  "whyNotSmaller": "用户明确选择「一律隐藏」。最小替代方案（仅在非默认值时显示）已被用户否决。而“隐藏”在实现上只能是删除：胶囊是硬编码在 InputBar 里的，产品侧无法用注册/优先级压掉；且它唯一消费者就是 InputBar，隐藏后 PermissionSelect.tsx 与 .module.css 立即成为孤儿，按仓库「不留死代码」的规则必须一并删除。录制快照与三个 e2e 也记录了这个控件，不刷新则 DSH_SNAPSHOT=replay test:web 不可能绿。",
+  "smallestAlternative": "保留权限胶囊但在等于默认值时隐藏（仅在非默认值时显示）。"
+}

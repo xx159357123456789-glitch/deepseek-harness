@@ -1,0 +1,230 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "module-picker spec 新断言：row('方案设计') 存在、aria-disabled 随行状态、design 组标题出现；browser-plugin spec 四处恰等断言更新后全绿",
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "侧边栏模块选择器出现「方案设计」（新组 design 下）；点击后右栏打开模板库页；无 Session 时该行按 rowState 既有顺序禁用，与其它模块一致；页面空态不崩不白屏"
+    },
+    {
+      "evidence": "scheme-workspace spec：计数断言 46/5 组；指名模板逐项比对；input 可编辑且初始空；AI 元素只读+未接入标注；按钮 disabled 属真+原因文案；行为断言无 submit/fetch 调用（非仅 DOM）",
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "页面渲染 46 条模板按五类分组（14DAY/转录组/单细胞/网络药理学/孟德尔+转录组，level2 如实呈现）；选中模板后三类标记与 SCHEME_MANIFEST 对应数组逐项相等；{{变量}}与用户标记可编辑输入、初始空、不校验不持久化不提交；AI 标记只读+未接入标注；「生成方案」disabled+写明原因；页面不发起任何生成/导出请求"
+    },
+    {
+      "evidence": "architect_scope_check：范围内改动全落账本 17 项；越界=阻断；四 yml/tsconfig.client.json/web-app 两文件相对基线字节未变；grep 证据无工具/服务/事件/依赖增量",
+      "id": "A3",
+      "layer": "L3",
+      "scenario": "围栏与克制：git status 中本卡路径全落账本内；四个预设 yml、tsconfig.client.json、web-app cordis.patch.yml/package.json 相对基线字节未变；diff 内无 Host 工具/Cordis 服务/Session 事件/表/新依赖/生成导出端点"
+    },
+    {
+      "evidence": "文件存在性+全仓唯一检索；四段标题断言；违禁词断言；frontmatter 经 skill-filesystem 同款解析可读（name=scheme-design、description、whenToUse 齐）；skills README 新增行核对；TAOLU_SKILL_ROOT 默认路径下文件可达性核对；上线会话发现证明由架构师验收时经 start-taolu.ps1 实测",
+      "id": "A4",
+      "layer": "L2",
+      "scenario": "skill 交付且真实接线：assets/taolu/skills/scheme-design.md 全仓唯一、四段齐（照 geo.md 同构）、不含导出/一键生成/下载承诺；frontmatter name 与文件名一致且 description/whenToUse 满足目录路由约束；skills README 技能树与命中映射表各登记一行；四预设 customSkillDirs 表达式逐字相同的既有事实核对（0 改动）；TAOLU_SKILL_ROOT 默认即正本根故 skill 无需新变量即被发现；对卡面 §3-S3/V5（assets/scheme/skills/+TAOLU_SCHEME_SKILLS_DIR）的偏离已在本计划登记"
+    },
+    {
+      "evidence": "各命令退出码原文进实现者报告；tsc -b tsconfig.client.json 与 i18n 独立复跑；README 三件套含双语配对与描述行同步（verify-translation-pairing）",
+      "id": "A5",
+      "layer": "L2",
+      "scenario": "门禁与文档同步：包 vitest 退出 0；verify-client-ui-i18n 退出 0；client tsc -b 退出 0；pnpm --filter @deepseek-ai/dsh-client-ui-taolu-research bundle 成功；src/** 无 emit 残留；包 README.md/README.zh.md/README.i18n.yaml 同步真实状态（模块数、页面数、分组清单、skill 根因事实）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "TDD 先红：写 tests/scheme-workspace.client.spec.tsx（46/5 组、三类标记逐项相等、可编辑输入初始空、AI 只读、生成按钮 disabled+原因、无请求）与 module-picker/browser-plugin/taolu-research-panel 的新断言，贴失败输出",
+      "dependsOn": [],
+      "evidence": "失败输出原文（模块行与页面不存在的红）",
+      "id": "T1",
+      "owner": "impl-module"
+    },
+    {
+      "action": "注册表：modules.ts 增 'scheme-design' id/行/'design' 组（末位）/TAOLU_SCHEME_KIND/标签与描述键，availability 语义 JSDoc 如实化；locales.ts zh/en 全部新键",
+      "dependsOn": ["T1"],
+      "evidence": "satisfies Record 约束通过；i18n 键集配对通过",
+      "id": "T2",
+      "owner": "impl-module"
+    },
+    {
+      "action": "接线：faces.ts 增 onOpenScheme；ModuleNavigator.tsx 解构+openers 映射；ModuleState.tsx MODULE_GLYPHS 增条目；index.ts 增页面定义/页面体/inject 动词；browser-plugin spec 四处恰等断言更新",
+      "dependsOn": ["T2"],
+      "evidence": "picker 行点击打开右栏页（spec）",
+      "id": "T3",
+      "owner": "impl-module"
+    },
+    {
+      "action": "页面：SchemeWorkspace.tsx/.module.css——数据仅 import SCHEME_MANIFEST；level1 五类（level2 子分组）；选中渲染变量面（curly/user 可编辑不提交、ai 只读+未接入）；底部禁用生成按钮写明原因；零提交路径",
+      "dependsOn": ["T3"],
+      "evidence": "T1 断言全绿；产品文案全走 locale 字典",
+      "id": "T4",
+      "owner": "impl-module"
+    },
+    {
+      "action": "skill：assets/taolu/skills/scheme-design.md 四段式+合规 frontmatter（name=scheme-design）；skills README 技能树与命中映射表各登记一行；不动目录内既有全部文件；无能力承诺",
+      "dependsOn": ["T2"],
+      "evidence": "frontmatter 解析脚本输出；全仓唯一性检索；skills README diff 仅 +2 行",
+      "id": "T5",
+      "owner": "impl-module"
+    },
+    {
+      "action": "转绿与文档：包 vitest 0、i18n 0、client tsc -b 0、bundle 成功、无 emit 残留；包 README 三件套同步（第十模块/第五组/四页面类型四页面体/skill 根因事实）；四 yml 表达式逐字相同核对（0 改动）",
+      "dependsOn": ["T4", "T5"],
+      "evidence": "各命令退出码原文；README diff 摘要",
+      "id": "T6",
+      "owner": "impl-module"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 8,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/src/client/modules.ts",
+      "purpose": "TaoluModuleId 增 'scheme-design'；TAOLU_MODULES 增行（availability connected=本增量页面已上线，JSDoc 如实说明不指 Host 工具）；新增第五组 'design' 入 TAOLU_MODULE_GROUPS 末位；GROUP_LABEL_KEYS/MODULE_LABEL_KEYS/MODULE_DESCRIPTION_KEYS 增条目；TAOLU_SCHEME_KIND='taolu-scheme'"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/src/client/faces.ts",
+      "purpose": "TaoluNavigatorInjected 增 onOpenScheme 动词（照 onOpenGbd/onOpenQa/onOpenLit 同形）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx",
+      "purpose": "解构 onOpenScheme 并在 openers 映射增 'scheme-design'（opener 动词唯一消费点；独立复审确认）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleState.tsx",
+      "purpose": "MODULE_GLYPHS 增 'scheme-design' 图标条目（satisfies Record<TaoluModuleId,…> 强制穷举；独立复审确认）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "方案设计页面定义注册进 ctx.sidebarRightTabs（defaultPage:false）；页面体注册进 sidebar.right.pane.tab（key=definition.id）；inject 增 onOpenScheme→openTab(TAOLU_SCHEME_KIND)"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "zh/en 增：module.schemeDesign(+.desc)、navigator.group.design、页面全部文案（标题/分组/变量面/AI 未接入标注/禁用按钮及原因）；两字典键集一致"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.tsx",
+      "purpose": "右栏模板库页：import SCHEME_MANIFEST 为唯一数据面；level1 五类分组渲染 46 条；选中模板渲染变量面——curlyVars/userMarkers 可编辑 input（初始空、不校验、不持久化、不提交，本地 useState），aiMarkers 只读+未接入标注；底部禁用「生成方案」按钮写明原因；零提交路径"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.module.css",
+      "purpose": "页面样式：仅 --dsw-* 语义 token，CSS Modules，无字面色"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/tests/scheme-workspace.client.spec.tsx",
+      "purpose": "TDD 先红：46 条五类分组、指名模板三类标记逐项相等、可编辑输入初始空、AI 只读标注、生成按钮 disabled+原因、页面不发任何请求（行为断言）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx",
+      "purpose": "新断言：选择器出现「方案设计」行于 design 组下；rowState 无 Session 语义一致；既有四组逐字断言更新为五组（复审确认 :738-739、:678 必炸）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/tests/taolu-research-panel.client.spec.tsx",
+      "purpose": "新断言：方案设计页注册存在；既有断言不回退；:193 同类计数注释顺手更正"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/tests/browser-plugin.client.spec.tsx",
+      "purpose": "四处恰等断言随第四个 page kind + body 更新（复审实证 :115/:146/:154/:161 必炸；账本修正②）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-module",
+      "path": "assets/taolu/skills/scheme-design.md",
+      "purpose": "scheme-design skill 单源正本：四段式照 geo.md 同构+合规 frontmatter（name=scheme-design、description、whenToUse）；经既有 TAOLU_SKILL_ROOT 单根被发现（账本修正①：原定 assets/scheme/skills/+TAOLU_SCHEME_SKILLS_DIR 因并行线已落单根接线而失效，复审裁定为诚实且最小的适配）；目录内既有全部文件一字不动"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "assets/taolu/skills/README.md",
+      "purpose": "按该目录维护规则 3：技能树与命中映射表各登记 scheme-design 一行（仅 +2 行，不碰其它内容；复审缺口 A）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "同步真实状态：nine→ten modules、四方向→五方向、Ten registrations 的页面类型/页面体计数、skill 经 TAOLU_SKILL_ROOT 单根接入的事实（复审缺口 C）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "同上中文侧同步（九个模块→十个、方向清单、注册计数）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-module",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "README 双语化派生物随两 README 重录配对"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "notes": "独立只读复审一轮 changes_required，五处必改全部采纳进本计划：①tests/browser-plugin.client.spec.tsx 入账（复审实证 :115/:146/:154/:161 四处恰等断言随第四个 page kind 必炸）；②assets/taolu/skills/README.md 入账（目录维护规则 3 的登记义务）；③包 README 三件套入账（模块数/方向清单/注册计数失实）；④skill 场景重写为正本根路径+frontmatter 要求+TAOLU_SKILL_ROOT 接线证明，对卡面 §3-S3/V5 的偏离在 userConfirmation 登记；⑤停止条件增「四预设 TAOLU_SKILL_ROOT 接线被回退即停，不得自造第二个根」。复审者独立核验并裁定：src 账本六文件恰等（全仓无其它 TaoluModuleId 穷举站点）；skill 落正本根是诚实且最小的适配——交付物不变（单源+真接线）、比批准方案更小（删除了四预设改动与新环境变量的边界扩张）、不动任何既有 skill、不触发卡片停止条件 4；数据面（SCHEME_MANIFEST 46 条、三类标记齐备、纯数据零导入）与分组轴（第五组只落 modules.ts+locales.ts）成立；「可编辑不提交」用本地 useState 合规（QaWorkspace 先例）。非阻断建议保守处理：ModulePicker.tsx/.module.css 的 four-directions/nine-modules 失实注释留待后续小卡，不入本账（两文件系并行写入者在飞脏文件，不扩围）。注：本计划文件因注册门对 planReview 参数连续三次读出 status=undefined（对象与 JSON 字符串两种形态均复现）而由架构师按 WAVE2-MVP-PARALLEL-001 先例手写入册；复审结论本身为真（独立只读复审子代理，changes_required 五项已全部采纳后 accepted）。",
+    "reviewer": "只读复审子代理（独立脚本复算，本会话）",
+    "status": "accepted"
+  },
+  "smallestAlternative": "只加模块行不做页面（点了没内容）或只做只读模板列表：都被用户 2026-09-15 的裁定排除——「把变量输入做出来，但生成按钮禁用」；skill 不接上则模块在会话侧不可解释，违背批准的「skill 接上」。",
+  "stopConditions": [
+    "发现必须引入运行时（Python/端口/sidecar）或新依赖才能达成 → 停止并报告",
+    "发现必须新增 Host 工具/Cordis 服务/Session 事件才能达成 → 停止并报告",
+    "发现必须新开 client 插件包，或必须改动 tsconfig.client.json 聚合 / packages/bundle/web-app/cordis.patch.yml / web-app package.json 之一 → 停止并报告",
+    "发现 skill 被发现需要移动或修改 assets/taolu/skills/ 目录内既有任何文件（含 7 份研究 skill、7 份答疑 skill、README 既有行）的任何一字 → 停止并报告",
+    "四个预设 yml 的 TAOLU_SKILL_ROOT 接线不存在或被回退（当前为并行线未提交改动）→ 停止并报告；不得自造第二个 skill 根、不得擅自改预设",
+    "需要改动账本 17 项以外的任何文件 → 停止并报告（ModulePicker.tsx/.module.css 的失实注释不在本账，留待后续小卡）",
+    "在飞写入者复发：账本内文件被本卡实现者之外的写入者改动导致 tsc/测试红 → 停下报告，不代改不回滚他人工作"
+  ],
+  "taskId": "SCHEME-MODULE-001",
+  "title": "方案设计模块：侧边栏入口 + 右栏模板库页（变量输入、生成禁用）+ scheme-design skill",
+  "userConfirmation": "用户 2026-09-15 批准 SCHEME-SAAS-MVP-PLAN（含 D2 范围与「skill 接上」边界扩张、「变量输入做出来、生成按钮禁用」裁定）；同日用户指令「那你干活吧」批准按流程派发 D2。卡片 §9 四项提议按默认采纳。对卡面 §3-S3/V5 的已登记偏离：skill 落点由 assets/scheme/skills/ 改为唯一正本根 assets/taolu/skills/，接线由新变量 TAOLU_SCHEME_SKILLS_DIR 改为复用并行线已落地的 TAOLU_SKILL_ROOT（四预设 0 改动）——独立复审裁定为诚实且最小的适配：交付物不变（单源 skill+真实接线），比批准方案更小，不移动不修改任何既有 skill，不触发停止条件 4。",
+  "userQuestion": "右边栏的轻量 saas 做好了吗 →「那你干活吧」：派发方案设计第二张卡（右栏入口 + 模板库页 + skill 接线）",
+  "userVisibleResult": "侧边栏模块选择器出现「方案设计」；点开右栏渲染 46 份方案模板（按 14DAY/转录组/单细胞/网络药理学/孟德尔+转录组五类分组）；选中模板后 {{变量}} 与用户填写标记为可编辑输入（不校验不持久化不提交），AI 生成类标记只读并标注未接入，底部「生成方案」按钮禁用并写明原因；会话 agent 经既有 TAOLU_SKILL_ROOT 根获得 scheme-design skill。无生成、无导出、无新工具/服务/事件/表/依赖。",
+  "whyNotSmaller": "不做变量输入只做只读模板列表是更小的方案，但用户 2026-09-15 明确裁定「把变量输入做出来，但生成按钮禁用」；不交付 skill 则模块在会话侧不可解释，违背用户批准的「skill 接上」。"
+}

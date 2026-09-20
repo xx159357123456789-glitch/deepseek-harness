@@ -1,0 +1,374 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "tests/gbd-result.client.spec.ts 逐分支断言",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "纯派生 gbdResultOf 对每种输入给确定输出：meta 可读（completed/conditional/no_match）；isError 且无 error（→ TOOL_FAILED）；isError 且 code 为 ABORTED/ABORTED_BEFORE_DISPATCH/CANCELLED（→ cancelled）；合成的 interrupted；meta 缺失/畸形/异工具/版本不符（→ RESULT_UNREADABLE）；call: null；以及被后续运行取代的卡片仍解出自己的记录。"
+    },
+    {
+      "evidence": "tests/gbd-result-dialog.client.spec.tsx",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "弹窗渲染全部分支：四种结论、限制空与非空、查询记录、文章行、证据单元格、截断/不可用警示、证据计数与产出物空态；title/closeLabel 取自字典；Escape、遮罩点击、关闭按钮三者均可关闭。"
+    },
+    {
+      "evidence": "tests/taolu-research-panel.client.spec.tsx（重写结果块）",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "右栏不再渲染结论、限制、证据与产出物；配置控件保留；腾出区在会话运行时显示运行中块、否则显示最近一次运行的状态行，且该状态行不执行任何跳转。"
+    },
+    {
+      "evidence": "tests/gbd-tool-row.client.spec.tsx；pnpm run verify-client-catalog；重建产物加载无错",
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "进行中的进度行仍在原有 role=\"status\" 区域内，结算后的卡片渲染在该区域之外；弹窗可开可关；tool.call.toolview 注册调用点逐字节未变；重建的浏览器产物加载无错（GIF 验证，无自动化车道）。"
+    },
+    {
+      "evidence": "两张卡片的会话日志片段 + GIF，由架构师或独立审查者核对，不由实现者自述",
+      "id": "S5",
+      "layer": "L4",
+      "scenario": "用 taolu profile 连跑两次真实 GBD 核验：第二次开始后，第一张卡片仍显示第一次的结论（取代缺陷的反证）；刷新/重放后卡片由持久日志重建且结果一致；右栏全程只有配置与状态行。"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "按五轮复审的锚点读 GbdWorkspace.tsx / gbd-view.ts / GbdToolRow.tsx / TaoluResearchPanel.tsx，确认退役面与保留面的确切边界",
+      "evidence": "边界清单写入交付说明，含 presentedStatusOf / statusDetailKey 的消费者",
+      "id": "A1",
+      "owner": "implementer"
+    },
+    {
+      "action": "写 gbd-result.ts 纯派生（含 reading-scope 键映射与三个客户端奇偶校验字面量），并配其 spec；字面量通过 ./src/* 路由驱动 Host 折叠 taoluGbdProjectionDefinition 固定，不重述字面量",
+      "evidence": "tests/gbd-result.client.spec.ts 全绿；Host 侧改字面量该 spec 会失败",
+      "id": "A2",
+      "owner": "implementer"
+    },
+    {
+      "action": "写 GbdResult.tsx / GbdResult.module.css / GbdResultDialog.tsx（复用 ui-primitives Modal），卡片作为 role=\"status\" 的兄弟节点",
+      "evidence": "tests/gbd-result-dialog.client.spec.tsx 全绿",
+      "id": "A3",
+      "owner": "implementer"
+    },
+    {
+      "action": "改右栏：GbdWorkspace 只留控件与状态行；TaoluResearchPanel 去掉模块标签行、加运行中/空闲块（presentedStatusOf + statusDetailKey）",
+      "evidence": "pnpm run test:gui 中该包用例全绿",
+      "id": "A4",
+      "owner": "implementer"
+    },
+    {
+      "action": "改 theme.ts token（{light,dark} 成对、禁用 --dsw-static-*、头注角色数与 README 对齐）与 locales.ts（zh 为键集真源，en 同步）",
+      "evidence": "pnpm run verify-client-ui-i18n 与 theme 用例全绿",
+      "id": "A5",
+      "owner": "implementer"
+    },
+    {
+      "action": "退役 gbd-view.ts 的结果视图面；index.ts 仅删 GbdView / GbdConclusion 两个类型 re-export，保留 TaoluStatusDetailKey，注册调用点逐字节不变",
+      "evidence": "pnpm run verify-client-catalog 与 typecheck 全绿",
+      "id": "A6",
+      "owner": "implementer"
+    },
+    {
+      "action": "重写面板 spec 的结果块（503-512 / 514-580 / 582-617）及其 run() / projectionHook() 夹具；更新其余受影响 spec",
+      "evidence": "pnpm run test:coverage 中该包每文件 100%",
+      "id": "A7",
+      "owner": "implementer"
+    },
+    {
+      "action": "同步 README 三件套（把「逐字陈述 code、不发明自己的」写进 GBD/卡片段，并说明取消可能读作 TOOL_FAILED）与 Agent Note 三件套",
+      "evidence": "doc-sync 与 verify-translation-pairing 通过",
+      "id": "A8",
+      "owner": "implementer"
+    },
+    {
+      "action": "重建浏览器产物（pnpm --filter @deepseek-ai/dsh-client-ui-taolu-research bundle），按 R6 证据链用全新 scratch 状态根录 GIF，跑门禁",
+      "evidence": "构建退出码 + .artifacts/ 下的 GIF 与录制说明",
+      "id": "A9",
+      "owner": "implementer"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 14,
+    "writingAgents": 2
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/GbdWorkspace.tsx",
+      "purpose": "只保留控件与一条紧凑的最近一次运行状态行；删除 RunRecord / Conclusion / Limitations / Evidence / Articles / QueryRecord / EmptyRun / Section / Row 及其私有助手（结果面退役）。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/GbdWorkspace.module.css",
+      "purpose": "删除随结果面退役的类；保留并补全表单与状态行样式。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/gbd-view.ts",
+      "purpose": "退役投影→结果视图面：GbdView / gbdViewOf / GbdConclusion / conclusionOf / limitationsOf / isPresentedStatus / READING_SCOPE_KEYS。保留 TaoluStatusDetailKey、statusDetailKey、presentedStatusOf，消费者是面板的状态行（durable status 永远不是 interrupted，而 latest 是 presented run，所以该读取只能在客户端派生）。"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/gbd-result.ts",
+      "purpose": "纯派生 gbdResultOf({ isError, error, meta, call })：isError 先分支；无 error 的身份丢失失败呈现为 Host 折叠字面量 TOOL_FAILED；ABORTED / ABORTED_BEFORE_DISPATCH / CANCELLED 归 cancelled；可读 meta 出结果；不可读（畸形/异工具/版本不符）出 RESULT_UNREADABLE。同时拥有 reading-scope→文案键映射与客户端奇偶校验镜像（TOOL_FAILED、RESULT_UNREADABLE、metaVersion=1），均由 spec 驱动 Host 折叠固定。"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/GbdResult.tsx",
+      "purpose": "结果呈现组件，取窄 props（派生后的记录），不吃 GbdView；结构不同于旧面板分区，避免克隆门禁。"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/GbdResult.module.css",
+      "purpose": "结果与弹窗内容样式；仅语义 token，不写字面色值，状态用「图标 + 文字」。"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/GbdResultDialog.tsx",
+      "purpose": "用 ui-primitives 的 Modal（portal 到 body）包裹结果呈现；title / closeLabel 取自字典；Escape、遮罩点击、关闭按钮均可关闭；不做焦点回归（Modal 无此行为，已列入 README 已知限制）。"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/GbdResultCard.module.css",
+      "purpose": "卡片样式；宿主是 GbdToolRow.tsx（不存在 GbdResultCard.tsx）。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/GbdToolRow.tsx",
+      "purpose": "保留唯一的 role=\"status\" 实时区域给进行中的进度行；结算后的卡片与其弹窗渲染为该区域的兄弟节点，绝不嵌套（否则读屏器会播报整份结果）。弹窗开关为组件本地 useState。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/TaoluResearchPanel.tsx",
+      "purpose": "去掉顶部模块标签行；腾出区在会话运行时显示运行中块、否则显示最近一次运行的状态行（presentedStatusOf + statusDetailKey）；状态行只陈述，不做跳转（无跳转到转录锚点的座位）。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/TaoluResearchPanel.module.css",
+      "purpose": "删除标签行样式；新增运行中块与空闲状态行样式。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/theme.ts",
+      "purpose": "补齐 token：标题字阶（含展示用衬线族）、卡片柔影、焦点环、面板暖纸分层。每个 token 必须 {light,dark} 成对且不得用 --dsw-static-* 前缀；头注的角色数与 README 的同一句一起对齐。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "新增卡片、弹窗、状态行文案键（zh 表是键集真源，en 同步）；随结果面退役而失效的键一并删除，不留无人使用的键。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "仅删除 :68 的 GbdView 与 GbdConclusion 两个类型 re-export（包外零引用，已 grep 证实）；保留 :67 的 TaoluStatusDetailKey。tool.call.toolview 的注册调用点必须逐字节不变。"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/gbd-result.client.spec.ts",
+      "purpose": "纯派生全分支；并通过 ./src/* 路由驱动 Host 折叠 taoluGbdProjectionDefinition 来固定两个跨包字面量，使 Host 侧改名会让本 spec 失败。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/gbd-view.client.spec.ts",
+      "purpose": "收缩到保留函数；presentedStatusOf 保留其 interrupted 读取（包括「会话停止后同一 pending run 读作 interrupted」）。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/gbd-tool-row.client.spec.tsx",
+      "purpose": "进度行仍只占一个 role=\"status\"；卡片在其外且不含任何 role=\"status\"/\"alert\"；弹窗开合。"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/gbd-result-dialog.client.spec.tsx",
+      "purpose": "S2 的全部呈现分支与三种关闭方式。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/taolu-research-panel.client.spec.tsx",
+      "purpose": "重写整个结果呈现块 :503-512、:514-580、:582-617 及其 run() / projectionHook() 夹具；断言右栏不再呈现结论、限制、证据与产出物。TaoluGbdProjection 夹具因面板仍用 useProjection 而保留。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/panel-copy.client.spec.ts",
+      "purpose": "仅在被定格的文案键变动时同步；无变动则不动。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/inject-declaration.client.spec.ts",
+      "purpose": "仅在插件的服务读取变动时同步；无变动则不动。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/theme.client.spec.tsx",
+      "purpose": "仅在「repaints the four roles」用例描述需与 theme.ts 头注及 README 同一句对齐时修改。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "把「逐字陈述 code、不发明自己的」承诺写进 GBD/卡片段（该句目前只在答疑段）；说明取消在卡片上可能读作 TOOL_FAILED（工具内部观察到的取消是无身份的）；说明右栏不再是结果面。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "中文页与英文页同步同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "两侧改完后按 sidecar 自述的命令重新录制配对哈希。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-14-gbd-result-card-in-transcript.md",
+      "purpose": "本切片的 Agent Note：结果面从右栏迁到转录卡片、投影→视图面退役的理由、跨包字面量奇偶校验、以及 Modal 无焦点回归这一已知限制。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-14-gbd-result-card-in-transcript.zh.md",
+      "purpose": "中文页与英文页同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-14-gbd-result-card-in-transcript.i18n.yaml",
+      "purpose": "与两份正文成对的翻译一致性 sidecar。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.md",
+      "purpose": "就地更新被本切片证伪的句子（右栏承载读数、刷新由投影重建等）；该提案只交付了一个切片，其余仍待办，所以保持 proposed 状态，不提升。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.zh.md",
+      "purpose": "中文页同步。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.i18n.yaml",
+      "purpose": "重新录制一致性 sidecar。"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/decisions.md",
+      "purpose": "修订 DEC-004：其「右栏控件由模块呈现注册表按模块 ID 驱动」一句被本次重画改动；其「证据与结论卡消费持久化结果元数据」一句被本次重画重申（恰是 block.meta 通道）。由架构师本人写，不由被绑定的实现者写。"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".artifacts/",
+      "purpose": "从改动树、干净工作树、全新 scratch 状态根录制的 GUI GIF 证据（gitignored）；发布走 gh --attach。"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "acceptedAnchors": [
+      "packages/client/ui-conversation/src/client/contract/records.ts:155-173",
+      "packages/client/ui-chat/src/client/conversation-nodes/tool.ts:64-65,189-203",
+      "packages/taolu/tool-gbd/src/result.ts:34-70,96-104",
+      "packages/taolu/tool-gbd/src/projection.ts:83,99-105,130-143",
+      "packages/taolu/tool-gbd/src/types.ts:145-147,158,183-185",
+      "packages/core/tools/src/index.ts:635-641,1860-1868",
+      "packages/core/agent-loop/src/tool-calls.ts:282-289",
+      "packages/client/ui-primitives/src/Modal.tsx:41-82",
+      "packages/client/ui-taolu-research/src/client/gbd-view.ts:23-26,58-65,73-80,98,118,123-128,139-149"
+    ],
+    "acceptedScope": "边界重画（退役投影→结果视图面、卡片自带纯派生）；deletion 安全性（七个标识符在包外零引用）；14 个生产文件的账本；5 条验收；预算与 newPublicInterfaces 0 的含义（净减 2 个类型 re-export）",
+    "residualRisks": [
+      "取消在卡片上可能读作 TOOL_FAILED（工具内部观察到的取消无身份），README 文案不得承诺取消会读作 cancelled；该缺陷由 architect/tasks.md:33 的独立卡片修复",
+      "客户端不能运行时引入 Host 源码，metaVersion 只能做客户端镜像 + spec 钉住 Host 常量",
+      "工作树当前是脏的（另一条线的改动），冻结基线会一并指纹化既有脏文件",
+      "RESULT_UNREADABLE / TOOL_FAILED 的名称与值在 Host 侧均未导出，奇偶校验靠 spec 驱动折叠，不靠类型链接"
+    ],
+    "reviewer": "independent read-only plan reviewer (subagent, distinct from the author)",
+    "rounds": 6,
+    "status": "accepted",
+    "summary": "第 1、2、3、4、5 轮逐一 rejected 并给出具体缺陷；第 6 轮（v6 delta）verdict: accepted —— D1-D5 逐条封闭且证据经独立核验，包括：身份丢失失败臂（TaoluGbdError extends Error → errorInfo undefined → loop 不写 error → Host 折叠为 TOOL_FAILED）、信封版本奇偶校验、RESULT_UNREADABLE 字面量的真实作用域、面板存活判定的真实理由、以及主题 spec 行必须为 modify。v6 delta 未突破已承诺的信封：边界、预算、验收场景、文件账本均未变。"
+  },
+  "stopConditions": [
+    "弹窗需要一个新 slot 或一个新会话事件才能实现 —— 停止并回报（本切片不动 Host、不动 session 格式）",
+    "index.ts 的 tool.call.toolview 注册调用点必须改动 —— 停止并回报（那会把 packages/extensions/cordis-client-runner/src/client/slot-catalog.ts 拉进账本）",
+    "QA 或文献模块必须同批迁移才能编译 —— 停止并回报；她们的结果面迁移另开任务",
+    "需要给 packages/taolu/tool-gbd 增加导出，或把 Host 源码运行时引入浏览器半边 —— 停止并回报（字面量奇偶校验只能靠 spec 驱动折叠）",
+    "卡片必须读 useProjection('taoluGbd') 才能拿到数据 —— 停止（投影只留 latest，历史卡片会显示最新结论）",
+    "改动溢出到 packages/client/ui-taolu-research/ 之外（.agents/notes/、architect/decisions.md、README 配对 sidecar、.artifacts/ 除外）—— 停止并回报",
+    "真实 GBD 运行在本机不可复现（缺工作簿或凭据）—— 如实记录未做，不得用构造数据冒充 S5",
+    "每文件 100% 覆盖率无法在不造假行为的前提下达成 —— 停止并回报具体文件与行"
+  ],
+  "smallestAlternative": "只调 theme.ts 的配色与字阶，不动任何结构。",
+  "taskId": "IMPL-UI-V1-001",
+  "title": "GBD 结果沉淀到卡片：右栏改为纯输入面（垂直切片）",
+  "userConfirmation": "用户先以「好的」批准需求理解文档与其中四项决定（只用已验收的真实链路 / 卡片先做客户端态 / 右栏空闲态放最近一次运行的入口 / 在现有 DSH Web 组合上增量改造）；随后在架构师报告六轮复审结论并列出三项自决（无身份失败显示 TOOL_FAILED、metaVersion 客户端持有、index.ts:67 保留）后，再以「好的」批准继续：补完 v6 delta → 终审 → 注册计划 → 冻结基线 → 派实现者。",
+  "userQuestion": "「先做一个UI吧。成型后改。先理解我的需求」——经确认：①第一版只用已验收的真实链路（GBD/QA/文献），不造假数据；②卡片先做客户端态，不动 Host；③右栏空闲态放最近一次运行的入口；④在现有 DSH Web 组合上增量改造，不 fork。",
+  "userVisibleResult": "右栏变成纯输入面：只显示运行配置，加一块「运行中／最近一次运行」；GBD 核验跑完后结果不再出现在右栏，而是在会话流里生成一张结果卡片（状态 + 结论摘要 + 证据条数 + 查看/复制），点卡片打开弹窗看完整结论、限制、证据来源与产出物。",
+  "whyNotSmaller": "用户已明确裁定「结果沉淀到卡片了，右侧栏就不是放结果的了，可以作为轻表单，右侧栏下方的位置就腾出来了」。这是信息架构的所有权变更（输入面 / 输出面分离）；配色与字阶改动交付不了这个形态。六轮独立复审进一步证明：该改动必须同时退役投影→结果视图面（卡片无法从 meta 构造 GbdView，且投影只留 latest 会让历史卡片显示最新结论），因此它不是一次样式改动。"
+}

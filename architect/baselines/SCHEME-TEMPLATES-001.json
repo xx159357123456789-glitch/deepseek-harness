@@ -1,0 +1,120 @@
+{
+  "taskId": "SCHEME-TEMPLATES-001",
+  "cwd": "D:\\sqtl",
+  "head": "39be686c78bd533868586116ef993f1c46210ba3",
+  "porcelain": " M .agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.i18n.yaml\n M .agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.md\n M .agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.zh.md\n M packages/client/ui-chat/tests/chat-surface-styles.client.spec.ts\n M packages/client/ui-taolu-research/src/client/ModulePicker.tsx\n M packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx\n M packages/client/ui-taolu-research/tests/theme.client.spec.tsx\n?? .tmp-cov.txt\n?? .tmp-qa-consistency/architect-reports/answer-demo-plan.md\n?? .tmp-qa-consistency/debug.json\n?? .tmp-qa-consistency/err.txt\n?? .tmp-qa-consistency/out.json\n?? .tmp-t.log\n?? .tmp-t2.log\n?? architect/ARCHITECT.md\n?? architect/audits/ACCEPT-QA-LIT-2026-09-12.md\n?? architect/audits/BLOCKER-module-tools-not-in-default-entry.md\n?? architect/audits/ENTRY-001-REVIEW.md\n?? architect/audits/TIME-BUDGET-2026-09-15.md\n?? architect/audits/W0-SOURCE-AUDIT-A.md\n?? architect/audits/W0-SOURCE-AUDIT-B.md\n?? architect/audits/W1-ENTRY-SURFACE-AUDIT.md\n?? architect/audits/W1-SETTINGS-REMOVAL-AUDIT.md\n?? architect/audits/WAVE0-SOURCE-SNAPSHOTS.md\n?? architect/baselines/ARCH-INIT-001.json\n?? architect/baselines/DESIGN-UI-001.json\n?? architect/baselines/DIAG-MODEL-001.json\n?? architect/baselines/ENTRY-001.json\n?? architect/baselines/ENTRY-GATE-001-R1.json\n?? architect/baselines/ENTRY-GATE-001-R2.json\n?? architect/baselines/ENTRY-GATE-001-R3.json\n?? architect/baselines/ENTRY-GATE-001.json\n?? architect/baselines/ENTRY-WIRE-001.json\n?? architect/baselines/FIX-BOUNDS-001.json\n?? architect/baselines/FIX-LIT-001.json\n?? architect/baselines/FIX-LIT-UI-001.json\n?? architect/baselines/FIX-QA-UI-001.json\n?? architect/baselines/FIX-QA-UI-002.json\n?? architect/baselines/FIX-QA-UI-003.json\n?? architect/baselines/IMPL-GBD-001.json\n?? architect/baselines/IMPL-UI-CORE-001.json\n?? architect/baselines/IMPL-UI-V1-001.json\n?? architect/baselines/IMPL-UI-V2-001.json\n?? architect/baselines/IMPL-UI-V3-001.json\n?? architect/baselines/INTEGRATE-001.json\n?? architect/baselines/INTEGRATE-002.json\n?? architect/baselines/LIT-UI-001.json\n?? architect/baselines/LIT-UI-002.json\n?? architect/baselines/MOD-LITERATURE-001.json\n?? architect/baselines/NEW-PRODUCT-001.json\n?? architect/baselines/PIXEL-001.json\n?? architect/baselines/PIXEL-002.json\n?? architect/baselines/PIXEL-003.json\n?? architect/baselines/PIXEL-004.json\n?? architect/baselines/PIXEL-005.json\n?? architect/baselines/QA-UI-001.json\n?? architect/baselines/TOOL-QA-001.json\n?? architect/baselines/TOOL-QA-002.json\n?? architect/baselines/WAVE1-RULES-001.json\n?? architect/baselines/WAVE1-TAXONOMY-001.json\n?? architect/baselines/WAVE2-MVP-PARALLEL-001.json\n?? architect/baselines/WIRE-RESEARCH-MODULES-001.json\n?? architect/decisions.md\n?? architect/launch/lock-probe.mjs\n?? architect/launch/lock-probe2.mjs\n?? architect/launch/lock-repair.mjs\n?? architect/launch/lock-repair2.mjs\n?? architect/launch/lock-repair3.mjs\n?? architect/launch/lock-verify.mjs\n?? architect/launch/start-taolu.ps1\n?? architect/launch/taolu-3180.log\n?? architect/launch/taolu-3180.log.err\n?? architect/launch/taolu-host-only.patch.yml\n?? architect/pixel-005-plan.md\n?? architect/pixel-fixes-plan.md\n?? architect/pixel-spec.md\n?? architect/plans/ENTRY-GATE-001-R3.json\n?? architect/plans/ENTRY-MVP-PLAN.md\n?? architect/plans/IMPL-UI-V1-001.json\n?? architect/plans/IMPL-UI-V2-001.json\n?? architect/plans/IMPL-UI-V3-001.json\n?? architect/plans/PRESALES-PLATFORM-PLAN.md\n?? architect/plans/QA-MVP-PLAN.md\n?? architect/plans/SCHEME-SAAS-MVP-PLAN.md\n?? architect/plans/SCHEME-TEMPLATES-001.json\n?? architect/plans/UI-V4-PLAN.md\n?? architect/plans/WAVE1-RULES-001.json\n?? architect/plans/WAVE1-TAXONOMY-001.json\n?? architect/plans/WAVE2-MVP-PARALLEL-001.json\n?? architect/plans/WIRE-RESEARCH-MODULES-001.json\n?? architect/requirements.md\n?? architect/snapshots/manifest.json\n?? architect/tasks.md\n?? architect/tasks/ENTRY-GATE-001.md\n?? architect/tasks/ENTRY-WIRE-001.md\n?? architect/tasks/FIX-LIT-001.md\n?? architect/tasks/FIX-QA-UI-001.md\n?? architect/tasks/FIX-QA-UI-002.md\n?? architect/tasks/IMPL-GBD-001.md\n?? architect/tasks/IMPL-UI-001.md\n?? architect/tasks/LIT-UI-001.md\n?? architect/tasks/MOD-LITERATURE-001.md\n?? architect/tasks/REVIEW-INCR-001.md\n?? architect/tasks/SCHEME-MODULE-001.md\n?? architect/tasks/SCHEME-TEMPLATES-001.md\n?? architect/tasks/WAVE1-RULES-001.md\n?? architect/tasks/WAVE1-TAXONOMY-001.md\n?? architect/tasks/WAVE2-GEO-001.md\n?? architect/tasks/WAVE2-NETPHARM-001.md\n?? architect/tasks/WAVE2-NETPHARM-FULL-001.md\n?? architect/tasks/WAVE2-NHANES-001.md\n?? architect/tasks/WAVE2-SCAFFOLD-001.md\n?? architect/ui-spec.md\n",
+  "allow": [
+    "assets/scheme/templates/14DAY/",
+    "assets/scheme/templates/转录组/肿瘤/",
+    "assets/scheme/templates/转录组/非肿瘤/",
+    "assets/scheme/templates/单细胞/肿瘤/",
+    "assets/scheme/templates/单细胞/非肿瘤/",
+    "assets/scheme/templates/网络药理学/",
+    "assets/scheme/templates/孟德尔+转录组/",
+    "scripts/gen-scheme-manifest.ts",
+    "scripts/gen-scheme-manifest.client.spec.ts",
+    "assets/scheme/manifest.json",
+    "packages/client/ui-taolu-research/src/client/scheme-manifest.generated.ts"
+  ],
+  "fingerprints": {
+    ".agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.i18n.yaml": "232402c0d9748d738703d1c5d5a2b1f37d21b13e",
+    ".agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.md": "a63250fd2b6cf6f1e58dd9a992caf613182aa170",
+    ".agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.zh.md": "081512221035754057300392431f653a031e0634",
+    "packages/client/ui-chat/tests/chat-surface-styles.client.spec.ts": "fd31effdfa188a62a6805536e038b4c7a1ec446c",
+    "packages/client/ui-taolu-research/src/client/ModulePicker.tsx": "f265871af894e1cb71d2ee36a0f5e20204c5dfc0",
+    "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx": "e170028389d1895adafb2f8b2c1f1c764b960259",
+    "packages/client/ui-taolu-research/tests/theme.client.spec.tsx": "9efcd2caaf560fde0902612dcf1b158043f33d44",
+    ".tmp-cov.txt": "500128df4008a64abbb7e8e9b28ebb7dec171262",
+    ".tmp-qa-consistency/architect-reports/answer-demo-plan.md": "9eac7a63bb72e20ecd81c864ef29d19812a7dbb6",
+    ".tmp-qa-consistency/debug.json": "423069b1e8d30bdfccc5061e80c2fbf1a67936d9",
+    ".tmp-qa-consistency/err.txt": "ff698c29965d90f498c83e219f68038f1cf561ad",
+    ".tmp-qa-consistency/out.json": "216998c74d843d3fdb0a6099c27df13b4a86d672",
+    ".tmp-t.log": "697f17c4a5231ab9fc75e4f97aa49518692e4f8d",
+    ".tmp-t2.log": "7c6a391c2949f9ebb350afc6de37af4c03754282",
+    "architect/ARCHITECT.md": "4bda1136341015385a628878194624ed911605b5",
+    "architect/audits/ACCEPT-QA-LIT-2026-09-12.md": "5a8ca9c88e563db68eb842b499295a93ba6369cf",
+    "architect/audits/BLOCKER-module-tools-not-in-default-entry.md": "dc07127a8197fb0d9112c9867b825a14e3f0ad2f",
+    "architect/audits/ENTRY-001-REVIEW.md": "42634360aaa78e9d83034ac6a2c5a67fb24b5ac6",
+    "architect/audits/TIME-BUDGET-2026-09-15.md": "68ed3071ad4fba2483c52f54d249fcfde937bb66",
+    "architect/audits/W0-SOURCE-AUDIT-A.md": "73c0423540f91a48574523624ecac2b6a90dc9fb",
+    "architect/audits/W0-SOURCE-AUDIT-B.md": "946dbb9bad320b017cda8cd533f00e9bb43c58ba",
+    "architect/audits/W1-ENTRY-SURFACE-AUDIT.md": "f7a6fd87265e52d3772add25e93e9b4ff4e97b3f",
+    "architect/audits/W1-SETTINGS-REMOVAL-AUDIT.md": "72d46664f53bdfaa49e8da974577b2308acf7e40",
+    "architect/audits/WAVE0-SOURCE-SNAPSHOTS.md": "343fad67cdeecf7b5f3158b2bc6eb0d0dcd1076e",
+    "architect/decisions.md": "2e4c693dcb0dbf70e45771217307a85b0b70dede",
+    "architect/launch/lock-probe.mjs": "c60f02d4a706ed46988547760ae4093dfe83496f",
+    "architect/launch/lock-probe2.mjs": "a33b5b0b36f987914d6b4f1580e66c09f70cf5da",
+    "architect/launch/lock-repair.mjs": "d2be1f6c34e4a391d488e0d4f006ada7f12b0fc2",
+    "architect/launch/lock-repair2.mjs": "b7741c87c11d95dbdb3375e0ced596f651dac471",
+    "architect/launch/lock-repair3.mjs": "946cdc867d44f90c9ca02e6de6a3a854202b9f33",
+    "architect/launch/lock-verify.mjs": "eefdd659d0fc5ee65efc06299e48e448e9991962",
+    "architect/launch/start-taolu.ps1": "e57b353a3e913a3cfe5114ab409149716117b23b",
+    "architect/launch/taolu-3180.log": "f4c95eced71767705fc8503e280f27c5c718fe0b",
+    "architect/launch/taolu-3180.log.err": "c0d8fea91561c2717c84868006e1c259d420db79",
+    "architect/launch/taolu-host-only.patch.yml": "e13dc577524cc9c85ac3adbd7da11da17e68a0bc",
+    "architect/pixel-005-plan.md": "bc4f6c633dddfa5ef7c2de7ced44e468ee42d70e",
+    "architect/pixel-fixes-plan.md": "b55145ebe7d0fbf9f2a13e5be841edd6c3e1f304",
+    "architect/pixel-spec.md": "10176a4bdea06d0a46a5bc5c7dae6d8aebe1231d",
+    "architect/requirements.md": "46a2af0bd60b42d1c1bbd1b7d46b79d10b11c953",
+    "architect/snapshots/manifest.json": "80bd86dd8364d65d1c5b550098282e61b0a852be",
+    "architect/tasks.md": "93490812b99c4ac6a558a84459f3a5c914b95a89",
+    "architect/tasks/ENTRY-GATE-001.md": "e667a950d9cdc8dfefe9fdca7e88d56191321e95",
+    "architect/tasks/ENTRY-WIRE-001.md": "578da24ee62afc67be8336938ad716a4598bdbd6",
+    "architect/tasks/FIX-LIT-001.md": "6de15fd5515384a001106d8ff6b924f43d530c6e",
+    "architect/tasks/FIX-QA-UI-001.md": "07dededbb9247ade519fef94671152b8f04f20ca",
+    "architect/tasks/FIX-QA-UI-002.md": "e6f69c2103b0c54a905655c71e5b83d079f77dff",
+    "architect/tasks/IMPL-GBD-001.md": "cdacd8f3471fd4c83d4f7c4c9f0fd5ca54787dac",
+    "architect/tasks/IMPL-UI-001.md": "67a86fcb8ad7ec38b5521b2a0287eab5cec56e3d",
+    "architect/tasks/LIT-UI-001.md": "3de2a27f36266ec1d81003361ecc606fa23ea618",
+    "architect/tasks/MOD-LITERATURE-001.md": "566a996eca9fb3953ffba99feea757caaa37e03a",
+    "architect/tasks/REVIEW-INCR-001.md": "c671f29ceedb1f4aff8f8ec6eac3f0e9e3965039",
+    "architect/tasks/SCHEME-MODULE-001.md": "0f4bc706c3dc0ba2219f2a2669c76ddf104b1e71",
+    "architect/tasks/SCHEME-TEMPLATES-001.md": "35fbde778cccce1bb7739a730aa869fc82981121",
+    "architect/tasks/WAVE1-RULES-001.md": "11f2f7291b08839168c5acdfc6106e94180c1162",
+    "architect/tasks/WAVE1-TAXONOMY-001.md": "d02aaa86b26a41566b287715565fd1af0f6ce59d",
+    "architect/tasks/WAVE2-GEO-001.md": "39854f91965875aacb504a543ea8d861a24f9665",
+    "architect/tasks/WAVE2-NETPHARM-001.md": "fed53c46ecd29e3e8f9376e798fcb436568fa9ad",
+    "architect/tasks/WAVE2-NETPHARM-FULL-001.md": "08df17f8d6575ac28f69906f7c05dfc1e000b344",
+    "architect/tasks/WAVE2-NHANES-001.md": "9af4d7376798d7b31800e495b78950eec39686ce",
+    "architect/tasks/WAVE2-SCAFFOLD-001.md": "fe25a3e5f2d0d13c6c2d4b117a507dcb3cbcfcb6",
+    "architect/ui-spec.md": "ace343456cf7dfe8c1679060aaedb45e9d755d50"
+  },
+  "externalFingerprints": {
+    "assets/scheme/templates/14DAY/": {
+      "absent": true
+    },
+    "assets/scheme/templates/转录组/肿瘤/": {
+      "absent": true
+    },
+    "assets/scheme/templates/转录组/非肿瘤/": {
+      "absent": true
+    },
+    "assets/scheme/templates/单细胞/肿瘤/": {
+      "absent": true
+    },
+    "assets/scheme/templates/单细胞/非肿瘤/": {
+      "absent": true
+    },
+    "assets/scheme/templates/网络药理学/": {
+      "absent": true
+    },
+    "assets/scheme/templates/孟德尔+转录组/": {
+      "absent": true
+    },
+    "scripts/gen-scheme-manifest.ts": {
+      "absent": true
+    },
+    "scripts/gen-scheme-manifest.client.spec.ts": {
+      "absent": true
+    },
+    "assets/scheme/manifest.json": {
+      "absent": true
+    },
+    "packages/client/ui-taolu-research/src/client/scheme-manifest.generated.ts": {
+      "absent": true
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\SCHEME-TEMPLATES-001.json",
+  "planDigest": "dfba0ca6a8799a2bbb207fc697c11e50907988d80e29ab2c4121c92c4a1fe2e8",
+  "createdAt": "2026-09-15T05:43:12.624Z"
+}

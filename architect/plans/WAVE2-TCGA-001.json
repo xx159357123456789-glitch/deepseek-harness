@@ -1,0 +1,40 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "合成夹具 + 逐字段期望值（文件名、四键字面量、行数、matchCount、sources 长度、observedMatchCount、截断关系），每条期望旁标源行号", "id": "V1", "layer": "L2", "scenario": "语义等价（金标准）：命中集合、四个 data 键值、records/sources/matchCount 三者关系与源 tcgaResult 逐项相等；含 >12 命中截断与中文别名命中文件名用例" },
+    { "evidence": "exactObject 键集恰等断言 + 构造失败测试", "id": "V2", "layer": "L2", "scenario": "零患者行 + 双声明：data 恰四个字面量字符串键；授权与隐私分级两条声明随每条结果，缺任一即构造失败" },
+    { "evidence": "错误码与 status 各有测试", "id": "V3", "layer": "L2", "scenario": "三态错误：SOURCE_MISSING/SOURCE_INVALID/INVALID_INPUT 可区分，status∈{matched,no_match}；失败绝不返回 no_match 信封" },
+    { "evidence": "frontmatter 解析断言 + 文本检查", "id": "V4", "layer": "L3", "scenario": "skill：assets/taolu/skills/tcga.md frontmatter 三键齐、四段齐、三条绝不说在文" },
+    { "evidence": "各命令原始输出与退出码；限定路径 porcelain 原文", "id": "V5", "layer": "L3", "scenario": "门禁与不越界：包 vitest 0 含 loader-composition；--coverage 每文件 100% 且阈值报错为空；无 emit 残留；锁文件仅新增本包 importer；报告只列本次执行新增/修改文件，既存脏改动由架构师按基线核销" }
+  ],
+  "actionChecklist": [
+    { "action": "插件包骨架 + 纯函数内核（匹配/行数/截断/别名表 1:1 源语义）+ 工具面 + 投影 + wire，含 loader-composition", "evidence": "V1–V3 测试证据 + 文件面清单", "id": "T1", "owner": "impl-tcga" },
+    { "action": "README 三件套（规范三块 Model Experience、不入 SENTENCE 清单；Known Limitations 含空行偏离声明）+ skill 文件（frontmatter 三键 + 四段式）", "evidence": "门禁输出 + 文件原文", "id": "T2", "owner": "impl-tcga" },
+    { "action": "pnpm install --lockfile-only 仅新增本包 importer；报告单列锁文件 diff；限定路径 porcelain 原文", "evidence": "V5 证据", "id": "T3", "owner": "impl-tcga" },
+    { "action": "独立复审（deepseek-flash）+ 架构师验收；随后架构师执行卡片 §7 注册面收尾清单（排在实现者报告之后、基线核销之前）", "evidence": "复审记录 + 验收行", "id": "T4", "owner": "architect" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 1, "newSchedulers": 0, "productionFiles": 1, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "add", "owner": "impl-tcga", "path": "packages/taolu/tool-tcga/", "purpose": "TCGA 临床文件级可用性插件包全部源码与测试（src 文件面见卡片 §2，含 loader-composition）；真实 TCGA 数据不入仓" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-tcga", "path": "assets/taolu/skills/tcga.md", "purpose": "tcga skill，frontmatter 三键 + 四段式，单源" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "88b57ca4-2319-4c36-a873-e703a33ed1b6 (deepseek-flash, read-only)",
+    "status": "accepted",
+    "summary": "两轮复审：R1 提出 F1–F8+N1–N5 全部吸收；R2 仅余 G1（覆盖命令与判据不匹配）G2（不越界判据撞既存脏改动）已修并经第三轮只核确认 accepted。F4 插件形状经 tool-catalog 双断言独立确认为唯一正确解；预算单位=账本条目数（productionFiles=1=包目录条目；newPublicInterfaces=1=一个新工具）。"
+  },
+  "smallestAlternative": "纯库不注册（tool-nhanes 现状），但 tool-* 命名位受 assertToolsHarvested 强制须注册工具，且售前线需要模型可调面。",
+  "stopConditions": [
+    "必须复制真实 TCGA 数据进仓才能测试 → 停止并报告",
+    "必须新增外部包或写共享注册面（锁文件 importer 除外）→ 停止并报告",
+    "发现不做患者级查询就无法满足任何验收场景 → 停止并报告",
+    "本卡两个落点与锁文件之外由本次执行新增的改动 → 停止并报告（既存脏改动不算）"
+  ],
+  "taskId": "WAVE2-TCGA-001",
+  "title": "TCGA 临床文件级可用性（重派 R2）",
+  "userConfirmation": "用户 2026-09-15「安排子agent 都干了吧」批准重派（对应 EXECUTION-ROADMAP §2-P1 欠账；首轮实现者失败零产出）。",
+  "userQuestion": "是否按 R2 卡重派 TCGA 模块（文件级可用性插件 + skill）？",
+  "userVisibleResult": "新工具 taolu_tcga_availability：对疾病名报告 TCGA 临床文件级清单（文件名/行数/匹配码），零患者行，授权与隐私分级双声明随结果；随附 tcga skill。",
+  "whyNotSmaller": "更小替代是纯库不注册，但 tool-* 命名位受门禁强制须注册工具，且网关与售前线需要模型可调面。"
+}

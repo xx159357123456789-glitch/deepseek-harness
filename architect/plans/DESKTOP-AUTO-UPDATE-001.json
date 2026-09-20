@@ -1,0 +1,45 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "解包 app-update.yml 内容 + update-coordinator enabled() 判定说明", "id": "AU-S1", "layer": "L2", "scenario": "win-x64 unsigned 打包（设 DSH_DESKTOP_AUTO_UPDATE_ENV=test + DOWNLOAD_TEST_ORIGIN=http://192.168.90.77:3181 + DSH_DESKTOP_APP_ID）后，resources 内含 app-update.yml 且 feed 指向网关 generic url（http 允许仅限 test 通道）" },
+    { "evidence": "三条 curl 的状态码与内容摘录 + sha512 复算对比", "id": "AU-S2", "layer": "L2", "scenario": "publish:gateway 执行后：网关 GET /api/download/latest.yml 返回 200 且字段（version/files/path/sha512）齐全；GET /api/download/<exe> 返回 200 且前两字节为 MZ；/api/version 响应含 installer 段（version + 文件名 + sha512）" },
+    { "evidence": "spec 失败输出（红）与通过输出（绿）", "id": "AU-S3", "layer": "L2", "scenario": "负路径回归：production 通道仍强制 https（http origin 被拒）；latest.yml 的 sha512 与 exe 实际哈希一致（spec 钉住生成器）" },
+    { "evidence": "各 spec 原始输出与退出码", "id": "AU-S4", "layer": "L2", "scenario": "apps/desktop 既有相关 spec 全绿（desktop-auto-update-environment / desktop-upload-plan / update-coordinator / package-target）+ 新增逻辑有 spec 红绿" },
+    { "evidence": "end-to-end 命令行记录", "id": "AU-S5", "layer": "L3", "scenario": "全链 package:desktop:win:x64:unsigned + publish:gateway + 网关重启后，手动 curl 全链路可复现；网关 /api/version 的 skills/模块清单不回退" }
+  ],
+  "actionChecklist": [
+    { "action": "desktop-auto-update-environment.mjs：httpsOrigin 放行 test 通道的 http（生产通道保持强制 https），错误信息如实；补/改对应 spec 负路径", "evidence": "diff + spec 红绿", "id": "AU-1", "owner": "impl-autoupdate" },
+    { "action": "electron-builder.config.mjs：win32 的 unsigned 构建也解析并烘焙 publish（generic feed），darwin unsigned 维持上游行为（undefined）；核实 update-coordinator enabled() 因此为真", "dependsOn": ["AU-1"], "evidence": "diff + 打包产物内 app-update.yml", "id": "AU-2", "owner": "impl-autoupdate" },
+    { "action": "网关：gateway.ts 增 GET /api/download/:file（basename 防穿越，从 apps/gateway/installers/ 服务）+ /api/version 增 installer 段（读 installers/version.json，缺失时诚实省略字段）；installers/.gitignore 新增（内容全忽略）；README 同步", "dependsOn": [], "evidence": "curl 证据", "id": "AU-3", "owner": "impl-autoupdate" },
+    { "action": "发布脚本 apps/desktop/scripts/publish-to-gateway.ts：复用 desktop-upload-plan 的产物清单（exe/blockmap/latest.yml——若无 yml 生成逻辑则按 electron-builder 通用通道格式自建，字段 version/files[path,sha512,size]/releaseDate），拷贝到 --out（默认 ../../gateway/installers/），写 version.json；apps/desktop/package.json 加 publish:gateway 脚本；配 spec", "dependsOn": ["AU-1"], "evidence": "脚本 + spec 红绿 + 三条 curl", "id": "AU-4", "owner": "impl-autoupdate" },
+    { "action": "端到端：全链重打包（APP_ID 已定 com.taolu.presales）→ publish:gateway → 重启网关（start-gateway.ps1 -Stop 后启动）→ AU-S2 三条 curl → 既有 spec 全绿", "dependsOn": ["AU-2", "AU-3", "AU-4"], "evidence": "端到端命令行与输出", "id": "AU-5", "owner": "impl-autoupdate" }
+  ],
+  "complexityBudget": { "newBusinessStates": 1, "newModelCalls": 0, "newPersistentArtifacts": 1, "newPublicInterfaces": 1, "newSchedulers": 0, "productionFiles": 6, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/desktop/scripts/desktop-auto-update-environment.mjs", "purpose": "test 通道放行 http origin（局域网网关），生产仍强制 https" },
+    { "kind": "production", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/desktop/electron-builder.config.mjs", "purpose": "win32 unsigned 构建烘焙 generic publish feed（app-update.yml）" },
+    { "kind": "production", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/gateway/src/gateway.ts", "purpose": "/api/download/:file 安装包分发 + /api/version installer 段" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/gateway/README.md", "purpose": "分发端点与发布流程文档" },
+    { "kind": "production", "operation": "add", "owner": "impl-autoupdate", "path": "apps/desktop/scripts/publish-to-gateway.ts", "purpose": "发布流：产物清单复用 desktop-upload-plan + 拷贝 + version.json" },
+    { "kind": "production", "operation": "add", "owner": "impl-autoupdate", "path": "apps/gateway/installers/.gitignore", "purpose": "安装包二进制不入 git" },
+    { "kind": "production", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/desktop/package.json", "purpose": "加 publish:gateway script" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "2026-09-15 架构师决策并复审通过。侦察完成：客户端 update-coordinator.ts（95 行，check→install 全逻辑）与 electron-builder publish:generic 机制上游已备；缺口恰三点——(1) httpsOrigin 拒 http（局域网网关必须 http），(2) unsigned 构建不烘焙 feed（策略 C 的分发形态就是 unsigned+局域网），(3) 网关无分发端点。修复定位：test 通道放行 http（生产红线不动：仍 https+COS）、win32 unsigned 烘焙 feed（darwin 维持上游行为，macOS 拒绝无签名更新）、网关静态分发。latest.yml 复用 desktop-upload-plan 的 desktopUpdateMetadataFilename 逻辑。账本 7 文件均有实证侦察。注：register 工具 planReview 序列化缺陷持续，按先例手写本计划。"
+  },
+  "smallestAlternative": "只做网关分发端点 + 人工下载替换（无客户端自动检查）——不满足策略 C『自动下载+替换一步到位』的用户裁定",
+  "stopConditions": [
+    "生产通道（production）的 https 强制或 COS 上传路径被任何改动波及 → 停止（发布红线）",
+    "electron-updater 对 unsigned 更新的行为与预期不符（如拒绝执行）→ 停下报告实测证据，不得静默改用第三方方案",
+    "需要写账本外文件或新增依赖 → 停止",
+    "全链打包失败且与本次改动无关 → 停下报告"
+  ],
+  "taskId": "DESKTOP-AUTO-UPDATE-001",
+  "title": "策略 C 自动更新闭环：局域网 feed 烘焙 + 网关分发端点 + 一键发布流",
+  "userConfirmation": "用户裁定（2026-09-15）：策略 C 自动下载+替换一步到位；网关用本地服务器 192.168.90.77（http、防火墙已开）；代码更新是常态",
+  "userVisibleResult": "同事安装的客户端启动即自动检查网关新版本并一键更新；发布方一条 pnpm 命令完成『打包产物进网关』；生产 npm 发布通道零波及",
+  "whyNotSmaller": "客户端半边上游已建 95%，缺口恰是 http feed、unsigned 烘焙、网关分发三点；全部有实证侦察，实现面小而确定"
+}

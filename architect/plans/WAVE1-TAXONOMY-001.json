@@ -1,0 +1,244 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "包目录含 package.json/tsconfig.json/src/tests/README 三件套；tsconfig.json references 为 []；cordis 同时在 peerDependencies 与 devDependencies 且均 workspace:^；tsconfig.host.json 含新包 reference；verify-tsconfig-paths --check 与 verify-module-graph --check 退出码均为 0",
+      "id": "L1-1",
+      "layer": "L1",
+      "scenario": "新包骨架符合 packages/util/values 先例，且生成的注册点由生成器产出而非手改"
+    },
+    {
+      "evidence": "夹具总例数 ≥300；getSynonyms/getExpandedSynonyms/isSameDisease/splitDiseaseNames/computeMatchLevel 五类均至少一例；四个 MatchLevel 等级均出现；逐例相等数 = 总例数，不一致数 = 0",
+      "id": "L2-1",
+      "layer": "L2",
+      "scenario": "V1 行为等价夹具逐例相等且证明非空"
+    },
+    {
+      "evidence": "Python 导入原模块 dump 的每家族条目与别名集合，与 TS 侧逐项比对差异数 0；家族数 5、条目总数 21",
+      "id": "L2-2",
+      "layer": "L2",
+      "scenario": "V2 数据表逐项等价"
+    },
+    {
+      "evidence": "tsc -b 退出码 0；V4 在 V3 之后执行且 src/** 下无 .js/.d.ts/.d.ts.map/.js.map；pnpm vitest run packages/taolu/disease-taxonomy 退出码 0",
+      "id": "L3-1",
+      "layer": "L3",
+      "scenario": "V3/V4/V5 构建、残留自查与测试均通过"
+    },
+    {
+      "evidence": "报告含每项验收的原始输出与退出码、全部改动文件清单（含 mtime 窗口内）、夹具生成命令与总例数、Python 绝对路径与源 SHA-256、以及 合并有 不可达等语义陷阱的保留证据；未达成项如实标注",
+      "id": "L4-1",
+      "layer": "L4",
+      "scenario": "报告可复核且未达成项如实标注"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "写 src/families.ts：DISEASE_FAMILIES 机械转写（同键同序，三数组逐字保留含重复项）",
+      "evidence": "Object.keys().length===5 且条目总数===21",
+      "id": "A1",
+      "owner": "implementer"
+    },
+    {
+      "action": "写 src/types.ts（仅类型）、src/taxonomy.ts（4 常量 + 6 查找表 + 5 公开函数）、src/index.ts",
+      "evidence": "5 个公开函数均已导出且有 JSDoc",
+      "id": "A2",
+      "owner": "implementer"
+    },
+    {
+      "action": "写 tests/fixtures/generate_fixtures.py 并用 Python 原版生成夹具",
+      "evidence": "夹具生成命令、Python 路径、源 SHA-256 与总例数进报告",
+      "id": "A3",
+      "owner": "implementer"
+    },
+    {
+      "action": "写测试并跑 V1/V2 断言",
+      "evidence": "逐例相等数 = 总例数，不一致数 0；数据表差异数 0",
+      "id": "A4",
+      "owner": "implementer"
+    },
+    {
+      "action": "补 package.json/tsconfig.json，跑 gen-tsconfig-paths 与 gen-module-graph，改 tsconfig.host.json，加门禁白名单条目",
+      "evidence": "两只 --check 门禁退出码 0",
+      "id": "A5",
+      "owner": "implementer"
+    },
+    {
+      "action": "补 README 三件套（含 Known Limitations，记录 _CONTAINS_CJK 死代码不移植与 合并有 不可达）",
+      "evidence": "README.md/.zh.md/.i18n.yaml 均存在且含限制节",
+      "id": "A6",
+      "owner": "implementer"
+    },
+    {
+      "action": "跑 V3/V4/V5/V6 并产出报告",
+      "evidence": "各项原始输出与退出码",
+      "id": "A7",
+      "owner": "implementer"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 7,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/package.json",
+      "purpose": "包清单，骨架对齐 packages/util/values：cordis 进 peer+dev 均为 workspace:^，含 publishConfig/repository.directory/files/license/exports"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/tsconfig.json",
+      "purpose": "extends tsconfig.base.json，rootDir src，outDir lib/types，references 为 []"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/src/types.ts",
+      "purpose": "仅类型：DiseaseRelations、MatchLevel"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/src/families.ts",
+      "purpose": "DISEASE_FAMILIES 机械转写，同键同序，三数组逐字保留"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/src/taxonomy.ts",
+      "purpose": "4 个匹配等级常量 + 6 个查找表 + 5 个公开函数"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/src/index.ts",
+      "purpose": "公开导出"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/tests/taxonomy.spec.ts",
+      "purpose": "V1 行为等价与 V2 数据表等价的断言"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/tests/fixtures/generate_fixtures.py",
+      "purpose": "用 Python 原版生成对照夹具；必须置于包内，放仓库根会越界"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/tests/fixtures/*.json",
+      "purpose": "Python 原版导出的对照夹具"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/README.md",
+      "purpose": "包契约；含 Known Limitations，记录 _CONTAINS_CJK 死代码不移植与 合并有 不可达"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/README.zh.md",
+      "purpose": "中文对照"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "packages/taolu/disease-taxonomy/README.i18n.yaml",
+      "purpose": "译文配对 sidecar"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "tsconfig.base.json",
+      "purpose": "生成的 paths 区（第 258-468 行 BEGIN/END 标记内），必须跑 pnpm run gen-tsconfig-paths 生成，不得手改"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "tsconfig.host.json",
+      "purpose": "references 增加新包路径"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "docs/module-graph.md",
+      "purpose": "跑 pnpm run gen-module-graph 重新生成"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "docs/module-graph.zh.md",
+      "purpose": "中文对照重新生成"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "docs/module-graph.i18n.yaml",
+      "purpose": "配对 sidecar 重录"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "scripts/verify-package-readme-model-experience.ts",
+      "purpose": "架构师裁定 (A)：在 NO_MODEL_EXPERIENCE_SECTION 增加本包条目，理由措辞对齐 util/values 与 util/workspace-path 先例"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-TAXONOMY-001",
+      "path": "pnpm-lock.yaml",
+      "purpose": "仅在新包产生新 importer 时"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "独立复审子代理（第二轮，只读，实测抽查）",
+    "status": "accepted",
+    "summary": "第一轮以 5 条必须修改项拒绝。v2 逐条修复，复审逐条实测确认：①骨架与 packages/util/values 逐项一致 ②V1 例数下限 ≥300 + 逐分支存在性 + 报告四项 + 脚本置于包内 ③Python 不可用改为停止条件 ④V2 改为导入原模块 dump 逐项比对 ⑤V4 改 src/** 显式残留检查并声明在 V3 之后。两处 allow 变化经实测确认恰当：verify-package-readme-model-experience.ts:283 用 globSync 自动纳入新包且 :417-419 禁止名单外一句话形态，纯库进 :32 与既有先例同构，裁定走 (A)；taolu README 维持不改，但复审更正了实现者给出的理由。必须修改项：无。"
+  },
+  "smallestAlternative": "只把 5 个函数复制进 tool-literature 内部，不建包。这样省掉全部注册点与 README 三件套，但会让三个消费方各自重复同一份疾病表，且 tool-gbd/tool-qa 无法复用——与仓库「一个事实一个权威」相悖。",
+  "stopConditions": [
+    "行为等价夹具出现任何不一致 → 停止，不得改夹具迁就实现",
+    "需要改动 allow 清单以外的文件 → 停止并报告",
+    "需要新增依赖才能通过 → 停止并报告",
+    "Python 不可用 → 停止并报告（v2 已删除手工转译回退）",
+    "需要改变夹具输入域定义以绕过失败 → 停止",
+    "emit 残留无法定位 → 停止",
+    "全仓递归扫描或单源超过 5 分钟的枚举 → 停止改用定向读取"
+  ],
+  "taskId": "WAVE1-TAXONOMY-001",
+  "title": "Wave 1：疾病名称规范化纯库（移植自 GEOAI disease_taxonomy.py）",
+  "userConfirmation": "用户 2026-09-13 指令：\"都一起做，按你推荐的继续执行\" —— 授权按架构师推荐的波次推进；本卡属 Wave 1「通用机制」中已推荐的切片。",
+  "userQuestion": "产品已有三个模块（tool-gbd 匹配 workbook 条目、tool-literature 转 PubMed 检索式、tool-qa 识别方案疾病）各自重复处理病名规范化。GEOAI 的 disease_taxonomy.py 正是为同一问题写的纯逻辑（619 行、零外部依赖、已有 201 行测试），应否移植为共享纯库包以避免三处各自维护同一份疾病表？",
+  "userVisibleResult": "新增纯库包 packages/taolu/disease-taxonomy/：5 大家族 / 21 个疾病条目的名称规范化，提供 5 个公开函数（getSynonyms / getExpandedSynonyms / isSameDisease / splitDiseaseNames / computeMatchLevel）与 4 个匹配等级常量。三个已有模块可共用同一份疾病表，不再各自维护。移植正确性由 Python 原版生成的对照夹具逐例证明。",
+  "whyNotSmaller": "三个消费方都需要它，且疾病表是「一个事实一个权威」的典型对象；内联进任一消费方都会让另两方复制同一份表。实现者已用纯 stdin 原型证明 11,340 例逐例相等，移植风险已排除。"
+}

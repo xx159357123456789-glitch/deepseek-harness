@@ -1,0 +1,54 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "报告贴原始输出尾部与退出码", "id": "FT-S1", "layer": "L2", "scenario": "pnpm run build:lib:host 退出 0（36 个类型错误清零）" },
+    { "evidence": "残留计数报告", "id": "FT-S2", "layer": "L3", "scenario": "构建残留核查为 0（vendor/**/src 与 packages/**/src 无 emit，DEC-041 两棵树）" },
+    { "evidence": "各包原始 vitest 输出与退出码", "id": "FT-S3", "layer": "L2", "scenario": "六个受影响包 vitest 全绿退出 0（tool-cohort-dictionary / tool-faers / tool-geo / tool-mimic / tool-mr / tool-network-pharmacology）" },
+    { "evidence": "报告贴产物路径、文件名与体积", "id": "FT-S4", "layer": "L3", "scenario": "重跑 pnpm run package:desktop:win:x64:unsigned，产出安装包文件（给出路径+大小）或明确指出下一个非类型债阻塞" },
+    { "evidence": "diff 自查清单逐文件列出", "id": "FT-S5", "layer": "L2", "scenario": "断言不弱化：全部 diff 中无 any/as any、无断言或用例删除、无 skip/only" }
+  ],
+  "actionChecklist": [
+    { "action": "先跑 pnpm run build:lib:host 取得当前真实错误清单（应与本计划附带的 36 条一致；若出现账本外文件的新错误→停止报告），逐文件修复：删未用变量、正确收窄、字面量 as const、补缺失字段、Buffer 泛型收窄；断言只强不弱，禁 any", "evidence": "17 文件 diff + 修复说明", "id": "FT-1", "owner": "impl-typefix" },
+    { "action": "聚合门禁：pnpm run build:lib:host 退出 0 + DEC-041 残留核查（vendor/**/src、packages/**/src 零 emit）", "dependsOn": ["FT-1"], "evidence": "原始输出尾部 + 退出码 + 残留计数", "id": "FT-2", "owner": "impl-typefix" },
+    { "action": "六个受影响包 vitest 全绿", "dependsOn": ["FT-1"], "evidence": "各包通过数与退出码", "id": "FT-3", "owner": "impl-typefix" },
+    { "action": "重跑 pnpm run package:desktop:win:x64:unsigned，报告安装包路径或下一个阻塞（类型债之外的打包问题→停下报告，不自行扩 scope 改打包配置）", "dependsOn": ["FT-2", "FT-3"], "evidence": "产物路径+大小 或 阻塞诊断", "id": "FT-4", "owner": "impl-typefix" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 0, "newSchedulers": 0, "productionFiles": 0, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-cohort-dictionary/tests/tool.spec.ts", "purpose": "TS6133 未用变量" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-faers/tests/tool.spec.ts", "purpose": "TS2379 exactOptionalPropertyTypes" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-geo/tests/loader-composition.spec.ts", "purpose": "TS6133 未用 ROW_CONFIG" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-geo/tests/matrix.spec.ts", "purpose": "TS6133 + 3×TS2345 DiscoveryOutcome 缺 detail" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-geo/tests/projection.spec.ts", "purpose": "TS2339 totalSamples 不在 UnavailableResult" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-geo/tests/schema-drift.spec.ts", "purpose": "TS6133 未用 geoResultMeta" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-geo/tests/tool.spec.ts", "purpose": "TS6133 未用 golden" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-mimic/tests/baseline.spec.ts", "purpose": "TS18048/TS2532 possibly-undefined 收窄" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-mimic/tests/branches.spec.ts", "purpose": "CohortCode 字面量 system + possibly-undefined ×7" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-mimic/tests/config.spec.ts", "purpose": "TS2352 转换 + TS2322 licenseMode 字面量" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-mimic/tests/feasibility.spec.ts", "purpose": "TS2353 多余 min + TS2741 缺 version" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-mimic/tests/funnel.spec.ts", "purpose": "TS18048/TS2532 possibly-undefined ×4" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-mimic/tests/pg-client.spec.ts", "purpose": "TS18048 possibly-undefined" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-mimic/tests/pg-testkit.ts", "purpose": "Buffer<ArrayBufferLike> → ArrayBuffer ×2" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-mr/tests/tool.spec.ts", "purpose": "TS2379 query: undefined" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-network-pharmacology/tests/fixtures/data-root.ts", "purpose": "TS6133 未用参数 ×2" },
+    { "kind": "test", "operation": "modify", "owner": "impl-typefix", "path": "packages/taolu/tool-network-pharmacology/tests/projection.spec.ts", "purpose": "TS2322 meta 索引签名 ×2" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "2026-09-15 架构师复审通过：36 个错误全部位于测试文件（src 零涉及，打包输出逐条核对）；修复手段均为测试侧机械修正；账本恰 17 文件无共享注册面；DEC-039 聚合门禁 + DEC-041 残留核查写入验收。注：register 工具 planReview 序列化缺陷持续存在，按 WAVE2/WIRE/GATEWAY-IMPL 先例手写本计划。"
+  },
+  "smallestAlternative": "仅修 tool-mimic（20 错最大头），其余五包留待下次；但打包门禁是全量聚合构建，留一包则安装包仍打不出——不满足用户桌面端打包目标",
+  "stopConditions": [
+    "出现账本外文件的类型错误 → 停止并报告（可能暴露 src 真实缺陷，需另开卡）",
+    "任何修复需要改 src/** 或测试断言语义 → 停止并报告（类型债修复禁弱化断言）",
+    "打包在 electron-builder 阶段出现与类型无关的新阻塞 → 停下报告，不自行改打包配置",
+    "需要新增依赖 → 停止"
+  ],
+  "taskId": "FIX-TYPE-DEBT-001",
+  "title": "测试文件类型债清理（6 包 17 文件 36 错），解锁桌面端首次打包",
+  "userConfirmation": "用户裁定：桌面端打包为四大工作线之一；策略 C 自动更新一步到位。首次打包被本类型债阻断，修复为打包链的必要前提",
+  "userVisibleResult": "第一次 Windows x64 免签名安装包产出（或明确指出下一个非类型债阻塞）；聚合宿主构建 36 错清零且测试断言不弱化",
+  "whyNotSmaller": "聚合构建含全部包的宿主脸测试，36 错留任何一个都打不出安装包；错误清单来自本次真实打包输出，非推测"
+}

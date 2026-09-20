@@ -1,0 +1,20 @@
+# Launch-only overlay for the local Taolu preview: mounts only the Host GBD
+# capability row. The browser UI row (ui-taolu-research) already ships in the
+# web-app bundle roster; re-inserting it here would duplicate the entry id.
+- insert:
+    - id: taolu-gbd-host
+      name: '@deepseek-ai/dsh-tool-gbd'
+      config:
+        dataPath: !!js process.env.TAOLU_GBD_DATA_PATH ?? ''
+        maxWorkbookBytes: 4194304
+        maxWorkbookRows: 5000
+        maxRowColumns: 8
+        maxCellChars: 512
+        maxQueryChars: 500
+        maxMatchCandidates: 8
+        pubmedRequestTimeoutMs: 15000
+        pubmedMaxArticles: 2
+        pubmedMaxTitleChars: 512
+        pubmedMaxAbstractChars: 4096
+        pubmedMaxSourceChars: 256
+        pubmedMaxResponseChars: 524288

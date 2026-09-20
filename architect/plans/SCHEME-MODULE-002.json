@@ -1,0 +1,47 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "modules.ts/ModuleState.tsx diff + ModulePicker 渲染证据 + 两处 JSDoc 与 README 计数句修订原文", "id": "V1", "layer": "L2", "scenario": "入口与契约：modules.ts 新增「方案设计」行出现在选择器并可打开；availability:'connected' 且 availability（modules.ts:24-25/52-60）与分组轴（modules.ts:27-42）两处 JSDoc + README 计数句同 PR 修订；空态禁用与既有模块一致；右栏页面不崩不白屏" },
+    { "evidence": "指名模板逐项比较 + remote/fetch 调用计数 0 的行为断言", "id": "V2", "layer": "L2", "scenario": "页面数据与输入面：46 条按 manifest 的 level1 五类分组；选中模板后 curlyVars/userMarkers/aiMarkers 三数组逐项相等；输入可编辑初始空、无校验无持久化；aiMarkers 只读带未接入标注；生成按钮 disabled 写明原因；composer 提交/remote/fetch 调用计数为 0" },
+    { "evidence": "diff 内搜索证据（defineTool/ctx.tools/服务/事件为 0 命中）", "id": "V3", "layer": "L3", "scenario": "无生成无新工具：无 Host 工具注册、无 Cordis 服务、无 Session 事件、无生成/导出端点" },
+    { "evidence": "entry-composition.spec.ts 扩展断言原始输出 + 全仓唯一性断言 + 文件原文", "id": "V4", "layer": "L3", "scenario": "skill 真被发现：assets/taolu/skills/scheme-design.md 全仓唯一、frontmatter 三键（name=scheme-design/description/whenToUse）、四段齐、skills README 已登记；TAOLU_SKILL_ROOT 指向 assets/taolu/skills 时四预设组合的会话 skill 目录含 scheme-design（entry-composition.spec 扩展断言）" },
+    { "evidence": "各命令原始输出与退出码；基线指纹比对；限定归因清单", "id": "V5", "layer": "L3", "scenario": "门禁与不越界：verify-client-ui-i18n 0；client tsc -b 0；包 bundle 成功；pnpm vitest run packages/client/ui-taolu-research 0 且新组件 per-file 100%；verify-translation-pairing 0（README+Note 三件套）；新文件单引号 lint 0；无 emit 残留；四预设 yml/tsconfig.client.json/cordis.patch.yml/web-app package.json 相对冻结基线指纹不变；报告按 V5 点名文件集列改动并逐条归因基线前脏文件" }
+  ],
+  "actionChecklist": [
+    { "action": "S1 模块行 + 第五分组 'design' + 分组轴/availability 两处 JSDoc 契约修订 + MODULE_GLYPHS + README 计数句", "evidence": "V1 证据", "id": "T1", "owner": "impl-scheme-module" },
+    { "action": "S2 右栏只读页面：page kind TAOLU_SCHEME_KIND + 页面组件 + faces.ts opener + locale 字典", "evidence": "V2/V3 证据", "id": "T2", "owner": "impl-scheme-module" },
+    { "action": "S3 skill 落 assets/taolu/skills/scheme-design.md（frontmatter 三键+四段式）+ skills README 登记 + entry-composition.spec 扩展发现断言", "evidence": "V4 证据", "id": "T3", "owner": "impl-scheme-module" },
+    { "action": "S4 零注册面改动（四预设 yml/tsconfig.client.json/cordis.patch.yml/web-app package.json 基线指纹不变）+ V5 门禁自证", "evidence": "V5 证据", "id": "T4", "owner": "impl-scheme-module" },
+    { "action": "独立复审 + 架构师验收；ModulePicker.tsx 陈旧计数注释（four directions/nine modules）有意推迟到后续小卡", "evidence": "复审记录 + 验收行", "id": "T5", "owner": "architect" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 1, "newPublicInterfaces": 0, "newSchedulers": 0, "productionFiles": 1, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "modify", "owner": "impl-scheme-module", "path": "packages/client/ui-taolu-research/", "purpose": "包内全部改动（V5 点名文件集）：模块行、第五分组、两处 JSDoc 契约、page kind、页面组件+css、opener、locale 字典、README 三件套、相关 spec" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scheme-module", "path": "assets/taolu/skills/scheme-design.md", "purpose": "方案设计 skill，frontmatter 三键 + 四段式，单源全仓唯一" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-scheme-module", "path": "assets/taolu/skills/README.md", "purpose": "技能清单/命中映射表登记 scheme-design（正本根维护规则 3）" },
+    { "kind": "test", "operation": "modify", "owner": "impl-scheme-module", "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts", "purpose": "V4 断言落点：TAOLU_SKILL_ROOT 指向 assets/taolu/skills 时四预设组合发现 scheme-design" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scheme-module", "path": ".agents/notes/implemented/feature/2026-09-15-scheme-design-module.md", "purpose": "Agent Note（英）" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scheme-module", "path": ".agents/notes/implemented/feature/2026-09-15-scheme-design-module.zh.md", "purpose": "Agent Note（中）" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scheme-module", "path": ".agents/notes/implemented/feature/2026-09-15-scheme-design-module.i18n.yaml", "purpose": "Agent Note 配对记账" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "4b07021c-11e6-4123-a244-dae89da4b72f (deepseek-flash, read-only)",
+    "status": "accepted",
+    "summary": "三轮复审：M1–M8/N1–N9 全部吸收（M2(a) 零注册面路线：skill 走既有 TAOLU_SKILL_ROOT 接线）；终轮只核新账本恰等性（7 条=1+1+1+1+3，operation 与字节相同性已按提示修正）、F5（第五分组+分组轴 JSDoc 同 PR）、预算。预算定义：productionFiles=1 计 production 账本条目数（条目①目录级，实覆 ≥8 个 production 源文件），非文件数；newBusinessStates=0 按 domain/lifecycle 状态定义（'design' 为呈现分组常量、availability 复用既有值、模块 id 为注册表标识）——被废弃的 SCHEME-MODULE-001 冻结对同一范围写 1/8，其 1 计的是呈现轴/语义修订，与本计划定义不同，特此记差异原因。ModulePicker.tsx:3/139/252 陈旧计数注释有意推迟后续小卡。"
+  },
+  "smallestAlternative": "仅交付 skill 不做页面，但用户明确选择「把变量输入做出来，但生成按钮禁用」，页面即本卡主体。",
+  "stopConditions": [
+    "需要引入运行时/新依赖 → 停止并报告",
+    "需要新增 Host 工具/服务/Session 事件 → 停止并报告",
+    "需要新开 client 包或改任何注册面（四预设 yml/tsconfig.client.json/cordis.patch.yml/web-app package.json）→ 停止并报告",
+    "需要动 TAOLU_SKILL_ROOT 接线、两个启动器或既有技能 → 停止并报告",
+    "账本 7 项之外由本次执行新增的改动 → 停止并报告（既存脏改动不算，报告逐条归因）"
+  ],
+  "taskId": "SCHEME-MODULE-002",
+  "title": "侧边栏「方案设计」轻量入口 + 方案设计 skill（承 SCHEME-MODULE-001 R2）",
+  "userConfirmation": "用户 2026-09-15「安排子agent 都干了吧」批准派发 D2；SCHEME-MODULE-001 冻结计划因与 R2 卡冲突废弃（实现者零产出），本卡为其承继。",
+  "userQuestion": "是否按 R2 卡派发方案设计模块（侧边栏入口 + 只读模板库页 + 变量输入面 + skill）？",
+  "userVisibleResult": "侧边栏出现「方案设计」模块（第五分组 design），右栏渲染 46 份模板五类分组库与变量输入面（生成按钮禁用并写明原因）；assets/taolu/skills/scheme-design.md 经既有 TAOLU_SKILL_ROOT 接线被四个入口发现；零新增注册面，不接生成。",
+  "whyNotSmaller": "仅交付 skill 不做页面不满足用户明确选择的变量输入面；productionFiles=1 为账本条目数单位（见 planReview）。"
+}

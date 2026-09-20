@@ -1,0 +1,11 @@
+{
+  "taskId": "ARCH-INIT-001",
+  "cwd": "D:\\sqtl",
+  "head": "c291e7961a515f6d7af9304e7fd1d257929aef26",
+  "porcelain": "",
+  "allow": [
+    "architect/"
+  ],
+  "fingerprints": {},
+  "createdAt": "2026-09-11T02:21:32.881Z"
+}

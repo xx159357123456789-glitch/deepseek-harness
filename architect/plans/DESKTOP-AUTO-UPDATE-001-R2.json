@@ -1,0 +1,47 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "解包 app-update.yml 内容 + update-coordinator enabled() 判定说明", "id": "AU-S1", "layer": "L2", "scenario": "win-x64 unsigned 打包（DSH_DESKTOP_AUTO_UPDATE_ENV=test + DOWNLOAD_TEST_ORIGIN=http://192.168.90.77:3181 + DSH_DESKTOP_APP_ID）后，resources 内含 app-update.yml 且 feed 指向网关 generic url（http 允许仅限 test 通道）" },
+    { "evidence": "三条 curl 的状态码与内容摘录 + sha512 复算对比", "id": "AU-S2", "layer": "L2", "scenario": "publish:gateway 执行后：网关 GET /api/download/latest.yml 返回 200 且字段（version/files/path/sha512）齐全；GET /api/download/<exe> 返回 200 且前两字节为 MZ；/api/version 响应含 installer 段（version + 文件名 + sha512）" },
+    { "evidence": "spec 失败输出（红）与通过输出（绿）", "id": "AU-S3", "layer": "L2", "scenario": "负路径回归：production 通道仍强制 https；test 通道 http 放行但带 path/credential 仍拒（反转原 65-72 行假绿断言）；latest.yml 的 sha512 与 exe 实际哈希一致" },
+    { "evidence": "各 spec 原始输出与退出码", "id": "AU-S4", "layer": "L2", "scenario": "apps/desktop 既有相关 spec 全绿（desktop-auto-update-environment / desktop-upload-plan / update-coordinator / package-target）+ 新增 publish-to-gateway spec 红绿" },
+    { "evidence": "端到端命令行记录", "id": "AU-S5", "layer": "L3", "scenario": "全链 package:desktop:win:x64:unsigned + publish:gateway + 网关重启后，三条 curl 全链路可复现；网关 /api/version 的 skills/模块清单不回退" }
+  ],
+  "actionChecklist": [
+    { "action": "AU-1 desktop-auto-update-environment.mjs：httpsOrigin 放行 test 通道 http（生产强制 https）；同步反转 spec 65-72 行假绿断言（test http 放行 + path/credential 仍拒）", "evidence": "diff + spec 红绿", "id": "AU-1", "owner": "impl-autoupdate" },
+    { "action": "AU-2 electron-builder.config.mjs：win32 unsigned 构建解析并烘焙 generic publish feed；darwin unsigned 维持 undefined；核实 coordinator enabled() 为真", "dependsOn": ["AU-1"], "evidence": "diff + 产物 app-update.yml", "id": "AU-2", "owner": "impl-autoupdate" },
+    { "action": "AU-3 网关 /api/download/:file + /api/version installer 段 + installers/.gitignore + README（本计划冻结时已由实现者写入，DEC-038 记录：作者=impl-autoupdate，架构师以内容复核承担）", "dependsOn": [], "evidence": "curl 证据", "id": "AU-3", "owner": "impl-autoupdate" },
+    { "action": "AU-4 publish-to-gateway.ts + 其 spec（yml 校验/自建 + version.json 提交点 + 三件套拷贝）+ package.json publish:gateway", "dependsOn": ["AU-1"], "evidence": "脚本 + spec 红绿 + 三条 curl", "id": "AU-4", "owner": "impl-autoupdate" },
+    { "action": "AU-5 端到端：全链重打包（APP_ID=com.taolu.presales + test 通道 env）→ publish:gateway → 网关重启 → 三条 curl → 既有 spec 全绿", "dependsOn": ["AU-2", "AU-3", "AU-4"], "evidence": "端到端命令行与输出", "id": "AU-5", "owner": "impl-autoupdate" }
+  ],
+  "complexityBudget": { "newBusinessStates": 1, "newModelCalls": 0, "newPersistentArtifacts": 1, "newPublicInterfaces": 1, "newSchedulers": 0, "productionFiles": 6, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/desktop/scripts/desktop-auto-update-environment.mjs", "purpose": "test 通道放行 http origin（局域网网关），生产仍强制 https" },
+    { "kind": "test", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/desktop/tests/desktop-auto-update-environment.spec.ts", "purpose": "反转 65-72 行假绿断言：test http 放行 + path/credential 仍拒（R2 新增面）" },
+    { "kind": "test", "operation": "add", "owner": "impl-autoupdate", "path": "apps/desktop/tests/publish-to-gateway.spec.ts", "purpose": "发布脚本 TDD 载体：yml 校验/自建、version.json 提交点、三件套拷贝（R2 新增面）" },
+    { "kind": "production", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/desktop/electron-builder.config.mjs", "purpose": "win32 unsigned 构建烘焙 generic publish feed（app-update.yml）" },
+    { "kind": "production", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/gateway/src/gateway.ts", "purpose": "/api/download/:file 安装包分发 + /api/version installer 段" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/gateway/README.md", "purpose": "分发端点与发布流程文档" },
+    { "kind": "production", "operation": "add", "owner": "impl-autoupdate", "path": "apps/desktop/scripts/publish-to-gateway.ts", "purpose": "发布流：产物清单复用 desktop-upload-plan + 拷贝 + version.json" },
+    { "kind": "production", "operation": "add", "owner": "impl-autoupdate", "path": "apps/gateway/installers/.gitignore", "purpose": "安装包二进制不入 git" },
+    { "kind": "production", "operation": "modify", "owner": "impl-autoupdate", "path": "apps/desktop/package.json", "purpose": "加 publish:gateway script" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "R2 修订轮（2026-09-15）：实现者按停止条件申请账本修订——001 缺 spec 面，且现 spec 65-72 行断言 test http 被拒，AU-1 后不改即假绿；架构师读源核实属实，批准追加两 spec 文件（与 d.mts 同型缺口）。本基线冻结前实现者已写 AU-3 三文件（gateway.ts/README/.gitignore），按 DEC-038 记录：作者=impl-autoupdate，作者身份由内容复核承担。架构师已同步补 desktop-auto-update-environment.d.mts 两处 @throws 过时散文（实现者申请，架构师执行）。其余决策沿用 001 复审：test 通道放行 http、生产 https+COS 红线不动、win32 unsigned 烘焙 feed（darwin 维持上游行为）。"
+  },
+  "smallestAlternative": "只做网关分发端点 + 人工下载替换（无客户端自动检查）——不满足策略 C『自动下载+替换一步到位』的用户裁定",
+  "stopConditions": [
+    "生产通道（production）的 https 强制或 COS 上传路径被任何改动波及 → 停止（发布红线）",
+    "electron-updater 对 unsigned 更新的行为与预期不符（如拒绝执行）→ 停下报告实测证据，不得静默改用第三方方案",
+    "需要写账本外文件或新增依赖 → 停止",
+    "全链打包失败且与本次改动无关 → 停下报告"
+  ],
+  "taskId": "DESKTOP-AUTO-UPDATE-001-R2",
+  "title": "策略 C 自动更新闭环 R2：账本补 spec 面（001 决策与侦察沿用）",
+  "userConfirmation": "用户裁定（2026-09-15）：策略 C 一步到位；网关用本地服务器 http://192.168.90.77:3181；代码更新是常态。R2 系实现者申请的账本修订轮，决策面零变更",
+  "userVisibleResult": "同事客户端启动自动检查网关新版本并一键更新；发布方 pnpm publish:gateway 一条命令完成产物进网关；生产 npm 发布通道零波及",
+  "whyNotSmaller": "同 001；R2 仅补账本缺面，不缩范围"
+}

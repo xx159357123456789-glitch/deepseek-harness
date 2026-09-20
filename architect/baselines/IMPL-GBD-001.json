@@ -1,0 +1,33 @@
+{
+  "taskId": "IMPL-GBD-001",
+  "cwd": "D:\\sqtl",
+  "head": "c291e7961a515f6d7af9304e7fd1d257929aef26",
+  "porcelain": "?? .agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.i18n.yaml\n?? .agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.md\n?? .agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.zh.md\n?? architect/ARCHITECT.md\n?? architect/baselines/ARCH-INIT-001.json\n?? architect/baselines/DESIGN-UI-001.json\n?? architect/decisions.md\n?? architect/requirements.md\n?? architect/tasks.md\n?? architect/tasks/IMPL-GBD-001.md\n?? architect/tasks/IMPL-UI-001.md\n?? architect/tasks/REVIEW-INCR-001.md\n?? architect/ui-spec.md\n",
+  "allow": [
+    "packages/taolu/gbd/",
+    "packages/taolu/README.md",
+    "packages/taolu/README.zh.md",
+    "packages/taolu/README.i18n.yaml",
+    "packages/bundle/taolu-web/",
+    "packages/bundle/README.md",
+    "packages/bundle/README.zh.md",
+    "packages/bundle/README.i18n.yaml",
+    "tsconfig.host.json",
+    "tsconfig.json",
+    "pnpm-lock.yaml"
+  ],
+  "fingerprints": {
+    ".agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.i18n.yaml": "d7f40699af47252375480f0d755d5ca5bb3c1644",
+    ".agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.md": "700b16baaa7e33b2c70cb008d74edaaebfb67512",
+    ".agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.zh.md": "052b552c43e98436c75f88ceb884d4756702172c",
+    "architect/ARCHITECT.md": "07dd7a50fac886e2e3384233fdb152f5cedd8377",
+    "architect/decisions.md": "5b30fea940282e30c6e70a30aad2151db0a07871",
+    "architect/requirements.md": "d00428c71a8cea4d4a9c0a300983d4709abbe4a8",
+    "architect/tasks.md": "55beef8f684768eb34606cd240b6690c7a234fb7",
+    "architect/tasks/IMPL-GBD-001.md": "cdacd8f3471fd4c83d4f7c4c9f0fd5ca54787dac",
+    "architect/tasks/IMPL-UI-001.md": "67a86fcb8ad7ec38b5521b2a0287eab5cec56e3d",
+    "architect/tasks/REVIEW-INCR-001.md": "c671f29ceedb1f4aff8f8ec6eac3f0e9e3965039",
+    "architect/ui-spec.md": "ace343456cf7dfe8c1679060aaedb45e9d755d50"
+  },
+  "createdAt": "2026-09-11T02:53:44.112Z"
+}

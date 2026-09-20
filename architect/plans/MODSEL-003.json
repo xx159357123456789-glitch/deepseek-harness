@@ -1,0 +1,38 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "pnpm run verify-agent-note-format 0 错；笔记首节为 ## Problem，四节齐全", "id": "S1", "layer": "L1", "scenario": "笔记头部与结构合规：line1 `# Agent Note: <title>`、line3 唯一 `Status: implemented`、首个 `##` 为 `## Problem`、无 YAML frontmatter、无 implemented 禁止的小节；正文记录决策（提示+目录级门控、命令+会话事件+投影机制、可见性接缝在 collect 之后施加）、备选（执行级硬隔离／纯提示段／会话级目录重写）及否决理由、快照延后决策与替代证据、含 taolu/modules 日志被旧构建方向性拒绝的后果、相对交叉链接到 2026-09-14-module-picker-in-sidebar-foot 与 2026-09-15-module-picker-command-palette" },
+    { "evidence": "pnpm run verify-translation-pairing（三件）0 错；两侧含语言切换行", "id": "S2", "layer": "L2", "scenario": "双语整对成立：英文侧在 H1 后、任何 ## 之前有 `English | [中文](<name>.zh.md)`，中文侧有 `[English](<name>.md) | 中文`；.i18n.yaml 由 `--write <对名>` 生成并记录两侧哈希" },
+    { "evidence": "doc-typecheck（notes 语料）、verify-md-wrap、verify-md-links、verify-agent-note-format、verify-agent-note-classification 五个门禁退出码 0", "id": "S3", "layer": "L2", "scenario": "语料门禁归零：```ts 围栏可编译（notes 在 doc-typecheck 扫描面内）、一物理行一段、相对链接可达；笔记格式门与分类门（implemented/feature 生命周期、`^\\d{4}-\\d{2}-\\d{2}-` 命名、唯一 Status 行）均通过" }
+  ],
+  "actionChecklist": [
+    { "action": "写英文本笔记（日期前缀用实际落盘日 2026-09-16）：头部块 line1 `# Agent Note: 会话级模块勾选：模块选择器决定本轮知识库与技能范围`、line3 `Status: implemented`；首节 `## Problem`，其后 Decision / Alternatives considered / Consequences；含相对交叉链接到同族笔记；Consequences 记录「含 taolu/modules 的日志被旧构建方向性拒绝」与「计划门 planReview 缺陷下架构师手写入册的先例链（SCHEME-MODULE-001 / RESEARCH-CARD-001 / WAVE2-MVP-PARALLEL-001）」", "dependsOn": [], "evidence": "pnpm run verify-agent-note-format 退出 0", "id": "N1", "owner": "architect" },
+    { "action": "中文页 .zh.md 逐节对齐（H1 与 Status 行保持英文原文；切换行 `[English](<name>.md) | 中文`），随后用 `pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-09-16-module-selection-chat-scope.md` 生成 .i18n.yaml（不得用 bare `--write`，也不得用 `--all`）", "dependsOn": ["N1"], "evidence": "verify-translation-pairing 对三件 0 错", "id": "N2", "owner": "architect" },
+    { "action": "语料门禁（全部为确定门禁，非条件项）：`pnpm run verify-agent-note-format`、`pnpm run verify-agent-note-classification`、doc-typecheck（notes 面）、`verify-md-wrap`、`verify-md-links`", "dependsOn": ["N2"], "evidence": "五个门禁各自退出码 0", "id": "N3", "owner": "architect" },
+    { "action": "supersession 检查与事实时效：核对同族 2026-09-14-module-picker-in-sidebar-foot、2026-09-15-module-picker-command-palette、2026-09-15-module-entry-in-composer，在新笔记中以相对链接交叉引用；把 palette 笔记中「行=打开动作」事实被勾选框扩展这一点，记录为**后继任务**（那三组笔记当前正被并行会话维护，本卡不动它们，理由登记在笔记的 Consequences 与交付报告）", "dependsOn": ["N1"], "evidence": "笔记中三条相对链接可解析（verify-md-links 0）；后继任务在报告与笔记中写明", "id": "N4", "owner": "architect" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 0, "newSchedulers": 0, "productionFiles": 0, "writingAgents": 1 },
+  "fileLedger": [
+    { "kind": "governance", "operation": "add", "owner": "architect", "path": ".agents/notes/implemented/feature/2026-09-16-module-selection-chat-scope.md", "purpose": "Agent Note 英文正文。命名日期用实际落盘日 2026-09-16（system 日；MODSEL-001 账本第 58 行登记的 2026-09-17 为未来日期，本卡据实更正并使该行留空不用）" },
+    { "kind": "documentation", "operation": "add", "owner": "architect", "path": ".agents/notes/implemented/feature/2026-09-16-module-selection-chat-scope.zh.md", "purpose": "中文页：逐节对齐 + 语言切换行，遵守 docs/i18n 契约（机器校验头英文原文）" },
+    { "kind": "documentation", "operation": "add", "owner": "architect", "path": ".agents/notes/implemented/feature/2026-09-16-module-selection-chat-scope.i18n.yaml", "purpose": "双语配对记录（两侧 git blob 哈希），由 `--write <对名>` 生成" }
+  ],
+  "intentType": "governance",
+  "planReview": {
+    "reviewer": "独立只读复审子代理（deepseek-flash，read-only，三轮：首轮 8 项 → 全部采纳；确认轮 1 项（门禁去条件化）→ 采纳；末项确认轮 accepted）",
+    "status": "accepted",
+    "summary": "终审通过。首轮 8 项：`--write` 必须带对名并禁 bare/--all（translation-pairing.ts:291-296）、两侧语言切换行为硬门禁（verify-translation-pairing.ts:304/307、docs/i18n/README.md:21）、头部块与首节 `## Problem` 及 implemented 禁用小节（verify-agent-note-format.ts:55-82）、supersession 与相对交叉链接及 palette 笔记事实时效的后继登记、与 MODSEL-001 第 58 行的归属重叠显式化（该行日期 2026-09-17 为未来日期，据实改为 2026-09-16 并使原行留空不用）、日期按实际落盘日、doc-typecheck/verify-md-wrap/verify-md-links 收紧为确定门禁、账本维持三行最小。末项确认轮：N3/S3 已去条件化，五个门禁名与 package.json 脚本名逐一相符（:93/:95/:96/:109/:110），生命周期与命名规则与 agent-note-tree.ts:75、唯一 Status 行与 verify-agent-note-format.ts:62-65 一致。冻结前置：按停止条件 #2，本卡基线须待 MODSEL-001/002 收工后冻结。程序说明：本文件由架构师手写入册（architect_plan_register 对 planReview 恒读 undefined 的已知门缺陷）。"
+  },
+  "smallestAlternative": "只写英文 .md、不建中文页与配对记录——不可接受：.agents/notes/** 属双语语料（scripts/translation-pairing.ts:186-189），缺整对报 missing、配对门必红；且本仓要求新笔记触发 supersession 检查与相对交叉链接。",
+  "stopConditions": [
+    "笔记需要引用尚未落盘的实现事实（卡 B/D/E 未交付）——先记决策与备选，实现细节留给作者，不编造",
+    "本卡基线需在 MODSEL-001/002 收工后才冻结（并行写入会让 MODSEL-001 的后续改动在本卡 scope_check 中被判越界）——这是冻结前置条件，不是可选项",
+    "配对门要求本卡之外的页面同步（例如 palette 笔记正文需同批更新）——停止并列明，不越界写那三组正被并行会话维护的笔记",
+    "笔记分类门要求调整生命周期目录或命名——停止并报告（日期按实际落盘日）"
+  ],
+  "taskId": "MODSEL-003",
+  "title": "模块勾选 Agent Note 三件套（双语 + 配对，按实际日期命名）",
+  "userConfirmation": "沿用用户在本轮会话确认的三项产品决策；本卡不含新的用户选择，属仓库强制的 Agent Note 义务（非平凡变更须同批记录）。",
+  "userQuestion": "MODSEL-001 把 Agent Note 列为交付物但只列英文页且日期前缀为未来日期；本仓 .agents/notes/** 属双语语料并要求 supersession 检查与交叉链接，故需按实际日期补三件套并合规。",
+  "userVisibleResult": "仓库留下一条可追溯、双语整对、过全部语料门禁的 Agent Note：为什么模块勾选做成「提示+目录级」而非执行级硬隔离、机制为何是命令+会话事件+投影+可见性接缝、快照为何延后及其替代证据、以及含新会话事件的日志对旧构建的后果；并与同族模块选择器笔记交叉链接。",
+  "whyNotSmaller": "不写笔记违反仓库「非平凡变更必须同批 Agent Note」规约；只写英文页违反 .agents/notes 双语语料规约（配对门报 missing）；不跑 verify-agent-note-format 则头部块与首节约束无证据。"
+}

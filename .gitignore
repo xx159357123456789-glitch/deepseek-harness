@@ -45,3 +45,10 @@ worktrees/
 .agents/worktrees/
 .typert-*/
 native/system/test/bin/
+architect/launch/*.log
+architect/launch/*.log.err
+architect/launch/*.txt
+architect/launch/attic/
+architect/launch/start-taolu.utf8bom.ps1
+architect/launch/installers/*
+!architect/launch/installers/.gitignore

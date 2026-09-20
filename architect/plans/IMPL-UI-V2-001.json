@@ -1,0 +1,231 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "tests/taolu-research-panel.client.spec.tsx",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "左栏底部只渲染一个触发器，显示**默认模块**（TAOLU_DEFAULT_MODULE）的字形、名称与可用性；原按钮网格消失（不再有 9 个 button）；rail（28px）宽度下触发器仍完整容纳字形 + 状态点 + 尖角。"
+    },
+    {
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "弹窗按「是否注入了 opener」分为两组，列出注册表全部模块：可点组的行打开该模块页面并关闭弹窗；无页组的行 disabled 并陈述既有 navigator.noPage 文案；三个分组标题与弹窗可访问名走字典。",
+      "evidence": "tests/module-picker.client.spec.tsx"
+    },
+    {
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "关闭与键盘契约：Escape、外部指针按下、选择模块三者均可关闭；触发器暴露 aria-expanded；弹窗行具备 menu/menuitem 角色；Escape 关闭后焦点回到触发器；禁用行同时暴露 disabled 与无页文案。",
+      "evidence": "tests/module-picker.client.spec.tsx"
+    },
+    {
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "组合未变：sidebar.footer.action 注册的 id、order、locale 均未动，生成的 client catalog 逐字节不变（verify-client-catalog 不因本任务转红）；无当前会话时触发器照旧拒绝打开。",
+      "evidence": "pnpm run verify-client-catalog + tests/browser-plugin.client.spec.tsx（不改动即绿）"
+    },
+    {
+      "id": "S5",
+      "layer": "L4",
+      "scenario": "真实应用（taolu profile，端口 3180）：左栏底部只有一个入口；打开后列出全部模块；选文献计量打开其页面；选 MIMIC 说明为何打不开。本包无自动化 e2e 车道，此项为手工证据 + 截图。",
+      "evidence": "真实运行的截图与会话日志片段，由架构师或独立审查者核对，不由实现者自述"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "读 ModuleNavigator.tsx / modules.ts / faces.ts / ModuleState.tsx 与同座位的 CordisPanel 先例，确认触发器与弹窗的边界；检查 ui-primitives 的 Menu 契约",
+      "evidence": "边界清单 + 选定原语与理由写入交付说明",
+      "id": "A1",
+      "owner": "implementer"
+    },
+    {
+      "action": "把网格换成单触发器（默认模块名 + 状态点 + 尖角），保留无会话拒绍与 noPage 文案语义",
+      "evidence": "pnpm run test:gui 中本包用例全绿",
+      "id": "A2",
+      "owner": "implementer"
+    },
+    {
+      "action": "新增 ModulePicker.tsx/.module.css：就地 Menu（side=top），两组分组（有 opener / 无 opener），无页行 disabled + noPage 文案",
+      "evidence": "tests/module-picker.client.spec.tsx 全绿",
+      "id": "A3",
+      "owner": "implementer"
+    },
+    {
+      "action": "补 locales.ts：弹窗可访问名 + 两个分组标题 + aria-expanded 文案（zh 为键集真源，en 同步）",
+      "evidence": "pnpm run verify-client-ui-i18n 全绿",
+      "id": "A4",
+      "owner": "implementer"
+    },
+    {
+      "action": "重写导航器相关测试：taolu-research-panel.client.spec.tsx 的导航器块（含 9 button / 9 「已接入」 / 点击打开 / rail 用例）与 navigator-styles.client.spec.ts 的包含关系断言",
+      "evidence": "pnpm run test:coverage 中本包每文件 100%",
+      "id": "A5",
+      "owner": "implementer"
+    },
+    {
+      "action": "同步 README 三件套（README.md:12 的「另外两个模块」与 :30-32 的网格描述已失效）并重录配对 sidecar；写 Agent Note 三件套",
+      "evidence": "doc-sync 与 verify-translation-pairing 通过",
+      "id": "A6",
+      "owner": "implementer"
+    },
+    {
+      "action": "重建浏览器产物，在真实应用上录 S5 证据（一个入口 / 列出全部 / 选文献计量 / 选 MIMIC）",
+      "evidence": ".artifacts/ 下的截图 + 构建退出码",
+      "id": "A7",
+      "owner": "implementer"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 5,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx",
+      "purpose": "把两列按钮网格换成单一触发器：默认模块（TAOLU_DEFAULT_MODULE）的字形 + 名称 + 可用性点 + 尖角；持有弹窗开关的组件本地 useState；保留无会话拒绍与 noPage/noSession 文案语义。触发器只能说「默认模块」——底部读不到右栏正在显示哪一页，不得写成「当前模块」。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.module.css",
+      "purpose": "删除网格与单元格类；补触发器（宽栏与 28px rail 两种形态）与其包含关系，使 navigator-styles 能继续守住新样式。"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModulePicker.tsx",
+      "purpose": "弹窗本体：就地 Menu（portal=false, side=top, align=start），按是否注入 opener 分两组列出注册表全部模块；有页行可点并 openTab，无页行 disabled 并陈述 navigator.noPage。Menu 已自带外部指针与 Escape 关闭、Escape 后焦点回锚点。若 Menu 不可用，改用 useAnchoredPosition + useDismissOnOutsidePointer（同 stat-dialog.ts）。"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModulePicker.module.css",
+      "purpose": "弹窗列表与分组标题样式；仅语义 token，不写字面色值；注明列表最大高度（侧栏内九行会滚动）。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "新增弹窗可访问名、两个分组标题、aria-expanded 所需文案；已有的 navigator.* / module.* / module.availability.* 原样复用，不新增状态词表。"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx",
+      "purpose": "S2 与 S3：分组、可点/禁用行、三种关闭方式、aria-expanded、menu 角色、Escape 焦点回归；弹窗与关闭分支需逐步覆盖到 100%。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/taolu-research-panel.client.spec.tsx",
+      "purpose": "重写导航器行为块（:131-248）：原来的 9 个 button、9 个「已接入」、逐模块 disabled、点击打开、no-page 标题、九个全名、rail 用例全部改为触发器的形态；并加无会话拒绍断言。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/navigator-styles.client.spec.ts",
+      "purpose": "原断言了五个网格声明；重写为触发器的包含关系断言，不要删——否则新 CSS 失去唯一守卫。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "修掉已失效的描述：:12 「另外两个模块 state Not connected」与 :30-32 的两列网格/单元格换行/网格下方默认页一句；改为单入口 + 弹窗与分组规则。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "中文页与英文页同步同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "两侧改完后重录配对哈希。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-14-module-picker-in-sidebar-foot.md",
+      "purpose": "本切片的 Agent Note：为何用单入口 + Menu；分组依据是「本包是否注入 opener」而非研究领域分类；以及触发器只能命名默认模块（底部读不到右栏当前页）这一已知限制。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-14-module-picker-in-sidebar-foot.zh.md",
+      "purpose": "中文页与英文页同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-14-module-picker-in-sidebar-foot.i18n.yaml",
+      "purpose": "与两份正文成对的翻译一致性 sidecar。"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".artifacts/",
+      "purpose": "S5 的手工证据：真实应用上左栏单入口、弹窗展开、选文献计量、选 MIMIC 的截图（gitignored）。"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "acceptedScope": "机制与范围；「是否注入 opener」作为分组依据（不需新分类法）；Menu 作为原语（同座位已有 CordisPanel 先例）；预算 honest（5 个生产文件）；格子→触发器的 S4 断言（注册点不动则 catalog 不变）",
+    "correctionsApplied": [
+      "把 tests/taolu-research-panel.client.spec.tsx 加入账本（它才是断言导航器行为的地方：9 button / 9 已接入 / 逐模块 disabled / 点击打开 / no-page 标题 / rail）",
+      "从账本移除 tests/browser-plugin.client.spec.tsx（它钉的是注册 id/locale，本任务不动）",
+      "原语不再是开放项：改为就地 Menu（side=top）；备选 useAnchoredPosition + useDismissOnOutsidePointer",
+      "触发器语义改正：显示 TAOLU_DEFAULT_MODULE，不是「当前模块」（底部读不到右栏当前页）",
+      "补 S3 的键盘/ARIA 契约与 S1 的 rail 宽度用例"
+    ],
+    "residualRisks": [
+      "触发器名称与实际所看页面可能不一致：这是可持久的歧义，修真需要一个新的状态源（store 或会话级读取），会破坏「不加 store」的前提；是最可能的下一个需求",
+      "28px rail 要容纳字形 + 状态点 + 尖角，可能拥挤；jsdom 不做布局，只能靠 CSS spec 或浏览器",
+      "九行弹窗在 270px 侧栏内会滚动，列表最大高度是设计决定",
+      "删除网格后 .grid/.module/.label 等类部分变成死 CSS；navigator-styles spec 必须改写而不能删",
+      "README.md:12 在本改动之前就已经陈旧（「另外两个模块 state Not connected」），不得只补网格那一段"
+    ],
+    "reviewer": "independent read-only plan reviewer (subagent, distinct from the author)",
+    "status": "accepted",
+    "summary": "独立复审 verdict: accepted with required ledger corrections——机制、范围与预算经核对成立；五项修正均为账本/措辞级，设计不变。"
+  },
+  "stopConditions": [
+    "弹窗需要一个新 slot、新 store、新会话事件或新的注入动词 —— 停止并回报（本切片的全部状态都是组件本地的）",
+    "改动溢出到 packages/client/ui-taolu-research/ 之外（.agents/notes/ 与 .artifacts/ 除外）—— 停止并回报",
+    "必须改动 modules.ts / ModuleState.tsx / faces.ts / index.ts 的注册点 —— 停止并回报（那会牵动另一条线的注册表或生成的 catalog）",
+    "必须修改 packages/taolu/** —— 停止并回报（那是后端工作线）",
+    "ui-primitives 的 Menu 无法在 sidebar.footer.action 座位使用 —— 先改用 stat-dialog.ts 的锚定/关闭组合；若两条路都不可行，停止并回报",
+    "每文件 100% 覆盖率无法在不造假行为的前提下达成 —— 停止并回报具体文件与行",
+    "真实应用无法在本机跑起来（无 taolu profile 或无凭据）—— S5 如实记「未做」，不得用构造数据冒充"
+  ],
+  "taskId": "IMPL-UI-V2-001",
+  "title": "左栏模块入口：单入口触发器 + 弹窗选择（Menu）",
+  "userConfirmation": "用户先要求「左下角选模块做成弹窗来选吧，后面还有很多很多呢」；在本切片交付后追问「我左边栏的弹窗功能呢」；架构师报告弹窗被本切片排除、以及另一条工作线在 14:49 把注册表扩到 9 个模块且导航器仍是网格后，用户回答「好的，你们并不冲突，你是纯前端，它是纯后端」，授权继续。",
+  "userQuestion": "「我左边栏的弹窗功能呢」——用户在 V1 交付后发现左栏仍是模块网格，要求补上此前已批准的「选模块弹窗」。用户明确分工：本任务为纯前端（packages/client/ui-taolu-research/**），另一条工作线为纯后端（packages/taolu/tool-*/**），两者不冲突。",
+  "userVisibleResult": "左栏底部不再是一堆模块按钮，而是一个入口：显示默认模块的名字与接入状态。点开后是一个弹窗，按「有独立工作页」与「仅会话内可用」两组列出全部模块——有页面的点一下就切过去，没有的如实标注为什么打不开。",
+  "whyNotSmaller": "用户已两次要求模块入口改为弹窗（「后面还有很多很多呢」「我左边栏的弹窗功能呢」）。另一条工作线刚把注册表从 5 个扩到 9 个，两列网格在侧栏底部已经占 5 行，继续增长会压垮侧栏；保持网格即保持已知的扩展性缺陷。最小替代方案（只把注册表扩到 9 个、导航器不动）正是当前已存在的状态，交付不了用户要的形态。",
+  "smallestAlternative": "保持两列网格不动，只把注册表从 5 个扩到 9 个（即另一条线已经做的）。"
+}

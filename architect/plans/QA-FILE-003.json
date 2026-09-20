@@ -1,0 +1,70 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "grep 全仓 TaoluQaErrorCode 仅 index/errors/result/tool 四文件；result.ts:33-45 是唯一全穷尽映射，其余为类型引用",
+      "id": "U1",
+      "layer": "L1",
+      "scenario": "result.ts 的 FAILURE_STATUS 恰增三行（FILE_TYPE_UNSUPPORTED/FILE_UNREADABLE/FILE_TOO_LARGE → 'failed'），字母序就近，无其它改动；全仓无第二个穷尽消费点需要同步"
+    },
+    {
+      "evidence": "实现者在 tool-qa 包 tsc 通过后报告",
+      "id": "U2",
+      "layer": "L1",
+      "scenario": "tool-qa 包 tsc 在 errors.ts 新码 + result.ts 三行后编译通过（satisfies 全穷尽检查绿）"
+    },
+    {
+      "evidence": "实现者 vitest 报告：新码路径的 status 断言",
+      "id": "U3",
+      "layer": "L1",
+      "scenario": "新码行为路径被实现者的新用例覆盖：三码经 failure() 落定 'failed'，非 cancelled；qaStatusFromFailure 对新码返回 failed"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "架构师直改 packages/taolu/tool-qa/src/result.ts：FAILURE_STATUS 增三行新码→'failed'",
+      "dependsOn": [],
+      "evidence": "U1 证据；实现者后续 tsc/vitest 绿",
+      "id": "C1",
+      "owner": "architect"
+    },
+    {
+      "action": "通知实现者：result.ts 已修复，可跑 tool-qa 包 tsc+vitest",
+      "dependsOn": [
+        "C1"
+      ],
+      "evidence": "send_message 回执",
+      "id": "C2",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 1,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-qa/src/result.ts",
+      "purpose": "FAILURE_STATUS 全穷尽映射补 QA-FILE-001 新增的三个稳定错误码（FILE_TYPE_UNSUPPORTED/FILE_UNREADABLE/FILE_TOO_LARGE → 'failed'，均非取消）；该映射 JSDoc 明言加码不同步即编译失败"
+    }
+  ],
+  "intentType": "cleanup",
+  "planReview": "null",
+  "stopConditions": [
+    "result.ts 需要超出 FAILURE_STATUS 三行增补的改动（例如映射语义变化、qaStatusFromFailure 逻辑变化）——立即停手报告",
+    "发现第二个 TaoluQaErrorCode 穷尽消费点需要同步——立即停手报告，不自行扩账本"
+  ],
+  "taskId": "QA-FILE-003",
+  "title": "QA-FILE-001 连带同步：result.ts 全穷尽失败状态映射补三新码",
+  "userConfirmation": "实现者 e7778e4e 执行中报告（2026-09-16 会话内消息）：errors.ts 新增三码后 result.ts FAILURE_STATUS 全穷尽映射编译失败，其围栏无权写该文件；架构师已独立复核（grep 全仓 TaoluQaErrorCode，result.ts 为唯一穷尽消费点）。",
+  "userQuestion": "实现者发现第三处账本外但必须同步的文件（tool-qa 结果封套的全穷尽失败状态映射），如何处置？",
+  "userVisibleResult": "无用户可见变化；新错误码在右栏与转录中按既有 'failed' 状态呈现（非取消），与其它 INVALID_INPUT 类失败同形。",
+  "whyNotSmaller": "无更小方案：映射是编译期全穷尽检查，加码不同步它 tool-qa 包无法编译；不新开任务则在主任务 scope check 中必然越界。"
+}

@@ -1,0 +1,47 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "四包 vitest 输出 + 新投影 spec", "id": "P1", "layer": "L2", "scenario": "四工具包投影单元：各包 vitest 0 + 新投影 spec（taoluMimic/taoluFaers/taoluMr/taoluNetworkPharmacology）；mimic「存量结果无 meta→优雅空态」可证伪断言（点名状态与文案键 mimic.projection.legacyNoMeta，并断言该 run 的 wire 值仍过 viewSchema 解析不抛）；子调用（exec.parent!==undefined）不落 meta 的边界同样走优雅态并写入验收" },
+    { "evidence": "mimic 新运行 tool/result.meta 存在且过校验的断言 + 既有七 spec（baseline/branches/config/feasibility/funnel/pg-client/wire）全绿 + 双声明文案断言", "id": "P2", "layer": "L2", "scenario": "mimic 行为变化如实：新运行的 tool/result 携带持久 meta 且可验证；既有 spec（零患者行/双声明/三态）不破；README/Model Experience 同步更新（不再有「纯文本无 meta」旧话）" },
+    { "evidence": "panel/浏览器 spec 的 openable/disabled 集合断言 + modules.ts/README 双语", "id": "P3", "layer": "L2", "scenario": "开点面 10/10：openable 全集、disabled 集清空，modules.ts 注释/README 双语/spec 三处一致；ModulePicker.module.css 与各处陈旧计数零残留" },
+    { "evidence": "各命令原始输出与退出码；指纹与锁文件 diff-of-diffs；限定归因清单", "id": "P4", "layer": "L3", "scenario": "门禁与不越界：四包 vitest 各 0（含各自 loader-composition 同步加投影服务行——geo 先例——连带已认入本卡）；client tsc/vitest/i18n/summaries/md-links 0 + 四页 per-file 100%；五对 README pairing --write 后 scoped 0；verify-package-readme-model-experience/-limitations 全仓 0；四预设 yml/cordis.patch.yml/web-app package.json 指纹不变；不偷改任何 tool description（EN docs/tool-catalog.md 在账本外）；锁文件增量恰为 5 个 importer 段（tool-mimic/tool-faers/tool-mr/tool-network-pharmacology/ui-taolu-research）；docs/module-graph 三件由 gen-doc-graphs 重生成并单列「生成型文档同步」；相对冻结基线 porcelain delta ⊆ 账本" }
+  ],
+  "actionChecklist": [
+    { "action": "四工具包投影单元（geo 形制）：projection.ts 单元 + inject 加 sessionProjections + index 注册 + package.json deps(zod)/devDeps(dsh-session、dsh-session-projection) + tsconfig references(core/session、session/session-projection) + 投影 spec；netpharm 先把现值投影器改名 presentation.ts（unit 进 projection.ts，两 importer 同步）", "evidence": "各包 vitest + 投影 spec", "id": "T1", "owner": "impl-projections" },
+    { "action": "mimic 特有：mimicMetaFromValue/mimicResultMeta + output.presentationMeta（行为变化）+ README 同步 + legacyNoMeta 优雅空态 spec", "evidence": "P2", "id": "T2", "owner": "impl-projections" },
+    { "action": "faers/mr/netpharm 两条失真 README 修正（faers:145 已注册仍写 deferred；netpharm:152 no-projection-unit 落地当刻失真）+ 各自 Model Experience/限制节同步", "evidence": "文档门禁输出", "id": "T3", "owner": "impl-projections" },
+    { "action": "ui-taolu-research 四页（镜像 geo/cohort 落地态，符号以 ModuleStrip.tsx 等卡 1 落地态为准；开工前置条件：卡 1 已验收解绑且目录静默）+ 开点面 10/10 + README 三件套重录", "evidence": "P3/P4", "id": "T4", "owner": "impl-projections" },
+    { "action": "pnpm install --lockfile-only（唯一 owner 收尾跑，五 importer 段）+ 独立复审 + 架构师验收", "evidence": "P4 + 复审记录", "id": "T5", "owner": "architect" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 0, "newSchedulers": 0, "productionFiles": 5, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "modify", "owner": "impl-projections", "path": "packages/taolu/tool-mimic/", "purpose": "投影单元 taoluMimic + presentationMeta（行为变化：结果自此携带持久 meta）+ zod/session-projection 接线 + README 三件套同步" },
+    { "kind": "production", "operation": "modify", "owner": "impl-projections", "path": "packages/taolu/tool-faers/", "purpose": "投影单元 taoluFaers（meta=FaersSignalPrecheckRecord）+ 接线 + 失真 README:145 修正" },
+    { "kind": "production", "operation": "modify", "owner": "impl-projections", "path": "packages/taolu/tool-mr/", "purpose": "投影单元 taoluMr（meta=TaoluMrResult，复用 resultSchema）+ 接线" },
+    { "kind": "production", "operation": "modify", "owner": "impl-projections", "path": "packages/taolu/tool-network-pharmacology/", "purpose": "现值投影器改名 presentation.ts；projection.ts 装会话投影单元（meta=NetworkPharmacologyMeta）；解除零依赖约束加 zod；README:152 重写" },
+    { "kind": "production", "operation": "modify", "owner": "impl-projections", "path": "packages/client/ui-taolu-research/", "purpose": "四页 Workspace+view+css+i18n+注册面+specs；开点面 10/10；README 三件套重录" },
+    { "kind": "generated", "operation": "modify", "owner": "impl-projections", "path": "pnpm-lock.yaml", "purpose": "仅 5 个 importer 段声明面增量（主代理收尾一次性 pnpm install --lockfile-only；b1 模式无子代理）" },
+    { "kind": "generated", "operation": "modify", "owner": "impl-projections", "path": "docs/module-graph.md", "purpose": "gen-doc-graphs 重生成（四包 inject/依赖变化：tools → session, session-projection, tools；netpharm 新增 zod 边）" },
+    { "kind": "generated", "operation": "modify", "owner": "impl-projections", "path": "docs/module-graph.zh.md", "purpose": "同上（重生成）" },
+    { "kind": "generated", "operation": "modify", "owner": "impl-projections", "path": "docs/module-graph.i18n.yaml", "purpose": "同上（重生成）" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "3b88f63f-91fe-4c2e-8e76-ab9b3823c275 (deepseek-flash, read-only)",
+    "status": "accepted",
+    "summary": "R1 changes-required 六项全部采纳并获复审者明示『改完即可派发』：MF-1 显式授权 workspace 依赖 + zod（dependencies，与 geo/cohort/tcga/mr 同）并附逐包接线矩阵（devDeps=dsh-session/dsh-session-projection；tsrefs=core/session、session/session-projection）；MF-2 锁文件唯一 owner=主代理收尾一次 install，五 importer 名单进验收，子代理禁跑安装（b1：三子代理弃用，单写者 writingAgents=1）；MF-3 ⑤ 串行——待 MODULE-PAGES-ALL-001 验收关闭后开工，符号按卡 1 落地态（ModuleStrip.tsx 等）；MF-4 采 (b) netpharm 现值投影器改名 presentation.ts、单元进 projection.ts（两 importer 同步）；MF-5 newBusinessStates=0（口径：投影=派生视图、mimic meta=新持久数据字段非生命周期状态，照 TCGA 先例；载荷如实写进 userVisibleResult/验收）；MF-6 验收补齐（pairing 五对、工具侧三文档门禁、legacyNoMeta 可证伪断言、子调用无 meta 边界、mimic 既有 spec 点名、禁改 tool description 停止条件、faers:145/netpharm:152 失真 README 修入卡）。"
+  },
+  "smallestAlternative": "只做有投影的两包（geo/cohort 已done）+ mimic 一页，但用户原话是全部开启，四包投影是硬前提。",
+  "stopConditions": [
+    "需要外部包（zod 除外）或改 Host/预设 yml/任何 tool description → 停止并报告（EN tool-catalog 在账本外）",
+    "投影需要编造信封不存在的字段 → 停止并报告",
+    "账本 6 项之外由本次执行新增的改动 → 停止并报告（既存脏改动不算，逐条归因）",
+    "卡 1 目录仍在写入时开工 ⑤ → 停止并等待静默"
+  ],
+  "taskId": "MODULE-PROJECTIONS-001",
+  "title": "四工具包投影单元 + 最后四页（全部开启收尾）",
+  "userConfirmation": "用户 2026-09-16「给我全部开启」直接指令 + 「我可以看到mimic的微型SAAS吗」点名 MIMIC 页面；本轮按直接指令执行，独立复审照做。",
+  "userQuestion": "是否派发最后一批：四工具包投影 + mimic/faers/mr/netpharm 四页？",
+  "userVisibleResult": "mimic/faers/mr/network-pharmacology 四模块右栏页上线（composer 提交、状态/结论/证据/限制齐全）；开点面 10/10——全部已接入模块可点开；mimic 结果自此携带持久聚合 meta（含漏斗与判定），存量会话优雅提示重跑。",
+  "whyNotSmaller": "只补投影不建页则模块仍不可点，违背用户指令；只建页不补投影则页面永远空态（投影键不存在）。"
+}

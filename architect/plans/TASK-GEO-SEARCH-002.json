@@ -1,0 +1,566 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "packages/taolu/tool-geo-datasets/tests/*.spec.ts（config/wire/match/library/tool 全覆盖，含 exact-limit 与 over-limit 两例）",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "过滤语义与合并规则可验：seqType 按、分段精确匹配（转录组不命中单细胞/空转）；六个过滤条件各自能排除；合并后的记录数等于数据集列去重数；空测序技术行保留且被该过滤排除；分组截断在结果中如实披露"
+    },
+    {
+      "evidence": "packages/taolu/tool-geo-datasets/tests/loader-composition.spec.ts + packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "四个 preset（售前/方案/运营/售后）的精确工具集合断言包含新工具；库路径经 TAOLU_GEO_LIBRARY_PATH 注入，未配置时激活即报 libraryPath must not be blank，而不是静默返回空"
+    },
+    {
+      "evidence": "packages/client/ui-taolu-research/tests/{geo-workspace,browser-plugin}.client.spec.tsx + verify-client-ui-i18n",
+      "id": "S6",
+      "layer": "L3",
+      "scenario": "调研结果卡由原始事件与持久结果元数据派生渲染；选项值始终是 wire 字面量（人/小鼠/大鼠、转录组/…），标签全部走 locales 字典；页面/插槽/销毁顺序的精确断言同步更新"
+    },
+    {
+      "evidence": "生成器重跑后 git diff 仅含本任务引入的行；预存红项与克隆数在任务报告里逐条列出对照冻结值",
+      "id": "S8",
+      "layer": "L4",
+      "scenario": "本任务触及文件的文档门禁全绿；预存红项（translation-pairing / config-catalog / duplication）在冻结时已记录基线且数量不增；快照缺口带语料库理由记录"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "action": "写 tools/build-library.py：读 geo_data_cleaned.pkl，按“数据集”分组合并（标量首非空、物种/测序类型/词条取并集、sampleCount 取 max、分组；联接截断），移植 step1 清洗 + step2 词条提取 + 生存关键词预后增补；测序类型分词限定闭集 {转录组,单细胞转录组,空间转录组}，越集即失败；空测序技术行保留并计数；字段逐项按 wire 上限（字符+UTF-8 字节）断言，越界构建失败；输出 geo-datasets.jsonl + geo-datasets.meta.json（含源路径/sha256/行数/空值计数/字段最大值）",
+      "owner": "implementer",
+      "evidence": "实跑生成物：记录数等于 pkl 中唯一 GSE 数（146258），抽检 GSE100961；meta 中源 sha256 与空值计数落盘"
+    },
+    {
+      "id": "A2",
+      "action": "包骨架与配置：package.json（依赖 schemastery/zod + @deepseek-ai/dsh-taolu-disease-taxonomy，peer cordis）、tsconfig.json（leaf，extends tsconfig.base.json，rootDir src、outDir lib/types）、src/{index,types,constants,errors,wire}.ts；config.ts 用描述符表的独立写法（避开 POSITIVE_FIELDS/CEILING_FIELDS 克隆家族），字段全必填：libraryPath（非空）/maxLibraryBytes/maxDatasets/maxTerms/maxTermChars/maxMatches",
+      "dependsOn": [
+        "A1"
+      ],
+      "owner": "implementer",
+      "evidence": "typecheck 通过；空 libraryPath 在激活时报 must not be blank（与 tool-mr/tool-cohort-dictionary 同款）"
+    },
+    {
+      "id": "A3",
+      "action": "实现 library.ts（逐行读 JSONL，按 (size, mtimeMs) 的 fiber 级 memo，无 TTL；返回读到的那份字节的 sha256/mtime/记录数）与 match.ts（复用 disease-taxonomy 的 MatchLevel：整串命中=MATCH_EXACT、词条为疾病文本首条=MATCH_PRIMARY、其余出现/前缀=MATCH_SECONDARY，配合 computeMatchLevel 与 getSynonyms；加权排序按 GEOAI app.py 的 rank/specificity 规则）",
+      "dependsOn": [
+        "A2"
+      ],
+      "owner": "implementer",
+      "evidence": "纯函数单测：分级、打分、memo 在 mtime/size 变化后重读"
+    },
+    {
+      "id": "A4",
+      "action": "实现 tool.ts（taolu_geo_dataset_search：diseaseTerms 1..8 必填 + species/tissueKeyword/seqType/seqTech/tumorType/hasClinical/hasPrognosis/minSamples 可选；seqType 按、分段精确匹配）、result.ts（status=matches|no_match；失败码 SOURCE_MISSING/SOURCE_OVER_BOUND/INVALID_LIBRARY/INVALID_INPUT/CANCELLED 各自独立形态；分组截断如实披露）、projection.ts（工具邻近注册，供 Web 卡片派生）；钉死模型可见文本（工具描述、边界结论、no_match 只读这份库）",
+      "dependsOn": [
+        "A3"
+      ],
+      "owner": "implementer",
+      "evidence": "工具注册；每个失败臂有单测；返回集带上限后的完整载荷（含截断标记）"
+    },
+    {
+      "id": "A5",
+      "action": "包级单测：配置空值与上限（exact/over-limit）、wire 多字节字节限、合并规则不变量（记录数/并集/空测序技术行/空数据集行拒绝）、seqType 闭集精确匹配、词条分级与打分、memo 重读、分组截断披露",
+      "dependsOn": [
+        "A4"
+      ],
+      "owner": "implementer",
+      "evidence": "本包测试全绿且并发下稳定"
+    },
+    {
+      "id": "A6",
+      "action": "REAL 组合测试（测试专用 cordis.yml 经 Loader 启动，fixture 库）断言工具入目录、一次调用返回带来源指纹的结果；并在 packages/bundle/taolu-web/tests/entry-composition.spec.ts 里更新四个 preset 的精确工具集与 TAOLU_GEO_LIBRARY_PATH 的保存/恢复",
+      "dependsOn": [
+        "A4"
+      ],
+      "owner": "implementer",
+      "evidence": "两个 spec 通过"
+    },
+    {
+      "id": "A7",
+      "action": "Client：geo-view.ts 新增调研结果投影；GeoWorkspace.tsx 新增数据集调研模式（六筛选 + 长需求框，保留 GSE 核验）；modules.ts/index.ts/locales.ts 登记新页面与双语标签（选项值恒为 wire 字面量，仅标签本地化）；更新 geo-workspace.client.spec.tsx、browser-plugin.client.spec.tsx（页面/插槽/销毁顺序精确断言）、geo-fixtures.client.ts",
+      "dependsOn": [
+        "A4"
+      ],
+      "owner": "implementer",
+      "evidence": "client 测试全绿；verify-client-ui-i18n 无硬编码"
+    },
+    {
+      "id": "A8",
+      "action": "部署接线：四个 preset 各加一行（libraryPath 读 TAOLU_GEO_LIBRARY_PATH）；start-taolu.ps1 加 -GeoLibraryPath 参数 + 环境变量 + Test-Path 告警 + echo 回显；start-taolu-production.ps1 加环境变量赋值与 here-string 行",
+      "dependsOn": [
+        "A2"
+      ],
+      "owner": "implementer",
+      "evidence": "entry-composition 通过；启动器文本抽检包含新变量"
+    },
+    {
+      "id": "A9",
+      "action": "技能：新增 assets/taolu/skills/geo-dataset-research.md（长需求拆解、同义词只向下扩展禁向上泛化/否定词陷阱、空转→空间转录组映射、样本量判据、快照库边界、与 taolu_geo_feasibility 的组合链）；更新 skills/README.md 索引；full-library-research 正本 + .agents/skills/full-library-research/SKILL.md 派生副本的 geo 行（调研→新工具，核验→taolu_geo_feasibility），改动前重读文件，若已被并行工作流改动则窄范围重贴",
+      "dependsOn": [],
+      "owner": "implementer",
+      "evidence": "两个副本 geo 行一致且只动该行"
+    },
+    {
+      "id": "A10",
+      "action": "注册面：跑 scripts/gen-tsconfig-paths.ts 生成别名区；登记 tsconfig.host.json/tsconfig.client.json/ui-taolu-research/tsconfig.json；ui-taolu-research/package.json 加 devDependency 与 dsh.client.inject；bundle/taolu-web/package.json 加依赖；pnpm install 更新 pnpm-lock.yaml importer；scripts/gen-tool-catalog.ts 登记并重生 tool-catalog/module-graph/config-catalog 三组文档（含 .zh.md/.i18n.yaml）",
+      "dependsOn": [
+        "A2"
+      ],
+      "owner": "implementer",
+      "evidence": "verify-tsconfig-paths、verify-cordis-config、verify-module-graph、verify-config-catalog、gen-tool-catalog 完整性检查均通过或仅保留预存红项"
+    },
+    {
+      "id": "A11",
+      "action": "文档与笔记：包 README 双语 + README.i18n.yaml（含 Model Experience、Known Limitations 与数据源身份，因 meta.json 不入库）；assets/taolu/geo-library/README 双语 + i18n，说明数据来源、构建命令、schema、TAOLU_GEO_LIBRARY_PATH；packages/taolu/README 双语 + i18n 加行；ui-taolu-research README 双语；新增 Agent Note（.agents/notes/proposed/ 下 .md/.zh.md/.i18n.yaml 三件套，状态以 .agents/notes/README.md 为准）",
+      "dependsOn": [
+        "A4",
+        "A7"
+      ],
+      "owner": "implementer",
+      "evidence": "verify-translation-pairing 对本任务新增配对无报错；预存红项数量不增"
+    },
+    {
+      "id": "A12",
+      "action": "门禁与基线：冻结时重测 pnpm run duplication（基线 83 clones/1203 lines，判据=植入后不增；projection.ts/wire.ts 同属克隆家族，新包写法需避开）；记录 translation-pairing 与 config-catalog 预存红项清单；跑 typecheck、lint、本包与 client 聚焦测试",
+      "dependsOn": [
+        "A5",
+        "A6",
+        "A7",
+        "A8",
+        "A10"
+      ],
+      "owner": "implementer",
+      "evidence": "各命令退出码与克隆数对照表写入任务报告"
+    },
+    {
+      "id": "A13",
+      "action": "快照：如环境有 DEEPSEEK_API_KEY 且快照框架可覆盖 taolu 工具（snapshots/ 现仅 acp、sdk、session、web，无 taolu 用例），录制含新工具调用的 recorded-session 并把 snapshots/** 补进账本；否则以语料库理由记录缺口",
+      "dependsOn": [
+        "A6"
+      ],
+      "owner": "implementer",
+      "evidence": "新增快照用例或报告中的缺口与理由"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 2,
+    "newPublicInterfaces": 4,
+    "newSchedulers": 0,
+    "productionFiles": 19,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/taolu/tool-geo-datasets/",
+      "purpose": "新包 @deepseek-ai/dsh-tool-geo-datasets：package.json/tsconfig.json/src/{index,types,constants,errors,wire,config,library,match,result,tool,projection}.ts + tools/build-library.py（转换脚本，不入 files 清单，从 checkout 调用）"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/taolu/tool-geo-datasets/tests/",
+      "purpose": "包级测试：config 空值与上限、wire 多字节边界、合并规则不变量、seqType 闭集精确匹配、词条分级与打分、memo 重读、bounds、投影、REAL 组合（Loader 启动）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/taolu/tool-geo-datasets/README.md",
+      "purpose": "英文包 README：Model Experience、数据源身份（meta.json 不入库故在此声明）、Known Limitations"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/taolu/tool-geo-datasets/README.zh.md",
+      "purpose": "中文包 README（与英文配对）"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/taolu/tool-geo-datasets/README.i18n.yaml",
+      "purpose": "双语配对一致性记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "assets/taolu/geo-library/README.md",
+      "purpose": "库资产说明：数据来源、构建命令、JSONL schema、合并规则、TAOLU_GEO_LIBRARY_PATH 约定"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "assets/taolu/geo-library/README.zh.md",
+      "purpose": "库资产说明中文配对"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "assets/taolu/geo-library/README.i18n.yaml",
+      "purpose": "双语配对一致性记录"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "assets/taolu/geo-library/.gitignore",
+      "purpose": "忽略生成的 geo-datasets.jsonl 与 geo-datasets.meta.json"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "assets/taolu/skills/geo-dataset-research.md",
+      "purpose": "数据集调研技能：长需求拆解、同义词只向下扩展铁律、测序类型映射、样本量判据、快照库边界、与 taolu_geo_feasibility 组合链"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "assets/taolu/skills/README.md",
+      "purpose": "技能索引登记新页"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "assets/taolu/skills/full-library-research.md",
+      "purpose": "geo 名册行：调研→taolu_geo_dataset_search，核验→taolu_geo_feasibility（窄范围改动，改动前重读）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/skills/full-library-research/SKILL.md",
+      "purpose": "上述正本的会话侧派生副本，同步同一行"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/proposed/2026-09-16-taolu-geo-dataset-research.md",
+      "purpose": "Agent Note（非平凡变更必备）：记录知识库入 SaaS、匹配/打分与 disease-taxonomy 复用、快照库边界等决定"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/proposed/2026-09-16-taolu-geo-dataset-research.zh.md",
+      "purpose": "Agent Note 中文配对"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/proposed/2026-09-16-taolu-geo-dataset-research.i18n.yaml",
+      "purpose": "Agent Note 双语配对记录"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "tsconfig.base.json",
+      "purpose": "别名区（经 scripts/gen-tsconfig-paths.ts 生成），新包才能被 cordis 配置源面解析"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "tsconfig.host.json",
+      "purpose": "Host 聚合加入新包 leaf 引用"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "tsconfig.client.json",
+      "purpose": "Client 聚合加入新包引用"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tsconfig.json",
+      "purpose": "面板工程引用新包（导入 /types）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/package.json",
+      "purpose": "devDependencies 与 dsh.client.inject 登记新包"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/bundle/taolu-web/package.json",
+      "purpose": "preset 行解析所需的依赖声明"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "pnpm-lock.yaml",
+      "purpose": "新 workspace 包的 importer（CI 以 --frozen-lockfile 安装）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "scripts/gen-tool-catalog.ts",
+      "purpose": "登记新包与工具行（未登记会被完整性检查拒绝）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/GeoWorkspace.tsx",
+      "purpose": "GEO 面板新增数据集调研模式，保留原 GSE 核验"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/geo-view.ts",
+      "purpose": "调研结果投影视图（数据集行、命中词条、总量/截断标记、来源）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/modules.ts",
+      "purpose": "新页面/模式的模块登记"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "页面与投影注册、导出"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "geo.research.* 双语文案（选项值保持 wire 字面量，仅标签本地化）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "文档化调研模式"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "中文配对更新"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "配对记录重录"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/geo-workspace.client.spec.tsx",
+      "purpose": "调研模式与结果卡用例"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/browser-plugin.client.spec.tsx",
+      "purpose": "页面/插槽/销毁顺序的精确等值断言同步（新增页面会打破现断言）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/geo-fixtures.client.ts",
+      "purpose": "新工具结果的 fixture"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml",
+      "purpose": "售前 preset 挂新工具行（libraryPath 读 TAOLU_GEO_LIBRARY_PATH）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+      "purpose": "方案 preset 同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml",
+      "purpose": "运营 preset 同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml",
+      "purpose": "售后 preset 同上"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "四个 preset 的精确工具集断言与环境变量保存/恢复"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "architect/launch/start-taolu.ps1",
+      "purpose": "-GeoLibraryPath 参数 + TAOLU_GEO_LIBRARY_PATH 赋值 + Test-Path 告警 + echo 回显"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "architect/launch/start-taolu-production.ps1",
+      "purpose": "生产启动脚本的环境变量赋值与 here-string 行"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "docs/tool-catalog.md",
+      "purpose": "工具目录登记（生成）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "docs/tool-catalog.zh.md",
+      "purpose": "工具目录中文登记（生成）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "docs/tool-catalog.i18n.yaml",
+      "purpose": "工具目录配对记录重录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "docs/module-graph.md",
+      "purpose": "模块图登记新包（生成）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "docs/module-graph.zh.md",
+      "purpose": "模块图中文登记（生成）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "docs/module-graph.i18n.yaml",
+      "purpose": "模块图配对记录重录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "docs/config-catalog.md",
+      "purpose": "配置目录登记新包的 Config（生成）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "docs/config-catalog.zh.md",
+      "purpose": "配置目录中文登记（生成）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "docs/config-catalog.i18n.yaml",
+      "purpose": "配置目录配对记录重录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/taolu/README.md",
+      "purpose": "组 README 包表加行"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/taolu/README.zh.md",
+      "purpose": "中文包表加行"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/taolu/README.i18n.yaml",
+      "purpose": "组 README 配对记录重录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "独立子代理复审（两轮，只读，实际运行 duplication / verify-translation-pairing / verify-config-catalog 三条门禁核对）",
+    "round1": "rejected：11 项必修（包注册面/启动器接线缺失、seqType 子串匹配是空操作、合并规则未定义、转换器未校验 wire 上界、克隆基线、disease-taxonomy 重复造轮子、并行工作流冲突、client 枚举值本地化、缓存双机制）",
+    "round2": "rejected 但给出明确验收路径：实质问题 3–14 已解决，剩余全在账本完整性与三处语义修正",
+    "conditions": "复审原文条件：以新任务 ID 重新注册，把这五类表面（四个 preset 挂载文件、pnpm-lock importer、docs/config-catalog 三件套、Agent Note 三件套、client 精确断言 spec 与 ui-taolu-research README 配对）写进 fileLedger 与 allow；冻结时重测克隆基线（today 83 clones / 1203 lines，非 86/1281）；把避开克隆的说明扩展到 projection.ts/wire.ts；写明数据集列为空与分组截断的披露规则；修正 MATCH_PRIMARY/MATCH_SECONDARY 的倒置映射",
+    "conditionsIncorporated": "以上条件已逐条落入本计划的 fileLedger、acceptanceScenarios、A1/A3/A5/A12 行动项与 stopConditions：四个 preset 与 launcher 均在账本；pnpm-lock.yaml、config-catalog 三件套、Agent Note 三件套、browser-plugin.client.spec.tsx、ui-taolu-research README 配对均已登记；MATCH 映射改为 整串=EXACT、疾病文本首条=PRIMARY、其余出现/前缀=SECONDARY；seqType 改为、分段精确匹配并对闭集外 token 构建失败；数据集列为空的行拒绝；分组截断在模型可见结果中如实披露；克隆基线以冻结时实测值为准且要求不增。",
+    "residualRisks": [
+      "工作树处于并行重构中（358 条 porcelain 记录，存在未跟踪的 tool-tcga/tool-research-report/full-library-research），共享文件（tool-catalog/module-graph/config-catalog/tsconfig.*）的生成差异可能混入他人改动——本计划声明生成物按生成器产出为准，不手工裁剪，并在基线冻结后只对本任务允许范围负责",
+      "translation-pairing 与 config-catalog 在本任务开始前即为红（skills/README.md、tool-catalog.md、config-catalog.md stale），因此 L4 判据是「本任务新增配对无报错 + 预存红项数量不增」，不宣称整条门禁转绿",
+      "快照：snapshots/ 现无 taolu 用例，若框架不支持或环境无 key，则以语料库理由记录缺口"
+    ]
+  },
+  "smallestAlternative": "只加工具与技能、不动面板（用户已选加面板）；只导入单细胞/空转子库（否决：方案设计同样需要 bulk 转录组证据）；接 GEOAI 8005 服务做 sidecar（用户否决）；用 FAISS 向量检索（否决：Agent 在环，同义词扩展由模型承担，避免 327MB 索引与 embedding 运行时）。",
+  "stopConditions": [
+    "D:\\claude\\GEOAI\\geo_data_cleaned.pkl 不可读——无法生成库资产，任务阻塞",
+    "生成记录数 ≠ pkl 中“数据集”列去重数——先停下查合并规则，不继续",
+    "测序类型出现闭集 {转录组, 单细胞转录组, 空间转录组} 之外的 token——转换器判失败并报告，不静默降级",
+    "冻结后 pnpm run duplication 克隆数高于基线——停下重构或抽共享代码，不带着新增克隆交付",
+    "四个 preset 的精确工具集断言或 entry-composition 因并行重构（tool-tcga/tool-research-report 等未跟踪包）无法稳定——记录并等待澄清，不自行改写他人预设",
+    "assets/taolu/skills/full-library-research.md 正本或其 .agents/skills 副本在实现期间被并行工作流改动——重读后窄范围重贴，冲突则报告",
+    "需要改 packages/core、agent-loop 或 preset 机制本身——超出范围，停下报告",
+    "发现必须手工裁剪生成物（tool-catalog/module-graph/config-catalog）才能过门禁——停下报告，不手工改生成文件"
+  ],
+  "taskId": "TASK-GEO-SEARCH-002",
+  "title": "GEO 数据集调研融合（第二轮修订）：知识库入库 + taolu_geo_dataset_search + 调研面板 + 技能",
+  "userConfirmation": "用户在本会话明确确认：不走 GEOAI sidecar，\"我们只需要把知识库拉过来，写好 saas 和 skill 就行\"；首期范围选\"只做调研检索\"；UI 形态选\"面板加数据集调研\"。本任务为此前未获复审通过、未写入注册表的第一版计划的修订重注册。",
+  "userQuestion": "如何把 GEOAI 的数据集调研业务（疾病/组织/物种/测序类型/临床/预后筛选 + 长需求拆解）融入当前 SaaS 的 GEO 模块，使其能为方案设计提供转录组/单细胞/空转数据集？",
+  "whyNotSmaller": "不做知识库就没有可检索的数据，模块失去存在意义；不做面板则用户没有稳定调研入口（用户已明确选择面板方案）；不写 skill 则 Agent 不知道何时拆需求、如何映射字段与解读边界。深度流水线（下载/质量评审/分组评审）与 FAISS 向量检索已明确排除在首期之外，即为本任务的最小可行边界。"
+}

@@ -1,0 +1,299 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "包目录含 package.json/tsconfig.json/src/tests/README 三件套；tsconfig.json references 为 []；cordis 在 peer+dev 均 workspace:^；tsconfig.host.json 含新包 reference；verify-tsconfig-paths --check 与 verify-module-graph --check 退出码均 0",
+      "id": "R1",
+      "layer": "L1",
+      "scenario": "新包骨架与注册点齐备"
+    },
+    {
+      "evidence": "从 yaml 解析的路线数与每条的 name/start_price_wan/price_text/evidence_query/screening_rule/green_minimum 与 TS 数据模块逐字段相等，差异数 0；路线数 14；manual_requirements 与 regular_delivery_months 均在",
+      "id": "R2",
+      "layer": "L2",
+      "scenario": "V1 路线目录逐字段等价"
+    },
+    {
+      "evidence": "夹具由包内 generate_fixtures.py 实测生成；总例数 ≥60；5 个 screening_rule 取值各 ≥3 例、green_minimum 边界前/恰好/后各 ≥1、_DATABASE_ROUTES 内外各 ≥1、_has_primary_disease_context 正反各 ≥1、_NEGATED_ROUTE_USAGE 反例 ≥1，且逐类做存在性断言；逐例相等数 = 总例数，不一致数 0",
+      "id": "R3",
+      "layer": "L2",
+      "scenario": "V2 筛选行为等价且夹具证明非空"
+    },
+    {
+      "evidence": "红线核验对同输入与原版给出相同通过/拦截判定；夹具含数字在 facts 中/不在/多数字部分命中/无数字四种情形",
+      "id": "R4",
+      "layer": "L2",
+      "scenario": "V3 红线核验行为等价"
+    },
+    {
+      "evidence": "grep 本包 src/ 无 fetch/http 客户端；tsc -b 退出码 0；V6 在 V5 之后且 src/** 无 .js/.d.ts/.d.ts.map/.js.map；vitest 退出码 0",
+      "id": "R5",
+      "layer": "L3",
+      "scenario": "V4/V5/V6/V7 无 HTTP 客户端、构建、残留与测试均通过"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "写 src/routes.ts：14 条路线 + manual_requirements + regular_delivery_months 机械转写",
+      "evidence": "路线数 14，字段逐项与 yaml 相等",
+      "id": "RA1",
+      "owner": "implementer"
+    },
+    {
+      "action": "写 src/screening.ts：5 个 screening_rule 取值 / 4 个分支的分派与证据判定，定义最小结构化输入（不依赖 tool-literature）",
+      "evidence": "无 HTTP 客户端；不 import tool-literature",
+      "id": "RA2",
+      "owner": "implementer"
+    },
+    {
+      "action": "写 src/redline.ts：数字溯源核验，用最小结构化输入表达 Section 所需内容",
+      "evidence": "四种情形均有断言",
+      "id": "RA3",
+      "owner": "implementer"
+    },
+    {
+      "action": "写 tests/fixtures/generate_fixtures.py 并用 Python 原版生成夹具",
+      "evidence": "生成命令、Python 路径、源 SHA-256、总例数与每类例数进报告",
+      "id": "RA4",
+      "owner": "implementer"
+    },
+    {
+      "action": "写测试并跑 V1/V2/V3 断言",
+      "evidence": "逐例相等数 = 总例数，不一致数 0",
+      "id": "RA5",
+      "owner": "implementer"
+    },
+    {
+      "action": "补包清单与注册点：跑 gen-tsconfig-paths 与 gen-module-graph，改 tsconfig.host.json，加门禁 SENTENCE_MODEL_EXPERIENCE 条目，登记组 README 包表，写 Agent Note",
+      "evidence": "两只 --check 门禁退出码 0",
+      "id": "RA6",
+      "owner": "implementer"
+    },
+    {
+      "action": "补 README 三件套并跑配对（中文代码块与英文逐字节相同）",
+      "evidence": "verify-translation-pairing 退出码 0",
+      "id": "RA7",
+      "owner": "implementer"
+    },
+    {
+      "action": "跑 V4/V5/V6/V7 并产出报告",
+      "evidence": "各项原始输出与退出码",
+      "id": "RA8",
+      "owner": "implementer"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 8,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/package.json",
+      "purpose": "包清单，骨架对齐 packages/util/values"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/tsconfig.json",
+      "purpose": "extends 基配置，references 为 []"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/src/index.ts",
+      "purpose": "公开导出"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/src/types.ts",
+      "purpose": "仅类型"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/src/routes.ts",
+      "purpose": "14 条路线 + manual_requirements + regular_delivery_months 数据模块"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/src/screening.ts",
+      "purpose": "5 个 screening_rule 取值的分派与证据判定，含最小结构化输入定义"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/src/redline.ts",
+      "purpose": "数字溯源核验"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "tsconfig.host.json",
+      "purpose": "references 增加新包路径"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/tests/routes.spec.ts",
+      "purpose": "V1 路线目录逐字段等价断言"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/tests/screening.spec.ts",
+      "purpose": "V2 筛选行为等价与覆盖面下限断言"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/tests/redline.spec.ts",
+      "purpose": "V3 红线核验等价断言"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/tests/fixtures/generate_fixtures.py",
+      "purpose": "用 Python 原版生成对照夹具，必须置于包内"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/tests/fixtures/equivalence.json",
+      "purpose": "Python 原版导出的对照夹具（具体文件名，不用 glob）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/README.md",
+      "purpose": "包契约，含 Known Limitations"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/README.zh.md",
+      "purpose": "中文对照"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/research-rules/README.i18n.yaml",
+      "purpose": "译文配对 sidecar"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "tsconfig.base.json",
+      "purpose": "生成的 paths 区，跑 gen-tsconfig-paths 生成"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/README.md",
+      "purpose": "组 README 包表登记新包"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/README.zh.md",
+      "purpose": "中文对照"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "packages/taolu/README.i18n.yaml",
+      "purpose": "配对 sidecar 重录"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "docs/module-graph.md",
+      "purpose": "跑 gen-module-graph 重新生成"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "docs/module-graph.zh.md",
+      "purpose": "中文对照重新生成"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "docs/module-graph.i18n.yaml",
+      "purpose": "配对 sidecar 重录"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "scripts/verify-package-readme-model-experience.ts",
+      "purpose": "在 SENTENCE_MODEL_EXPERIENCE 增加本包 {kind:'none'} 条目，对齐 util/deque"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "WAVE1-RULES-001",
+      "path": ".agents/notes/proposed/feature/2026-09-13-taolu-research-rules.md",
+      "purpose": "仓库规则要求非平凡改动同 PR 附 Agent Note"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "WAVE1-RULES-001",
+      "path": "pnpm-lock.yaml",
+      "purpose": "仅在新包产生新 importer 时"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "独立复审子代理（两轮，只读，实测抽查）",
+    "status": "accepted",
+    "summary": "第一轮以 3 条拒绝：①allow 漏 packages/taolu/README 三件套与 .agents/notes/** ②V2 无例数下限与逐类存在性断言、未覆盖全部 screening_rule 取值 ③事实误报：snowball_screening.py 实为 233 行（非 193）、redline.py 实为 80 行（非 61）、路线实为 14 条（非 13），且 snowball_catalog 与 report.Section 两个依赖未作处置。第二轮逐条核对已修复：allow 8 项全为具体路径无 glob；V2 已写明 5 个取值各 ≥3 例、边界前三态、数据库内外、正反例，总例数 ≥60 并逐类存在性断言；行数路线数按实测更正并加 Measure-Object -Line 少计警告；catalog 数据迁入 TS 模块而加载器不移植、Section 不移植改用最小结构化输入。复审独立复核了 _NEGATED_ROUTE_USAGE(:60)、_DATABASE_ROUTES(:44)、_has_primary_disease_context(:138)、green_minimum(:104) 均真实存在。必须修改项：无。"
+  },
+  "smallestAlternative": "只在 tool-literature 内加一个路线判断函数。但产品已有三个工具各自处理「这条路线能不能做」，且 14 条路线共用 5 个规则取值——内联会让第 4 个消费方再次复制。",
+  "stopConditions": [
+    "行为等价夹具出现任何不一致 → 停止，不得改夹具迁就实现",
+    "需要依赖 tool-literature 或引入新依赖 → 停止并报告",
+    "需要新增 HTTP 客户端 → 停止并报告",
+    "Python 不可用 → 停止并报告",
+    "需要改动 allow 清单以外的文件 → 停止并报告",
+    "emit 残留无法定位 → 停止",
+    "全仓递归扫描或单源超过 5 分钟的枚举 → 停止改用定向读取"
+  ],
+  "taskId": "WAVE1-RULES-001",
+  "title": "Wave 1：研究路线规则与核验内核（移植自 yunying）",
+  "userConfirmation": "用户 2026-09-13 指令：\"都一起做，按你推荐的继续执行\" —— 授权按架构师推荐的波次推进；本卡属 Wave 1「通用机制」中最高杠杆的切片。",
+  "userQuestion": "产品把「研究路线」写死在各个工具里（tool-gbd 只认 GBD、tool-literature 只算文献量），而 yunying 早已把路线做成目录、用 screening_rule 字段分派 5 种筛选规则。14 条路线共用 4 个代码分支，机制到位后加一条路线只需加一条配置；同时 yunying 的 redline.py 提供「LLM 论述里每个数字都必须溯源到事实」的核验，这是已迁移的三个模块都没有的诚实性保证。应否移植该通用机制？",
+  "userVisibleResult": "新增纯库包 packages/taolu/research-rules/：14 条研究路线目录（含 manual_requirements 与 delivery months）、5 个 screening_rule 取值的分派与证据判定、以及数字溯源核验。后续新增路线从「逐个实现」变为「加一条配置」。行为等价由 Python 原版生成的对照夹具逐例证明。",
+  "whyNotSmaller": "14 条路线共用 4 个代码分支，内联进任一消费方都会让其余消费方复制；redline 核验是产品核心不变量（未命中只说明所配置来源无命中）的实现手段，不属于任何单一工具。"
+}

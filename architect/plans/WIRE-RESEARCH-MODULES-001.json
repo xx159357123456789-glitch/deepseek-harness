@@ -1,0 +1,58 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "entry-composition.spec 退出码 0；导航器与实际注册一致", "id": "W1", "layer": "L1", "scenario": "七个工具在四入口预设中注册且导航器状态准确" },
+    { "evidence": "前端构建退出码 0；重启后导航器模块数增加", "id": "W2", "layer": "L2", "scenario": "前端构建通过且会话内工具可调用" },
+    { "evidence": "六道门禁退出码 0", "id": "W3", "layer": "L3", "scenario": "六道门禁退出码 0" }
+  ],
+  "actionChecklist": [
+    { "action": "四入口预设挂载工具行", "evidence": "每预设含新工具行", "id": "WA1", "owner": "impl-wire" },
+    { "action": "导航器与 locales 更新", "evidence": "前端构建通过", "id": "WA2", "owner": "impl-wire" },
+    { "action": "启动脚本环境变量 + entry-composition 矩阵更新 + README 同步", "evidence": "门禁退出码 0", "id": "WA3", "owner": "impl-wire" },
+    { "action": "架构师统一跑门禁 + 逐包验收", "evidence": "门禁退出码 0", "id": "WA4", "owner": "architect" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 0, "newSchedulers": 0, "productionFiles": 4, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "modify", "owner": "impl-wire", "path": "packages/client/ui-taolu-research/src/client/modules.ts", "purpose": "导航器模块新增" },
+    { "kind": "production", "operation": "modify", "owner": "impl-wire", "path": "packages/client/ui-taolu-research/src/client/locales.ts", "purpose": "新模块标签" },
+    { "kind": "production", "operation": "modify", "owner": "impl-wire", "path": "packages/client/ui-taolu-research/src/client/ModuleState.tsx", "purpose": "新模块图标" },
+    { "kind": "production", "operation": "modify", "owner": "impl-wire", "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx", "purpose": "导航器排序" },
+    { "kind": "test", "operation": "modify", "owner": "impl-wire", "path": "packages/client/ui-taolu-research/tests/taolu-research-panel.client.spec.tsx", "purpose": "导航器测试" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-wire", "path": "packages/client/ui-taolu-research/README.md", "purpose": "模块说明" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-wire", "path": "packages/client/ui-taolu-research/README.zh.md", "purpose": "中文对照" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-wire", "path": "packages/client/ui-taolu-research/README.i18n.yaml", "purpose": "配对记录" },
+    { "kind": "governance", "operation": "modify", "owner": "impl-wire", "path": "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml", "purpose": "运营入口挂载" },
+    { "kind": "governance", "operation": "modify", "owner": "impl-wire", "path": "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml", "purpose": "售前入口挂载" },
+    { "kind": "governance", "operation": "modify", "owner": "impl-wire", "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml", "purpose": "方案入口挂载" },
+    { "kind": "governance", "operation": "modify", "owner": "impl-wire", "path": "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml", "purpose": "售后入口挂载" },
+    { "kind": "governance", "operation": "modify", "owner": "impl-wire", "path": "packages/bundle/taolu-web/package.json", "purpose": "依赖新工具包" },
+    { "kind": "test", "operation": "modify", "owner": "impl-wire", "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts", "purpose": "入口矩阵更新" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-wire", "path": "packages/bundle/taolu-web/README.md", "purpose": "bundle 说明" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-wire", "path": "packages/bundle/taolu-web/README.zh.md", "purpose": "中文对照" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-wire", "path": "packages/bundle/taolu-web/README.i18n.yaml", "purpose": "配对记录" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-wire", "path": "packages/taolu/tool-network-pharmacology/README.md", "purpose": "工具目录锚链接" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-wire", "path": "packages/taolu/tool-network-pharmacology/README.zh.md", "purpose": "中文对照" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-wire", "path": "packages/taolu/tool-network-pharmacology/README.i18n.yaml", "purpose": "配对重录" },
+    { "kind": "governance", "operation": "modify", "owner": "impl-wire", "path": "architect/launch/start-taolu.ps1", "purpose": "新增环境变量" },
+    { "kind": "generated", "operation": "modify", "owner": "impl-wire", "path": "pnpm-lock.yaml", "purpose": "新包 importer" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "independent-reviewer",
+    "status": "accepted",
+    "summary": "Four-preset mounting verified consistent with NETPHARM card section 4 and plane-isolation test; netpharm i18n.yaml corrected to modify; no content-level issues found. No must-fix items remain."
+  },
+  "smallestAlternative": "Only mount the three existing tools; the user directed new modules to appear in the frontend.",
+  "stopConditions": [
+    "强制改挂 bundle 层 → 换任务重注册",
+    "六包任一构建失败 → 停",
+    "部署路径缺失 → 停",
+    "新增依赖或动 D:\\claude\\** → 停"
+  ],
+  "taskId": "WIRE-RESEARCH-MODULES-001",
+  "title": "把六个研究工具接进 taolu 产品（四入口共享 + 导航器九模块）",
+  "userConfirmation": "用户 2026-09-14 \"先把架子搭起来\" + \"继续\"。",
+  "userQuestion": "七个新工具包未挂进产品组合——需挂进四入口预设使其可见且可调用。",
+  "userVisibleResult": "导航器从 5 模块扩展到 9+，新工具在全部四入口可用。",
+  "whyNotSmaller": "不接线则工具包形同虚设。"
+}

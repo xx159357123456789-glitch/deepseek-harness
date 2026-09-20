@@ -1,0 +1,68 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "逐字段核对 + grep 原始输出（含零命中退出码）", "id": "S-A1", "layer": "L1", "scenario": "骨架字段与纯度：两包 package.json/tsconfig.json 满足骨架规范（cordis 进 peer+dev 且 workspace:^；tsconfig extends tsconfig.base.json、rootDir src、outDir lib/types、references 恰 []）；grep 两包 src/** 无 ctx.tool/ctx.effect/ctx.plugin/register；index.ts 只导出类型与 config" },
+    { "evidence": "命令原始输出与退出码；禁用叶子构建替代（DEC-039）", "id": "S-A2", "layer": "L2", "scenario": "tsc -b tsconfig.host.json 退出码 0；随后两包 src/** 下无 .js/.d.ts/.d.ts.map/.js.map emit 残留" },
+    { "evidence": "六条命令原始输出", "id": "S-A3", "layer": "L2", "scenario": "六道门禁全部退出码 0：verify-tsconfig-paths --check、verify-module-graph --check、verify-package-readme-model-experience、verify-package-readme-summaries、verify-translation-pairing、verify-export-jsdoc" },
+    { "evidence": "grep 锁文件 + README 表格行原文", "id": "S-A4", "layer": "L2", "scenario": "注册面落齐：pnpm-lock.yaml 含两个新 importer；packages/taolu 组索引表（.md/.zh.md）各含两行新包；两包 README Summary 显式「骨架，未注册任何工具」且 Known Limitations 指向 MIG-TOPIC-REC-001 / MIG-PRODUCT-MATCH-001" },
+    { "evidence": "两仓库 git status --porcelain 前后集合 diff 为空", "id": "S-A5", "layer": "L3", "scenario": "源仓零写入：D:\\claude\\yunying 与 D:\\claude\\taolu 的 git status --porcelain 集合在任务前后逐行相等" }
+  ],
+  "actionChecklist": [
+    { "action": "创建 packages/taolu/topic-recommendation/ 骨架：package.json（@deepseek-ai/dsh-topic-recommendation，对齐 research-rules 字段）、tsconfig.json（extends ../../../tsconfig.base.json，rootDir src，outDir lib/types，references []）、src/types.ts（导出快照行形状 CatalogRouteRow/DiseaseEvidenceRow/DepartmentDiseaseRow，形状取自 assets/topic/catalog-snapshot.json 实测列类型；模块文档写明领域类型随 MIG-TOPIC-REC-001 落地）、src/config.ts（TopicRecommendationConfig { catalogSnapshotPath: string }，JSDoc 写明由调用方注入）、src/index.ts（只导出类型与 config）", "evidence": "五个文件全文", "id": "S-1", "owner": "impl-scaffold" },
+    { "action": "创建 packages/taolu/product-matching/ 骨架：package.json（@deepseek-ai/dsh-product-matching）、tsconfig.json（同规范）、src/types.ts（完整移植 ClientProfile 全部字段与注释语义 + ProductMatch，来源 D:\\claude\\yunying\\core\\report.py 与 core\\product_matcher.py，只读参照）、src/index.ts；本包无运行时 config（数据后续编译为 TS 模块），README 说明该不对称", "evidence": "四个文件全文", "id": "S-2", "owner": "impl-scaffold" },
+    { "action": "注册面：跑 pnpm run gen-tsconfig-paths 更新 tsconfig.base.json；tsconfig.host.json 加两条 reference（注意既有重复 reference，不照抄）；跑 pnpm run gen-module-graph；scripts/verify-package-readme-model-experience.ts 增两条 SENTENCE_MODEL_EXPERIENCE 条目（{kind:'none'}，对齐 util/deque）；packages/taolu/README.md + README.zh.md + README.i18n.yaml 组索引表各加两行；pnpm install --lockfile-only 生成两个 importer", "dependsOn": ["S-1", "S-2"], "evidence": "各生成器退出码 + tsconfig.host.json diff + 锁文件 grep", "id": "S-3", "owner": "impl-scaffold" },
+    { "action": "两包 README 三件套（.md/.zh.md/.i18n.yaml）：Summary 显式「骨架，未注册任何工具」；Known Limitations and Deferred Work 指向后续两张任务卡；Model Experience 一句话形式且该段恰三行非空；zh 代码块与英文逐字节相同；kind: 元数据齐", "dependsOn": ["S-1", "S-2"], "evidence": "六份文件全文", "id": "S-4", "owner": "impl-scaffold" },
+    { "action": "Agent Note 双语三件套 .agents/notes/proposed/feature/2026-09-15-migration-scaffold-topic-product.{md,zh.md,i18n.yaml}：记录迁移背景（yunying 产品推荐+套路推荐 → 双包）、复制不剪切约束、导出快照位置", "evidence": "三份文件全文", "id": "S-5", "owner": "impl-scaffold" },
+    { "action": "门禁收口：tsc -b tsconfig.host.json、六道门禁（S-A3 清单）、emit 残留检查、vitest run packages/taolu 确认无回归；git status --porcelain 自查全部改动落 allow", "dependsOn": ["S-3", "S-4", "S-5"], "evidence": "全部命令原始输出与退出码", "id": "S-6", "owner": "impl-scaffold" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 0, "newSchedulers": 0, "productionFiles": 12, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/topic-recommendation/package.json", "purpose": "包清单：对齐 packages/taolu/research-rules/package.json 的骨架规范" },
+    { "kind": "production", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/topic-recommendation/tsconfig.json", "purpose": "叶子配置：extends tsconfig.base.json，rootDir src，outDir lib/types，references []" },
+    { "kind": "production", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/topic-recommendation/src/types.ts", "purpose": "导出快照行形状（CatalogRouteRow/DiseaseEvidenceRow/DepartmentDiseaseRow）；领域类型随实现卡落地" },
+    { "kind": "production", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/topic-recommendation/src/config.ts", "purpose": "TopicRecommendationConfig：catalogSnapshotPath 由调用方注入，不硬编码" },
+    { "kind": "production", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/topic-recommendation/src/index.ts", "purpose": "只导出类型与 config；不含任何注册" },
+    { "kind": "production", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/product-matching/package.json", "purpose": "包清单：同骨架规范" },
+    { "kind": "production", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/product-matching/tsconfig.json", "purpose": "叶子配置：同规范" },
+    { "kind": "production", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/product-matching/src/types.ts", "purpose": "完整移植 ClientProfile（38 字段）与 ProductMatch 类型（来源 core/report.py、core/product_matcher.py，只读参照）" },
+    { "kind": "production", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/product-matching/src/index.ts", "purpose": "只导出类型；不注册任何工具" },
+    { "kind": "production", "operation": "modify", "owner": "impl-scaffold", "path": "tsconfig.base.json", "purpose": "生成 paths 区新增两条（跑 pnpm run gen-tsconfig-paths）" },
+    { "kind": "production", "operation": "modify", "owner": "impl-scaffold", "path": "tsconfig.host.json", "purpose": "加两条 reference（不照抄既有重复条目）" },
+    { "kind": "production", "operation": "modify", "owner": "impl-scaffold", "path": "scripts/verify-package-readme-model-experience.ts", "purpose": "SENTENCE_MODEL_EXPERIENCE 增两条 {kind:'none'} 条目" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-scaffold", "path": "docs/module-graph.md", "purpose": "跑 pnpm run gen-module-graph 更新" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-scaffold", "path": "docs/module-graph.zh.md", "purpose": "同上" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-scaffold", "path": "docs/module-graph.i18n.yaml", "purpose": "同上" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-scaffold", "path": "packages/taolu/README.md", "purpose": "组索引表加两行" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-scaffold", "path": "packages/taolu/README.zh.md", "purpose": "组索引表加两行" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-scaffold", "path": "packages/taolu/README.i18n.yaml", "purpose": "配对元数据" },
+    { "kind": "generated", "operation": "modify", "owner": "impl-scaffold", "path": "pnpm-lock.yaml", "purpose": "pnpm install --lockfile-only 产生两个 importer" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/topic-recommendation/README.md", "purpose": "Summary 写明骨架性质；Known Limitations 指向 MIG-TOPIC-REC-001" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/topic-recommendation/README.zh.md", "purpose": "中文镜像；代码块与英文逐字节相同" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/topic-recommendation/README.i18n.yaml", "purpose": "配对元数据" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/product-matching/README.md", "purpose": "同上，指向 MIG-PRODUCT-MATCH-001" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/product-matching/README.zh.md", "purpose": "中文镜像" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-scaffold", "path": "packages/taolu/product-matching/README.i18n.yaml", "purpose": "配对元数据" },
+    { "kind": "governance", "operation": "add", "owner": "impl-scaffold", "path": ".agents/notes/proposed/feature/2026-09-15-migration-scaffold-topic-product.md", "purpose": "Agent Note：迁移背景与复制不剪切约束" },
+    { "kind": "governance", "operation": "add", "owner": "impl-scaffold", "path": ".agents/notes/proposed/feature/2026-09-15-migration-scaffold-topic-product.zh.md", "purpose": "中文侧（verify-translation-pairing 强制）" },
+    { "kind": "governance", "operation": "add", "owner": "impl-scaffold", "path": ".agents/notes/proposed/feature/2026-09-15-migration-scaffold-topic-product.i18n.yaml", "purpose": "配对元数据" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "架构师自审通过（2026-09-15）：骨架零业务逻辑零工具注册（诚实边界）；28 条账本全部具体路径无 glob；types 为实测快照行形状与源码真实定义（非占位注释）；注册面与验收沿用 WAVE2-SCAFFOLD-001/WAVE1-TAXONOMY-001 已验证先例；S-A5 源仓只读断言对应用户「复制不剪切」约束。注：register 工具 planReview 序列化缺陷第三次复现（status 恒 undefined），按 GATEWAY-IMPL-001/WAVE2 先例手写本计划。"
+  },
+  "smallestAlternative": "只建两包目录内文件（package.json/tsconfig/src），注册面（paths/references/module-graph/门禁条目/组索引/锁文件）留给实现卡处理",
+  "stopConditions": [
+    "需要写 allow 之外任何文件（含用 pwsh 绕过围栏直写）→ 停止并报告",
+    "需要新增任何依赖 → 停止并报告",
+    "tsc -b tsconfig.host.json 失败且根因不在本卡范围（如 ui-taolu-research 在飞写入者）→ 停止并报告，不得顺手修复他人文件",
+    "门禁对骨架包提出 allow 内无法满足的要求 → 停止并报告",
+    "发现 src/types.ts 需要为凑门禁写占位假实现 → 停止并报告（骨架诚实性优先）"
+  ],
+  "taskId": "MIG-RECO-SCAFFOLD-001",
+  "title": "迁移双包骨架：topic-recommendation + product-matching（含全部注册面）",
+  "userConfirmation": "用户 2026-09-15 问答裁定：①范围=产品推荐+套路推荐两块都迁，拆卡可并行；②套路推荐数据源=先用导出的目录数据；③迁移是复制不是剪切，源仓 D:\\claude\\yunying 只读。本骨架卡是两张实现卡的机械前置（仓库新增包的既定注册面，先例 WAVE2-SCAFFOLD-001），属已批准范围的必要组成。原始用户问题：运营的产品推荐与套路推荐业务逻辑是否已迁移至 D:\\sqtl。",
+  "userVisibleResult": "packages/taolu/ 下出现两个通过全部注册面门禁的空壳包（topic-recommendation、product-matching）：只有类型与 config，不含任何推荐业务逻辑；组索引表、模块图、锁文件同步更新，六道门禁全绿",
+  "whyNotSmaller": "注册面不可分割：gen-tsconfig-paths/gen-module-graph 按包扫描，半注册状态会让六道门禁变红；且实现卡 allow 仅限各自包内 src/tests，无法自行完成 tsconfig/门禁/锁文件注册——先例 WAVE2-SCAFFOLD-001 即此拆法"
+}

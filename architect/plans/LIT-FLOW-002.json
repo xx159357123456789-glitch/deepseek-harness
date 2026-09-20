@@ -1,0 +1,138 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "bundle spec 能 import 三个新常量；包 tsc -b 退出码 0",
+      "id": "ACC-1",
+      "layer": "L2",
+      "scenario": "包根导出三个新工具名（旧名仍保留为历史名），bundle 组合测试可 import"
+    },
+    {
+      "evidence": "该 spec 退出码 0；断言内包含三个新名且不含旧名",
+      "id": "ACC-2",
+      "layer": "L2",
+      "scenario": "entry-composition 断言产品工具集含三个 literature 工具且不含旧名，该 spec 退出码 0"
+    },
+    {
+      "evidence": "verify-translation-pairing 两条命令退出码 0",
+      "id": "ACC-3",
+      "layer": "L2",
+      "scenario": "docs/tool-catalog 与 packages/taolu/README 的翻译对校验退出码 0；tool-catalog.zh.md 三工具段落与英文侧对应"
+    },
+    {
+      "evidence": "回报中逐条列出剩余命中与其去向",
+      "id": "ACC-4",
+      "layer": "L3",
+      "scenario": "全仓对旧工具名的剩余命中逐条列出；账本外的陈旧提及以 deferred 记录，不静默也不越界修改"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "evidence": "包 tsc -b 与 bundle spec import 成功",
+      "id": "CONS-1",
+      "action": "包根导出面：index.ts 增加三个新工具名常量（含 TAOLU_LIT_TOOL_NAMES）导出；旧名保留并注为历史名",
+      "owner": "CONS-IMPL",
+      "dependsOn": []
+    },
+    {
+      "evidence": "bundle spec 退出码 0，且对 application-release 2026-09-12 的组合断言仍有效",
+      "id": "CONS-2",
+      "action": "组合测试：entry-composition.spec.ts 的 import、ENTRY_TOOL_NAMES、产品工具集断言改为三新名（单一旧名→三个新名）",
+      "owner": "CONS-IMPL",
+      "dependsOn": [
+        "CONS-1"
+      ]
+    },
+    {
+      "evidence": "verify-translation-pairing 两条命令退出码 0",
+      "id": "CONS-3",
+      "action": "文档与翻译对：docs/tool-catalog.zh.md 按术语引导译入三工具段落并重录 docs/tool-catalog.i18n.yaml；packages/taolu/README.md/.zh.md 包表 literature 行改为三工具名并重录其 .i18n.yaml",
+      "owner": "CONS-IMPL",
+      "dependsOn": [
+        "CONS-1"
+      ]
+    },
+    {
+      "evidence": "命令与原始输出回贴到回报",
+      "id": "CONS-4",
+      "action": "剩余命中清查：全仓检索旧工具名（排除 architect/ 与 pnpm-lock.yaml），逐条列出并标注“已改/账本外 deferred”",
+      "owner": "CONS-IMPL",
+      "dependsOn": [
+        "CONS-3"
+      ]
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 3,
+    "newSchedulers": 0,
+    "productionFiles": 1,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "CONS-IMPL",
+      "path": "packages/taolu/tool-literature/src/index.ts",
+      "purpose": "包根导出面：增加三个新工具名常量（含 TAOLU_LIT_TOOL_NAMES）导出；旧名保留并注为历史名（投影仍折叠其事件）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "CONS-IMPL",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "组合测试消费方：import、ENTRY_TOOL_NAMES 与产品工具集断言由单一旧名改为三个新名"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "CONS-IMPL",
+      "path": "docs/tool-catalog.zh.md",
+      "purpose": "翻译配对件：按术语引导译入三工具段落（生成器只写英文侧，本文件不是生成物）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "CONS-IMPL",
+      "path": "docs/tool-catalog.i18n.yaml",
+      "purpose": "重录 docs/tool-catalog 翻译对元数据"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "CONS-IMPL",
+      "path": "packages/taolu/README.md",
+      "purpose": "包表 literature 行由旧工具名改为三工具名"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "CONS-IMPL",
+      "path": "packages/taolu/README.zh.md",
+      "purpose": "中文对应更新，逐句成对"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "CONS-IMPL",
+      "path": "packages/taolu/README.i18n.yaml",
+      "purpose": "重录 packages/taolu README 翻译对元数据"
+    }
+  ],
+  "intentType": "cleanup",
+  "planReview": null,
+  "smallestAlternative": "不改包根导出面，让 bundle 组合测试直接写死三个工具名字符串常量。已否决：那会把契约复制到测试里，工具名改名时测试会静默不同步。",
+  "stopConditions": [
+    "任何超出本计划文件账本的写入即停（含 Host 核心、tool-literature 其他文件、D:\\claude\\*）",
+    "若发现除已列之外还有门禁或生产代码依赖旧工具名，即停并在回报中列出，不自行扩大账本",
+    "docs/tool-catalog.zh.md 若需要超出“三工具段落与相关包表行”的大范围重译，即停回报（不得顺带重译无关段落）"
+  ],
+  "taskId": "LIT-FLOW-002",
+  "title": "文献计量学三工具的消费方与翻译对收尾",
+  "userConfirmation": "由 LIT-FLOW-001 的 Host 实现者命中停止条件后上报，架构师核实后立案：①packages/bundle/taolu-web/tests/entry-composition.spec.ts:481 断言产品工具集恰含旧名一个 literature 工具，三工具注册后必红（已独立读源码核实）；②包根 index.ts:33 仍只导出旧工具名，三个新名未对外暴露，bundle 测试无法 import（已独立核实）；③docs/tool-catalog.zh.md 无法由 gen-tool-catalog 产出——生成器只写英文侧，zh 侧是翻译配对件（Host 实现者据此拒绝手改并上报，处置正确）",
+  "userQuestion": "LIT-FLOW-001 把文献计量学工具由单工具改为三工具后，账本外的消费方与翻译配对件需要同步：组合测试断言、包根导出面、docs/tool-catalog.zh.md 与两处群组 README。",
+  "userVisibleResult": "产品组合（taolu 四个入口预设）重新通过组合测试：文献计量学三个工具被正确装配，旧名不再出现在产品工具集里；文档站点与群组 README 的工具名与实际注册一致，中英翻译对校验通过。",
+  "whyNotSmaller": "不能再小：①不断言就有一条必红的组合测试；②不导出新名则测试无法引用契约常量；③zh 文档与配对元数据不同步会让文档门禁持续红。"
+}

@@ -1,0 +1,63 @@
+{
+  "taskId": "RESEARCH-CARD-001",
+  "title": "全库调研结果卡片 + 右栏检索历史（模型编排）",
+  "intentType": "production",
+  "cwd": "D:\\sqtl",
+  "userQuestion": "调研结果要像之前沟通的那样以卡片形式出现在会话流中（而不是只出现在右侧栏）；卡片沉淀在右栏底部的检索历史；全库调研（多库）由模型编排。参考 mock：乳腺癌·全库调研卡（范围/逐库结果与证据计数/综合结论与限制/条件性结论）。",
+  "userVisibleResult": "会话中发起全库或单库调研时，模型逐库调用已接入的研究工具，完成后会话流出现一张聚合结果卡（主题、范围与逐库状态【完成/部分完成/失败/未执行+理由】、证据计数、综合结论与限制）；右栏底部新增检索历史，列出本会话全部调研卡并可重开快照。未接入的库如实显示 未执行·未接入。",
+  "smallestAlternative": "只做单库结果卡（GBD+文献计量）不带全库编排与检索历史——被否：mock 的目标形态就是全库聚合卡 + 历史沉淀，且编排走模型并无新增引擎成本。",
+  "whyNotSmaller": "右栏检索历史是用户本轮点名的增量，砍掉即未兑现本轮需求；全库编排由模型承担，引擎零改动，不存在更小的诚实子集。",
+  "fileLedger": [
+    { "path": "packages/taolu/tool-research-report/", "operation": "add", "kind": "production", "owner": "impl-report-tool", "purpose": "新工具包 @deepseek-ai/dsh-tool-research-report：taolu_research_report 工具——闭合库名册（8 库含未接入的 nhanes/tcga）+ 报告 schema 校验（失败/未执行必带理由，计数与字节上界，tiny and exact limits 测试）+ 持久化信封（骑 tool/result.meta，卡片契约载体）；README 记录快照延后理由" },
+    { "path": "tsconfig.base.json", "operation": "modify", "kind": "production", "owner": "impl-report-tool", "purpose": "paths 映射登记新包（源平面解析，复审 M4）" },
+    { "path": "tsconfig.host.json", "operation": "modify", "kind": "production", "owner": "impl-report-tool", "purpose": "aggregate references 登记新包（复审 M4）" },
+    { "path": "pnpm-lock.yaml", "operation": "modify", "kind": "production", "owner": "impl-wire", "purpose": "新包 importers（收尾由主代理一次 pnpm install，复审建议 5；子代理禁跑安装）" },
+    { "path": "packages/client/ui-taolu-research/", "operation": "modify", "kind": "production", "owner": "impl-card", "purpose": "会话卡片 ConversationNodeDefinition（从本轮 taolu_* 工具事件 + 报告信封派生，逐库行以真实事件为准并标注报告偏差；turn 级 id=String(event.data.turn)，历史 prepend 下确定性重放）+ 右栏底部检索历史列表（本会话调研卡可重开）+ locales 文案" },
+    { "path": "packages/bundle/taolu-web/presets/", "operation": "modify", "kind": "production", "owner": "impl-wire", "purpose": "四入口预设各挂 taolu-research-report 工具行（不加 isolate realm，与现有六行同理）" },
+    { "path": "packages/bundle/taolu-web/package.json", "operation": "modify", "kind": "production", "owner": "impl-wire", "purpose": "dependencies 登记新包（verify-cordis-config 与 profile 解析要求，复审 M1）" },
+    { "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts", "operation": "modify", "kind": "production", "owner": "impl-wire", "purpose": "REAL-composition 断言扩展：第七件共享研究工具 + 四入口 productTools 精确相等更新（复审 M2）" },
+    { "path": "scripts/gen-tool-catalog.ts", "operation": "modify", "kind": "production", "owner": "impl-docs", "purpose": "生成器枚举新包（verify-tool-catalog/doc-sync 门禁要求，复审 M3 选择本次接线）" },
+    { "path": "docs/tool-catalog.md", "operation": "modify", "kind": "documentation", "owner": "impl-docs", "purpose": "生成目录重生成（含 zh 配对与 i18n yaml，走 pairing 流程）" },
+    { "path": "assets/taolu/skills/full-library-research.md", "operation": "add", "kind": "documentation", "owner": "impl-driver", "purpose": "全库调研编排驱动 skill：范围→逐库调用已接入工具→诚实状态机（完成/部分完成/失败/未执行+理由）→终态调用 taolu_research_report（以模型自身工具目录为接入性事实源）" },
+    { "path": ".agents/skills/", "operation": "add", "kind": "documentation", "owner": "impl-sync", "purpose": "会话侧派生副本：新增 full-library-research 目录 bundle 并同步技能树变更" },
+    { "path": "packages/taolu/README.md", "operation": "modify", "kind": "documentation", "owner": "impl-docs", "purpose": "组表登记新包（复审顺带观察：组表缺 tool-tcga 行，登记时由实现者判断是否顺手补齐，不因此扩权）" },
+    { "path": "assets/taolu/skills/README.md", "operation": "modify", "kind": "documentation", "owner": "impl-docs", "purpose": "技能树与命中映射表两处登记 full-library-research（缺一不算登记）" },
+    { "path": ".agents/notes/implemented/", "operation": "add", "kind": "documentation", "owner": "impl-note", "purpose": "Agent Note：卡片契约载体=报告信封、客户端对账位置、快照延后理由（非 trivial 变更同 PR 硬规则，复审 M5）" }
+  ],
+  "actionChecklist": [
+    { "id": "T1", "action": "新建 tool-research-report 包：产品级闭合库名册常量（8 库，含未接入的 nhanes/tcga）+ 报告 schema（逐库状态枚举 完成/部分完成/失败/未执行，失败与未执行必带理由，evidenceCount ≥0 上界，字段与字节上界）+ 校验与持久化信封（骑 tool/result.meta）；README Model Experience 记录 presentCall/presentResult 取最小卡的理由与快照延后决策", "owner": "impl-report-tool", "dependsOn": [], "evidence": "包内单测全绿：非法状态/缺理由/未知库名/超界 payload 全部被拒并给出字段路径；tiny and exact limits 用例在内" },
+    { "id": "T2", "action": "会话卡片 ConversationNodeDefinition：turn 级业务 id（String(event.data.turn)）分组；从本轮 taolu_* 工具事件派生逐库行（真实事件为准），合并报告信封结论/限制，报告与事件偏差标注；无信封不渲染；文案进 locales.ts；确定性重放与同轮多轮/跨轮边界测试", "owner": "impl-card", "dependsOn": ["T1"], "evidence": "组件夹具测试（jsdom）：事件+信封渲染、偏差标注、无信封不渲染、历史 prepend 下确定性重放；verify-client-ui-i18n 与 pnpm run test:gui 绿" },
+    { "id": "T3", "action": "右栏底部检索历史：本会话调研卡列表（时间倒序），点击重开卡片快照", "owner": "impl-card", "dependsOn": ["T2"], "evidence": "组件测试：倒序、重开快照；i18n 与 test:gui 绿" },
+    { "id": "T4", "action": "full-library-research 驱动 skill：范围识别→逐库调用已接入工具→诚实状态机→终态调用 taolu_research_report（用模型自身工具目录作为接入性事实源）", "owner": "impl-driver", "dependsOn": ["T1"], "evidence": "技能树 README 登记；示例会话按状态机产出报告" },
+    { "id": "T5", "action": "四入口预设挂 taolu-research-report 行（不加 isolate realm）；taolu-web package.json dependencies 登记；entry-composition.spec.ts 扩展第七件共享研究工具断言；收尾由主代理一次 pnpm install 刷新锁文件", "owner": "impl-wire", "dependsOn": ["T1", "T4"], "evidence": "entry-composition.spec.ts 全绿（含新断言）；verify-cordis-config 绿；pnpm-lock importers 更新" },
+    { "id": "T6", "action": "工具目录接线：gen-tool-catalog.ts 枚举新包，docs/tool-catalog.md（含 zh 配对与 i18n yaml）重生成；packages/taolu/README.md 组表登记", "owner": "impl-docs", "dependsOn": ["T1"], "evidence": "pnpm exec tsx scripts/gen-tool-catalog.ts --check 绿；zh 配对完成" },
+    { "id": "T7", "action": "Agent Note 落盘（卡片契约载体=报告信封、客户端对账位置、快照延后理由）；端到端验收：重启产品，新会话全库调研（含未接入库）核对卡片对账与右栏历史；DSH_SNAPSHOT=replay web 回归", "owner": "impl-note", "dependsOn": ["T2", "T3", "T4", "T5", "T6"], "evidence": "真实会话转录+截图；测试全绿；Agent Note 落盘" }
+  ],
+  "acceptanceScenarios": [
+    { "id": "ACC-1", "layer": "L1", "scenario": "报告 schema 校验：逐库状态只能是 完成/部分完成/失败/未执行；失败与未执行必须带理由；库名必须在产品级闭合名册内（8 库含未接入）；证据计数与字段字节上界生效", "evidence": "tool-research-report 单测：非法 payload 全部被拒并给出字段路径；tiny and exact limits 用例" },
+    { "id": "ACC-2", "layer": "L3", "scenario": "会话卡片：夹具事件（三库各一次成功调用 + 报告信封声称两完成一部分完成）→ 逐库行以真实事件为准，报告与事件偏差被标注；无信封不渲染卡；历史 prepend 下确定性重放", "evidence": "ui-taolu-research 组件夹具测试（jsdom pragma）" },
+    { "id": "ACC-3", "layer": "L3", "scenario": "右栏底部检索历史：同一会话两次调研产生两条记录，倒序列出，点击重开该次卡片快照", "evidence": "组件测试" },
+    { "id": "ACC-4", "layer": "L4", "scenario": "端到端：新会话「全库调研 乳腺癌」→ 模型逐库调用已接入工具（未接入库如实记 未执行·未接入）→ 会话流出现聚合卡，右栏检索历史含该卡", "evidence": "真实产品会话转录 + 截图" },
+    { "id": "ACC-5", "layer": "L4", "scenario": "回归：entry-composition.spec.ts（含第七件共享研究工具断言）与 DSH_SNAPSHOT=replay web 回归全绿", "evidence": "pnpm test（taolu-web）+ test:web replay 输出" }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 4,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 1,
+    "productionFiles": 9,
+    "writingAgents": 7
+  },
+  "stopConditions": [
+    "发现需要改引擎层（新增会话事件类型或改投影机制）时立即停下重议——本计划只允许适配层与业务层改动",
+    "工具结果信封缺卡片所需证据字段时，先在对应工具包补信封，禁止客户端硬造数据",
+    "报告对账若证明必须读取会话日志（适配层拿不到），停下重议对账位置（客户端 vs 工具），不引入引擎改动"
+  ],
+  "userConfirmation": "用户裁定（本会话）：①卡片样式照 mock（范围/逐库结果/综合结论与限制/条件性结论）；②不建左侧我的调研；③右栏底部检索历史为新增需求，卡片沉淀于此；④全库调研的编排者由模型进行（非前端直发编排工具）；⑤技能管理先全量读（TAOLU_SKILL_ROOT 全量挂载已接线）。",
+  "planReview": {
+    "reviewer": "独立只读复审子代理（deepseek-flash, read-only；首轮 changes-required M1-M7 全部采纳后 accepted）",
+    "status": "accepted",
+    "summary": "首轮 needs-changes（M1-M7）全部采纳：M1 taolu-web package.json 入账本；M2 entry-composition.spec.ts 入账本且 T5 含第七件共享研究工具断言扩展；M3 工具目录选择本次接线（gen-tool-catalog.ts + docs/tool-catalog.md 含 zh 配对入账本，T6 证据含 --check）；M4 tsconfig.base/host 双聚合入账本；M5 Agent Note 入账本（owner impl-note，T7 落盘证据）；M6 产品级闭合库名册（8 库含未接入 nhanes/tcga）与字段/字节上界、tiny-exact 测试写入 T1 与 ACC-1；M7 快照决策=延后（taolu profile 依赖部署专属环境，CI 不可用；以 entry-composition + client specs 为替代证据），理由记录于新包 README 与 Agent Note。预算重报 productionFiles=9/writingAgents=7 与账本恰等。计划门偏差：architect_plan_register 对 planReview 连续三次读出 status=undefined（对象与 JSON 字符串两形态均复现，同 SCHEME-MODULE-001 已知缺陷），按 WAVE2-MVP-PARALLEL-001 先例由架构师手写计划入册，复审结论为真。"
+  }
+}

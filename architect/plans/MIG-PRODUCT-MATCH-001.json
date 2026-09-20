@@ -1,0 +1,58 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "oracle.spec 原始输出：每 fixture 的 TS 与 Python 输出 JSON 逐字段 diff 为空", "id": "PM-A1", "layer": "L2", "scenario": "match_products 预言机逐字段相等：≥12 个画像 fixture 覆盖全部分支（毕业×在读×学位交付是/否、发文×自学/直接服务×教学周期不满足、课题申报×龙门学习投入不足转人工/领航研究基础缺失转人工/截止日<30天加急、学技能×卓越/龙门、未知目标→人工科研评估、evaluation_products 子集过滤），含 constraint 拼接文案逐字相等" },
+    { "evidence": "oracle.spec 原始输出", "id": "PM-A2", "layer": "L2", "scenario": "relevance 与 fund_path 预言机相等：relevant_product_ids 顺序遵循 DISPLAY_ORDER、product_relevance_reason 六分支文案逐字相等；fund_path 各身份返回的 category 列表逐字段相等" },
+    { "evidence": "grep 原始输出 + package.json 依赖声明", "id": "PM-A3", "layer": "L1", "scenario": "纯度与零依赖：src/** 无 yaml 解析、无文件 IO、无 env 读取、无 LLM 调用；products/fund_rules 数据编译为 TS 模块（research-rules/src/routes.ts 范式）；package.json 不新增任何依赖" },
+    { "evidence": "各命令原始输出与退出码", "id": "PM-A4", "layer": "L2", "scenario": "门禁：pnpm vitest run packages/taolu/product-matching 全绿；tsc -b tsconfig.host.json 退出 0；六道门禁退出 0；src/** 零 emit 残留" },
+    { "evidence": "git status 集合 diff 原文", "id": "PM-A5", "layer": "L3", "scenario": "源仓只读：D:\\claude\\yunying 的 git status --porcelain 集合任务前后逐行相等（oracle runner 位于本包 tests/，以 PYTHONDONTWRITEBYTECODE=1 调用 venv python，仅读取源仓 config/*.py 源码）" }
+  ],
+  "actionChecklist": [
+    { "action": "核对骨架 types.ts 与源定义逐字段一致（ClientProfile 38 字段、ProductMatch 9 字段），补齐实现所需辅助类型", "evidence": "types.ts diff", "id": "P-1", "owner": "impl-product-match" },
+    { "action": "数据编译：config/products.yaml（96 行）与 config/fund_rules.yaml 编译为 src/products-data.ts、src/fund-rules-data.ts（research-rules routes.ts 范式：数据成为编译模块，无 YAML 依赖无运行时读文件；源文件只读）", "evidence": "两数据模块全文 + 与源 YAML 的逐条对照说明", "id": "P-2", "owner": "impl-product-match" },
+    { "action": "1:1 移植决策树：src/matcher.ts（match_products 全分支：毕业/发文/课题申报/学技能/未知→人工科研评估；教学周期与龙门学习投入 constraint 拼接）、src/relevance.ts（relevant_product_ids + product_relevance_reason）、src/fund-path.ts（fund_path 身份→路径）", "evidence": "三文件全文 + matcher.spec/relevance.spec 行为测试", "id": "P-3", "dependsOn": ["P-1", "P-2"], "owner": "impl-product-match" },
+    { "action": "预言机闭环：tests/oracle/run_oracle.py（venv python + PYTHONDONTWRITEBYTECODE=1，sys.path 注入 yunying 根，只导入 core.product_matcher/core.product_relevance）生成 ≥12 fixture expected；tests/fixtures/oracle/{profiles,expected}.json 落盘；oracle.spec.ts 逐字段断言", "evidence": "oracle.spec 原始输出", "id": "P-4", "dependsOn": ["P-3"], "owner": "impl-product-match" },
+    { "action": "README 三件套更新 + Agent Note 双语三件套 + 门禁收口（PM-A4 清单）", "evidence": "各命令退出码", "id": "P-5", "dependsOn": ["P-4"], "owner": "impl-product-match" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newSchedulers": 0, "newPublicInterfaces": 0, "productionFiles": 7, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "modify", "owner": "impl-product-match", "path": "packages/taolu/product-matching/src/types.ts", "purpose": "核对补齐 ClientProfile/ProductMatch 及辅助类型" },
+    { "kind": "production", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/src/products-data.ts", "purpose": "products.yaml 编译为 TS 数据模块" },
+    { "kind": "production", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/src/fund-rules-data.ts", "purpose": "fund_rules.yaml 编译为 TS 数据模块" },
+    { "kind": "production", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/src/matcher.ts", "purpose": "match_products 决策树 1:1 移植" },
+    { "kind": "production", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/src/relevance.ts", "purpose": "客户版产品相关性判断移植" },
+    { "kind": "production", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/src/fund-path.ts", "purpose": "fund_path 基金申报路径移植" },
+    { "kind": "production", "operation": "modify", "owner": "impl-product-match", "path": "packages/taolu/product-matching/src/index.ts", "purpose": "导出面收口" },
+    { "kind": "test", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/tests/matcher.spec.ts", "purpose": "决策树行为测试（分支覆盖）" },
+    { "kind": "test", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/tests/relevance.spec.ts", "purpose": "相关性判断行为测试" },
+    { "kind": "test", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/tests/oracle.spec.ts", "purpose": "Python 预言机逐字段比对" },
+    { "kind": "test", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/tests/fixtures/oracle/profiles.json", "purpose": "画像 fixture 集（≥12，覆盖全部分支）" },
+    { "kind": "test", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/tests/fixtures/oracle/expected.json", "purpose": "Python 预言机输出（生成后落盘）" },
+    { "kind": "test", "operation": "add", "owner": "impl-product-match", "path": "packages/taolu/product-matching/tests/oracle/run_oracle.py", "purpose": "预言机 runner（零写入源仓协议）" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-product-match", "path": "packages/taolu/product-matching/README.md", "purpose": "真实实现文档：决策树结构、数据来源版本、已知限制" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-product-match", "path": "packages/taolu/product-matching/README.zh.md", "purpose": "中文镜像；代码块逐字节相同" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-product-match", "path": "packages/taolu/product-matching/README.i18n.yaml", "purpose": "配对元数据" },
+    { "kind": "governance", "operation": "add", "owner": "impl-product-match", "path": ".agents/notes/proposed/feature/2026-09-15-product-match-port.md", "purpose": "Agent Note：移植决策与预言机协议" },
+    { "kind": "governance", "operation": "add", "owner": "impl-product-match", "path": ".agents/notes/proposed/feature/2026-09-15-product-match-port.zh.md", "purpose": "中文侧" },
+    { "kind": "governance", "operation": "add", "owner": "impl-product-match", "path": ".agents/notes/proposed/feature/2026-09-15-product-match-port.i18n.yaml", "purpose": "配对元数据" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "架构师自审通过（2026-09-15）：三源文件（product_matcher.py 247 行 / product_relevance.py 111 行 / 两份 YAML）已由架构师通读，分支可枚举、文案为确定性字符串，1:1 移植 + 预言机逐字段比对可机械判定；ClientProfile 字段清单与 ProductMatch 定义已在计划制备时实测摘录；预言机协议已实测（PYTHONDONTWRITEBYTECODE=1 下源仓 porcelain 集合不变）。注：产品推荐此前被 PRESALES-PLATFORM-PLAN 列为非目标（报价与商务边界），本卡系用户 2026-09-15 明示扩大范围（「两块都迁」），报价文本随 products.yaml 原样迁移——这是用户自己的业务数据。register 工具 planReview 序列化缺陷复现，按先例手写。"
+  },
+  "smallestAlternative": "只移植 match_products 决策树，relevance/fund_path 留下一卡",
+  "stopConditions": [
+    "需要修改 allow 之外任何文件（含 pwsh 直写）→ 停止并报告",
+    "发现决策树依赖 products.yaml/fund_rules.yaml 之外的数据或运行时 YAML 解析 → 停止并报告",
+    "预言机无法在零写入源仓前提下运行 → 停止并报告",
+    "TS 输出与 Python 存在无法归因于 JSON 序列化的差异（含文案一字之差）→ 停止并报告，不得放宽比较",
+    "需要新增依赖 → 停止并报告"
+  ],
+  "taskId": "MIG-PRODUCT-MATCH-001",
+  "title": "产品推荐决策树移植（product_matcher/relevance/fund → packages/taolu/product-matching）",
+  "userConfirmation": "用户 2026-09-15 裁定：两块都迁、拆卡并行、复制不剪切源仓只读。本卡把此前列为非目标的产品推荐（含报价文本）纳入迁移范围，属用户明示的范围扩大。",
+  "userVisibleResult": "packages/taolu/product-matching 成为纯 TS 库：输入客户画像（ClientProfile）输出与 Python 版逐字段一致的产品匹配（主推荐+备选+人工评估路径）、客户版相关产品集合与基金申报路径；数据（含报价）编译进包，零运行时 IO；不含网关端点与 UI（后续卡）",
+  "whyNotSmaller": "决策树/relevance/fund_path 共享 ClientProfile 与产品数据模型，拆开移植会造成两次类型冻结；三函数合计约 400 行，一次卡内完成并全量预言机覆盖边际成本最低"
+}

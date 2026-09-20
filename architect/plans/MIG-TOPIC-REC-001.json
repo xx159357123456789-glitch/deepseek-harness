@@ -1,0 +1,57 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "oracle.spec 原始输出：每个场景的 TS 与 Python 输出 JSON 并排逐字段 diff 为空", "id": "TR-A1", "layer": "L2", "scenario": "预言机逐字段相等：≥8 个请求场景（正常 Top3、无疾病证据 guidance、预算档位匹配、活动套路过滤、停止宣发排除、MVP测试状态、数据质量要求标注、方向 tags 过滤）下，TS 引擎输出与 Python 预言机（venv python 直跑 recommendation.py）输出逐字段相等，fixture 落盘 tests/fixtures/oracle/" },
+    { "evidence": "loader.spec 输出 + oracle runner 的 sqlite 复核输出", "id": "TR-A2", "layer": "L2", "scenario": "loader 忠实性：读取 assets/topic/catalog-snapshot.json 后三表计数与 manifest 相等（142/1167/7888）；随机 ≥20 条记录与 sqlite 副本原行逐字段相等（oracle runner 直读 sqlite 复核，含 *_json 列解析后形状）" },
+    { "evidence": "grep 原始输出 + index/loader 签名", "id": "TR-A3", "layer": "L1", "scenario": "纯度：src/** 无网络调用、无隐式文件 IO、无进程 env 读取；快照数据与路径全部经显式参数注入（no hardcoded tunables）" },
+    { "evidence": "各命令原始输出与退出码", "id": "TR-A4", "layer": "L2", "scenario": "门禁：pnpm vitest run packages/taolu/topic-recommendation 全绿；tsc -b tsconfig.host.json 退出 0；六道门禁（verify-tsconfig-paths --check、verify-module-graph --check、verify-package-readme-model-experience、verify-package-readme-summaries、verify-translation-pairing、verify-export-jsdoc）退出 0；src/** 零 emit 残留" },
+    { "evidence": "git status 集合 diff + grep 原始输出", "id": "TR-A5", "layer": "L3", "scenario": "源仓只读且 PII 不落地：D:\\claude\\yunying 的 git status --porcelain 集合任务前后逐行相等（oracle 以 PYTHONDONTWRITEBYTECODE=1 运行、sqlite 先拷贝临时目录）；本卡全部 diff 不含 access_keys / consultation_logs / recommendation_audit 任何内容" }
+  ],
+  "actionChecklist": [
+    { "action": "移植领域模型（← topic_recommender/models.py 325 行，只读参照）：RecommendationRequest / RecommendationCard / RecommendationResult 完整字段、quality_flag_label、ROUTE_FAMILY_LABELS、路线/AI 标签词表", "evidence": "src/types.ts 全文", "id": "T-1", "owner": "impl-topic-rec" },
+    { "action": "快照访问层：src/loader.ts（catalog-snapshot.json 解析 + 计数/抽样忠实性断言 + *_json 列解析）与 src/catalog.ts（镜像 CatalogDatabase 读路径：eligible pairs 所需查询、知识卡字段、科室疾病候选）", "evidence": "两文件全文 + loader.spec 输出", "id": "T-2", "owner": "impl-topic-rec" },
+    { "action": "1:1 移植 RecommendationEngine（← topic_recommender/recommendation.py 1295 行，只读参照）：eligible pair 构造、预算/评分/活动/停售过滤、guidance 生成、Top3 卡片与 operator_solution 渲染；分支结构与文案逐字保留", "evidence": "src/engine.ts 全文 + engine.spec 行为测试", "id": "T-3", "dependsOn": ["T-1", "T-2"], "owner": "impl-topic-rec" },
+    { "action": "预言机闭环：tests/oracle/run_oracle.py（venv python + PYTHONDONTWRITEBYTECODE=1 + sqlite 拷贝到 %TEMP% 后只读使用）生成 ≥8 场景 expected；tests/fixtures/oracle/{requests,expected}.json 落盘；tests/oracle.spec.ts 逐字段断言", "evidence": "oracle.spec 原始输出", "id": "T-4", "dependsOn": ["T-3"], "owner": "impl-topic-rec" },
+    { "action": "README 三件套更新为真实实现文档 + Agent Note 双语三件套 + 门禁收口（TR-A4 清单）", "evidence": "各命令退出码", "id": "T-5", "dependsOn": ["T-4"], "owner": "impl-topic-rec" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newSchedulers": 0, "newPublicInterfaces": 0, "productionFiles": 6, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "modify", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/src/types.ts", "purpose": "完整领域类型（← models.py）：请求/卡片/结果/标签词表" },
+    { "kind": "production", "operation": "add", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/src/catalog.ts", "purpose": "快照数据访问层（镜像 CatalogDatabase 读路径）" },
+    { "kind": "production", "operation": "add", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/src/loader.ts", "purpose": "catalog-snapshot.json 加载 + 忠实性断言" },
+    { "kind": "production", "operation": "add", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/src/engine.ts", "purpose": "RecommendationEngine 1:1 移植（← recommendation.py）" },
+    { "kind": "production", "operation": "modify", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/src/config.ts", "purpose": "config 保持 catalogSnapshotPath 注入式；如需默认值走显式 resolve 步骤" },
+    { "kind": "production", "operation": "modify", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/src/index.ts", "purpose": "导出面收口" },
+    { "kind": "test", "operation": "add", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/tests/loader.spec.ts", "purpose": "加载与忠实性断言测试" },
+    { "kind": "test", "operation": "add", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/tests/engine.spec.ts", "purpose": "引擎行为测试（分支覆盖）" },
+    { "kind": "test", "operation": "add", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/tests/oracle.spec.ts", "purpose": "Python 预言机逐字段比对" },
+    { "kind": "test", "operation": "add", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/tests/fixtures/oracle/requests.json", "purpose": "请求 fixture 集（≥8 场景）" },
+    { "kind": "test", "operation": "add", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/tests/fixtures/oracle/expected.json", "purpose": "Python 预言机输出（生成后落盘）" },
+    { "kind": "test", "operation": "add", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/tests/oracle/run_oracle.py", "purpose": "预言机 runner（零写入源仓协议）" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/README.md", "purpose": "真实实现文档：接口、快照契约、已知限制" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/README.zh.md", "purpose": "中文镜像；代码块逐字节相同" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-topic-rec", "path": "packages/taolu/topic-recommendation/README.i18n.yaml", "purpose": "配对元数据" },
+    { "kind": "governance", "operation": "add", "owner": "impl-topic-rec", "path": ".agents/notes/proposed/feature/2026-09-15-topic-rec-port.md", "purpose": "Agent Note：移植决策与预言机协议" },
+    { "kind": "governance", "operation": "add", "owner": "impl-topic-rec", "path": ".agents/notes/proposed/feature/2026-09-15-topic-rec-port.zh.md", "purpose": "中文侧" },
+    { "kind": "governance", "operation": "add", "owner": "impl-topic-rec", "path": ".agents/notes/proposed/feature/2026-09-15-topic-rec-port.i18n.yaml", "purpose": "配对元数据" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "架构师自审通过（2026-09-15）：1:1 文件映射（models/database读路径/recommendation → types/catalog/engine）可逐行核对；预言机协议已实测可行（venv python + PYTHONDONTWRITEBYTECODE=1，源仓 porcelain 集合不变）；快照已由架构师导出并带 SHA-256 manifest（93f1634b…），实现者不接触 LOCALAPPDATA；数据源=导出目录数据是用户 2026-09-15 明示裁定（暂不接飞书在线，业务不变量从『拒绝回退旧快照』改为『只消费本快照、来源版本随 manifest 走』，网关卡暴露 API 时该差异必须写进 README）。register 工具 planReview 序列化缺陷复现，按 GATEWAY-IMPL-001 先例手写。"
+  },
+  "smallestAlternative": "只移植 models.py 类型 + 数据访问层，引擎与预言机留下一卡",
+  "stopConditions": [
+    "发现引擎依赖导出快照之外的数据（飞书在线、疾病矩阵 Excel 等）→ 停止并报告（本轮契约：只消费 assets/topic/catalog-snapshot.json）",
+    "需要修改 assets/topic/**、apps/gateway/** 或其他任何 allow 外文件 → 停止并报告（网关接线是后续卡）",
+    "预言机无法在零写入源仓前提下运行 → 停止并报告",
+    "TS 输出与 Python 存在无法归因于 JSON 序列化的字段差异 → 停止并报告，不得放宽比较精度刷绿",
+    "需要新增依赖（包括 yaml/sqlite 解析器）→ 停止并报告"
+  ],
+  "taskId": "MIG-TOPIC-REC-001",
+  "title": "套路推荐内核移植（topic_recommender → packages/taolu/topic-recommendation，导出目录数据版）",
+  "userConfirmation": "用户 2026-09-15 裁定：两块都迁、拆卡并行；套路推荐数据源=先用导出的目录数据；复制不剪切，源仓只读。导出快照已由架构师制备：assets/topic/catalog-snapshot.json（142/1167/7888，sha256 93f1634b…，源 sqlite 于 LOCALAPPDATA\\BioTopicRecommender，凭据表与 PII 表未导出）。",
+  "userVisibleResult": "packages/taolu/topic-recommendation 成为纯 TS 库：给定科室/疾病/预算/活动等请求，从导出目录快照生成与 Python 版逐字段一致的 Top3 套路卡（含知识卡话术与诚实 guidance），预言机测试全绿；不含网关端点与 UI（后续卡）",
+  "whyNotSmaller": "只迁类型不迁引擎则用户问的『套路推荐业务逻辑』没有过来；引擎是 1295 行单一决策体，再拆会切断评分/过滤/渲染的相互引用，预言机等价也无从谈起"
+}

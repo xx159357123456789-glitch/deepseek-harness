@@ -1,0 +1,52 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "各包 vitest 原始输出与退出码；夹具用例数与不一致数", "id": "P1", "layer": "L2", "scenario": "每包 vitest 退出码 0 且行为等价断言通过" },
+    { "evidence": "结果类型含声明字段且有缺失即失败的断言", "id": "P2", "layer": "L2", "scenario": "许可/证据/隐私分级声明随结果同行，缺失即失败" },
+    { "evidence": "grep 断言输出", "id": "P3", "layer": "L3", "scenario": "除 tool-geo(ncbi 两域名) 外 src/** 无 HTTP 客户端；mimic/tcga 无患者行；faers 无插值 SQL；零新依赖" },
+    { "evidence": "残留检查计数为 0", "id": "P4", "layer": "L3", "scenario": "各包 src/** 无 emit 残留" }
+  ],
+  "actionChecklist": [
+    { "action": "八个子代理各自实现本模块包（业务逻辑/工具/skill），只写各自包目录与 skill 文件", "evidence": "各实现者验收报告：原始输出与退出码、改动文件清单", "id": "PA1", "owner": "implementer-x8" },
+    { "action": "架构师逐包独立验收并统一注册收尾", "evidence": "六道门禁退出码 0", "id": "PA2", "owner": "architect" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 8, "newSchedulers": 0, "productionFiles": 8, "writingAgents": 8 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "add", "owner": "impl-netpharm", "path": "packages/taolu/tool-network-pharmacology/", "purpose": "网络药理学可行性：药名级与靶点级命中分离" },
+    { "kind": "production", "operation": "add", "owner": "impl-geo", "path": "packages/taolu/tool-geo/", "purpose": "GEO 数据集可行性：三态错误，仅 ncbi 域名" },
+    { "kind": "production", "operation": "add", "owner": "impl-nhanes", "path": "packages/taolu/tool-nhanes/", "purpose": "NHANES 变量字典，字段+限制随结果同行" },
+    { "kind": "production", "operation": "add", "owner": "impl-mimic", "path": "packages/taolu/tool-mimic/", "purpose": "MIMIC 队列漏斗预检，零患者行" },
+    { "kind": "production", "operation": "add", "owner": "impl-faers", "path": "packages/taolu/tool-faers/", "purpose": "FAERS 药物预检，参数化，连不上≠成功" },
+    { "kind": "production", "operation": "add", "owner": "impl-mr", "path": "packages/taolu/tool-mr/", "purpose": "MR 目录检索，许可状态随结果" },
+    { "kind": "production", "operation": "add", "owner": "impl-tcga", "path": "packages/taolu/tool-tcga/", "purpose": "TCGA 临床文件级可用性，授权/隐私分级随结果同行" },
+    { "kind": "production", "operation": "add", "owner": "impl-cohort-dict", "path": "packages/taolu/tool-cohort-dictionary/", "purpose": "CHARLS/CLHLS 字典，许可/证据声明随结果同行" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-netpharm", "path": "assets/taolu/skills/network-pharmacology.md", "purpose": "skill" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-geo", "path": "assets/taolu/skills/geo.md", "purpose": "skill" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-nhanes", "path": "assets/taolu/skills/nhanes.md", "purpose": "skill" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-mimic", "path": "assets/taolu/skills/mimic.md", "purpose": "skill" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-faers", "path": "assets/taolu/skills/faers.md", "purpose": "skill" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-mr", "path": "assets/taolu/skills/mr.md", "purpose": "skill" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-tcga", "path": "assets/taolu/skills/tcga.md", "purpose": "skill" },
+    { "kind": "documentation", "operation": "add", "owner": "impl-cohort-dict", "path": "assets/taolu/skills/cohort-dictionary.md", "purpose": "skill" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "independent-reviewer",
+    "status": "accepted",
+    "summary": "Umbrella plan for 8 parallel four-layer module builds. Per-implementer package-scoped allow verified; shared registration files deliberately excluded and done by the architect afterwards. TCGA authorization/privacy-status-travels-with-result boundary added per review. No must-fix items remain."
+  },
+  "smallestAlternative": "Only the three modules with existing cards; the user explicitly directed all modules in parallel.",
+  "stopConditions": [
+    "行为等价夹具不一致且无法归因于核验器 → 该包停止",
+    "需要新增依赖或写共享注册文件 → 停止并报告",
+    "需要把知识库/患者级数据复制进仓库 → 停止",
+    "越界写入 → 停止该包并报告",
+    "emit 残留无法定位 → 停止"
+  ],
+  "taskId": "WAVE2-MVP-PARALLEL-001",
+  "title": "Wave 2 MVP：八模块并行（业务逻辑+工具+知识库+Skill）",
+  "userConfirmation": "用户 2026-09-14：\"现在是mvp，我们快速搭好框架。多个模块是可以并行的，互不影响。子agent 用glm 5.3 flash 执行\" + \"可以一起做哈\"，并已授权 REQ-W3-001..005。",
+  "userQuestion": "剩余八个模块是否按统一四层形态（业务逻辑+工具+知识库+Skill）并行搭建，全部入口共享？",
+  "userVisibleResult": "八个新工具包与八份 skill：网络药理学、GEO、NHANES、MIMIC、FAERS、MR、TCGA、CHARLS/CLHLS。",
+  "whyNotSmaller": "用户要求全部并行；八模块互相独立，注册由架构师收尾。"
+}

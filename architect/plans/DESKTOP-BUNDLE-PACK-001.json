@@ -1,0 +1,45 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "dist/npm-local 目录清单 + tar -xOzf 读出的 manifest name", "id": "BT-S1", "layer": "L2", "scenario": "新打包脚本对带 dsh.bundle 标记的包产出 tarball（taolu-web 在 dist/npm-local），未带标记的包（其余 12 个 taolu 工具包等）不在其中" },
+    { "evidence": "PUBLISH_ORDER_FILE 内容 grep + 目录清单贴报告", "id": "BT-S2", "layer": "L3", "scenario": "发布通道纯净：dist/npm（dsh 族）的 publish 顺序文件与目录中不含任何 private dsh.bundle 包" },
+    { "evidence": "prepared 输出 package-set JSON 片段", "id": "BT-S3", "layer": "L2", "scenario": "prepare-package-set 以新增输入目录通过闭包校验，产出的 package-set 清单含 @deepseek-ai/dsh-taolu-web 记录（name/version/integrity）" },
+    { "evidence": "产物路径、文件名、体积；或阻塞堆栈与根因分析", "id": "BT-S4", "layer": "L3", "scenario": "全链 pnpm run package:desktop:win:x64:unsigned 推进过 electron-builder 并产出安装包（路径+大小）；或给出下一个账本外阻塞的完整诊断" },
+    { "evidence": "红输出贴正文 + 绿输出与退出码", "id": "BT-S5", "layer": "L2", "scenario": "新脚本 spec 先红后绿；apps/desktop 既有相关 spec（desktop-build-paths / prepare-package-set）vitest 退出 0" }
+  ],
+  "actionChecklist": [
+    { "action": "实现 scripts/release/pack-local-bundles.ts：读 pnpm-workspace.yaml globs 枚举工作区 manifest，选中带 dsh.bundle 字段者（private 亦可），逐个 pnpm --dir pack --pack-destination 到独立目录（默认 dist/npm-local），不写 PUBLISH_ORDER_FILE（这是分发集，不是发布集）；枚举逻辑为导出的纯函数，配同位 spec（自拥有临时路径）", "evidence": "脚本 + spec 红绿输出", "id": "BT-1", "owner": "impl-bundlepack" },
+    { "action": "桌面链接入三处：desktop-build-paths.mjs 增加 packedBundles 路径；package-target.ts 在家族打包后调用新脚本；prepare-package-set.ts defaultInputs 追加该目录", "dependsOn": ["BT-1"], "evidence": "三文件 diff", "id": "BT-2", "owner": "impl-bundlepack" },
+    { "action": "发布纯净性核查：跑 dsh 族打包，确认 publish 顺序文件与产物目录无 dsh.bundle 私有包（BT-S2）", "dependsOn": ["BT-1"], "evidence": "order 文件 grep + 清单", "id": "BT-3", "owner": "impl-bundlepack" },
+    { "action": "全链重跑 pnpm run package:desktop:win:x64:unsigned（后台，数十分钟），推进到 electron-builder 出安装包；新阻塞→完整诊断后停", "dependsOn": ["BT-2"], "evidence": "产物路径+大小 或 阻塞诊断", "id": "BT-4", "owner": "impl-bundlepack" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 0, "newSchedulers": 0, "productionFiles": 5, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "add", "owner": "impl-bundlepack", "path": "scripts/release/pack-local-bundles.ts", "purpose": "dsh.bundle 标记包的本地分发打包器：枚举→pnpm pack→独立目录，无发布顺序文件" },
+    { "kind": "test", "operation": "add", "owner": "impl-bundlepack", "path": "scripts/release/pack-local-bundles.spec.ts", "purpose": "枚举纯函数与打包行为的 spec（自拥有临时路径，遵循 scripts/AGENTS.md）" },
+    { "kind": "production", "operation": "modify", "owner": "impl-bundlepack", "path": "apps/desktop/scripts/desktop-build-paths.mjs", "purpose": "buildPaths 增加 packedBundles 产物路径" },
+    { "kind": "production", "operation": "modify", "owner": "impl-bundlepack", "path": "apps/desktop/scripts/package-target.ts", "purpose": "家族打包后调用 pack-local-bundles（编排点已核实：现于此处调 release:pack --family dsh）" },
+    { "kind": "production", "operation": "modify", "owner": "impl-bundlepack", "path": "apps/desktop/scripts/prepare-package-set.ts", "purpose": "defaultInputs 追加 packedBundles 目录；闭包校验逻辑本身不改（fail-loud 契约保持）" },
+    { "kind": "test", "operation": "modify", "owner": "impl-bundlepack", "path": "apps/desktop/tests/desktop-build-paths.spec.ts", "purpose": "仅当新路径改变其被测行为时补断言；无需则不碰" },
+    { "kind": "test", "operation": "modify", "owner": "impl-bundlepack", "path": "apps/desktop/tests/prepare-package-set.spec.ts", "purpose": "补闭包含 bundle tarball 的用例；无需则不碰" },
+    { "kind": "production", "operation": "modify", "owner": "impl-bundlepack", "path": "packages/bundle/taolu-web/package.json", "purpose": "预期零改动（dsh.bundle 标记已存在、files 已含 lib/presets/cordis.patch.yml）；仅当 tarball 缺运行时文件时补 files 并在报告说明" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "2026-09-15 架构师决策并复审通过。三选一裁决：采用声明式标记通道（方案 A）且发布/分发双通道严格分离——dsh.bundle 标记在 taolu-web manifest 天然存在，新打包脚本只服务桌面分发集，绝不触碰 members() 的 private 跳过语义与 PUBLISH_ORDER_FILE（发布红线写入停止条件）。方案 B（改装配机制）否决理由：需重造桌面 profile 装配且破坏现有 3180 启动路径；纯手工补 tarball（方案 C）否决理由：代码更新常态化下不可重复。代码侦察已完成（pack.ts 90 行、prepare-package-set.ts 172 行、families.ts 导出面、package-target.ts 编排行），账本按实证编制。注：register 工具 planReview 序列化缺陷持续，按先例手写本计划。"
+  },
+  "smallestAlternative": "临时手工 pnpm pack taolu-web 塞进输入目录，不建声明式通道",
+  "stopConditions": [
+    "任何改动使 publish 步骤可见 dsh.bundle 私有包产物、或修改 families.ts members() 的 private 跳过语义 → 停止（发布边界是设计红线）",
+    "electron-builder 阶段出现新阻塞 → 完整诊断后停止报告，不自行改签名/打包配置",
+    "需要写账本外文件或新增依赖 → 停止",
+    "打包出的 taolu-web tarball 缺运行时文件（lib/index.js、cordis.patch.yml、presets/）→ 停下报告"
+  ],
+  "taskId": "DESKTOP-BUNDLE-PACK-001",
+  "title": "桌面分发的私有 bundle 声明式打包通道（dsh.bundle 标记 → 独立分发集 → 闭包校验通过 → 安装包）",
+  "userConfirmation": "用户裁定：桌面端打包为四大工作线之一；策略 C 一步到位；代码更新是常态化。本卡是首次打包第三个阻塞的架构决策落地",
+  "userVisibleResult": "第一个 Windows x64 免签名安装包产出（或下一账本外阻塞的完整诊断）；且 npm 发布集纯净性保持（私有 bundle 永不混入）",
+  "whyNotSmaller": "手工补 tarball 一次性能过但违背代码更新常态化——每次打包都要人工介入；发布/分发分离是结构性的，一次建对后所有后续更新自动走通"
+}

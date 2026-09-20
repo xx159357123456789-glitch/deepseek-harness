@@ -1,0 +1,418 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "tool.spec（decompose 结构校验与边界）+ lit-workspace spec（草案填槽渲染与编辑）",
+      "id": "ACC-1",
+      "layer": "L1",
+      "scenario": "拆词草案填槽：输入「乳腺癌 肝卡和中医」点拆解，构建器显示 [乳腺癌] OR [肝癌] AND [中医]，词槽可增删、关系可改"
+    },
+    {
+      "evidence": "tool.spec（curated 优先 / unmatchedOmit / EMPTY_TERM_GROUP / 引号限定）+ analyze.spec（逐词引号与 [Title/Abstract]）+ lit-workspace spec（禁用与重拼）",
+      "id": "ACC-2",
+      "layer": "L1",
+      "scenario": "扩展与拼装：策展表命中时以策展覆盖模型提案；扩展词可禁用并重拼；未匹配的 omit 以 unmatchedOmit 回报、组内全禁用以 EMPTY_TERM_GROUP 指名词槽；中文词无英文主题词时标未解析且不静默检索；每个词加引号并限定 [Title/Abstract]"
+    },
+    {
+      "evidence": "lit-workspace spec（手改文本进入提交消息）+ 架构师 L4 轮次的 transcript 证据（确认前零 execute 调用）",
+      "id": "ACC-3",
+      "layer": "L1",
+      "scenario": "确认闸门与手改权威：确认动作前无任何 PubMed 请求（以 transcript 断言零 execute 调用）；手改 Query box 后提交消息携带手改文本且执行结果 query 一致；左结合无法表达的分组只能靠手改，该限制在工具描述中可见"
+    },
+    {
+      "evidence": "既有 analyze/tool 用例保持通过 + projection.spec 旧事件回放夹具",
+      "id": "ACC-4",
+      "layer": "L2",
+      "scenario": "不回退：既有计量规则（≤300 不触发查重、四档证据、限制文案、不构成重复充分证据的结论）保持通过；旧工具名事件的投影记录仍可读"
+    },
+    {
+      "evidence": "架构师验收记录（不在实现任务内）",
+      "id": "ACC-5",
+      "layer": "L4",
+      "scenario": "真实 PubMed 端到端：真实轮次走完四步（拆词→改关系→扩展→确认检索），检索式与确认内容一致（架构师在实现完成后另行执行）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "evidence": "schema-drift.spec 新用例；relations 长度不变式拒绝用例",
+      "id": "HOST-1",
+      "action": "契约层：wire/types 定义三段合同、关系词表与协议边界（terms≤8、每词≤128、relations=terms-1、每组同义词≤8、MeSH≤8、query≤4096、unmatchedOmit）",
+      "owner": "HOST-IMPL",
+      "dependsOn": []
+    },
+    {
+      "evidence": "analyze.spec 拼装用例（三关系×左右结合限制×引号限定×omit）",
+      "id": "HOST-2",
+      "action": "拼装与管线：analyze 新增确定性拼装（每词加引号并限定 [Title/Abstract]、组内 OR、组间按用户关系左结合括号化、omit 只移除组内扩展词且不改 terms/relations 长度）与 EMPTY_TERM_GROUP 结构化失败；runFeasibility 改为接受 (topic, query, primaryTerm?)",
+      "owner": "HOST-IMPL",
+      "dependsOn": [
+        "HOST-1"
+      ]
+    },
+    {
+      "evidence": "tool.spec 三工具行为用例与描述断言；loader-composition.spec 三工具可见/旧工具不可见",
+      "id": "HOST-3",
+      "action": "三工具注册与模型侧约定：注册 decompose/expand/execute；描述承载拆词起草、扩展严格 relay、仅在用户确认后调用、左结合限制与手改出口；移除旧单工具注册（旧名常量保留供投影回放）；curated 命中覆盖模型提案",
+      "owner": "HOST-IMPL",
+      "dependsOn": [
+        "HOST-2"
+      ]
+    },
+    {
+      "evidence": "projection.spec 旧事件夹具回放通过；声明“未新增 SessionEventMap 成员、未改 SESSION_FORMAT_VERSION”并核对",
+      "id": "HOST-4",
+      "action": "投影：折叠三新工具名并兼容旧名历史事件；stateVersion 1→2（冷重放）；投影值含 draft/plan/run 三段；不新增独立持久工件",
+      "owner": "HOST-IMPL",
+      "dependsOn": [
+        "HOST-1"
+      ]
+    },
+    {
+      "evidence": "包 vitest 全绿；gen-tool-catalog --check 通过；同一检索命令回贴到回报",
+      "id": "HOST-5",
+      "action": "Host 测试与文档：受影响 spec 更新、README 中英对更新、gen-tool-catalog 重生成；开工时重跑影响面检索（`snapshots/**`、`python/**`、`apps/web/tests/**` 对工具名零命中）确认无被漏的生成物/快照",
+      "owner": "HOST-IMPL",
+      "dependsOn": [
+        "HOST-3",
+        "HOST-4"
+      ]
+    },
+    {
+      "evidence": "lit-view.client.spec 新映射用例",
+      "id": "UI-1",
+      "action": "视图映射：lit-view 扩展 draft/plan/run 三段视图与夹具",
+      "owner": "UI-IMPL",
+      "dependsOn": [
+        "HOST-5"
+      ]
+    },
+    {
+      "evidence": "lit-workspace spec 四步场景全绿；verify-client-ui-i18n 通过",
+      "id": "UI-2",
+      "action": "四步工作区：LitWorkspace 重构（主题输入+拆词按钮→构建器→扩展明细含禁用→确认执行→结果区保留）；新增 LitBuilder 与样式；词槽增删的本地规则（新增默认关系 AND、删除同步移除相邻关系、relations=terms-1）写死并测试；locales 中英成对新增三条消息模板",
+      "owner": "UI-IMPL",
+      "dependsOn": [
+        "UI-1"
+      ]
+    },
+    {
+      "evidence": "lit-tool-row spec、browser-plugin spec、gen-client-catalog --check",
+      "id": "UI-3",
+      "action": "工具行与注册：LitToolRow 覆盖三工具四态；index.ts toolview 注册三键、移除旧键；重生成 slot-catalog",
+      "owner": "UI-IMPL",
+      "dependsOn": [
+        "UI-2"
+      ]
+    },
+    {
+      "evidence": "包 vitest 全绿；README 门通过",
+      "id": "UI-4",
+      "action": "UI 测试与文档：受影响 spec 更新、README 中英对更新",
+      "owner": "UI-IMPL",
+      "dependsOn": [
+        "UI-3"
+      ]
+    },
+    {
+      "evidence": "技能树与命中映射表两行已改；真实会话核对技能目录（不以文件存在代替）",
+      "id": "SKILL-1",
+      "action": "模型侧行为约定（skill 层）：改写 assets/taolu/skills/literature.md 为四步流程下的约定（拆词起草、扩展严格 relay、仅确认后执行、左结合限制与手改出口、计量口径不变），并在 assets/taolu/skills/README.md 更新技能树与命中映射两行",
+      "owner": "HOST-IMPL",
+      "dependsOn": [
+        "HOST-3"
+      ]
+    },
+    {
+      "evidence": "回报全部原始退出码",
+      "id": "VERIFY-1",
+      "action": "总验证：两包 vitest、tsc -b（host/client 面）、verify-client-ui-i18n、verify-client-packages、gen-tool-catalog --check、gen-client-catalog --check、git diff --check",
+      "owner": "ARCHITECT",
+      "dependsOn": [
+        "UI-4",
+        "SKILL-1"
+      ]
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 2,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 3,
+    "newSchedulers": 0,
+    "productionFiles": 14,
+    "writingAgents": 2
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/src/wire.ts",
+      "purpose": "三段 wire schema（草案 terms/relations、扩展计划每组 translated/synonyms/meshTerms、执行入参）、关系词表、协议边界（terms≤8、每词≤128、relations=terms-1、同义词≤8、MeSH≤8、query≤4096）、unmatchedOmit 字段"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/src/types.ts",
+      "purpose": "三段合同类型与投影值类型的导出面"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/src/analyze.ts",
+      "purpose": "确定性拼装（每词加引号并限定 [Title/Abstract]、组内 OR、组间左结合括号化）、omit 应用（trim 后精确匹配、只移除所属组内扩展词、不改 terms/relations 长度）、EMPTY_TERM_GROUP 结构化失败；runFeasibility 改为 (topic, query, primaryTerm?)"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/src/constants.ts",
+      "purpose": "三个新工具名常量；旧工具名常量保留供投影回放历史会话；CURATED_TOPIC_TRANSLATIONS 保持为扩展的策展权威（命中即覆盖模型提案）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/src/tool.ts",
+      "purpose": "注册 taolu_literature_decompose_topic / taolu_literature_expand_plan / taolu_literature_execute_query；描述承载模型侧行为约定（拆词起草、扩展严格 relay、仅用户确认后调用执行、左结合限制与手改出口）；移除旧单工具注册"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/src/projection.ts",
+      "purpose": "折叠三个新工具名并兼容旧名历史事件；stateVersion 1→2；投影值含 draft/plan/run 三段"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/src/result.ts",
+      "purpose": "execute 结果 meta 适配新入参来源（topic/query）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/tests/analyze.spec.ts",
+      "purpose": "拼装用例：三关系、左结合限制、逐词引号与字段限定、omit 作用域与 unmatchedOmit、EMPTY_TERM_GROUP"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/tests/tool.spec.ts",
+      "purpose": "三工具行为：结构校验与边界、curated 优先、execute 原样使用 query、描述断言确认闸门与左结合限制"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/tests/projection.spec.ts",
+      "purpose": "三工具折叠 + 旧工具名历史事件回放兼容"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/tests/schema-drift.spec.ts",
+      "purpose": "新 schema 与 relations 长度不变式的漂移用例"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/tests/loader-composition.spec.ts",
+      "purpose": "真实组合中三工具可见、旧工具不可见"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/README.md",
+      "purpose": "三工具模型体验（Model Experience）与左结合限制更新"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/README.zh.md",
+      "purpose": "中文对应更新，逐句成对"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "packages/taolu/tool-literature/README.i18n.yaml",
+      "purpose": "翻译对元数据重录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "assets/taolu/skills/literature.md",
+      "purpose": "模型侧行为约定（用户所指 skill）：由单工具用法改写为四步流程下的约定——拆词起草、扩展严格 relay、仅确认后调用执行工具、左结合限制与 Query box 手改出口、计量口径不变"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "assets/taolu/skills/README.md",
+      "purpose": "技能树与命中映射表两行登记随工具名与流程更新（该目录是 taolu 业务技能唯一正本根）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/src/client/lit-view.ts",
+      "purpose": "draft/plan/run 三段视图映射；LIT_QUERY_LIMIT 语义变为拆词主题输入上限"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/src/client/LitWorkspace.tsx",
+      "purpose": "四步流程工作区：主题输入+拆词按钮 → 构建器 → 扩展明细（可禁用）→ 确认执行 → 结果区（现有 RunRecord 保留）"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/src/client/LitBuilder.tsx",
+      "purpose": "PubMed 式构建器：词槽行 + AND/OR/NOT 关系选择 + Query box（展示投影拼装结果，手改即权威）；词槽增删的本地规则（新增默认 AND、删除同步移除相邻关系、relations=terms-1）"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/src/client/LitBuilder.module.css",
+      "purpose": "构建器样式（既有 token 规范内）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/src/client/LitToolRow.tsx",
+      "purpose": "三个工具键的细进度行（运行/完成/中止/失败）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "四步文案（zh 键集真源，en 成对）；lit.request 拆为拆词/扩展（含禁用 relay）/确认执行三条消息模板"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "tool.call.toolview 注册三个新工具键、移除旧键"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/tests/lit-view.client.spec.ts",
+      "purpose": "三段视图映射用例与 LIT_QUERY_LIMIT 语义钉子"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx",
+      "purpose": "四步流程用例：草案填槽、关系与词槽编辑规则、扩展禁用与 unmatchedOmit/EMPTY_TERM_GROUP 呈现、手改权威、确认闸门、composer 保护"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/tests/lit-tool-row.client.spec.tsx",
+      "purpose": "三工具四态细进度行"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/tests/lit-fixtures.client.ts",
+      "purpose": "三段投影夹具"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/tests/browser-plugin.client.spec.tsx",
+      "purpose": "三工具键注册/释放（HMR 安全）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/tests/panel-copy.client.spec.ts",
+      "purpose": "字典契约同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "面板四步流程与三工具键更新"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "中文对应更新，逐句成对"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "翻译对元数据重录"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "docs/tool-catalog.md",
+      "purpose": "仅以 gen-tool-catalog 重新生成"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "HOST-IMPL",
+      "path": "docs/tool-catalog.zh.md",
+      "purpose": "仅以 gen-tool-catalog 重新生成"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "UI-IMPL",
+      "path": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+      "purpose": "仅以 gen-client-catalog 重生成占用人（新增三工具键）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "conclusion": "independent-review: accepted — 上轮 5 条必改项逐条落到可核验内容：快照/SDK 影响面经检索限定为 3 个生成物、策展表确认取自本仓 constants.ts 的 CURATED_TOPIC_TRANSLATIONS、lit-view 重复为摘要笔误、事件面显式声明不改 SessionEventMap/SESSION_FORMAT_VERSION 且投影 stateVersion 1→2 走冷重放、omit 语义（trim 后精确匹配、去重、unmatchedOmit 回报、作用域限所属组、组内空则 EMPTY_TERM_GROUP 指名词槽）与逐词加引号加 [Title/Abstract] 均已写死，左结合限制与 Query box 手改出口、多词短语加引号硬规则、newPersistentArtifacts 归零亦已采纳；skills 两文件补入账本，停止条件覆盖越账本、回放失败与必须改事件格式三种情形。非阻断工艺提示：实现者开工时以同一检索确认无被漏的生成物/快照。",
+    "reviewer": "independent-review",
+    "status": "accepted"
+  },
+  "smallestAlternative": "保留单工具直查，仅把面板提交消息模板化并加 Host 入参校验（不引入构建器、扩展与确认闸门）。",
+  "stopConditions": [
+    "任何超出本计划文件账本的写入即停（含 Host 核心、契约改名、D:\\claude\\*）",
+    "投影 stateVersion 升级后历史会话回放失败（旧记录不可读）即停，在回报中记录后另议",
+    "必须修改 Host 核心会话/工具注册机制，或必须新增 SessionEventMap 成员/改 SESSION_FORMAT_VERSION 时即停，说明缺口另立卡",
+    "确认闸门只能靠工具描述与消息模板约束、无代码强制：实现照常交付，但必须在回报与验收记录中标记为 L4 必测风险，不得声称已被代码强制",
+    "实现中发现 left-associative 拼装无法满足用户已拍板的分组需求、且手改出口不足时，停写回报后另议，不自行扩大契约"
+  ],
+  "taskId": "LIT-FLOW-001",
+  "title": "文献计量学四步检索式构建：拆词 → 构建器 → 扩展 → 确认执行",
+  "userConfirmation": "用户在需求对齐中逐项拍板 8 项：①拆词后自动填词槽+关系草案；②扩展后确认才执行（确认前不显示命中数）；③无字段选择器、统一 [Title/Abstract]；④扩展词可见可禁用；⑤\"skill\"=模型侧行为约定（工具描述/提示词层）；⑥Query box 手改即权威；⑦旧「研究主题」输入框变为拆词入口、不再直接触发检索；⑧不保留快速直查、统一四步。痛点原话：「我输入 乳腺癌 肝癌和中医，你的检索式做的是乳腺癌 或 肝癌 或中医……SAAS 可以区分主题词之间的和/或关系，模型就不一定，需要额外和用户确认」。用户明确：这次改 skill 与 SAAS 面板。",
+  "userQuestion": "文献计量学面板「研究主题」不稳定：输入「乳腺癌 肝癌和中医」被模型拼成全 OR 检索式，AND/OR 业务语义由模型裁量且无确认闸门；要求对齐 D:\\\\claude\\\\taolu SAAS 平台的业务逻辑（模型只起草、用户掌权布尔关系、确认后才执行）。",
+  "userVisibleResult": "右栏文献计量学面板变为四步流程：①输入题目/简述点「拆解主题词」，模型起草词槽+AND/OR/NOT 关系草案自动填入；②PubMed 式构建器（词槽增删、关系改选、Query box 可手改且手改即权威）；③按词扩展英文主题词/同义词/MeSH，逐个可见可禁用、禁用后重拼检索式；④确认后才执行真实 PubMed 检索，结果区保留文献量/查重/候选文献/相似选题/结论/限制。工具契约由单字符串 taolu_literature_feasibility 改为三工具：taolu_literature_decompose_topic / taolu_literature_expand_plan / taolu_literature_execute_query；模型侧 skill（assets/taolu/skills/literature.md）与面板同步改写。",
+  "whyNotSmaller": "痛点是布尔业务语义由模型裁量且无人工闸门；消息模板化不改变语义归属，无法消除「静默生成错误检索式」的失效模式。用户已就四步流程逐项拍板 8 项决策，最小替代等于回到已被否定的现状。"
+}

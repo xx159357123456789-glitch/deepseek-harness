@@ -1,0 +1,243 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "tests/browser-plugin.client.spec.tsx（含新增的 runtime.declare 声明）",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "座位迁移：`slots.entries('sidebar.footer.action')` 长度为 0，`slots.entries('conversation.input.left')` 长度为 1；台架需先声明新座位才能读 entries。"
+    },
+    {
+      "evidence": "tests/navigator-styles.client.spec.ts、tests/taolu-research-panel.client.spec.tsx、tests/module-picker.client.spec.tsx",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "触发器不再依赖 `wide`；rail 相关断言（navigator-styles 的 `.rail`/`.rail .trigger`、panel spec 的 `wide: true/false` 与 rail 用例、module-picker spec 的 `ModuleNavigatorProps` 字面量）均已同步；无会话分支与其文案已删。"
+    },
+    {
+      "evidence": "tests/taolu-research-panel.client.spec.tsx 新增用例",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "覆盖继承：新增直接用例 `paletteGroups(TAOLU_MODULES, '', false, …)` 接管 `modules.ts:137` 的 false 分支，使 per-file 100% 不因删除无会话用例而失守。"
+    },
+    {
+      "evidence": "pnpm run verify-client-catalog、npx tsc -b tsconfig.client.json、pnpm run test:gui",
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "`verify-client-catalog` 由红转绿（`slot-catalog.ts` 重生成）；客户端 typecheck 绿；`test:gui` 中本包与 ui-conversation 均绿。"
+    },
+    {
+      "evidence": "真实运行截图 + 探针输出（含前置条件断言），由架构师或独立审查者核对",
+      "id": "S5",
+      "layer": "L4",
+      "scenario": "真实浏览器：chip 出现在 composer 工具行、点击后打开与冻结基线时刻一致的命令面板；探针内已断言 `entrySurfaceShown === false`、`menusOpen === 0`、`dialogsOpen === 0`，且禁缓存 + ignoreCache 重载。"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "先给 browser-plugin.client.spec.tsx 的 runtime.declare 补上 conversation.input.left，并写断言：旧座位 0 条、新座位 1 条；贴红输出",
+      "evidence": "该 spec 的红/绿输出",
+      "id": "A1",
+      "owner": "implementer"
+    },
+    {
+      "action": "改注册：index.ts 从 sidebar.footer.action 换到 conversation.input.left，注入动词不变",
+      "evidence": "A1 的断言转绿",
+      "id": "A2",
+      "owner": "implementer"
+    },
+    {
+      "action": "ModuleNavigator.tsx 去掉 wide 解构与 rail 分支，改为单一紧凑 chip；删除 hasSession 与 navigator.noSession",
+      "evidence": "typecheck 绿",
+      "id": "A3",
+      "owner": "implementer"
+    },
+    {
+      "action": "ModuleNavigator.module.css 删除 .rail / .rail .trigger / .wide，并同步 navigator-styles 的 rail 断言",
+      "evidence": "navigator-styles.client.spec.ts 绿",
+      "id": "A4",
+      "owner": "implementer"
+    },
+    {
+      "action": "同步 module-picker.client.spec.tsx（删 wide: true、改写无会话用例）与 taolu-research-panel.client.spec.tsx（wide 用例 + 新增 paletteGroups false 分支用例）",
+      "evidence": "本包 100% 每文件覆盖",
+      "id": "A5",
+      "owner": "implementer"
+    },
+    {
+      "action": "重生成 slot-catalog.ts；重建 lib/client.js；浏览器探针先跑红再跑绿",
+      "evidence": "verify-client-catalog 绿 + 探针红→绿输出",
+      "id": "A6",
+      "owner": "implementer"
+    },
+    {
+      "action": "同步 README 三件套 + 新 Agent Note 三件套；跑全部门禁并逐字回报",
+      "evidence": "doc-sync / 配对 / Note 格式绿",
+      "id": "A7",
+      "owner": "implementer"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 4,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "注册从 sidebar.footer.action 换到 conversation.input.left；注入的三个 openTab 动词不变；座椅 id/order/locale 随之消失（新座位为 list，无 owner props）。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx",
+      "purpose": "去掉 wide 解构与 wide/rail 分支，改为单一紧凑 chip（字形 + 模块名 + 尖角 + aria-haspopup=\"dialog\"）；删除 hasSession 与 navigator.noSession（座位仅在会话存在时渲染，该分支不可达）。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.module.css",
+      "purpose": "删除 .rail、.rail .trigger、.wide 与相应注释；chip 改为在浅色 composer 卡面上的形态（深色油墨，与侧栏的继承油墨相反）。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "删除仅被无会话分支使用的 navigator.noSession 与 rail 形态相关文案（zh + en 同步）。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/browser-plugin.client.spec.tsx",
+      "purpose": "runtime.declare 补 conversation.input.left；断言旧座位 entries 为 0、新座位为 1；相应调整 disposal 断言。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/taolu-research-panel.client.spec.tsx",
+      "purpose": "删除 wide: true/false 与 rail 用例；新增一条 paletteGroups(TAOLU_MODULES, '', false, …) 直接用例接管 modules.ts:137 的 false 分支覆盖。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/navigator-styles.client.spec.ts",
+      "purpose": "删除 rail 包含关系断言（.rail / .rail .trigger）；保留并更新对比度块（chip 改为压 composer 卡面合成）。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx",
+      "purpose": "ModuleNavigatorProps 字面量删除 wide: true（:122-136）；改写 :345-362 的「无会话时拒绝」用例（该路径随座位消失）；不碰 ModulePicker 本体。"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+      "purpose": "重生成：占位者从 sidebar.footer.action 换到 conversation.input.left（生成物，由 pnpm run gen-client-catalog 产出）。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "模块入口从侧栏底部改为 composer 工具行 chip；rail 形态退役；无会话分支消失。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "中文页与英文页同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "两侧改完后重录配对哈希。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-15-module-entry-in-composer.md",
+      "purpose": "新 Agent Note：为何从侧栏底部搬到 composer 工具行；rail 形态为何退役；无会话分支为何不可达。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-15-module-entry-in-composer.zh.md",
+      "purpose": "中文页与英文页同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-15-module-entry-in-composer.i18n.yaml",
+      "purpose": "与两份正文成对的翻译一致性 sidecar。"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".artifacts/ui-preview/v4a/",
+      "purpose": "浏览器探针脚本与其红→绿输出、chip 截图与对比度实测（gitignored）。"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "acceptedScope": "行结构（两个实现行可并行且文件交集为空、一个只读审查行）；座椅迁移与 rail 退役的事实依据；覆盖继承方案（paletteGroups false 分支）；台架声明缺失；浏览器探针红→绿的可执行性；两行均可在各自文件列内达成 typecheck + 本包测试 + per-file 100% + 四个门禁",
+    "correctionsApplied": [
+      "module-picker.client.spec.tsx 加回行 1（它含 wide: true 字面量与无会话用例，不在列内则行 1 无法绿）",
+      "行 1 新增 paletteGroups(TAOLU_MODULES,'',false,…) 直接用例，接管 modules.ts:137 的 false 分支覆盖",
+      "行 2 补 ui-conversation/src/client/locales.ts（9 键 × 2 语孤儿文案）",
+      "行 2 补 snapshots/web/、apps/web/tests/expected/ 与三个点击权限控件的 e2e（否则 DSH_SNAPSHOT=replay test:web 不可能绿）",
+      "§3 围栏改为排除本计划两行自己的文件；点名 ui-model-selection 的注释保持过时",
+      "§3 外来足迹补 tsconfig.client.json（客户端 typecheck 聚合本身）与未跟踪的 scheme-manifest 系列、assets/scheme/",
+      "browser-plugin.client.spec.tsx 的 runtime.declare 补 conversation.input.left"
+    ],
+    "residualRisks": [
+      "module-picker.client.spec.tsx 带着另一条线的未提交改动，且本行必须改它——基线指纹是两条线之间的协调点，冲突时须停下报告",
+      "tsconfig.client.json 被外来线改动，而它就是给所有客户端测试做 typecheck 的聚合，可能在本行未碰任何文件的情况下翻转绿灯",
+      "slot-catalog.ts 是生成物：任何来自外来的座位契约变更都会落进本行独占的那个文件",
+      "撤掉 wide 缩窄了一个被包 re-export 的已发布 /client 成员（今天仓内无外部消费者）",
+      ".artifacts/ui-preview/v4a/ 被 gitignore，基线/范围核查机制看不见它"
+    ],
+    "reviewer": "independent read-only plan reviewer (subagent, distinct from the author)",
+    "rounds": 4,
+    "status": "accepted",
+    "summary": "第 1–3 轮 rejected（均因计划的事实错误）；第 4 轮 verdict: accepted。第 3 轮抓到的阻断是：把 module-picker.client.spec.tsx 移出行 1 后，该文件里的 wide: true 字面量与无会话用例会因本行改动而红，且修它所需的文件被围栏挡住——行 1 无法达成自己的绿灯。第 4 轮确认该文件已回到行 1、重新生成 slot-catalog、台架已补声明，并回答：两行均可用各自文件列达成 typecheck、本包测试与 per-file 100%。"
+  },
+  "stopConditions": [
+    "需要新的 slot、store、会话事件或注入动词 —— 停止并回报",
+    "改动溢出到本行 allow 之外（.agents/notes/ 与 .artifacts/ui-preview/v4a/ 除外）—— 停止并回报",
+    "需要修改 packages/client/ui-taolu-research/src/client/ModulePicker.tsx 或 modules.ts —— 停止并回报（不在本行范围）",
+    "需要修改 packages/client/ui-conversation/** —— 停止并回报（那是同一计划的另一行）",
+    "需要修改 packages/client/ui-primitives/** 或 packages/taolu/** —— 停止并回报",
+    "module-picker.client.spec.tsx 被另一条线并发写入导致冲突 —— 停止并回报，不得自动合并",
+    "每文件 100% 覆盖率无法在不造假行为的前提下达成 —— 停止并回报具体文件与行",
+    "真实应用无法驱动或探针的前置条件不成立 —— S5 如实记「未做」，不得用构造数据冒充",
+    "slot-catalog.ts 重生成后引入了本行之外的其他变更 —— 停止并回报，不得把外来变更一并提交"
+  ],
+  "taskId": "IMPL-UI-V4-A",
+  "title": "模块入口迁入 composer 工具行（座位迁移 + rail 退役）",
+  "userConfirmation": "用户以「执行吧」批准按新格式生成的计划（四块 + 派工表）；此前已在批注阶段确认「权限一律隐藏」与「文案按真实语义（研究模块/模块）」。计划经四轮独立复审，第 4 轮 accepted。",
+  "userQuestion": "「我更新了架构师的计划提示词，你重新生成计划」→「执行吧」。任务内容：把模块入口从左栏底部搬到 composer 工具行（即权限胶囊腾出的位置），点开弹窗选模块。",
+  "userVisibleResult": "composer 工具行 `+` 的右侧出现一个模块入口 chip（图标 + 模块名，点开箭头）；点击后打开居中的「研究模块」命令面板（搜索、四个方向组、双列、每行名称+描述+状态徽章、底部计数与快捷键）；左栏底部不再有任何模块入口。",
+  "whyNotSmaller": "用户已明确要求把入口从侧栏底部搬到 composer 工具行。最小替代方案（保留侧栏位置、只换样式）正是被否定的形态。座位迁移本身不可再拆：注册、触发器、样式、三份规格、生成物与 README 互相编译且被同一次测试运行覆盖，拆开即假并行。",
+  "smallestAlternative": "保持入口在侧栏底部，只把卡片样式改得更紧凑。"
+}

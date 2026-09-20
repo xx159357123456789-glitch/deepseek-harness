@@ -1,0 +1,87 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "scripts/gen-tool-catalog.ts :130 列表含 'docx'；:148 写出六文件；:478-487 config 含 maxAnswerFileBytes；:494 文案 six",
+      "id": "T1",
+      "layer": "L1",
+      "scenario": "生成器源码同步恰为三处机械改动：SERVICE_MODULES 增 'docx'、ToolQa mount config 增 maxAnswerFileBytes: 67108864、note 文案 five→six；无其它逻辑变化"
+    },
+    {
+      "evidence": "pnpm run gen-tool-catalog 退出码 0；docs/tool-catalog.md 的 qa_answer 参数表含 files，note 含 six；verify-tool-catalog --check 0",
+      "id": "T2",
+      "layer": "L2",
+      "scenario": "QA-FILE-001 实现后的源码上 gen-tool-catalog 完整跑通：scratch checkout 含六个 src 模块（含 docx），再生 docs/tool-catalog 三件套无 --check 报错（再生动作由主任务实现者执行，本卡验证器源支持）"
+    },
+    {
+      "evidence": "git status 仅 slot-catalog.ts 一处新增变化；standardProps 数组含 useFileUploads",
+      "id": "T3",
+      "layer": "L2",
+      "scenario": "gen-client-catalog 再生后 pnpm run verify-client-catalog 退出码 0，且仅 packages/extensions/cordis-client-runner/src/client/slot-catalog.ts 一个文件被写入（session 作用域 slot 的 standardProps 数组含 useFileUploads）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "架构师直改 scripts/gen-tool-catalog.ts：SERVICE_MODULES 增 'docx'；mount config 增 maxAnswerFileBytes: 67108864（与 fangan 预设一致）；note 文案 five→six",
+      "dependsOn": [],
+      "evidence": "T1 证据",
+      "id": "B1",
+      "owner": "architect"
+    },
+    {
+      "action": "架构师跑 pnpm run gen-client-catalog 再生 slot-catalog.ts；确认仅该文件被写入",
+      "dependsOn": [
+        "B1"
+      ],
+      "evidence": "T3 证据",
+      "id": "B2",
+      "owner": "architect"
+    },
+    {
+      "action": "通知实现者：生成器已修，按 A4 重生 docs/tool-catalog 三件套",
+      "dependsOn": [
+        "B1"
+      ],
+      "evidence": "send_message 回执",
+      "id": "B3",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 1,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "scripts/gen-tool-catalog.ts",
+      "purpose": "tool-qa 收成同步：SERVICE_MODULES 增 'docx'（scratch checkout 否则缺新必需模块，inspectServiceRoot SERVICE_ROOT_MISSING）；ToolQa mount config 增 maxAnswerFileBytes: 67108864（与 fangan 预设一致，否则 assertConfigBounds 抛错）；note 文案 five→six src modules"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+      "purpose": "SessionStandardProps 增 useFileUploads 后由 gen-client-catalog 再生（生成器只写此一文件）；否则 verify-client-catalog 必红"
+    }
+  ],
+  "intentType": "cleanup",
+  "planReview": "null",
+  "stopConditions": [
+    "gen-client-catalog 再生时写出 slot-catalog.ts 之外的任何文件（立即停手报告，不得扩大账本）",
+    "gen-tool-catalog 的改动需要超出三处机械同步（SERVICE_MODULES/mount config/note 文案）的范围",
+    "发现 QA-FILE-001 账本内的文件也需要本任务改动（那属于主任务实现者，不归本卡）"
+  ],
+  "taskId": "QA-FILE-002",
+  "title": "QA-FILE-001 生成器与生成物机械同步（tool-catalog harvest + client slot catalog）",
+  "userConfirmation": "实现者 e7778e4e 在执行中报告两处账本外机械同步缺口（2026-09-16 会话内消息）；架构师已逐行核实属实（scripts/gen-tool-catalog.ts:130/:148/:478-487/:494；scripts/gen-client-catalog.ts:29 OUT 单文件输出）。按计划不可变规则换新任务 ID 入册，架构师本人为唯一写入者。",
+  "userQuestion": "实现者发现两处账本外但必须同步的文件（生成器源码一处、生成物一处），如何处置？",
+  "userVisibleResult": "无用户可见变化；本卡只保证 QA-FILE-001 的 A4（docs 再生）与 A5（verify-client-catalog / verify-tool-catalog 门）能跑通。",
+  "whyNotSmaller": "无更小方案：两文件是门禁链上的硬依赖，不写则主任务 A4/A5 必红；不新开任务则在主任务 scope check 中必然越界阻断。"
+}

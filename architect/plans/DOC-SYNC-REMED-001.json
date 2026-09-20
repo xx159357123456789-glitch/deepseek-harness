@@ -1,0 +1,55 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "五命令原始输出与退出码", "id": "D1", "layer": "L3", "scenario": "门禁：verify-md-links 0；verify-package-readme-model-experience 0；verify-package-readme-summaries 0；verify-tool-catalog --check 0（改动前已绿、改动后复验仍绿）；verify-translation-pairing 对账本 20 项 0 失效——账本外 4 条既有失败（4 个未跟踪 README 缺 zh 对应件）不在本任务范围，另立任务" },
+    { "evidence": "组表 diff + zh 目录章节清单 + 代码块逐字节比对", "id": "D2", "layer": "L2", "scenario": "内容：组表补 8 行（disease-taxonomy、nhanes-dictionary、tool-cohort-dictionary、tool-faers、tool-geo、tool-mimic、tool-mr、tool-network-pharmacology）中英对齐；docs/tool-catalog.zh.md 补齐 6 节（cohort-dictionary、faers、geo、mimic、mr、network-pharmacology），代码块与英文逐字节相同，不得只加空锚点" },
+    { "evidence": "相对冻结基线的 porcelain delta 与账本逐条比对", "id": "D3", "layer": "L3", "scenario": "不越界：相对冻结基线的 porcelain delta ⊆ 账本 20 项；不运行 pnpm run gen-tool-catalog（EN 已最新）；先补内容后 verify-translation-pairing --write 重录" }
+  ],
+  "actionChecklist": [
+    { "action": "zh 目录补 6 节（镜像英文、代码块逐字节相同）+ 补内容后重录 docs/tool-catalog.i18n.yaml", "evidence": "D1/D2", "id": "R1", "owner": "impl-doc-remed" },
+    { "action": "组表 8 行（中英）+ tool-mimic/netpharm Model Experience 规范三块（照 tool-geo 形态，中英）", "evidence": "D1/D2", "id": "R2", "owner": "impl-doc-remed" },
+    { "action": "三处 Summary 修到 ≤100 词（nhanes-dictionary/geo/taolu-web，中英同步）+ 全部涉及对重录 pairing", "evidence": "D1", "id": "R3", "owner": "impl-doc-remed" },
+    { "action": "独立复审 + 架构师验收；账本外 4 条 pairing 失败另立任务", "evidence": "复审记录 + 验收行", "id": "R4", "owner": "architect" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 0, "newSchedulers": 0, "productionFiles": 0, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "docs/tool-catalog.zh.md", "purpose": "补 6 个新工具章节（双语等权威，代码块与 EN 逐字节相同）" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "docs/tool-catalog.i18n.yaml", "purpose": "内容补齐后重录配对" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/README.md", "purpose": "组表补 8 行" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/README.zh.md", "purpose": "组表补 8 行（中文）" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/README.i18n.yaml", "purpose": "重录配对" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/tool-mimic/README.md", "purpose": "Model Experience 短式→规范三块" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/tool-mimic/README.zh.md", "purpose": "同上中文" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/tool-mimic/README.i18n.yaml", "purpose": "重录配对" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/tool-network-pharmacology/README.md", "purpose": "Model Experience 短式→规范三块" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/tool-network-pharmacology/README.zh.md", "purpose": "同上中文" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/tool-network-pharmacology/README.i18n.yaml", "purpose": "重录配对" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/nhanes-dictionary/README.md", "purpose": "Summary 129→≤100 词" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/nhanes-dictionary/README.zh.md", "purpose": "Summary 中文同步" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/nhanes-dictionary/README.i18n.yaml", "purpose": "重录配对" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/tool-geo/README.md", "purpose": "Summary 101→≤100 词" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/tool-geo/README.zh.md", "purpose": "Summary 中文同步" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/taolu/tool-geo/README.i18n.yaml", "purpose": "重录配对" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/bundle/taolu-web/README.md", "purpose": "Summary 107→≤100 词" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/bundle/taolu-web/README.zh.md", "purpose": "Summary 中文同步" },
+    { "kind": "documentation", "operation": "modify", "owner": "impl-doc-remed", "path": "packages/bundle/taolu-web/README.i18n.yaml", "purpose": "重录配对" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "2390dd9f-c8a1-4e14-8520-57fa20fc2f8e (deepseek-flash, read-only)",
+    "status": "accepted",
+    "summary": "快审给出 MF-1..MF-4+D-N1..N5，全部采纳：MF-1 选 (b)（账本外 4 条 pairing 失败属并行线未跟踪文件，另立任务）；MF-2 账本精确 20 条逐条列出；MF-3 组表 8 行含 disease-taxonomy、删 tcga 无效表述；MF-4 验收③改冻结基线 delta 口径；N-1 zh 目录补齐 6 节（双语等权威）；N-2 禁重跑 gen-tool-catalog（OUT 仅 EN）；N-3 先补内容后 --write；N-4 tool-catalog 已绿口径记为复验；N-5 预算恰等确认。五门禁现状数字由复审者亲手实跑核证。"
+  },
+  "smallestAlternative": "只修被链接的 1 个 zh 锚点，但双语等权威政策要求补齐 6 节，否则门禁绿而文档错。",
+  "stopConditions": [
+    "需要改任何 src/ 代码或门禁脚本 → 停止并报告（README 内容修不动门禁就是门禁该红）",
+    "重录后 pairing 仍报账本内失效 → 停止并报告",
+    "账本 20 项之外需要改动 → 停止并报告"
+  ],
+  "taskId": "DOC-SYNC-REMED-001",
+  "title": "Wave2 文档欠账清零：zh 目录/规范三块/Summary/组表/pairing",
+  "userConfirmation": "用户 2026-09-15「我默认同意你的计划，执行吧」对本轮全部派发的批准。",
+  "userQuestion": "是否派发文档 remediation 修复五项文档门禁欠账？",
+  "userVisibleResult": "五条文档门禁在本账本范围内全绿：zh 工具目录补齐 6 节、组 README 14 包齐全、两包 Model Experience 规范化、三处 Summary 合规、pairing 重录一致。",
+  "whyNotSmaller": "只修 1 个锚点会留下门禁绿而文档错的状态，违反双语等权威政策。"
+}

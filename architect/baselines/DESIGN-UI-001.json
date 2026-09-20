@@ -1,0 +1,20 @@
+{
+  "taskId": "DESIGN-UI-001",
+  "cwd": "D:\\sqtl",
+  "head": "c291e7961a515f6d7af9304e7fd1d257929aef26",
+  "porcelain": "?? architect/ARCHITECT.md\n?? architect/baselines/ARCH-INIT-001.json\n?? architect/decisions.md\n?? architect/requirements.md\n?? architect/tasks.md\n?? architect/ui-spec.md\n",
+  "allow": [
+    "architect/",
+    ".agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.md",
+    ".agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.zh.md",
+    ".agents/notes/proposed/feature/2026-09-11-taolu-research-workbench.i18n.yaml"
+  ],
+  "fingerprints": {
+    "architect/ARCHITECT.md": "07dd7a50fac886e2e3384233fdb152f5cedd8377",
+    "architect/decisions.md": "3b8f11492a0578bd1f3498add77a69dff48b054f",
+    "architect/requirements.md": "d00428c71a8cea4d4a9c0a300983d4709abbe4a8",
+    "architect/tasks.md": "15673e58ca3a0b1b57f560d0d7f57864f6423b9a",
+    "architect/ui-spec.md": "ace343456cf7dfe8c1679060aaedb45e9d755d50"
+  },
+  "createdAt": "2026-09-11T02:41:52.702Z"
+}

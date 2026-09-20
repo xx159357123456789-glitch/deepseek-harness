@@ -1,0 +1,187 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "在仓库根执行 `pnpm vitest run scripts/gen-scheme-manifest.client.spec.ts` 的输出与退出码；先红后绿两份输出均需给出",
+      "id": "L1-a",
+      "layer": "L1",
+      "scenario": "先写的失败测试先红：在 `assets/scheme/**` 与生成器都不存在时，`scripts/gen-scheme-manifest.client.spec.ts` 必须真的失败"
+    },
+    {
+      "evidence": "spec 输出；46 个 `relativePath` 去重后仍为 46；实现者报告给出与只读源副本的逐文件 SHA-256 对照",
+      "id": "L1-b",
+      "layer": "L1",
+      "scenario": "仓库内模板完整：`assets/scheme/templates/**` 计数 46，七组目录计数正确，`relativePath` 46 个互不相同"
+    },
+    {
+      "evidence": "spec 对排序后 `relativePath`+`sha256` 列表的黄金 SHA-256 常量整表比对结果与逐条 `bytes` 断言输出",
+      "id": "L2-a",
+      "layer": "L2",
+      "scenario": "清单可由模板复算且内容被钉住：黄金 SHA-256 常量整表比对通过，逐条 `bytes` 相等，指名模板的三类标记数组逐项相等"
+    },
+    {
+      "evidence": "spec 对生成物的 `import` 与断言输出；同一命令再跑一次结果相同",
+      "id": "L3-a",
+      "layer": "L3",
+      "scenario": "客户端数据面成立：`scheme-manifest.generated.ts` 导出常量 `SCHEME_MANIFEST`，被 spec 加载并断言，内容与 JSON 同源"
+    },
+    {
+      "evidence": "`git status --porcelain` 原文；被拆分的那个模板名与拼接前后对比证据",
+      "id": "L4-a",
+      "layer": "L4",
+      "scenario": "边界与真实提取：diff 仅涉及账本 11 条；标记提取先按段落拼接 `<w:t>` 再匹配，至少一个被 Word 拆分的模板能提取出非空标记"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "先写 `scripts/gen-scheme-manifest.client.spec.ts`（只读仓库内 `assets/scheme/templates/**`；黄金 SHA-256 常量整表比对 + 逐条 bytes + relativePath 唯一 + 指名模板三数组逐项比对 + 两类标记模板数下限 + import 生成物断言 + 幂等需重读重序列化两次），跑一次并保留失败输出",
+      "dependsOn": [],
+      "evidence": "失败输出的原文；失败原因必须是资产/清单尚不存在，而不是测试自身报错",
+      "id": "A1",
+      "owner": "impl-templates"
+    },
+    {
+      "action": "把 46 份模板逐字节复制到 `assets/scheme/templates/<五类目录>/`（网络药理学与 14DAY 保持单层目录，保留原中文文件名）",
+      "dependsOn": [],
+      "evidence": "计数 46；逐文件 SHA-256 与只读源副本对照（写进报告，不进 spec）",
+      "id": "A2",
+      "owner": "impl-templates"
+    },
+    {
+      "action": "实现 `scripts/gen-scheme-manifest.ts`：零新依赖（node:fs + node:zlib + 正则），先按段落拼接 `<w:t>` 再匹配标记，导出纯函数供 spec 调用，同时产出 `assets/scheme/manifest.json` 与 `packages/client/ui-taolu-research/src/client/scheme-manifest.generated.ts`（常量名 `SCHEME_MANIFEST`，文件头带 JSDoc）",
+      "dependsOn": [
+        "A1",
+        "A2"
+      ],
+      "evidence": "spec 由红转绿的输出；生成器连续两次运行逐字节相同；生成物被 spec 加载",
+      "id": "A3",
+      "owner": "impl-templates"
+    },
+    {
+      "action": "在真实模板上验证跨 run 拆分：至少指名一个被 Word 拆分的模板，给出拼接前（逐 run）与拼接后（按段拼接）的提取差异",
+      "dependsOn": [
+        "A3"
+      ],
+      "evidence": "报告里给出模板名、拼接前后对比与结论",
+      "id": "A4",
+      "owner": "impl-templates"
+    },
+    {
+      "action": "越界与新鲜度终检：`git status --porcelain` 全部落在账本 11 条内；重跑生成器后工作树无差异",
+      "dependsOn": [
+        "A3"
+      ],
+      "evidence": "`git status --porcelain` 原文；重跑后的 diff 为空或 0 处差异",
+      "id": "A5",
+      "owner": "impl-templates"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 1,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "assets/scheme/templates/14DAY/",
+      "purpose": "13 份 .docx 模板，逐字节复制、保留原中文文件名"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "assets/scheme/templates/转录组/肿瘤/",
+      "purpose": "8 份 .docx 模板"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "assets/scheme/templates/转录组/非肿瘤/",
+      "purpose": "5 份 .docx 模板"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "assets/scheme/templates/单细胞/肿瘤/",
+      "purpose": "4 份 .docx 模板"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "assets/scheme/templates/单细胞/非肿瘤/",
+      "purpose": "4 份 .docx 模板"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "assets/scheme/templates/网络药理学/",
+      "purpose": "6 份 .docx 模板（单层目录，与原目录一致）"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "assets/scheme/templates/孟德尔+转录组/",
+      "purpose": "6 份 .docx 模板（单层目录）"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "scripts/gen-scheme-manifest.ts",
+      "purpose": "清单生成器：解析 docx（先按段落拼接 <w:t> 再匹配标记），导出纯函数，产出 JSON 与客户端数据面；零新依赖"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "scripts/gen-scheme-manifest.client.spec.ts",
+      "purpose": "D1 的 TDD 验收测试；客户端脸命名（scripts/*.client.spec.ts 归客户端程序）"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "assets/scheme/manifest.json",
+      "purpose": "人读与复算用的清单：46 条，含分级、relativePath、sha256、bytes 与三类标记数组"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-templates",
+      "path": "packages/client/ui-taolu-research/src/client/scheme-manifest.generated.ts",
+      "purpose": "清单的浏览器数据面，导出常量 SCHEME_MANIFEST；被 spec 加载以满足覆盖率门禁对 src 文件的要求。本文件取代任务卡 SCHEME-TEMPLATES-001 §6 的“不动 packages/**”"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "notes": "独立只读复审两轮。第一轮驳回并给出 4 条必改：①哈希锚点依赖被 gitignore 的源副本，干净 clone 必红或假绿——改为 spec 只读仓库内资产并钉黄金 SHA-256 常量；②生成物只被生成不被加载，coverage-v8 会把命中 include 却未加载的文件按未测试计入，perFile:100 必红，且 spec 名字落在错误的脸——改为 `scripts/gen-scheme-manifest.client.spec.ts` 且必须 import 生成物；③断言只查字段存在，空数组也会绿——改为指名模板逐项比对加标记模板数下限，生成器导出纯函数供 spec 调用；④生成物导出名若命中 COPY_NAME/COPY_SUFFIX 会被 i18n 门禁判成硬编码文案——钉死常量名 `SCHEME_MANIFEST`。第二轮 accepted，其三条不阻断观察项中第 3 条（Word 会把标记拆到多个 w:t run，源项目 46 份里 33 份触发）已并入验收第⑦条，第 1 条（生成物需带 JSDoc）已并入第⑧条。",
+    "reviewer": "独立只读计划审查者（两轮，均为独立子代理、禁写盘、自行读文件与实测）",
+    "status": "accepted"
+  },
+  "stopConditions": [
+    "发现清单无法由仓库内模板复算（必须人工维护或依赖被 gitignore 的源副本）→ 停止并报告",
+    "发现必须引入第三方依赖才能解析 docx → 停止并报告",
+    "发现必须修改账本 11 条以外的文件才能通过验收 → 停止并报告，不得自行扩大范围",
+    "发现模板内含第三方受限数据、患者级数据或来源不明内容 → 停止并报告",
+    "生成物无法被 spec 加载且无法在 allow 内解决 → 停止并报告",
+    "幂等断言无法做到“重新读盘并重新序列化两次”——即只能靠内存复用恒真 → 停止并报告"
+  ],
+  "smallestAlternative": "只把 46 份模板入库（不做清单）：资产完整可验，但 D2 的页面没有任何数据来源，只能把标记清单写死在组件里，等于人工维护 46 份模板的字段——那正是本卡要排除的失败模式。",
+  "taskId": "SCHEME-TEMPLATES-001",
+  "title": "D1：46 份方案设计模板入库 + 由模板复算的清单（含客户端数据面）",
+  "userConfirmation": "用户在本会话确认计划格式与派工单（一行=一次派发=一个子 agent、批注列、边界靠代码拦截、验收 TDD），回答 D2 的只读严格度为“把变量输入做出来，但生成按钮禁用”，随后以“继续”批准开工。派发顺序为 D1（本计划）→ D3 审查 → D2 → D4 审查。",
+  "userQuestion": "把方案设计这条线接进「售前方案agent」产品的侧边栏：46 份模板迁进仓库、加一个轻量入口与一份 skill，边界是不接生成。第一步（模板入库 + 可复算清单）该怎么冻结、怎么派发？",
+  "userVisibleResult": "仓库内出现 46 份方案设计模板（按 14DAY / 转录组·肿瘤 / 转录组·非肿瘤 / 单细胞·肿瘤 / 单细胞·非肿瘤 / 网络药理学 / 孟德尔+转录组 七组目录）与一份由模板本身复算出来的清单；清单同时产出人类可读的 JSON 与客户端可直接消费的数据面，且重跑生成器零差异。",
+  "whyNotSmaller": "模板必须逐字节入库才能保证 D2 页面与将来的生成用的是同一份东西；清单必须由脚本从模板复算，否则 46 份模板的字段就变成人工维护的事实源。两者合起来是本卡的最小交付，且不引入新表、新服务、新接口、新依赖。"
+}

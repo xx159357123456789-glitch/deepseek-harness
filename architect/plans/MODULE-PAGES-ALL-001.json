@@ -1,0 +1,40 @@
+{
+  "acceptanceScenarios": [
+    { "evidence": "modules.ts/ModulePicker.tsx/faces.ts/index.ts diff + 三条单元断言 + spec 清单重写 diff", "id": "P1", "layer": "L2", "scenario": "rowState 删分支：签名改 rowState(module, open)；三条单元断言（非 connected→disabled、无 opener→disabled、有 opener→可点）；hasSession prop/传递链全删（ModuleNavigator 保留一句「该 seat 为 session 作用域，故无会话分支不可达」注释）；B-1 清单的 spec（module-picker 647-665/678-760、panel 249-261 重写、browser-plugin pane.tab 4→6）与文档同龄清单（index.ts:21/:99/:111、modules.ts:65-74、两个 module.css:4/:5、README.md:98/:180+zh+i18n 重录）全改" },
+    { "evidence": "两页组件 diff + 投影字段逐项对照 + per-file 覆盖输出", "id": "P2", "layer": "L2", "scenario": "geo 与 cohort-dictionary 两页（composer 提交面，镜像 GBD/Lit）：数据面逐字段来自 taoluGeo/taoluCohortDictionary 投影（状态/结论/限制/证据/输入，pending|settled 读数函数，空态 latest===null），i18n 双语、CSS Modules、per-file 100%、specs 断言用户可见行为" },
+    { "evidence": "module-picker spec 的 openable/disabled 集合断言 + 计划指向 MODULE-PROJECTIONS-001", "id": "P3", "layer": "L2", "scenario": "开点面 6/4：openable={gbd,qa,bibliometrics,scheme-design,geo,cohort-dictionary}、disabled={mimic,faers,mr,network-pharmacology}（四模块待 MODULE-PROJECTIONS-001 补投影后开页，不构成本卡未达成）" },
+    { "evidence": "各命令原始输出与退出码；指纹比对；限定归因清单", "id": "P4", "layer": "L3", "scenario": "门禁与不越界：verify-client-ui-i18n 0；verify-package-readme-summaries 0；tsc -b tsconfig.client.json 0；包 bundle 0；vitest run packages/client/ui-taolu-research 0 且新页面 per-file 100%；scoped pairing 重录（README 三件套+Note 三件套）；四预设 yml/cordis.patch.yml/web-app package.json 相对基线指纹不变；pnpm-lock.yaml 仅本包 importer 段增量（pnpm install --lockfile-only，照 D2/SCAFFOLD 先例）；相对冻结基线 porcelain delta ⊆ 账本" }
+  ],
+  "actionChecklist": [
+    { "action": "rowState 删不可达分支 + 全量连带（生产/测试/文档同龄清单按复审核项 1 执行）", "evidence": "P1", "id": "T1", "owner": "impl-module-pages" },
+    { "action": "geo + cohort-dictionary 两页（composer 提交面）+ opener/页类型/pane body 注册 + locale/CSS", "evidence": "P2", "id": "T2", "owner": "impl-module-pages" },
+    { "action": "ModulePicker 陈旧计数注释修正（five groups/ten modules）+ ModuleNavigator 注释保留", "evidence": "P1 diff", "id": "T3", "owner": "impl-module-pages" },
+    { "action": "package.json devDependencies 加两工具包类型依赖 + tsconfig.json references 两条 + pnpm install --lockfile-only", "evidence": "P4 锁文件 diff", "id": "T4", "owner": "impl-module-pages" },
+    { "action": "独立复审 + 架构师验收；MODULE-PROJECTIONS-001（四工具包投影，授权 workspace 依赖、netpharm 零依赖约束解除）另立待派", "evidence": "复审记录 + 验收行", "id": "T5", "owner": "architect" }
+  ],
+  "complexityBudget": { "newBusinessStates": 0, "newModelCalls": 0, "newPersistentArtifacts": 0, "newPublicInterfaces": 0, "newSchedulers": 0, "productionFiles": 1, "writingAgents": 1 },
+  "cwd": "D:\\sqtl",
+  "fileLedger": [
+    { "kind": "production", "operation": "modify", "owner": "impl-module-pages", "path": "packages/client/ui-taolu-research/", "purpose": "包内全部改动（rowState 删分支连带面、geo/cohort 两页、注册面、locale/CSS/specs/README 三件套）；productionFiles=1 为账本条目数约定" },
+    { "kind": "generated", "operation": "modify", "owner": "impl-module-pages", "path": "pnpm-lock.yaml", "purpose": "仅 packages/client/ui-taolu-research importer 段新增两条 devDependency（pnpm install --lockfile-only）" }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "3b88f63f-91fe-4c2e-8e76-ab9b3823c275 (deepseek-flash, read-only)",
+    "status": "accepted",
+    "summary": "两轮快审。R1 三项：A 投影面 2/6（geo/cohort 可直接建页；mimic/faers/mr/netpharm 无投影单元→另立 MODULE-PROJECTIONS-001，授权新增 workspace 依赖、netpharm 零依赖约束由该卡解除）；B-1 !hasSession 分支出厂组合不可达（ModuleNavigator 传字面 true、双 seat 均 session 作用域）→纯删分支而非建会话，newBusinessStates=0 由此成立；C productionFiles=1=账本条目数约定。R2（收窄版）MF-1 pnpm-lock.yaml 入账本（仅 importer 段）；MF-2 开点面 6/4 口径写入验收；MF-3 两页提交面定死 composer 提交（照 GBD/Lit）。条件已全部落入本计划的账本/验收/stopConditions，架构师选择 accepted-with-conditions 口径。两页数据面经复审字段级核实够用（taoluGeo/taoluCohortDictionary）。"
+  },
+  "smallestAlternative": "只删分支不建页，但用户原话是「全部开启」，两页是本轮能落地的最大真子集（其余四模块被投影缺位硬阻断）。",
+  "stopConditions": [
+    "需要改四个工具包（投影补齐属 MODULE-PROJECTIONS-001）或任何 Host/其它客户端包 → 停止并报告",
+    "taoluGeo/taoluCohortDictionary 投影 stateSchema 缺页面必需字段 → 停止并报告",
+    "pnpm-lock.yaml 出现本包 importer 段以外的增量 → 停止并报告",
+    "账本 2 项之外由本次执行新增的改动 → 停止并报告（既存脏改动不算，报告逐条归因）"
+  ],
+  "taskId": "MODULE-PAGES-ALL-001",
+  "title": "模块全开启第一批：删 rowState 不可达分支 + geo/队列字典两页",
+  "userConfirmation": "用户 2026-09-16 指令「已接入 为什么是灰的，点不动，给我全部开启」——产品决定：已接入模块一律可点开，无页模块补页。",
+  "userQuestion": "是否按收窄版派发：删 rowState 不可达分支 + geo/队列字典两页（其余四模块待投影卡）？",
+  "userVisibleResult": "geo 与队列变量字典两模块可点开（composer 提交面，镜像 GBD/文献计量）；gbd/qa/bibliometrics/scheme-design 保持可点；mimic/faers/mr/network-pharmacology 四模块待 MODULE-PROJECTIONS-001 补投影后开页；「无 Session 全禁用」分支删除（出厂组合本不可达，纯删除不新增行为）。",
+  "whyNotSmaller": "只删分支不建页不满足「全部开启」；六页一步到位被投影缺位硬阻断（4/6 无投影单元），拆两卡是复审确认的最小正确切片。"
+}

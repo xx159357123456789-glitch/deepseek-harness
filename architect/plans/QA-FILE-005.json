@@ -1,0 +1,70 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "git diff 仅 :162 一行；core/tools/src/schema.ts:449-458 证实参数 schema 无 minProperties/对象级 oneOf",
+      "id": "X1",
+      "layer": "L1",
+      "scenario": "schema-drift.spec.ts:162 的「schema 不接受参数→软回退 undefined」示例从 {} 换为对三个工具均类型非法的参数（text: 42）；断言语义（软回退）不变，无其它改动"
+    },
+    {
+      "evidence": "vitest 输出：该用例通过",
+      "id": "X2",
+      "layer": "L1",
+      "scenario": "schema-drift.spec.ts 的 presents every tool 用例转绿（新示例仍被参数 schema 拒绝，presentCall 返回 undefined）"
+    },
+    {
+      "evidence": "包 vitest 运行输出",
+      "id": "X3",
+      "layer": "L2",
+      "scenario": "tool-qa 包指定四规格（convert/schema-drift/loader-composition/tool）中不因该断言的旧示例而红（tool.spec 的新功能用例由主任务实现者补齐）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "架构师直改 schema-drift.spec.ts:162 示例参数",
+      "dependsOn": [],
+      "evidence": "X1/X2 证据",
+      "id": "E1",
+      "owner": "architect"
+    },
+    {
+      "action": "重跑 schema-drift.spec.ts 验证",
+      "dependsOn": [
+        "E1"
+      ],
+      "evidence": "X3 证据",
+      "id": "E2",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 0,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-qa/tests/schema-drift.spec.ts",
+      "purpose": "presentCall 软回退用例的示例参数：{ } 在 text 变可选后已是合法参数，换成对三个工具均类型非法的示例以保持该用例本意（schema 不接受的参数 → undefined）"
+    }
+  ],
+  "intentType": "cleanup",
+  "planReview": null,
+  "stopConditions": [
+    "该用例的失败根因经核实不是示例过期（例如软校验行为真的变了）——立即停手报告",
+    "修正需要改动 schema-drift.spec.ts 中除该断言行以外的内容——停手报告"
+  ],
+  "taskId": "QA-FILE-005",
+  "title": "QA-FILE-001 连带：schema-drift 软回退用例的过期示例参数同步",
+  "userConfirmation": "架构师在 QA-FILE-004 验证运行时实测到该失败（2026-09-16），并独立核实根因：core/tools/src/schema.ts:449-458 的参数 schema 为隐式开放对象属性表，无 minProperties/对象级 oneOf，故 text 变可选后 {} 为合法参数，presentCall({}) 合法返回回退卡片——是示例过期而非行为变化。",
+  "userQuestion": "text 变可选后，schema-drift 里以 {} 表示「schema 不接受的参数」的既有断言失效，如何处置？",
+  "userVisibleResult": "无用户可见变化；仅恢复一条既有测试断言的成立前提，使 tool-qa 包在 text 可选后不因过期示例而红。",
+  "whyNotSmaller": "无更小方案：断言行必须有一个被参数 schema 拒绝的示例才能成立；不新开任务则该行归主任务账本外，越界。改 schema 以拒绝 {} 需要参数 schema 支持 minProperties/对象级 oneOf，仓库当前不支持，且会让「至少一项」在 schema 层报错而不在运行时报告。\",\n"
+}

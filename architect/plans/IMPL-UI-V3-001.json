@@ -1,0 +1,270 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "tests/taolu-research-panel.client.spec.tsx、tests/navigator-styles.client.spec.ts、node scripts/contrast 计算",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "左栏底部只渲染一个触发器，且它是一张卡片：显示默认模块（TAOLU_DEFAULT_MODULE）的字形、名称、状态点**与状态词**（图标与颜色仅作补充），另有 `已接入 N / 共 M 个模块` 的 meta 行；`更换模块` 是同一个 button 内的文本而非第二个控件（嵌套 button 非法）；网格与模块列表在侧栏内消失；rail 形态只画字形、不画文字与 meta 行；该卡片的墨与其合成底色（半透明填充压侧栏地面 rgb(20,40,31)）≥ 4.5:1。"
+    },
+    {
+      "evidence": "tests/module-picker.client.spec.tsx",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "弹窗是居中模态：dialog 在侧栏子树之外（断言真实树 dialog.parentElement.parentElement === document.body，与 ui-primitives 自己的断言一致）；在四个研究方向标题下以双列列出注册表全部模块，每行包含名称、一句话描述与状态徐章；存在搜索框与底部计数/快捷键行。"
+    },
+    {
+      "evidence": "tests/module-picker.client.spec.tsx",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "搜索按名称与描述过滤，无匹配时渲染独立的空态；键盘模型（listbox/option + aria-activedescendant 或 button 行 + roving tabindex）下 ↑↓ 移动活动行、禁用行不被选中且 ↵ 在它上面不生效、↵ 打开并关闭；Esc 与遮罩点击均可关闭；打开时焦点进入搜索框、关闭时回到触发器；模态自身的面/墨两个 token 在**浅色与深色两套方案**下均 ≥ 4.5:1。"
+    },
+    {
+      "evidence": "tests/module-picker.client.spec.tsx + pnpm run verify-client-catalog",
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "组合未变：sidebar.footer.action 注册的 id/order/locale 均未动，生成的 client catalog 逐字节不变；且注册表恰好是现有九个模块与两个可用性值（无新 id、无新状态）——本任务不得扩张注册表语义。"
+    },
+    {
+      "evidence": "真实运行截图 + 录制的浏览器 GIF，由架构师或独立审查者核对，不由实现者自述",
+      "id": "S5",
+      "layer": "L4",
+      "scenario": "真实应用：左栏底部一张卡片；点开是居中的命令面板；搜索能过滤；点一个有页面的模块会打开它；Esc 关闭且焦点回到触发器。本任务无自动化 e2e 车道，为手工证据 + 浏览器 GIF。"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "读 ModuleNavigator.tsx / ModulePicker.tsx / modules.ts / ModuleState.tsx / taolu-research-panel.client.spec.tsx / navigator-styles.client.spec.ts，列出会被新形态打破的断言与需要同步的 mock（尤其 registry mock 必须与真实注册表同形）",
+      "evidence": "断言清单写入交付说明",
+      "id": "A1",
+      "owner": "implementer"
+    },
+    {
+      "action": "确定并实现键盘/角色模型（listbox+option+aria-activedescendant 或 roving tabindex），作为 S3 断言的基础",
+      "evidence": "module-picker.client.spec.tsx 键盘分支全绿",
+      "id": "A2",
+      "owner": "implementer"
+    },
+    {
+      "action": "Modal 实现：headless + className 覆写 380px 宽度，搜索框、双列、分组标题、行（名/描述/徐章）、空态、底部计数与快捷键行；焦点陷阱在本包内实现（不做 ui-primitives 改动）",
+      "evidence": "S2/S3 全绿；README 已知限制升级",
+      "id": "A3",
+      "owner": "implementer"
+    },
+    {
+      "action": "触发器卡片：默认模块名 + 状态点与状态词 + meta 行 + 同一 button 内的「更换模块」文本；定下可访问名口径（改 navigator.trigger 或改由可见文本命名），并同步两份 spec 里的 triggerName 辅助函数",
+      "evidence": "taolu-research-panel.client.spec.tsx 与 navigator-styles.client.spec.ts 全绿",
+      "id": "A4",
+      "owner": "implementer"
+    },
+    {
+      "action": "modules.ts 只加 group 与 description 两个展示字段（覆盖现有九个模块、两个状态不变）；locales.ts 补四组标题及其 Group→key 映射表、搜索占位、空态、计数、含字母的快捷键提示（Esc/⌘K 不得作为 TSX 字面量）；删除失效的 navigator.group.openable/sessionOnly",
+      "evidence": "pnpm run verify-client-ui-i18n 全绿；typecheck 无新增错",
+      "id": "A5",
+      "owner": "implementer"
+    },
+    {
+      "action": "写新 Agent Note 三件套（不含 ## Proposal/## Plan/## Acceptance criteria）；就地在 V2 note 三件套里加双向 cross-link 并只改已陈旧的事实（不写 supersede 标记、不归档）；README 三件套同步并重录 sidecar",
+      "evidence": "verify-agent-note-format、verify-translation-pairing 全绿",
+      "id": "A6",
+      "owner": "implementer"
+    },
+    {
+      "action": "重建产物，在真实应用上录 S5 证据（卡片 / 面板展开 / 搜索过滤 / Esc 焦点回归）与浏览器 GIF",
+      "evidence": ".artifacts/ 下的截图 + GIF + 构建退出码",
+      "id": "A7",
+      "owner": "implementer"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 6,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/modules.ts",
+      "purpose": "只加两个**展示**字段：group（研究方向分组）与 description（一句话描述），覆盖**现有九个模块**。不新增模块 id、不新增可用性取值、不改 TaoluModuleAvailability。分组：可行性核验（gbd/geo/mimic）・证据与文献（qa/bibliometrics）・真实世界数据（faers/cohort-dictionary）・机制与因果（network-pharmacology/mr）。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx",
+      "purpose": "触发器改为一卡片：字形 + 默认模块名 + 状态点**与状态词** + `已接入 N / 共 M 个模块` meta 行；`更换模块` 是同一 button 内的文本（嵌套 button 非法且会打破已钉断言）；ring 形态只画字形。定下可访问名口径（navigator.trigger 包含更换模块，或改由可见文本命名）并同步 spec 里的 triggerName 助手。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.module.css",
+      "purpose": "卡片表面与油墨**同属一族**（产品自有的半透明深色表面 + 侧栏地面继承的油墨），避免 V2 那个「本地表面 × 继承油墨」的陷阱；给出 rail 与 wide 两种形态。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModulePicker.tsx",
+      "purpose": "从就地 Menu 改为居中 Modal（headless + className 覆写 380px 宽度）：搜索框、双列行网格、四个研究方向标题、行（字形/名/描述/状态徐章）、无匹配空态、底部计数与快捷键行；键盘模型用 listbox/option + aria-activedescendant（或 roving tabindex）；禁用行不可选且 ↵ 不生效；焦点陷阱在本包内实现。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModulePicker.module.css",
+      "purpose": "面板内容样式：双列网格、分组标题、行与徐章、空态、底部行；仅语义 token；两套配色方案下均需≥4.5:1。"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "新增：四个方向组标题及其 Group→key 映射表、搜索占位、无匹配空态、状态计数、含字母的快捷键提示（Esc/⌘K 不得作为 TSX 字面量，门禁按字母判定）、新的 navigator.trigger、更换模块文本；删除失效的 navigator.group.openable / sessionOnly。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx",
+      "purpose": "重写为 Modal 形态：删掉旧 portal/menu 断言（:221-247）；覆盖分组、双列、搜索过滤、无匹配空态、键盘分支（含禁用行不被选中、焦点陷阱两个方向回绕）、焦点进出；registry mock 必须与真实注册表同形（补 group/description）。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/taolu-research-panel.client.spec.tsx",
+      "purpose": "触发器块改为卡片形态：保持按钮数=1、可访问名同步、rail 下 svg 数与 textContent 断言重新对齐（给出 rail 口径）。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/navigator-styles.client.spec.ts",
+      "purpose": "从「透明无底色」改写为「卡片表面与油墨同族」，并把对比度断言改为**合成后**计算（半透明填充需先压合 rgb(20,40,31)）；保留把旧缺陷比值钉住的用法。"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/qa-copy.client.spec.ts",
+      "purpose": "它按 key 钉了 navigator.defaultPage（:78-82）。本任务不删该键，故预期不动；列入账本以防顺手清理时静默变红。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "模块入口段改为卡片 + 命令面板；把「已知限制」段的焦点回归一条升级为「本包自带一次性焦点陷阱，正确归属是 ui-primitives」并记 reintroduction 条件；与两份 note 互相 cross-link。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "中文页与英文页同步同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "两侧改完后重录配对哈希。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.md",
+      "purpose": "新 Agent Note：为何从锚定下拉改为居中命令面板；键盘/焦点模型；为何注册表不扩张；焦点陷阱为何暂置本包。结构须为 header + ## Problem + ## Decision + ## Alternatives considered + ## Consequences，**不得**出现 ## Proposal / ## Plan / ## Acceptance criteria。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.zh.md",
+      "purpose": "中文页与英文页同一事实。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.i18n.yaml",
+      "purpose": "新增三件套的一致性 sidecar（需 verify-translation-pairing --write 录制）。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-14-module-picker-in-sidebar-foot.md",
+      "purpose": "**部分超越**而非归档：保留在 active 树，只就地修正已陈旧的事实（Menu/portal/menu 角色、分组轴、spec 清单），并双向 cross-link 到新 note。不要写 supersede 字面标记（政策未规定），不归档。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-14-module-picker-in-sidebar-foot.zh.md",
+      "purpose": "中文页同步同一修正与 cross-link。"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/notes/implemented/feature/2026-09-14-module-picker-in-sidebar-foot.i18n.yaml",
+      "purpose": "三件套同改后重录 sidecar。"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "implementer",
+      "path": ".artifacts/",
+      "purpose": "S5 证据：真实应用上的卡片、命令面板、搜索过滤、Esc 焦点回归截图，以及一段录制的浏览器 GIF（gitignored）。"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "acceptedScope": "机制成立：注册表扩张已完全删除，group/description 为纯展示字段，ModuleState.tsx 与 gbd-view.ts 保持不动，居中模态由真实原语支撑；预算诚实（6 个生产文件）",
+    "correctionsApplied": [
+      "账本补 tests/qa-copy.client.spec.ts（它按 key 钉了 navigator.defaultPage，防顺手清理时静默变红）",
+      "V2 note 修正为三件套（md/zh.md/i18n.yaml）并重录 sidecar；新 note 的 sidecar 也需录制",
+      "就地修正已陈旧事实 + 双向 cross-link；不写 supersede 字面标记、不归档（政策未规定该标记）",
+      "绑定键盘/角色模型（listbox+option+aria-activedescendant 或 roving tabindex），↵ 在禁用行上不生效",
+      "焦点陷阱按 primitives 缺口处理：本包内实现 + README 已知限制升级 + note 记 reintroduction 条件 + 显式声明不做 ui-primitives 改动",
+      "补 rail 形态口径（只画字形），使 taolu-research-panel.client.spec.tsx 的 svg/textContent 断言不红",
+      "定下触发器可访问名口径并同步两份 spec 的 triggerName 助手",
+      "补 locale 键清单（含 Group→key 映射表与提示键），并订正理由：Esc/⌘K 因**含字母**被门禁拒绝，不是因为 glyph 豁免",
+      "S3 补两套配色方案的面/墨对；注明 Modal 的 380px 宽度必须由 className 覆写",
+      "明确 registry mock 必须与真实注册表同形"
+    ],
+    "residualRisks": [
+      "整包 untracked，porcelain 只能给到目录级 ??，allow 覆盖 190 个文件——越界的人工复核基本失明，靠基线指纹兜底；要求实现者回报时附具体文件清单",
+      "手写焦点陷阱是本仓首个此类实现；第二个包再抄会撞 pnpm run duplication",
+      "S1/S4 的 4.5:1 依赖半透明填充的具体 alpha 与合成方式，计划未给 alpha，最可能先写后改",
+      "触发器命名默认模块却承担「更换模块」入口：V2 已记录的「入口会与屏幕上的页面不一致」残留风险在 V3 依然存在"
+    ],
+    "reviewer": "independent read-only plan reviewer (subagent, distinct from the author)",
+    "status": "accepted",
+    "summary": "独立复审 verdict: accepted (with required ledger corrections)。机制、范围与预算经核对成立；11 项修正均为账本与断言级，设计不变。这是第二轮：第一轮 rejected，正确的部分是把注册表扩张（TCGA/SEAR/CHARLS/CLHLS 与 5 状态词表）整块删掉——那会与 requirements.md REQ-W3-001/002 的已授权决定相矛盾。"
+  },
+  "stopConditions": [
+    "需要新增/删除模块 id 或新增可用性取值（即扩张注册表语义）—— 停止并回报；那属于后端权限与 REQ-PRESALES-005 的领域",
+    "改动溢出到 packages/client/ui-taolu-research/ 以外（.agents/notes/ 与 .artifacts/ 除外）—— 停止并回报",
+    "必须修改 packages/taolu/** —— 停止并回报（后端工作线）",
+    "必须修改 ui-primitives（例如把焦点陷阱加到 Modal）—— 停止并回报；本任务不做 primitives 改动",
+    "必须改动 sidebar.footer.action 的注册 id/order/locale —— 停止并回报（会牵动生成的 slot-catalog.ts）",
+    "每文件 100% 覆盖率无法在不造假行为的前提下达成（尤其焦点陷阱与空态分支）—— 停止并回报具体文件与行",
+    "真实应用无法在本机跑起来或无法录制 GIF —— S5 如实记「未做」，不得用构造数据冒充"
+  ],
+  "taskId": "IMPL-UI-V3-001",
+  "title": "选模块入口：卡片触发器 + 居中命令面板（纯前端 UI，不扩张注册表）",
+  "userConfirmation": "用户看过 V2 交付后判定「并不是我们预想的这样」，并附上事先批准的居中命令面板设计稿，指示「先实现这个」；随后强调「最关键的是前端UI，你应该要知道什么组件对应什么入口」。据此架构师核出组件↔座位对照表，把注册表扩张整块删除（第一轮复审已证其与 REQ-W3-001/002 矛盾），本任务收为纯前端 UI。",
+  "userQuestion": "「并不是我们预想的这样，先实现这个」——用户所指是已批准的居中命令面板设计稿（居中弹窗 + 搜索 + ⌘K + 双列 + 分组 + 状态徐章 + 底部计数与快捷键），而 V2 交付的是贴在侧栏底部的锚定下拉。随后用户追加：「最关键的是前端UI，你应该要知道什么组件对应什么入口」。",
+  "userVisibleResult": "左栏底部是一张卡片：写着「工作页」与默认模块名、状态点与状态词，下面一行「已接入 N / 共 M 个模块」。点开是一个**居中的命令面板**：顶部标题与一句说明、带 ⌘K 提示的搜索框、按研究方向分成四组的双列模块清单（每行名称 + 一句话描述 + 状态徐章），底部是状态计数与「↑↓ 选择 · ↵ 打开 · Esc 关闭」。",
+  "whyNotSmaller": "用户已明确否定 V2 的形态并要求按已批准的设计稿重做。最小替代方案（保持 V2 的锚定下拉、只调样式）正是被否定的那个形态。居中面板、搜索、双列、分组标题、描述行与底部提示是一个不可拆的视觉整体——拆开就不是设计稿。",
+  "smallestAlternative": "保留 V2 已交付的锚定下拉菜单，只调整它的样式与分组标题。"
+}
