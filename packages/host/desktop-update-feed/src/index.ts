@@ -155,6 +155,9 @@ export function apply(ctx: Context, config: Config): void {
       const pathname = new URL(String(req.url), 'http://localhost').pathname
       const rest = pathname.slice(FEED_PREFIX.length).replace(/^\//, '')
       const [rawTarget, rawFile] = rest.split('/')
+      // The target segment is validated but not used as a directory: the
+      // publisher writes one flat directory per feed, and the channel document
+      // plus the installer all live at its root.
       if (rawTarget === undefined || !TARGETS.has(rawTarget) || rawFile === undefined) {
         sendJson(res, 400, { code: 'INVALID_FILE', message: `invalid feed path: ${JSON.stringify(rest)}` })
         return
@@ -164,7 +167,7 @@ export function apply(ctx: Context, config: Config): void {
         sendJson(res, 400, { code: 'INVALID_FILE', message: `invalid feed path: ${JSON.stringify(rest)}` })
         return
       }
-      const absolutePath = join(feedRoot, rawTarget, admitted)
+      const absolutePath = join(feedRoot, admitted)
       if (!existsSync(absolutePath) || !statSync(absolutePath).isFile()) {
         sendJson(res, 404, { code: 'INSTALLER_NOT_FOUND', message: `no published file: ${rawTarget}/${admitted}` })
         return

@@ -97,6 +97,11 @@ describe('channel metadata validation', () => {
     }), 'latest.yml', INSTALLER_NAME, '1.2.3')).toThrow(/sha512/u)
     expect(() => parseUpdateMetadata(broken({
       files: [{ url: INSTALLER_NAME, sha512: 'hash==', size: 3 }],
+    }), 'latest.yml', INSTALLER_NAME, '1.2.3')).not.toThrow()
+    // A present blockMapSize must still be a positive integer; the absent one
+    // is the electron-builder unsigned shape and means full-download updates.
+    expect(() => parseUpdateMetadata(broken({
+      files: [{ url: INSTALLER_NAME, sha512: 'hash==', size: 3, blockMapSize: 0 }],
     }), 'latest.yml', INSTALLER_NAME, '1.2.3')).toThrow(/blockMapSize/u)
   })
 })

@@ -1,0 +1,223 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "spec 输出",
+      "id": "F-S1",
+      "layer": "L2",
+      "scenario": "feed 插件与发布组合单测：路径防穿越、version 三态、MZ 流式、taolu profile 组合含 feed 行且根目录缺失时组装期 fail loud；无 cookie 裸 GET 可达（已实测 5/5 + 组合 18/18）"
+    },
+    {
+      "evidence": "schtasks query 与端口监听检测输出",
+      "id": "W-S1",
+      "layer": "L3",
+      "scenario": "计划任务 TaoluWatchdog 注册并实测：杀进程后任务轮 16 秒自动恢复双端口；幂等 skip；AtStartup 需管理员（已降级并给出补做命令）"
+    },
+    {
+      "evidence": "三条 curl 输出与内容摘录",
+      "id": "E-S1",
+      "layer": "L3",
+      "scenario": "经 3181 门：/api/version 未发布 200 {}；模拟发布后含 installer 段；latest.yml 200 yaml；exe 200 octet-stream；traversal 400；局域网地址 192.168.90.77 直达 200"
+    },
+    {
+      "evidence": "typecheck 与聚焦测试输出",
+      "id": "T-S1",
+      "layer": "L2",
+      "scenario": "typecheck 全绿；受影响包聚焦测试全绿（插件 5/5、taolu-web 18/18、publish、桌面自动更新回归）"
+    },
+    {
+      "evidence": "用户机器截图或升级日志",
+      "id": "U-S1",
+      "layer": "L4",
+      "scenario": "干净 Windows 机器安装 v1 后能启动产品界面；v2 发布后客户端自动升级且版本号=v2（用户协助验证）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "evidence": "git log 与推送输出",
+      "id": "PD-0",
+      "owner": "architect",
+      "action": "阶段 0（已完成）：在途工作分组提交推送 shouqian main"
+    },
+    {
+      "evidence": "spec 输出与提交 85803513cc",
+      "id": "PD-1",
+      "owner": "architect",
+      "action": "（接管 impl-feed 后亲自实现）desktop-update-feed 插件全部交付：三组路由、防穿越、诚实版本语义、匿名可达论证、单测 5/5、README 三件套、host 组表更新"
+    },
+    {
+      "evidence": "entry-composition spec 输出",
+      "id": "PD-2",
+      "owner": "architect",
+      "action": "taolu-web bundle 挂载 feed 行（环境注入、缺失响亮失败）+ 依赖行 + 静态接线断言；publish 默认目标切换",
+      "dependsOn": [
+        "PD-1"
+      ]
+    },
+    {
+      "evidence": "W-S1 实测证据（实现者交付报告）",
+      "id": "PD-4",
+      "owner": "impl-delivery",
+      "action": "（已完成）watchdog.ps1 + register-watchdog.ps1 + installers/.gitignore + launch README；实测：杀进程后任务轮 16 秒自动恢复、幂等 skip、AtStartup 需管理员降级方案"
+    },
+    {
+      "evidence": "端到端命令行与输出",
+      "id": "PD-5",
+      "owner": "architect",
+      "action": "（已完成）经 3181 门：/api/version 三态、latest.yml 200、exe 200 octet-stream、traversal 400、局域网地址直达",
+      "dependsOn": [
+        "PD-2",
+        "PD-4"
+      ]
+    },
+    {
+      "evidence": "产物清单、版本号证据",
+      "id": "PD-6",
+      "owner": "architect",
+      "action": "v1 全链打包（进行中，bsdtar 修复后第三次尝试）→ publish → 干净机器装 v1 验证能运行 → bump v2 发布 → 客户端自动升级实测（用户协助）",
+      "dependsOn": [
+        "PD-5"
+      ]
+    },
+    {
+      "evidence": "doc-sync 相关 gate 输出",
+      "id": "PD-7",
+      "owner": "architect",
+      "action": "（已完成）Agent Note 三件套、gateway README 交付架构记录、launch README（impl-delivery）、config-catalog/module-graph 再生含 zh 手工镜像"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 2,
+    "newPublicInterfaces": 2,
+    "newSchedulers": 1,
+    "productionFiles": 10,
+    "writingAgents": 3
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "architect",
+      "path": "packages/host/desktop-update-feed/",
+      "purpose": "新宿主插件：更新分发并入产品进程（接管 impl-feed 后由架构师实现，含单测与双语 README）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/host/README.md",
+      "purpose": "host 组表补行与计数（含 zh 镜像与 i18n 记录）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-feed",
+      "path": "packages/bundle/taolu-web/cordis.patch.yml",
+      "purpose": "taolu profile 挂载 feed 插件行并注入 feedRoot 环境读取"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-feed",
+      "path": "packages/bundle/taolu-web/package.json",
+      "purpose": "插件 workspace 依赖行"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "apps/desktop/scripts/publish-to-gateway.ts",
+      "purpose": "发布目标默认切至 architect/launch/installers"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-delivery",
+      "path": "architect/launch/watchdog.ps1",
+      "purpose": "守护循环：拉起 dsh 3180 与 lan-proxy 3181（含 TAOLU_UPDATE_FEED_ROOT 注入）"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-delivery",
+      "path": "architect/launch/register-watchdog.ps1",
+      "purpose": "计划任务注册/撤销（AtStartup 权限降级方案）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu.ps1",
+      "purpose": "启动器补 TAOLU_UPDATE_FEED_ROOT 注入"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu-production.ps1",
+      "purpose": "同上（生产启动器子进程环境块）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "apps/gateway/README.md",
+      "purpose": "交付架构记录：网关进程退出交付路径"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/architecture/2026-09-20-taolu-single-service-update-feed.md",
+      "purpose": "架构 Note 三件套（已过格式与配对门）"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/config-catalog.md",
+      "purpose": "新插件 Config 进目录（含 zh 手工镜像）"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/module-graph.md",
+      "purpose": "模块图进新包（生成器写入三件）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "tsconfig.base.json",
+      "purpose": "手写别名区补新包与 taolu-module-selection 迁出生成区"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "tsconfig.host.json",
+      "purpose": "references 加新包（typecheck 面）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "R1 系账本完备轮（2026-09-20）：按实际落地面把 002 基线后的全部变更（实现 + 注册面 + PD-7 文档）纳入账本，决策面零变更。impl-feed 停滞两轮后由架构师接管（测试 5/5）；impl-delivery 交付 W-S1 实测完整；E-S1 已实测通过；T-S1 typecheck 全绿。U-S1 待用户协助干净机器，为唯一未完项。"
+  },
+  "smallestAlternative": "同 002：不缩小。",
+  "stopConditions": [
+    "生产通道（https 强制 / COS 上传）路径被任何改动波及 → 停止（沿用 R2 发布红线）",
+    "unsigned + http feed 下 electron-updater 实际行为与预期不符（拒绝下载或执行）→ 停下报告实测证据",
+    "需要写账本外文件或新增运行时依赖 → 停止",
+    "发现桌面客户端实际依赖网关业务端点 → 停下报告"
+  ],
+  "taskId": "PRESALES-DELIVERY-002-R1",
+  "title": "售前方案平台交付 002-R1：按实际落地面账本完备（决策沿用，含接管实现与注册面）",
+  "userConfirmation": "沿用 2026-09-20 用户七项裁定（见 002）；R1 仅为验收前的账本完备轮：把实现期实际落地文件（含架构师接管的插件实现、注册面与 PD-7 文档）全部纳入围栏，供 scope_check 干净通过。",
+  "userQuestion": "售前方案 agent 平台可以给到用户了吗？桌面端+网关自动更新。",
+  "userVisibleResult": "同 002：同事从 http://192.168.90.77:3181 获取安装包并自更新；服务常开由看门狗守护；发布=一条 publish 命令。",
+  "whyNotSmaller": "验收需要 scope_check 对实际落地变更集干净通过；账本必须反映 as-built 真相。"
+}

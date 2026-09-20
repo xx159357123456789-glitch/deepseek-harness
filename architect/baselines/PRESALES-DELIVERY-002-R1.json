@@ -1,0 +1,74 @@
+{
+  "taskId": "PRESALES-DELIVERY-002-R1",
+  "cwd": "D:\\sqtl",
+  "head": "49bd81f9e7fb4431385dff47b60e14127cd386d6",
+  "porcelain": "?? architect/plans/PRESALES-DELIVERY-002-R1.json\n",
+  "allow": [
+    "packages/host/desktop-update-feed/",
+    "packages/host/README.md",
+    "packages/bundle/taolu-web/cordis.patch.yml",
+    "packages/bundle/taolu-web/package.json",
+    "apps/desktop/scripts/publish-to-gateway.ts",
+    "architect/launch/watchdog.ps1",
+    "architect/launch/register-watchdog.ps1",
+    "architect/launch/start-taolu.ps1",
+    "architect/launch/start-taolu-production.ps1",
+    "apps/gateway/README.md",
+    ".agents/notes/implemented/architecture/2026-09-20-taolu-single-service-update-feed.md",
+    "docs/config-catalog.md",
+    "docs/module-graph.md",
+    "tsconfig.base.json",
+    "tsconfig.host.json"
+  ],
+  "fingerprints": {},
+  "externalFingerprints": {
+    "packages/host/desktop-update-feed/": {
+      "absent": true
+    },
+    "packages/host/README.md": {
+      "sha256": "cb4cd7d5199f0a0c7b6aae51527b377bd0cb0226a4932ff35823e635339eefdd"
+    },
+    "packages/bundle/taolu-web/cordis.patch.yml": {
+      "sha256": "b54553af2ca1895aa830a0f323f4865a267d42680a834fd9f5a4c1e60d52feb6"
+    },
+    "packages/bundle/taolu-web/package.json": {
+      "sha256": "37143e30311ca55282c93bcc6f0edfcc80191f8d421eb30991c42cc08f096e9b"
+    },
+    "apps/desktop/scripts/publish-to-gateway.ts": {
+      "sha256": "67a8596b527e9788304c21cfcbff69ea556f3d2b415145f79f1c076c64f4fd25"
+    },
+    "architect/launch/watchdog.ps1": {
+      "sha256": "9d560617d88656e3afbc7e9008f9d0d10abcf71a1fb5922739341475c6f80129"
+    },
+    "architect/launch/register-watchdog.ps1": {
+      "sha256": "57828a03a26aea7037c165cfd911c45befaab003c1ae7b9fb2851b7a28d30007"
+    },
+    "architect/launch/start-taolu.ps1": {
+      "sha256": "ba13a8a19c29f9c64520b2e58ae286a22420adbb6dc2e072b9405f3503058dce"
+    },
+    "architect/launch/start-taolu-production.ps1": {
+      "sha256": "ce2e9cc7e2fbabf84f6d82303972e6bf90743bd01e9dc3cc83859557b893eaea"
+    },
+    "apps/gateway/README.md": {
+      "sha256": "68c2b71c8bea207e62523683a06d597e8b0176a9cfebb1fb0871afd0137fdb97"
+    },
+    ".agents/notes/implemented/architecture/2026-09-20-taolu-single-service-update-feed.md": {
+      "sha256": "5f8293d49d9602e8af3339f5884b98373a34c5ca314c2ffc6dc091088070545f"
+    },
+    "docs/config-catalog.md": {
+      "sha256": "944b1423b7f572e5edbab99b943c5f12f6037368eec37f4705747bf75c55d833"
+    },
+    "docs/module-graph.md": {
+      "sha256": "01c539c1fa29040511a99f95b0e98d24a92aa37d4d406a826ddb32c0a0e56f9e"
+    },
+    "tsconfig.base.json": {
+      "sha256": "749b160a6e3ceed3f2c35a98a280c765e18968ff6526ea9fcfbf158bd39af633"
+    },
+    "tsconfig.host.json": {
+      "sha256": "77daf8c72b25d49bec890a8adef9df554572eefb0bbed980e94af53121832fd8"
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\PRESALES-DELIVERY-002-R1.json",
+  "planDigest": "1df785e86c850e897bd4fbeec0014460ad4f2d8fd9238232ba68af8cb09d0b33",
+  "createdAt": "2026-09-20T05:51:11.950Z"
+}

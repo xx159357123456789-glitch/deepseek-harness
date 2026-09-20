@@ -86,13 +86,12 @@ async function boot(feedRoot: string): Promise<string> {
   return `http://127.0.0.1:${String(context.webServer.port)}`
 }
 
-/** One published feed root: win-x64 latest.yml, a real MZ-prefixed installer, and the commit point. */
+/** One published feed root: the channel document, a real MZ-prefixed installer, and the commit point — all flat. */
 async function publishedFeed(): Promise<string> {
   const feedRoot = await mkdtemp(join(tmpdir(), 'dsh-desktop-update-feed-published-'))
   feeds.push(feedRoot)
-  await mkdir(join(feedRoot, 'win-x64'), { recursive: true })
-  await writeFile(join(feedRoot, 'win-x64', 'latest.yml'), LATEST_YML)
-  await writeFile(join(feedRoot, 'win-x64', 'taolu-9.9.9.exe'), EXE_BYTES)
+  await writeFile(join(feedRoot, 'rc.yml'), LATEST_YML)
+  await writeFile(join(feedRoot, 'taolu-9.9.9.exe'), EXE_BYTES)
   await writeFile(join(feedRoot, 'version.json'), JSON.stringify({
     version: '9.9.9', file: 'taolu-9.9.9.exe', sha512: 'a'.repeat(128),
   }))
@@ -100,9 +99,9 @@ async function publishedFeed(): Promise<string> {
 }
 
 describe('the installer feed routes', () => {
-  it('serves latest.yml as yaml and the installer as octet-stream bytes', async () => {
+  it('serves the channel document as yaml and the installer as octet-stream bytes', async () => {
     const origin = await boot(await publishedFeed())
-    const yml = await fetch(`${origin}/_/harness/desktop/stable/win-x64/latest.yml`)
+    const yml = await fetch(`${origin}/_/harness/desktop/stable/win-x64/rc.yml`)
     expect(yml.status).toBe(200)
     expect(yml.headers.get('content-type')).toBe('text/yaml; charset=utf-8')
     expect(await yml.text()).toBe(LATEST_YML)

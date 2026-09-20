@@ -51,7 +51,7 @@ export interface UpdateMetadataFile {
   readonly filename: string
   readonly sha512: string
   readonly size: number
-  readonly blockMapSize: number
+  readonly blockMapSize?: number
 }
 
 function object(value: unknown, label: string): Record<string, unknown> {
@@ -118,7 +118,10 @@ export function parseUpdateMetadata(
     filename,
     sha512: stringField(entry.sha512, `${label}.files[0].sha512`),
     size: numberField(entry.size, `${label}.files[0].size`),
-    blockMapSize: numberField(entry.blockMapSize, `${label}.files[0].blockMapSize`),
+    // electron-builder omits blockMapSize when differential packaging is not
+    // materialized (observed on the unsigned lane); the updater then full-
+    // downloads, so the absence is legal and only a present value is validated.
+    blockMapSize: entry.blockMapSize === undefined ? undefined : numberField(entry.blockMapSize, `${label}.files[0].blockMapSize`),
   }
 }
 
