@@ -893,6 +893,26 @@ export interface Config {
 
 来源：[`packages/hooks/hooks-codex/src/index.ts:43`](../packages/hooks/hooks-codex/src/index.ts)
 
+<a id="deepseek-aidsh-host-desktop-update-feed"></a>
+
+## `@deepseek-ai/dsh-host-desktop-update-feed`
+
+需要：`webServer`
+
+```ts config-catalog
+/** Desktop-update-feed host configuration. */
+export interface Config {
+  /**
+   * Absolute path of the operator-published feed directory: one subdirectory
+   * per update target plus the `version.json` commit point the publish
+   * script writes last. Must exist when the plugin mounts.
+   */
+  readonly feedRoot: string
+}
+```
+
+来源：[`packages/host/desktop-update-feed/src/index.ts:39`](../packages/host/desktop-update-feed/src/index.ts)
+
 <a id="deepseek-aidsh-host-directory-picker-browse"></a>
 
 ## `@deepseek-ai/dsh-host-directory-picker-browse`

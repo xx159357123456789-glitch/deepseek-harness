@@ -116,10 +116,18 @@ function Test-TaoluDshAlive {
   # （`bin.ts --profile taolu ...`，绑定切换期端口可能瞬时空闲）都算活着。
   # 不带 --profile 的其他 dsh web 进程不属于本产品，不匹配、也不受影响。
   $hits = Get-CimInstance Win32_Process -Filter "Name = 'node.exe' OR Name = 'cmd.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -and
-                   $_.CommandLine -match 'apps[\\/]cli[\\/]src[\\/]bin\.ts' -and
-                   $_.CommandLine -match '--profile' -and
-                   $_.CommandLine -match 'taolu' }
+    Where-Object {
+      $cl = $_.CommandLine
+      if (-not $cl) { return $false }
+      if ($cl -match 'apps[\\/]cli[\\/]src[\\/]bin\.ts' -and
+          $cl -match '--profile' -and $cl -match 'taolu') { return $true }
+      # CreateNoWindow 拉起的 cmd 包装（cmd /c "...pnpm.cmd" dsh --profile taolu ...）
+      # 在 pnpm 预检（依赖补装 + tsx 冷编译，可达分钟级）期间 node 本体尚未出现，
+      # 只凭 bin.ts 特征会漏判，导致下一轮并发 spawn 出第二棵进程树。
+      if ($_.Name -eq 'cmd.exe' -and $cl -match 'pnpm\.cmd' -and
+          $cl -match '--profile' -and $cl -match 'taolu') { return $true }
+      return $false
+    }
   return [bool]$hits
 }
 
@@ -175,12 +183,20 @@ function Ensure-Dsh {
   }
 
   Set-TaoluEnvironment
+  # 静默拉起：CreateNoWindow 让子链（cmd → pnpm → node）完全不拿控制台。
+  # Start-Process -WindowStyle Hidden 管不住控制台子进程——它们挂在任务那一轮的
+  # 控制台上，桌面留下驻留窗口，用户关窗即触发 CTRL_CLOSE 把整树带走（exit -1，
+  # 2026-09-20 反复拉起-死亡循环的根因）。输出经 cmd 文件流落盘而非匿名管道，
+  # 长驻服务不会撑爆管道缓冲导致假死。
   try {
-    $proc = Start-Process -FilePath $pnpmPath `
-      -ArgumentList @('dsh', '--profile', 'taolu', '--host', '127.0.0.1', '--port', "$PortDsh", '--no-open') `
-      -WorkingDirectory $repoRoot -WindowStyle Hidden `
-      -RedirectStandardOutput $dshStdoutLog -RedirectStandardError $dshStderrLog `
-      -PassThru
+    $inner = '"' + $pnpmPath + '" dsh --profile taolu --host 127.0.0.1 --port ' + $PortDsh + ' --no-open > "' + $dshStdoutLog + '" 2>&1'
+    $si = New-Object System.Diagnostics.ProcessStartInfo
+    $si.FileName = $env:ComSpec
+    $si.Arguments = '/c "' + $inner + '"'
+    $si.WorkingDirectory = $repoRoot
+    $si.UseShellExecute = $false
+    $si.CreateNoWindow = $true
+    $proc = [System.Diagnostics.Process]::Start($si)
   } catch {
     Write-WatchdogLog ('dsh(3180): ERROR spawn failed: ' + $_.Exception.Message)
     return $false
@@ -225,11 +241,15 @@ function Ensure-LanProxy {
   }
 
   try {
-    $proc = Start-Process -FilePath $nodePath `
-      -ArgumentList @($proxyScript) `
-      -WorkingDirectory $repoRoot -WindowStyle Hidden `
-      -RedirectStandardOutput $proxyStdoutLog -RedirectStandardError $proxyStderrLog `
-      -PassThru
+    # 同 Ensure-Dsh：CreateNoWindow + cmd 落盘重定向，理由见该处注释。
+    $inner = '"' + $nodePath + '" "' + $proxyScript + '" > "' + $proxyStdoutLog + '" 2>&1'
+    $si = New-Object System.Diagnostics.ProcessStartInfo
+    $si.FileName = $env:ComSpec
+    $si.Arguments = '/c "' + $inner + '"'
+    $si.WorkingDirectory = $repoRoot
+    $si.UseShellExecute = $false
+    $si.CreateNoWindow = $true
+    $proc = [System.Diagnostics.Process]::Start($si)
   } catch {
     Write-WatchdogLog ('proxy(3181): ERROR spawn failed: ' + $_.Exception.Message)
     return $false

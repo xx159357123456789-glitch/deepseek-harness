@@ -47,6 +47,7 @@ $proc = Start-Process -FilePath 'pwsh' -ArgumentList '-NoProfile', '-Command', @
 `$env:TAOLU_GEO_LIBRARY_PATH = '$env:TAOLU_GEO_LIBRARY_PATH'
 `$env:NCBI_CONTACT_EMAIL = '$env:NCBI_CONTACT_EMAIL'
 `$env:TAOLU_QA_SERVICE_ROOT = '$env:TAOLU_QA_SERVICE_ROOT'
+`$env:TAOLU_UPDATE_FEED_ROOT = 'D:\sqtl\architect\launch\installers'
 Set-Location 'D:\sqtl'
 pnpm dsh --profile taolu --host 127.0.0.1 --port $Port --no-open 2>&1 | Out-File '$LogFile' -Encoding utf8
 "@ -WindowStyle Hidden -PassThru
