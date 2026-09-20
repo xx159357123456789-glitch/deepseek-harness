@@ -16,9 +16,9 @@ Status: implemented
 
 `packages/host/desktop-update-feed` 在 taolu 组合上注册 webServer 路由：从配置的 feed 目录流式回源（`/_/harness/desktop/stable/<target>/` 下的 `latest.yml`、安装包与 blockmap）、`GET /api/version`、`GET /api/download/:file`。路径安全只接受 basename；版本文档保留网关的诚实错误语义（`version.json` 缺失时省略 installer 段，损坏时 `500 INSTALLER_METADATA_INVALID`）。feed 路由不设浏览器会话认证，因为 electron-updater 不携带 cookie；它们只暴露运维者主动发布的文件。feed 根目录是经过校验的 `Config` 字段，指向 `architect/launch/installers/`——这也是 `publish-to-gateway.ts` 的新默认发布目标（`apps/gateway/installers/` 退役）。
 
-### 一扇门，由计划任务守护
+### 单端口直达，由计划任务守护
 
-`3181` 仍是唯一局域网地址，作为哑 TCP 转发无需维护，且与打包客户端内烘焙的 generic feed URL 完全一致。`architect/launch/register-watchdog.ps1` 注册用户级计划任务（`TaoluWatchdog`，开机自启 + 每分钟一次），守护轮次幂等地拉起 3180 或 3181 上停止监听的进程，环境注入沿用生产启动器。
+用户进一步裁定（2026-09-20）：`3180` 直接对局域网开放——taolu-web 组合整体重述 webserver 行配置，有意绑定 `0.0.0.0`（webserver 文档定义的"有意的网络开放"；CLI `--host` 参数的拒绝保持不变，使该选择只能经组合层显式作出），lan-proxy 转发门随之退役。浏览器会话令牌仍把关页面与数据，feed 路由按设计匿名。`architect/launch/register-watchdog.ps1` 注册用户级计划任务（`TaoluWatchdog`：登录/开机自启 + 每分钟一次），守护轮次幂等地在产品停止监听时重新拉起，环境注入沿用生产启动器。
 
 ### 网关进程退出交付路径
 
@@ -26,7 +26,7 @@ Status: implemented
 
 ## 备选方案
 
-让网关进程独占 3181 并反代到 3180，可以把 feed 代码留在 R2 写它的地方，但仍要照看两个进程，产品页面还多绕一跳；与用户「单端口」裁定冲突，否决。把产品服务直接绑 `0.0.0.0`、彻底去掉转发进程，确实能少一个门进程，但 CLI 拒绝全网卡绑定是刻意的安全姿态——为交付便利放松它，用真实暴露换不来运维收益，否决。
+让网关进程独占 3181 并反代到 3180，可以把 feed 代码留在 R2 写它的地方，但仍要照看两个进程，产品页面还多绕一跳；与用户「单端口」裁定冲突，否决。保留 lan-proxy 转发门（0.0.0.0:3181 → 127.0.0.1:3180）曾是初版部署形态，但门与产品是两个要盯的部件，且暴露面与直绑 0.0.0.0 完全相同；用户最终裁定经组合配置直接绑 0.0.0.0——CLI `--host` 参数的安全拒绝保持不变，该选择只能经组合层显式作出，浏览器令牌仍把关页面。
 
 ## 后果
 
@@ -34,4 +34,4 @@ Status: implemented
 
 ## 验证
 
-`PRESALES-DELIVERY-002`（`architect/plans/PRESALES-DELIVERY-002.json`）：插件与组合单测（F-S1）、看门狗注册与恢复（W-S1）、经 3181 门对打包产物 `app-update.yml` feed 的端到端 curl（E-S1）、typecheck 与聚焦套件（T-S1）、用户协助的干净机器 v1→v2 升级（U-S1）。
+`PRESALES-DELIVERY-002`（`architect/plans/PRESALES-DELIVERY-002.json`）：插件与组合单测（F-S1）、看门狗注册与恢复（W-S1）、对打包产物 `app-update.yml` feed 在 3180 端口的端到端 curl（E-S1）、typecheck 与聚焦套件（T-S1）、用户协助的干净机器 v1→v2 升级（U-S1）。

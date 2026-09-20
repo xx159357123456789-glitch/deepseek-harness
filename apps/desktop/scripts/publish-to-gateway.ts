@@ -121,7 +121,9 @@ export function parseUpdateMetadata(
     // electron-builder omits blockMapSize when differential packaging is not
     // materialized (observed on the unsigned lane); the updater then full-
     // downloads, so the absence is legal and only a present value is validated.
-    blockMapSize: entry.blockMapSize === undefined ? undefined : numberField(entry.blockMapSize, `${label}.files[0].blockMapSize`),
+    ...(entry.blockMapSize === undefined
+      ? {}
+      : { blockMapSize: numberField(entry.blockMapSize, `${label}.files[0].blockMapSize`) }),
   }
 }
 

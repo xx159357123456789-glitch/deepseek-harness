@@ -1,4 +1,4 @@
-# 售前方案 Agent — 生产端一键启动
+﻿# 售前方案 Agent — 生产端一键启动
 # 双击桌面快捷方式即可启动服务器并打开浏览器
 
 $ErrorActionPreference = 'Stop'
@@ -49,7 +49,7 @@ $proc = Start-Process -FilePath 'pwsh' -ArgumentList '-NoProfile', '-Command', @
 `$env:TAOLU_QA_SERVICE_ROOT = '$env:TAOLU_QA_SERVICE_ROOT'
 `$env:TAOLU_UPDATE_FEED_ROOT = 'D:\sqtl\architect\launch\installers'
 Set-Location 'D:\sqtl'
-pnpm dsh --profile taolu --host 127.0.0.1 --port $Port --no-open 2>&1 | Out-File '$LogFile' -Encoding utf8
+pnpm dsh --profile taolu --port $Port --no-open 2>&1 | Out-File '$LogFile' -Encoding utf8
 "@ -WindowStyle Hidden -PassThru
 
 # ── 等待就绪 ──

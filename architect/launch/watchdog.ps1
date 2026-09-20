@@ -1,13 +1,15 @@
 ﻿<#
 .SYNOPSIS
-  售前方案平台看门狗：一轮守护，检测并按需拉起两个常开端口。
+  售前方案平台看门狗：一轮守护，检测并按需拉起常开端口。
 
 .DESCRIPTION
-  - 3180（127.0.0.1）：产品服务 `pnpm dsh --profile taolu --host 127.0.0.1 --port 3180 --no-open`。
-    环境注入与 start-taolu-production.ps1 完全一致，输出重定向到
-    taolu-3180.log / taolu-3180.log.err（两条 .gitignore 已忽略的运行日志）。
-  - 3181（0.0.0.0）：局域网哑 TCP 门 lan-proxy.js（node 直接运行），
-    输出重定向到 lan-proxy.log / lan-proxy.log.err。
+  - 3180（0.0.0.0，单端口交付，用户裁定 2026-09-20）：产品服务
+    `pnpm dsh --profile taolu --port 3180 --no-open`。host 不经命令行传递——
+    taolu-web patch 的 webserver 行把绑定地址定为 0.0.0.0（有意的网络开放，
+    浏览器令牌仍把关 UI），产品页、更新 feed、桌面更新器全部同端口直达，
+    lan-proxy 转发门退役。环境注入与 start-taolu-production.ps1 完全一致
+    （另含 TAOLU_UPDATE_FEED_ROOT），输出重定向到 taolu-3180.log /
+    taolu-3180.log.err（两条 .gitignore 已忽略的运行日志）。
 
   幂等约定：端口已有监听 = 健康，直接跳过；绝不重复拉起，绝不误杀任何监听进程
   （哪怕监听者不是本脚本拉起的进程）。
@@ -30,9 +32,7 @@ param(
   # 拉起 dsh 后等待 3180 进入监听的上限秒数。首次冷启动 = pnpm run 前的依赖
   # 补装（node_modules 落后 lockfile 时全量重解析）+ tsx 冷编译，可达分钟级；
   # spawn 链中途死亡会提前结束等待，不会空耗满额。
-  [int]$DshStartTimeoutSec = 600,
-  # 拉起 lan-proxy 后等待 3181 进入监听的上限秒数（node 秒级启动）。
-  [int]$ProxyStartTimeoutSec = 20
+  [int]$DshStartTimeoutSec = 600
 )
 
 $ErrorActionPreference = 'Continue'
@@ -40,13 +40,9 @@ $ErrorActionPreference = 'Continue'
 $launchDir = $PSScriptRoot
 $repoRoot = Split-Path -Path (Split-Path -Path $launchDir -Parent) -Parent
 $PortDsh = 3180
-$PortProxy = 3181
 $watchdogLog = Join-Path $launchDir 'watchdog.log'
 $dshStdoutLog = Join-Path $launchDir 'taolu-3180.log'
 $dshStderrLog = Join-Path $launchDir 'taolu-3180.log.err'
-$proxyStdoutLog = Join-Path $launchDir 'lan-proxy.log'
-$proxyStderrLog = Join-Path $launchDir 'lan-proxy.log.err'
-$proxyScript = Join-Path $launchDir 'lan-proxy.js'
 $MaxWatchdogLogBytes = 1MB
 $RotateKeepLines = 200
 
@@ -189,7 +185,7 @@ function Ensure-Dsh {
   # 2026-09-20 反复拉起-死亡循环的根因）。输出经 cmd 文件流落盘而非匿名管道，
   # 长驻服务不会撑爆管道缓冲导致假死。
   try {
-    $inner = '"' + $pnpmPath + '" dsh --profile taolu --host 127.0.0.1 --port ' + $PortDsh + ' --no-open > "' + $dshStdoutLog + '" 2>&1'
+    $inner = '"' + $pnpmPath + '" dsh --profile taolu --port ' + $PortDsh + ' --no-open > "' + $dshStdoutLog + '" 2>&1'
     $si = New-Object System.Diagnostics.ProcessStartInfo
     $si.FileName = $env:ComSpec
     $si.Arguments = '/c "' + $inner + '"'
@@ -222,56 +218,13 @@ function Ensure-Dsh {
   return $false
 }
 
-function Ensure-LanProxy {
-  if (Test-PortListening -Port $PortProxy) {
-    $listenPid = Get-ListenPid -Port $PortProxy
-    Write-WatchdogLog ('proxy(3181): listening already (pid=' + $listenPid + '); skip')
-    return $true
-  }
-  if (-not (Test-Path -LiteralPath $proxyScript)) {
-    Write-WatchdogLog ('proxy(3181): ERROR missing ' + $proxyScript)
-    return $false
-  }
-
-  $nodePath = Resolve-ToolPath -CommandName 'node.exe' -FallbackPaths @(
-    (Join-Path $env:ProgramFiles 'nodejs\node.exe'))
-  if (-not $nodePath) {
-    Write-WatchdogLog 'proxy(3181): ERROR node.exe not resolvable; cannot spawn'
-    return $false
-  }
-
-  try {
-    # 同 Ensure-Dsh：CreateNoWindow + cmd 落盘重定向，理由见该处注释。
-    $inner = '"' + $nodePath + '" "' + $proxyScript + '" > "' + $proxyStdoutLog + '" 2>&1'
-    $si = New-Object System.Diagnostics.ProcessStartInfo
-    $si.FileName = $env:ComSpec
-    $si.Arguments = '/c "' + $inner + '"'
-    $si.WorkingDirectory = $repoRoot
-    $si.UseShellExecute = $false
-    $si.CreateNoWindow = $true
-    $proc = [System.Diagnostics.Process]::Start($si)
-  } catch {
-    Write-WatchdogLog ('proxy(3181): ERROR spawn failed: ' + $_.Exception.Message)
-    return $false
-  }
-  Write-WatchdogLog ('proxy(3181): spawned pid=' + $proc.Id + ' via ' + $nodePath + '; waiting up to ' + $ProxyStartTimeoutSec + 's')
-  if (Wait-PortListening -Port $PortProxy -TimeoutSec $ProxyStartTimeoutSec) {
-    $listenPid = Get-ListenPid -Port $PortProxy
-    Write-WatchdogLog ('proxy(3181): listening (pid=' + $listenPid + ')')
-    return $true
-  }
-  Write-WatchdogLog ('proxy(3181): NOT listening after ' + $ProxyStartTimeoutSec + 's; see lan-proxy.log(.err)')
-  return $false
-}
-
 function Invoke-WatchdogRound {
   $roundStart = Get-Date
   Repair-CaseCollidingEnvironment
   $dshOk = Ensure-Dsh
-  $proxyOk = Ensure-LanProxy
   $elapsed = [int]((Get-Date) - $roundStart).TotalMilliseconds
-  Write-WatchdogLog ('round done: dsh=' + $(if ($dshOk) { 'ok' } else { 'down' }) + ' proxy=' + $(if ($proxyOk) { 'ok' } else { 'down' }) + ' elapsed=' + $elapsed + 'ms')
-  return ($dshOk -and $proxyOk)
+  Write-WatchdogLog ('round done: dsh=' + $(if ($dshOk) { 'ok' } else { 'down' }) + ' elapsed=' + $elapsed + 'ms')
+  return $dshOk
 }
 
 if ($Loop -gt 0) {

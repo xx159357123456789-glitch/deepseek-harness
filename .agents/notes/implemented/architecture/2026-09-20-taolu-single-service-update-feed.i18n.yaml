@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-20-taolu-single-service-update-feed.md
-2026-09-20-taolu-single-service-update-feed.md: 92f95232136258b5b659b0cb147efa985994e609
-2026-09-20-taolu-single-service-update-feed.zh.md: f5cd80311a0fab773b415d280e018025ad22c01f
+2026-09-20-taolu-single-service-update-feed.md: 1455532482b58cda47d692c6cb5b567e46351402
+2026-09-20-taolu-single-service-update-feed.zh.md: 993d7cd2b790cd7c01117759d45347b783110a26

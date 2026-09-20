@@ -1,6 +1,6 @@
 # @deepseek-ai/dsh-gateway — 知识库网关
 
-> **交付状态（2026-09-20，用户裁定）**：单服务交付形态落地后，本网关独立进程**退出交付路径**——更新分发（`/api/version` + `/api/download` + 安装包三件套）由 `packages/host/desktop-update-feed` 插件在产品进程（127.0.0.1:3180）内提供，安装包发布目录为 `architect/launch/installers/`；局域网唯一入口是 3181 哑转发门（`architect/launch/lan-proxy.js`）。本 README 描述的检索端点与启动方式保留：业务端点暂无调用方，待桌面端工具改造为调网关 API 时复活（`architect/plans/CLIENT-GATEWAY-ARCHITECTURE.md`）。
+> **交付状态（2026-09-20，用户裁定）**：单服务交付形态落地后，本网关独立进程**退出交付路径**——更新分发（`/api/version` + `/api/download` + 安装包三件套）由 `packages/host/desktop-update-feed` 插件在产品进程（**0.0.0.0:3180 单端口直达**，经 taolu-web patch 的 webserver 行声明）内提供，安装包发布目录为 `architect/launch/installers/`；lan-proxy 转发门一并退役。本 README 描述的检索端点与启动方式保留：业务端点暂无调用方，待桌面端工具改造为调网关 API 时复活（`architect/plans/CLIENT-GATEWAY-ARCHITECTURE.md`）。
 
 售前方案 Agent 的企业资产节点：skill、目录检索、版本与更新分发都在这里，**不进客户端安装包**。
 

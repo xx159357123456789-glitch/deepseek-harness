@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Launch the taolu (presales solution agent) product from this checkout.
 
@@ -11,7 +11,8 @@
 #>
 [CmdletBinding()]
 param(
-  # TCP port the Web surface binds. The launcher rejects an all-interfaces bind.
+  # TCP port the Web surface binds. The bind address comes from the taolu-web
+  # patch's webserver row (0.0.0.0, the single-port LAN delivery).
   [int]$Port = 3180,
   # Harness home for this product: sessions, settings, credentials, profiles.
   [string]$HarnessHome = 'D:\sqtl\.dsh-taolu-home',

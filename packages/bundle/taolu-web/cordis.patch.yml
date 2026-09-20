@@ -39,6 +39,25 @@
     provider: zai-coding-cn
     model: glm-5.3-flash
 
+# ── the single LAN port: the product binds all interfaces ──────────────────
+
+# User ruling (2026-09-20): one port for everything — the product page, the
+# installer feed, and the desktop updater all answer on 3180, and the lan-proxy
+# forward on 3181 is retired. The webserver row from dsh-web-app defaults to
+# loopback (its `host` comes from the `--host` flag, which the CLI refuses to
+# point at 0.0.0.0); this deployment restates the row's whole config to make
+# the all-interfaces bind a deliberate composition choice — exactly the value
+# the webserver documents as intentional network exposure. The browser session
+# token still gates the UI, and the desktop-update-feed routes are anonymous by
+# design. Port stays flag-driven: the launchers pass --port 3180.
+- id: webserver
+  config:
+    host: '0.0.0.0'
+    port: !!js ctx.webStartup.port ?? 3180
+    compression: gzip
+    compressionLevel: 1
+    compressionThresholdBytes: 1024
+
 # ── the product persona ─────────────────────────────────────────────────────
 
 # The deployment persona every entry of this product runs under. Per-entry
