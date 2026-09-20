@@ -3,13 +3,13 @@ description: "为 taolu 工具提供有界的 NHANES 变量字典子串查表与
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-tool-nhanes
+# @deepseek-ai/dsh-nhanes-dictionary
 
 [English](README.md) | 中文
 
 ## 概述
 
-把 NHANES 变量字典收敛成一个有界且确定的问题：这个子串匹配到哪些变量名，以及这个字典实际携带哪些字段。本包在原位读取部署配置的 `nhanes-variables.json`——文件绝不复制进仓库——对读到的字节取 SHA-256，并实测它所报告的结构：记录数、去重变量名数、模块数与字段清单。无论匹配与否，每个结果都携带实测的 `dictionaryFields` 与常备的 `limitations`，因为字典不携带调查周期、年份、数据集文件名与 CDC URL：匹配数永远不是"某课题存在 NHANES 数据"的证据，查表也绝不编造字典缺失的事实。本包不注册任何东西、不持有状态、不访问网络与模型。
+把 NHANES 变量字典收敛成一个有界且确定的问题：这个子串匹配到哪些变量名，以及这个字典实际携带哪些字段。本包在原位读取部署配置的 `nhanes-variables.json`，对读到的字节取 SHA-256，并实测它所报告的结构。无论匹配与否，每个结果都携带实测的 `dictionaryFields` 与常备的 `limitations`，因为字典不携带调查周期、年份、数据集文件名与 CDC URL：匹配数永远不是"某课题存在 NHANES 数据"的证据。本包不注册任何东西、不持有状态、不访问网络与模型。
 
 ## 目录
 
@@ -27,7 +27,7 @@ kind: "package-library"
 它是**库，不是服务或插件**：没有 `ctx`、不注册任何东西、不持有状态，并且每次查表都重新读取配置的文件，因此被替换的字典会以新版本被读到。
 
 ```ts
-import { inspectNhanesDictionary, lookupNhanesVariables } from '@deepseek-ai/dsh-tool-nhanes'
+import { inspectNhanesDictionary, lookupNhanesVariables } from '@deepseek-ai/dsh-nhanes-dictionary'
 
 const config = {
   dataPath: 'D:/data/nhanes-variables.json',

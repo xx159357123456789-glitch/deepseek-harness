@@ -142,7 +142,7 @@ describe('tool surface', () => {
   it('presents the pending call by query and the completed call by conclusion', async () => {
     const dir = await writeAllCatalogs()
     expect(presentTaoluMrCall({ query: 'Parkinson' }).title).toBe('Parkinson')
-    expect(presentTaoluMrCall({ query: undefined }).title).toBe('MR outcome catalogs')
+    expect(presentTaoluMrCall({}).title).toBe('MR outcome catalogs')
     const value = await settled('parkinson', dir)
     const completed: ToolResult = {
       content: [{ type: 'text', text: renderResult(value) }],

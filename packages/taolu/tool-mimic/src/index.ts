@@ -1,6 +1,7 @@
 /**
  * `@deepseek-ai/dsh-tool-mimic`: the model-facing `taolu_mimic_cohort_feasibility`
- * tool, a read-only MIMIC-IV cohort feasibility precheck for presales work.
+ * tool, a read-only MIMIC-IV cohort feasibility precheck for presales work,
+ * plus the `taoluMimic` Session projection a client reads.
  *
  * The package holds the Service Definition, Provider, and Consumer roles of
  * its capability in one place: one deployment-configured read-only PostgreSQL
@@ -18,13 +19,29 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-session-projection'
 import { assertConfigBounds } from './config.ts'
 import { applyTaoluMimicTool } from './tool.ts'
 import { readKnowledgeBaseSnapshot } from './knowledge-base.ts'
+import { taoluMimicProjectionDefinition } from './projection.ts'
 import { withMimicReadOnlySource } from './source.ts'
 import type { TaoluMimicConfig } from './types.ts'
 
-export type { TaoluMimicConfig, TaoluMimicFeasibilityResult, TaoluMimicToolArgs } from './types.ts'
+export type {
+  TaoluMimicConfig,
+  TaoluMimicFeasibilityResult,
+  TaoluMimicMeta,
+  TaoluMimicPresentedRun,
+  TaoluMimicPresentedStatus,
+  TaoluMimicProjection,
+  TaoluMimicProjectionState,
+  TaoluMimicRun,
+  TaoluMimicRunInput,
+  TaoluMimicSettledStatus,
+  TaoluMimicStatus,
+  TaoluMimicToolArgs,
+} from './types.ts'
+export { mimicMetaFromValue, mimicResultMeta } from './result.ts'
 export {
   TAOLU_MIMIC_META_VERSION,
   TAOLU_MIMIC_TOOL_NAME,
@@ -45,21 +62,22 @@ export { runFeasibility, MimicCallGate } from './tool.ts'
 /** Stable Cordis plugin name. */
 export const name = 'taolu-mimic'
 
-/** Services the tool contributes to. */
-export const inject = ['tools']
+/** Services the tool and its projection contribute to. */
+export const inject = ['tools', 'sessionProjections']
 
 /**
- * Register the MIMIC feasibility tool.
+ * Register the MIMIC feasibility tool and its projection.
  *
  * Only configuration bounds are checked here; the knowledge base is read per
  * call, which is what reports a source removed after activation, and the
  * connection is opened per call from the configured environment prefix.
- * @param ctx - context carrying `tools`.
+ * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link TaoluMimicConfig}.
  * @throws {Error} when the configuration cannot produce a usable run.
  */
 export function apply(ctx: Context, config: TaoluMimicConfig): void {
   assertConfigBounds(config)
+  ctx.sessionProjections.register(taoluMimicProjectionDefinition)
   applyTaoluMimicTool(ctx, config, {
     env: process.env,
     now: () => new Date(),

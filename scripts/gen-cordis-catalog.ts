@@ -505,6 +505,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SkillRegistration: 'skills.md',
   SkillViewOptions: 'skills.md',
   SkillSummary: 'skills.md',
+  SkillVisibility: 'skills.md',
+  SkillVisibilityControl: 'skills.md',
   SaveTextSpill: 'spill.md',
   SpillRef: 'spill.md',
   ContinuableCreateRequest: 'subagent.md',

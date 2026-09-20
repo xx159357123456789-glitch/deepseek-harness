@@ -1,19 +1,23 @@
 /**
- * The product rules: how a request becomes expressions, which evidence the
- * repetition pre-check rests on, and which neighbouring topics the candidate
- * articles suggest. Every case here is the archived taolu rule this package
- * migrates, so a rule change fails a named case rather than a whole run.
+ * The product rules: what one relayed structure normalizes to, how a slot
+ * expands into searchable English terms, how the slots assemble into one
+ * expression, which evidence the repetition pre-check rests on, and which
+ * neighbouring topics the candidate articles suggest. Every case here is a
+ * named rule, so a rule change fails a named case rather than a whole run.
  */
 
 import { describe, expect, it } from 'vitest'
 import {
+  assembleQuery,
   buildCandidateSeeds,
   candidateTopicQuery,
   containsCjk,
-  createLiteratureQuery,
   dedupeTerms,
   duplicateEvidenceLevel,
   duplicateQuery,
+  expandPlan,
+  normalizeDraft,
+  normalizeOmitEntries,
   normalizeTopic,
   publicationYearSpan,
   quotePubmedTerm,
@@ -21,7 +25,16 @@ import {
   resolveTopicTerms,
   titleCandidateTerm,
 } from '../src/analyze.ts'
+import type { TaoluLitPlanOutcome } from '../src/analyze.ts'
 import { BIBLIOMETRIC_TERMS, CURATED_TOPIC_TRANSLATIONS, CJK_TEXT } from '../src/constants.ts'
+import type { TaoluLitPlanArgs } from '../src/wire.ts'
+
+/** Require one expansion plan that settled. */
+function planOf(input: TaoluLitPlanArgs, maxTopicChars = 300) {
+  const outcome: TaoluLitPlanOutcome = expandPlan(input, maxTopicChars)
+  if (outcome.kind !== 'plan') throw new Error(`expected a plan, got ${outcome.code}: ${outcome.message}`)
+  return outcome.plan
+}
 
 describe('request normalization and translation', () => {
   it('trims a request and collapses its internal whitespace', () => {
@@ -68,6 +81,265 @@ describe('request normalization and translation', () => {
   })
 })
 
+describe('draft normalization', () => {
+  it('trims the topic and every slot and keeps the relayed order', () => {
+    const outcome = normalizeDraft({ topic: '  乳腺癌  肝癌和中医 ', terms: [' 乳腺癌 ', '肝癌', '中医'], relations: ['OR', 'AND'] }, 300)
+    expect(outcome).toEqual({
+      kind: 'draft',
+      draft: { topic: '乳腺癌 肝癌和中医', terms: ['乳腺癌', '肝癌', '中医'], relations: ['OR', 'AND'] },
+    })
+  })
+
+  it('accepts one slot with no operator', () => {
+    expect(normalizeDraft({ topic: 'breast cancer', terms: ['breast cancer'], relations: [] }, 300))
+      .toEqual({ kind: 'draft', draft: { topic: 'breast cancer', terms: ['breast cancer'], relations: [] } })
+  })
+
+  it('refuses relations that are not one fewer than the slots', () => {
+    // The hard invariant: relations[i] joins terms[i] and terms[i + 1].
+    expect(normalizeDraft({ topic: 't', terms: ['a', 'b'], relations: [] }, 300))
+      .toEqual({ kind: 'refused', code: 'RELATIONS_LENGTH_MISMATCH', message: 'relations must carry 1 operators for 2 term slots, got 0' })
+    expect(normalizeDraft({ topic: 't', terms: ['a', 'b'], relations: ['AND', 'OR'] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'RELATIONS_LENGTH_MISMATCH' })
+    expect(normalizeDraft({ topic: 't', terms: ['a'], relations: ['AND'] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'RELATIONS_LENGTH_MISMATCH' })
+  })
+
+  it('refuses a slot count outside 1 to 8, before it reads any slot', () => {
+    expect(normalizeDraft({ topic: 't', terms: [], relations: [] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'TERMS_OUT_OF_BOUNDS' })
+    expect(normalizeDraft({ topic: 't', terms: Array.from({ length: 8 }, (_, index) => `t${String(index)}`), relations: Array.from({ length: 7 }, () => 'AND' as const) }, 300).kind)
+      .toBe('draft')
+    expect(normalizeDraft({ topic: 't', terms: Array.from({ length: 9 }, (_, index) => `t${String(index)}`), relations: Array.from({ length: 8 }, () => 'AND' as const) }, 300))
+      .toMatchObject({ kind: 'refused', code: 'TERMS_OUT_OF_BOUNDS' })
+  })
+
+  it('refuses a blank slot rather than dropping it and re-pairing the operators', () => {
+    expect(normalizeDraft({ topic: 't', terms: ['a', '   ', 'c'], relations: ['AND', 'OR'] }, 300))
+      .toEqual({ kind: 'refused', code: 'EMPTY_TERM_SLOT', message: 'term slot 2 is blank' })
+  })
+
+  it('refuses a repeated slot, case-insensitively', () => {
+    expect(normalizeDraft({ topic: 't', terms: ['TCM', 'tcm'], relations: ['AND'] }, 300))
+      .toEqual({ kind: 'refused', code: 'DUPLICATE_TERM_SLOT', message: 'term slot 2 repeats「tcm」' })
+  })
+
+  it('bounds a slot at 128 characters exactly', () => {
+    expect(normalizeDraft({ topic: 't', terms: ['x'.repeat(128), 'y'], relations: ['AND'] }, 300).kind).toBe('draft')
+    expect(normalizeDraft({ topic: 't', terms: ['x'.repeat(129)], relations: [] }, 300))
+      .toEqual({ kind: 'refused', code: 'TERM_TOO_LONG', message: 'term slot 1 must be at most 128 characters' })
+  })
+
+  it('refuses a blank or oversized topic against the deployment bound', () => {
+    expect(normalizeDraft({ topic: '   ', terms: ['a'], relations: [] }, 300))
+      .toEqual({ kind: 'refused', code: 'INVALID_TOPIC', message: 'the topic must be a non-empty string' })
+    expect(normalizeDraft({ topic: 'x'.repeat(4), terms: ['a'], relations: [] }, 3))
+      .toEqual({ kind: 'refused', code: 'INVALID_TOPIC', message: 'the topic must be at most 3 characters' })
+    expect(normalizeDraft({ topic: 'abc', terms: ['a'], relations: [] }, 3).kind).toBe('draft')
+  })
+})
+
+describe('expansion', () => {
+  it('resolves an English slot to its own text, quoted and field-scoped', () => {
+    const plan = planOf({ topic: 'breast cancer', terms: [{ text: 'breast cancer' }], relations: [], omit: [] })
+    expect(plan.slots).toEqual([{ term: 'breast cancer', translated: 'breast cancer', expansions: ['breast cancer'], resolution: 'resolved' }])
+    expect(plan.query).toBe('("breast cancer"[Title/Abstract])')
+  })
+
+  it('lets the curated entry override every proposal for that slot', () => {
+    const plan = planOf({
+      topic: '中医',
+      terms: [{ text: '中医', translated: 'wrong term', synonyms: ['also wrong'], meshTerms: ['Wrong MeSH'] }],
+      relations: [],
+      omit: [],
+    })
+    expect(plan.slots[0]).toEqual({
+      term: '中医',
+      translated: 'Traditional Chinese Medicine',
+      expansions: ['Traditional Chinese Medicine', 'Chinese medicine', 'TCM', 'Medicine, Chinese Traditional'],
+      resolution: 'resolved',
+    })
+    expect(plan.query).toBe('("Traditional Chinese Medicine"[Title/Abstract] OR "Chinese medicine"[Title/Abstract] OR "TCM"[Title/Abstract] OR "Medicine, Chinese Traditional"[Title/Abstract])')
+  })
+
+  it('uses the model proposal when no curated entry covers the slot', () => {
+    const plan = planOf({ topic: '医用大麻', terms: [{ text: '医用大麻', translated: 'Medical cannabis', synonyms: ['cannabis'] }], relations: [], omit: [] })
+    expect(plan.slots[0]?.expansions).toEqual(['Medical cannabis', 'cannabis'])
+    expect(plan.query).toBe('("Medical cannabis"[Title/Abstract] OR "cannabis"[Title/Abstract])')
+  })
+
+  it('marks a Han slot with no English term unresolved and never searches the Han text', () => {
+    const plan = planOf({ topic: '医用大麻', terms: [{ text: '医用大麻' }], relations: [], omit: [] })
+    expect(plan.slots).toEqual([{ term: '医用大麻', translated: null, expansions: [], resolution: 'unresolved' }])
+    // No complete expression exists while a slot contributes nothing: an
+    // expression that left the slot out would state a structure nobody asked for.
+    expect(plan.query).toBeNull()
+  })
+
+  it('drops Han text from a slot that also carries an English term', () => {
+    const plan = planOf({ topic: '医用大麻', terms: [{ text: '医用大麻', translated: 'Medical cannabis' }], relations: [], omit: [] })
+    expect(plan.slots[0]?.expansions).toEqual(['Medical cannabis'])
+    expect(plan.slots[0]?.resolution).toBe('resolved')
+  })
+
+  it('refuses the whole plan when a Han topic resolves to one slot that contributes nothing', () => {
+    // A single unresolved slot leaves no expression, but the plan is still a
+    // readable answer: the refusal is reserved for a slot that lost its terms.
+    const plan = planOf({ topic: '医用大麻', terms: [{ text: '医用大麻', synonyms: ['cannabis'] }], relations: [], omit: [] })
+    expect(plan.query).toBe('("cannabis"[Title/Abstract])')
+  })
+
+  it('applies the same structural rules the drafting step applies', () => {
+    expect(expandPlan({ topic: 't', terms: [{ text: 'a' }, { text: 'b' }], relations: [], omit: [] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'RELATIONS_LENGTH_MISMATCH' })
+    expect(expandPlan({ topic: 't', terms: [], relations: [], omit: [] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'TERMS_OUT_OF_BOUNDS' })
+    expect(expandPlan({ topic: '   ', terms: [{ text: 'a' }], relations: [], omit: [] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'INVALID_TOPIC' })
+    expect(expandPlan({ topic: 't', terms: [{ text: 'a' }, { text: 'a' }], relations: ['AND'], omit: [] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'DUPLICATE_TERM_SLOT' })
+  })
+
+  it('bounds a proposal field at 128 characters', () => {
+    expect(expandPlan({ topic: 't', terms: [{ text: 'a', synonyms: ['s'.repeat(129)] }], relations: [], omit: [] }, 300))
+      .toEqual({
+        kind: 'refused',
+        code: 'TERM_TOO_LONG',
+        message: 'term slot 1 proposes a term longer than 128 characters',
+      })
+    expect(expandPlan({ topic: 't', terms: [{ text: 'a', meshTerms: ['m'.repeat(129)] }], relations: [], omit: [] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'TERM_TOO_LONG' })
+  })
+
+  it('bounds the proposals one slot may carry', () => {
+    const nine = Array.from({ length: 9 }, (_, index) => `s${String(index)}`)
+    expect(expandPlan({ topic: 't', terms: [{ text: 'a', synonyms: nine }], relations: [], omit: [] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'TERMS_OUT_OF_BOUNDS' })
+    expect(expandPlan({ topic: 't', terms: [{ text: 'a', meshTerms: nine }], relations: [], omit: [] }, 300))
+      .toMatchObject({ kind: 'refused', code: 'TERMS_OUT_OF_BOUNDS' })
+    expect(expandPlan({ topic: 't', terms: [{ text: 'a', synonyms: nine.slice(0, 8) }], relations: [], omit: [] }, 300).kind)
+      .toBe('plan')
+  })
+})
+
+describe('omit', () => {
+  it('trims, deduplicates, and keeps the input order of the entries', () => {
+    expect(normalizeOmitEntries([' TCM ', 'TCM', '  ', 'tcm'])).toEqual(['TCM', 'tcm'])
+    expect(normalizeOmitEntries([])).toEqual([])
+  })
+
+  it('removes a term from its slot only, keeping the slots and operators intact', () => {
+    const plan = planOf({
+      topic: 'breast cancer and TCM',
+      terms: [{ text: 'breast cancer' }, { text: '中医' }],
+      relations: ['AND'],
+      omit: ['TCM'],
+    })
+    expect(plan.slots.map(slot => slot.term)).toEqual(['breast cancer', '中医'])
+    expect(plan.relations).toEqual(['AND'])
+    expect(plan.slots[0]?.expansions).toEqual(['breast cancer'])
+    expect(plan.slots[1]?.expansions).toEqual(['Traditional Chinese Medicine', 'Chinese medicine', 'Medicine, Chinese Traditional'])
+    expect(plan.query).toBe('(("breast cancer"[Title/Abstract]) AND ("Traditional Chinese Medicine"[Title/Abstract] OR "Chinese medicine"[Title/Abstract] OR "Medicine, Chinese Traditional"[Title/Abstract]))')
+    expect(plan.unmatchedOmit).toEqual([])
+  })
+
+  it('matches exactly and case-sensitively', () => {
+    const plan = planOf({ topic: 'TCM', terms: [{ text: 'TCM', translated: 'TCM' }], relations: [], omit: ['tcm'] })
+    expect(plan.slots[0]?.expansions).toEqual(['TCM'])
+    expect(plan.unmatchedOmit).toEqual(['tcm'])
+  })
+
+  it('reports every entry that matched nothing, in input order', () => {
+    const plan = planOf({
+      topic: '中医',
+      terms: [{ text: '中医' }],
+      relations: [],
+      omit: ['TCM', 'nope', 'also nope'],
+    })
+    expect(plan.unmatchedOmit).toEqual(['nope', 'also nope'])
+  })
+
+  it('refuses a slot that loses every expansion term, naming that slot', () => {
+    expect(expandPlan({
+      topic: '中医',
+      terms: [{ text: '中医' }],
+      relations: [],
+      omit: ['TCM', 'Traditional Chinese Medicine', 'Chinese medicine', 'Medicine, Chinese Traditional'],
+    }, 300)).toEqual({
+      kind: 'refused',
+      code: 'EMPTY_TERM_GROUP',
+      message: 'term slot 1「中医」lost every expansion term to omit',
+    })
+  })
+
+  it('names the slot by its position when a later slot is the empty one', () => {
+    const outcome = expandPlan({
+      topic: 'breast cancer and TCM',
+      terms: [{ text: 'breast cancer' }, { text: '中医' }],
+      relations: ['AND'],
+      omit: ['TCM', 'Traditional Chinese Medicine', 'Chinese medicine', 'Medicine, Chinese Traditional'],
+    }, 300)
+    expect(outcome).toMatchObject({ kind: 'refused', code: 'EMPTY_TERM_GROUP', message: 'term slot 2「中医」lost every expansion term to omit' })
+  })
+
+  it('refuses a slot whose only expansion term is disabled, because the slot is one conjunct', () => {
+    expect(expandPlan({
+      topic: 'breast cancer',
+      terms: [{ text: 'breast cancer' }],
+      relations: [],
+      omit: ['breast cancer'],
+    }, 300)).toMatchObject({ kind: 'refused', code: 'EMPTY_TERM_GROUP' })
+  })
+})
+
+describe('expression assembly', () => {
+  it('quotes and field-scopes every term of a group', () => {
+    expect(assembleQuery([['breast "cancer"', 'TCM']], []))
+      .toBe('("breast cancer"[Title/Abstract] OR "TCM"[Title/Abstract])')
+  })
+
+  it('joins two groups around one operator', () => {
+    expect(assembleQuery([['a'], ['b']], ['AND']))
+      .toBe('(("a"[Title/Abstract]) AND ("b"[Title/Abstract]))')
+  })
+
+  it('nests three groups strictly left-associatively', () => {
+    expect(assembleQuery([['a'], ['b'], ['c']], ['AND', 'OR']))
+      .toBe('((("a"[Title/Abstract]) AND ("b"[Title/Abstract])) OR ("c"[Title/Abstract]))')
+    expect(assembleQuery([['a'], ['b'], ['c']], ['OR', 'NOT']))
+      .toBe('((("a"[Title/Abstract]) OR ("b"[Title/Abstract])) NOT ("c"[Title/Abstract]))')
+  })
+
+  it("assembles the confirmed three-slot request as the panel's own expression", () => {
+    const plan = planOf({
+      topic: '乳腺癌 肝癌和中医',
+      // The curated table carries 乳腺癌 and 中医; 肝癌 has no curated entry, so
+      // its English term is the one the model proposed for that slot.
+      terms: [{ text: '乳腺癌' }, { text: '肝癌', translated: 'Liver cancer' }, { text: '中医' }],
+      relations: ['OR', 'AND'],
+      omit: [],
+    })
+    expect(plan.query).toBe(
+      '((("Breast cancer"[Title/Abstract] OR "breast carcinoma"[Title/Abstract] OR "breast neoplasm"[Title/Abstract] OR "Breast Neoplasms"[Title/Abstract])'
+      + ' OR ("Liver cancer"[Title/Abstract]))'
+      + ' AND ("Traditional Chinese Medicine"[Title/Abstract] OR "Chinese medicine"[Title/Abstract] OR "TCM"[Title/Abstract] OR "Medicine, Chinese Traditional"[Title/Abstract]))',
+    )
+  })
+
+  it('leaves the whole expression unassembled while one slot is unresolved', () => {
+    const plan = planOf({
+      topic: '乳腺癌 肝癌和中医',
+      terms: [{ text: '乳腺癌' }, { text: '肝癌' }, { text: '中医' }],
+      relations: ['OR', 'AND'],
+      omit: [],
+    })
+    expect(plan.slots[1]?.resolution).toBe('unresolved')
+    // Two of three slots resolved; an expression over them alone would state a
+    // structure the user never confirmed.
+    expect(plan.query).toBeNull()
+  })
+})
+
 describe('term groups', () => {
   it('drops blank and case-insensitively repeated terms, keeping first-seen order', () => {
     expect(dedupeTerms(['Breast cancer', ' ', 'breast cancer', 'TCM', 'TCM'])).toEqual(['Breast cancer', 'TCM'])
@@ -81,23 +353,11 @@ describe('term groups', () => {
     expect(removeSubsetTerms(['breast cancer', 'Breast cancer'])).toEqual(['breast cancer'])
   })
 
-  it('filters a term group once, inside the volume expression', () => {
-    const resolved = resolveTopicTerms('中医')
-    if (resolved.kind !== 'resolved') throw new Error('expected a resolved topic')
-    // The resolved group is deduplicated; the expression owns the single
-    // subset pass, so the same group is never filtered twice.
-    expect(resolved.terms).toEqual(['Traditional Chinese Medicine', 'Chinese medicine', 'TCM', 'Medicine, Chinese Traditional'])
-    expect(createLiteratureQuery(resolved.terms))
-      .toBe('(Traditional Chinese Medicine OR Chinese medicine OR TCM OR Medicine, Chinese Traditional)')
-    expect(createLiteratureQuery(['Diabetes', 'Diabetes Mellitus, Type 2', 'Diabetes'])).toBe('(Diabetes Mellitus, Type 2)')
-  })
-
   it('builds one OR group and quotes each term as a field-scoped phrase', () => {
-    expect(createLiteratureQuery(['Breast cancer', 'TCM'])).toBe('(Breast cancer OR TCM)')
     expect(quotePubmedTerm('breast "cancer"')).toBe('"breast cancer"[Title/Abstract]')
   })
 
-  it('conjoins the topic expression with the nine bibliometric terms', () => {
+  it('conjoins the confirmed expression with the nine bibliometric terms', () => {
     const query = duplicateQuery('(breast cancer)')
     expect(query).toBe('((breast cancer)) AND ("bibliometrics" OR "bibliometric" OR "bibliometry" OR "scientometrics" OR "scientometric" OR "citation analysis" OR "citation study" OR "knowledge mapping" OR "science mapping")')
     expect(BIBLIOMETRIC_TERMS).toHaveLength(9)

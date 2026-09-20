@@ -354,7 +354,9 @@ describe('presentation', () => {
     }
     expect(faersMetaFromResult({ content: [], isError: false, meta: record })).toBe(record)
     for (const meta of [undefined, null, 'text', 7, [], { tool: 'other' }, { tool: FAERS_TOOL_NAME }, { tool: FAERS_TOOL_NAME, metaVersion: 1 }]) {
-      expect(faersMetaFromResult({ content: [], isError: false, meta })).toBeUndefined()
+      // The metas are deliberately outside the JsonValue face; the payload
+      // crosses as the raw result the narrowing must reject.
+      expect(faersMetaFromResult({ content: [], isError: false, meta } as unknown as ToolResult)).toBeUndefined()
     }
     expect(faersMetaFromResult({ content: [], isError: true, meta: record })).toBeUndefined()
   })

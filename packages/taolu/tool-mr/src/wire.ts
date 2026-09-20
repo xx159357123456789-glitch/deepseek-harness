@@ -46,6 +46,8 @@ export const WIRE_BOUNDS = {
   errorCode: 64,
   /** Characters in an error, failure, or conclusion message. */
   errorMessage: 1024,
+  /** Distinct callIds one fold state may remember as awaiting a result. */
+  pendingCallIds: 32,
 } as const
 
 /**
@@ -164,10 +166,63 @@ export type TaoluMrSourceStamp = z.infer<typeof sourceStampSchema>
 export type TaoluMrMatch = z.infer<typeof matchSchema>
 
 /** The status of one settled call. */
-export type TaoluMrStatus = z.infer<typeof statusSchema>
+export type TaoluMrResultStatus = z.infer<typeof statusSchema>
 
 /** The licensing status one row reports. */
 export type TaoluMrLicenseStatus = z.infer<typeof licenseStatusSchema>
 
 /** The searchable text field a match came from. */
 export type TaoluMrMatchedField = z.infer<typeof matchedFieldSchema>
+
+/**
+ * The durable status of a run as the `taoluMr` projection stores it.
+ *
+ * It keeps the envelope's own settlement for the three readings a client
+ * presents distinctly — `no_match` and `need_english_query` are answers, not
+ * failures — and folds `catalog_summary` and `matches` into `completed`.
+ */
+export const durableStatusSchema = z.enum(['completed', 'no_match', 'need_english_query', 'failed', 'cancelled', 'running'])
+
+/** The presented statuses; `interrupted` is a reading of `running`. */
+export const presentedStatusSchema = z.enum(['completed', 'no_match', 'need_english_query', 'failed', 'cancelled', 'running', 'interrupted'])
+
+/**
+ * One MR run as the durable record carries it.
+ *
+ * `result` is optional because one closed object covers all states: a running
+ * or thrown-failure run carries none.
+ */
+export const runSchema = z.object({
+  callId: z.string().max(WIRE_BOUNDS.errorCode),
+  input: z.object({
+    query: z.string().max(WIRE_BOUNDS.requestField),
+  }).strict(),
+  status: durableStatusSchema,
+  startedAt: z.number(),
+  completedAt: z.number().optional(),
+  result: resultSchema.optional(),
+  error: z.object({
+    name: z.string().max(WIRE_BOUNDS.errorCode).optional(),
+    code: z.string().max(WIRE_BOUNDS.errorCode),
+    message: z.string().max(WIRE_BOUNDS.errorMessage),
+  }).strict().optional(),
+}).strict()
+
+/** One MR run as a client reads it, with its presented status. */
+export const presentedRunSchema = runSchema.extend({ status: presentedStatusSchema })
+
+/** The client value of the `taoluMr` projection key. */
+export const projectionSchema = z.object({
+  tool: z.literal(TAOLU_MR_TOOL_NAME),
+  metaVersion: z.literal(TAOLU_MR_META_VERSION),
+  latest: presentedRunSchema.nullable(),
+  pending: z.number().int().nonnegative().max(WIRE_BOUNDS.pendingCallIds),
+  settled: z.number().int().nonnegative(),
+}).strict()
+
+/** The fold state of the `taoluMr` unit, validated before it seeds a fold. */
+export const projectionStateSchema = z.object({
+  latest: runSchema.nullable(),
+  pendingCallIds: z.array(z.string().max(WIRE_BOUNDS.errorCode)).max(WIRE_BOUNDS.pendingCallIds),
+  settled: z.number().int().nonnegative(),
+}).strict()

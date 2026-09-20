@@ -15,6 +15,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import {
   parseCohortDefinitionInput,
   cohortDefinitionHash,
@@ -36,7 +37,7 @@ import type { KnowledgeBaseSnapshot, KnowledgeBaseReadPolicy } from './knowledge
 import type { FieldAvailability } from './availability.ts'
 import type { MimicConnectionConfig } from './pg-client.ts'
 import type { TaoluMimicConfig, TaoluMimicFeasibilityResult, TaoluMimicToolArgs } from './types.ts'
-import { renderFeasibilityResult } from './result.ts'
+import { mimicMetaFromValue, renderFeasibilityResult } from './result.ts'
 
 /** Everything one run needs beyond its request; injectable so specs script the source. */
 export interface RunFeasibilityDeps {
@@ -391,6 +392,10 @@ export function applyTaoluMimicTool(
     output: {
       schema: outputSchema,
       render: (_args, value) => [{ type: 'text', text: renderFeasibilityResult(value as TaoluMimicFeasibilityResult) }],
+      // The page's record: the aggregate envelope only, so no patient-level
+      // field has a channel into the durable presentation payload. A nested
+      // call carries none, because the registry projects only a top-level one.
+      presentationMeta: (_args, value) => mimicMetaFromValue(value as TaoluMimicFeasibilityResult) as unknown as JsonValue,
     },
     isConcurrencySafe: () => true,
     async execute(args, exec) {

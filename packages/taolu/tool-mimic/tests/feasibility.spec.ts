@@ -31,7 +31,7 @@ describe('parseCohortDefinitionInput', () => {
       criteria: [{ kind: 'triage', id: 'x' } as unknown as CohortDefinitionInput['criteria'][number]],
     }))).toThrow(TaoluMimicError)
     expect(() => parseCohortDefinitionInput(buildDefinition({
-      criteria: [{ ...codedCriterion(), min: 3 }],
+      criteria: [{ ...codedCriterion(), min: 3 } as unknown as CohortDefinitionInput['criteria'][number]],
     }))).toThrow(TaoluMimicError)
   })
 
@@ -49,7 +49,9 @@ describe('parseCohortDefinitionInput', () => {
   })
 
   it('rejects codes without a system, label, or version', () => {
-    expect(() => parseCohortDefinitionInput(buildDefinition({
+    // The incomplete code crosses as the raw input the parser must reject.
+    expect(() => parseCohortDefinitionInput({
+      ...buildDefinition(),
       criteria: [{
         kind: 'diagnosis',
         id: 'd',
@@ -57,7 +59,7 @@ describe('parseCohortDefinitionInput', () => {
         label: 'D',
         codes: [{ system: 'icd10', code: 'A41', label: 'Sepsis' }],
       }],
-    }))).toThrow(TaoluMimicError)
+    })).toThrow(TaoluMimicError)
   })
 })
 

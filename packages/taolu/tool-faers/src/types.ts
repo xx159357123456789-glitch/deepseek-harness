@@ -98,3 +98,95 @@ export interface FaersSignalPrecheckRecord {
   /** The limitation lines every reading must carry beside it. */
   limitations: string[]
 }
+
+/**
+ * Status of one run as the durable record and the projection store it.
+ *
+ * `no_match` is a settlement of its own: the database was reached and the
+ * queries succeeded, and they matched nothing. A source that could not be
+ * reached is a `SOURCE_UNAVAILABLE` failure and folds to `failed`.
+ */
+export type TaoluFaersStatus = 'completed' | 'no_match' | 'failed' | 'cancelled' | 'running'
+
+/**
+ * The status a reader presents for a run. `interrupted` is a reading of
+ * `running` for a Session that is no longer running, so it belongs to the
+ * presentation type rather than to the durable record.
+ */
+export type TaoluFaersPresentedStatus = TaoluFaersStatus | 'interrupted'
+
+/** A settled status; `running` exists only while a call awaits its result. */
+export type TaoluFaersSettledStatus = Exclude<TaoluFaersStatus, 'running'>
+
+/** The request one run carries, as the durable `tool/call` arguments state it. */
+export interface TaoluFaersRunInput {
+  /** The precheck mode as supplied, or `''` when the arguments are not readable. */
+  mode: string
+  /** The keyword as supplied, or `''` when the arguments are not readable. */
+  query: string
+}
+
+/** One FAERS tool call as the durable record stores it. */
+export interface TaoluFaersRun {
+  /** Run identity: the durable `tool/call` callId. */
+  callId: string
+  /** The call input, as parsed from the durable `tool/call` arguments. */
+  input: TaoluFaersRunInput
+  /** Durable status; `running` until a result lands, never `interrupted`. */
+  status: TaoluFaersStatus
+  /** Session time of the durable call event, ms since epoch. */
+  startedAt: number
+  /** Session time of the settling result event, ms since epoch. */
+  completedAt?: number | undefined
+  /** The settled record, absent while `running` or after a thrown failure. */
+  result?: FaersSignalPrecheckRecord | undefined
+  /** The durable error identity of a thrown failure. */
+  error?: { name?: string | undefined; code: string; message: string } | undefined
+}
+
+/**
+ * The client value of one projected run: its durable record plus the presented
+ * status, which differs from `status` only for a pending call in a Session
+ * that is no longer running.
+ */
+export interface TaoluFaersPresentedRun extends Omit<TaoluFaersRun, 'status'> {
+  status: TaoluFaersPresentedStatus
+}
+
+/** The wire value one client reads for the `taoluFaers` projection key. */
+export interface TaoluFaersProjection {
+  /** Tool name this value folds; always {@link FAERS_TOOL_NAME}. */
+  tool: string
+  /** Envelope version of `latest`'s payload. */
+  metaVersion: number
+  /** Latest call's input and settlement, or `null` before any call. */
+  latest: TaoluFaersPresentedRun | null
+  /** Calls that carry no result while this Session runs; presented as `interrupted` otherwise. */
+  pending: number
+  /** Settled calls the fold has observed, including superseded ones. */
+  settled: number
+}
+
+declare module '@deepseek-ai/dsh-session-projection/types' {
+  interface SessionProjectionStateMap {
+    taoluFaers: TaoluFaersProjectionState
+  }
+
+  interface SessionProjectionMap {
+    taoluFaers: TaoluFaersProjection
+  }
+}
+
+/**
+ * Fold state of the `taoluFaers` unit: the latest run plus the callIds still
+ * awaiting a result. Plain JSON per the unit contract, because the registry
+ * persists it as a checkpoint row.
+ */
+export interface TaoluFaersProjectionState {
+  /** Latest folded call and its settlement, or `null` before any call. */
+  latest: TaoluFaersRun | null
+  /** CallIds of calls whose result has not landed, oldest first. */
+  pendingCallIds: string[]
+  /** Settled calls observed so far. */
+  settled: number
+}

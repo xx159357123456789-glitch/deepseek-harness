@@ -1,7 +1,8 @@
 /**
- * The literature feasibility vocabulary: the model-facing result envelope, its
- * projection key and wire value, and the outcome, evidence, and article types
- * shared by the tool, the projection, and every client reader.
+ * The literature feasibility vocabulary: the model-facing result envelope, the
+ * three-step projection key and its wire value, and the outcome, evidence,
+ * draft, plan, and article types shared by the tools, the projection, and every
+ * client reader.
  *
  * This module holds only types plus the projection table merges, so a client
  * aggregate can import it without pulling the Host PubMed reader or the Cordis
@@ -12,20 +13,41 @@
 
 import type {
   TaoluLitArticle,
+  TaoluLitDraft,
+  TaoluLitDraftArgs,
   TaoluLitDuplicateCheck,
   TaoluLitOutcome,
+  TaoluLitPlan,
+  TaoluLitPlanArgs,
+  TaoluLitPlanSlot,
+  TaoluLitRelation,
+  TaoluLitRunInput,
   TaoluLitSimilarTopic,
   TaoluLitSource,
   TaoluLitVolume,
 } from './wire.ts'
-import { TAOLU_LIT_META_VERSION, TAOLU_LIT_TOOL_NAME } from './constants.ts'
+import {
+  TAOLU_LIT_DECOMPOSE_TOOL_NAME,
+  TAOLU_LIT_EXECUTE_TOOL_NAME,
+  TAOLU_LIT_EXPAND_TOOL_NAME,
+  TAOLU_LIT_META_VERSION,
+  TAOLU_LIT_TOOL_NAME,
+} from './constants.ts'
 
 export { TAOLU_LIT_META_VERSION, TAOLU_LIT_TOOL_NAME } from './constants.ts'
+export type { TaoluLitRelation } from './wire.ts'
 export type {
   TaoluLitArticle,
+  TaoluLitDraft,
+  TaoluLitDraftArgs,
   TaoluLitDuplicateCheck,
   TaoluLitEvidenceLevel,
   TaoluLitOutcome,
+  TaoluLitPlan,
+  TaoluLitPlanArgs,
+  TaoluLitPlanSlot,
+  TaoluLitPlanTerm,
+  TaoluLitRunInput,
   TaoluLitSimilarTopic,
   TaoluLitSource,
   TaoluLitVolume,
@@ -40,9 +62,9 @@ export type {
  * - `no_results` — the configured source answered the expression with no record
  *   at all. A limited, successful result about that source and expression, never
  *   a claim that no such research exists.
- * - `conditional` — the run reached no volume measurement (a CJK request with no
- *   curated English topic) or reached one but left the repetition pre-check
- *   unresolved. The volume answer stands; no coverage judgement backs it.
+ * - `conditional` — the run reached no volume measurement, or reached one but
+ *   left the repetition pre-check unresolved. The volume answer stands; no
+ *   coverage judgement backs it.
  * - `failed` — the run settled with a stable error; it carries no measurement.
  * - `cancelled` — the caller aborted the run; a retry is a new tool call.
  * - `running` — a durable call exists with no result yet.
@@ -86,13 +108,45 @@ export interface TaoluLitConfig {
   pubmedMaxSourceChars: number
   /** Upper bound on characters read from one PubMed response body. */
   pubmedMaxResponseChars: number
-  /** Upper bound on the disease or topic text one call may carry, in characters. */
+  /** Upper bound on the topic text one call may carry, in characters. */
   maxQueryChars: number
 }
 
+/** One drafting call's normalized answer: the topic, its slots, and the operators between them. */
+export interface TaoluLitDraftResult {
+  /** Producing tool; always the drafting tool. */
+  tool: typeof TAOLU_LIT_DECOMPOSE_TOOL_NAME
+  /** Envelope version; always {@link TAOLU_LIT_META_VERSION}. */
+  metaVersion: typeof TAOLU_LIT_META_VERSION
+  /** The topic as normalized. */
+  topic: string
+  /** The term slots as normalized, in the order the caller gave them. */
+  terms: string[]
+  /** The operator between each neighbouring pair of slots. */
+  relations: TaoluLitRelation[]
+}
+
+/** One expansion call's answer: every slot's resolved terms, and the expression they assemble. */
+export interface TaoluLitPlanResult {
+  /** Producing tool; always the expansion tool. */
+  tool: typeof TAOLU_LIT_EXPAND_TOOL_NAME
+  /** Envelope version; always {@link TAOLU_LIT_META_VERSION}. */
+  metaVersion: typeof TAOLU_LIT_META_VERSION
+  /** The topic as normalized. */
+  topic: string
+  /** The operator between each neighbouring pair of slots. */
+  relations: TaoluLitRelation[]
+  /** One entry per term slot, in the order the caller gave them. */
+  slots: TaoluLitPlanSlot[]
+  /** The assembled expression, or `null` while a slot is unresolved. */
+  query: string | null
+  /** The `omit` entries that matched no expansion term, in input order. */
+  unmatchedOmit: string[]
+}
+
 /**
- * Model-facing result of one literature feasibility run, and the canonical
- * value the tool declares through `output.schema`.
+ * Model-facing result of one literature execution run, and the canonical value
+ * the execution tool declares through `output.schema`.
  *
  * Every field is present on every settled outcome: a reader never reads a
  * placeholder for a field the outcome does not define, and a run that measured
@@ -103,11 +157,11 @@ export interface TaoluLitResult {
   outcome: TaoluLitOutcome
   /** Envelope version; always {@link TAOLU_LIT_META_VERSION}. */
   metaVersion: typeof TAOLU_LIT_META_VERSION
-  /** Producing tool; always {@link TAOLU_LIT_TOOL_NAME}. */
-  tool: typeof TAOLU_LIT_TOOL_NAME
-  /** The request as normalized, and the topic this run is about. */
+  /** Producing tool; always the execution tool. */
+  tool: typeof TAOLU_LIT_EXECUTE_TOOL_NAME
+  /** The topic this run is about, as normalized. */
   topic: string
-  /** The PubMed expression the volume search used, or `''` when none was issued. */
+  /** The expression the caller confirmed, or `''` when none was measured. */
   query: string
   /** The volume this run measured. */
   volume: TaoluLitVolume
@@ -125,26 +179,15 @@ export interface TaoluLitResult {
   source: TaoluLitSource
 }
 
-/** The wire value one client reads for the `taoluLit` projection key. */
-export interface TaoluLitProjection {
-  /** Tool name this value folds; always {@link TAOLU_LIT_TOOL_NAME}. */
-  tool: string
-  /** Envelope version of `latest`'s payload. */
-  metaVersion: number
-  /** Latest call's input and settlement, or `null` before any call. */
-  latest: TaoluLitPresentedRun | null
-  /** Calls that carry no result while this Session runs; presented as `interrupted` otherwise. */
-  pending: number
-  /** Settled calls the fold has observed, including superseded ones. */
-  settled: number
-}
-
-/** One literature tool call as the durable record stores it. */
-export interface TaoluLitRun {
-  /** Run identity: the durable `tool/call` callId. */
+/**
+ * The lifecycle every folded call shares, whichever of the three tools made it.
+ *
+ * A run's identity is the durable `tool/call` callId: a retry is a new call and
+ * never rewrites a settled record.
+ */
+export interface TaoluLitStep {
+  /** Call identity: the durable `tool/call` callId. */
   callId: string
-  /** The call input, as parsed from the durable `tool/call` arguments. */
-  input: { diseaseOrTopic: string }
   /** Durable status; `running` until a result lands, never `interrupted`. */
   status: TaoluLitStatus
   /** Session time of the durable call event, ms since epoch. */
@@ -155,6 +198,42 @@ export interface TaoluLitRun {
    * inferred type and this state type agree.
    */
   completedAt?: number | undefined
+  /** The failure that replaced this call's record, when one did. */
+  error?: { name?: string | undefined; code: string; message: string } | undefined
+}
+
+/**
+ * One drafting call as the durable record stores it.
+ *
+ * `input` is the structure the call relayed, and `draft` is the same structure
+ * as this capability normalized it; the two differ only in the whitespace a
+ * term slot may carry, and a consumer that has no draft yet reads `input`.
+ */
+export interface TaoluLitDraftRecord extends TaoluLitStep {
+  /** The tool that made the call; always the drafting tool. */
+  tool: typeof TAOLU_LIT_DECOMPOSE_TOOL_NAME
+  /** The call arguments, read back from the durable `tool/call` event. */
+  input: TaoluLitDraftArgs
+  /** The normalized draft the call recorded, or absent while it runs or after a refusal. */
+  draft?: TaoluLitDraft | undefined
+}
+
+/** One expansion call as the durable record stores it. */
+export interface TaoluLitPlanRecord extends TaoluLitStep {
+  /** The tool that made the call; always the expansion tool. */
+  tool: typeof TAOLU_LIT_EXPAND_TOOL_NAME
+  /** The call arguments, read back from the durable `tool/call` event. */
+  input: TaoluLitPlanArgs
+  /** The expansion the call produced, or absent while it runs or after a refusal. */
+  plan?: TaoluLitPlan | undefined
+}
+
+/** One execution call as the durable record stores it. */
+export interface TaoluLitRun extends TaoluLitStep {
+  /** The tool that made the call: the execution tool, or the historical name. */
+  tool: typeof TAOLU_LIT_EXECUTE_TOOL_NAME | typeof TAOLU_LIT_TOOL_NAME
+  /** The call arguments, read back from the durable `tool/call` event. */
+  input: TaoluLitRunInput
   outcome?: TaoluLitOutcome | undefined
   topic?: string | undefined
   query?: string | undefined
@@ -165,7 +244,6 @@ export interface TaoluLitRun {
   source?: TaoluLitSource | undefined
   conclusion?: string | undefined
   limitations?: string[] | undefined
-  error?: { name?: string | undefined; code: string; message: string } | undefined
 }
 
 /**
@@ -175,6 +253,28 @@ export interface TaoluLitRun {
  */
 export interface TaoluLitPresentedRun extends Omit<TaoluLitRun, 'status'> {
   status: TaoluLitPresentedStatus
+}
+
+/**
+ * The wire value one client reads for the `taoluLit` projection key.
+ *
+ * The three segments are the three steps of one literature request, each
+ * holding the most recent call of its own tool. A segment is `null` until that
+ * step runs, which is what tells a panel how far the request has come.
+ */
+export interface TaoluLitProjection {
+  /** Envelope version of the segment payloads; always {@link TAOLU_LIT_META_VERSION}. */
+  metaVersion: number
+  /** The most recent drafting call, or `null` before one. */
+  draft: TaoluLitDraftRecord | null
+  /** The most recent expansion call, or `null` before one. */
+  plan: TaoluLitPlanRecord | null
+  /** The most recent execution call, including one written by an earlier build, or `null` before one. */
+  run: TaoluLitPresentedRun | null
+  /** Calls that carry no result while this Session runs; presented as `interrupted` otherwise. */
+  pending: number
+  /** Settled calls the fold has observed, including superseded ones. */
+  settled: number
 }
 
 declare module '@deepseek-ai/dsh-session-projection/types' {
@@ -188,13 +288,17 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
 }
 
 /**
- * Fold state of the `taoluLit` unit: the latest run plus the callIds still
- * awaiting a result. Plain JSON per the unit contract, because the registry
- * persists it as a checkpoint row.
+ * Fold state of the `taoluLit` unit: the most recent call of each step plus the
+ * callIds still awaiting a result. Plain JSON per the unit contract, because
+ * the registry persists it as a checkpoint row.
  */
 export interface TaoluLitProjectionState {
-  /** Latest folded call and its settlement, or `null` before any call. */
-  latest: TaoluLitRun | null
+  /** The most recent drafting call, or `null` before one. */
+  draft: TaoluLitDraftRecord | null
+  /** The most recent expansion call, or `null` before one. */
+  plan: TaoluLitPlanRecord | null
+  /** The most recent execution call, or `null` before one. */
+  run: TaoluLitRun | null
   /** CallIds of calls whose result has not landed, oldest first. */
   pendingCallIds: string[]
   /** Settled calls observed so far. */

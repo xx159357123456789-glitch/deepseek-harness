@@ -61,6 +61,12 @@ An invocation policy on every skill decides which surfaces may advertise and loa
 | `{ modelInvocable: false, userInvocable: true }` | excluded | included |
 | `{ modelInvocable: false, userInvocable: false }` | excluded | excluded |
 
+### Visibility contributions
+
+A consumer sees the catalog of its own view: `list()`, `snapshot()`, and `get()` return a skill only when every visibility contribution registered for that view permits it. A plugin adds one with `ctx.skills.registerVisibility(create)`, which files into the calling context's layer — a scoped context (an agent preset's standing mount) filters for that scope alone, an unscoped context filters every caller — and returns the Cordis disposer that removes it. Contributions combine with AND across the global layer and the viewing scope's chain, so a nearer layer narrows a farther one instead of replacing it; duplicate names within one layer throw. `get()` returns `undefined` for a filtered skill, and the model-facing catalog and the `skill` loader pass the same view options, so those two surfaces cannot disagree about which skills are visible. Registration and disposal change no completed catalog: the filter runs on every read, outside the discovery cache.
+
+A contribution decides for the caller it is asked about, and `SkillViewOptions.agent` carries the calling agent when the view has one. A consumer without an agent — the cold-session skill catalog in `dsh-api-session-controller`, which serves a dormant Session — passes `undefined`, and each contribution decides that case itself; the taolu product admits such callers so a dormant session still lists its full catalog. Providers never read `agent`: they receive the same borrowed options object and read only their `SkillLookupOptions` contract from it.
+
 ### Observable success and failures
 
 A skill that any provider reports appears in the merged catalog, and loading it by its exact kebab-case name returns the body; an invalid name returns no skill rather than throwing. A provider that fails discovery is logged and skipped, and the observation is reported incomplete so consumers keep their last-good catalog; an explicit incomplete observation still contributes its candidates. A malformed candidate fails fast — the registry validates names, descriptions, invocation booleans, and provider ownership before caching or returning anything.

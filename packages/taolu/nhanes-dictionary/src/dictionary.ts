@@ -7,7 +7,7 @@
  * validates that every record carries exactly the seven known fields, hashes
  * the exact bytes it read, and measures the structure the lookup reports:
  * record count, distinct variable names, module count, and the field list.
- * @module @deepseek-ai/dsh-tool-nhanes/dictionary
+ * @module @deepseek-ai/dsh-nhanes-dictionary/dictionary
  */
 
 import { createHash } from 'node:crypto'

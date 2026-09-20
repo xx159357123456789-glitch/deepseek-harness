@@ -77,3 +77,138 @@ export interface TaoluMimicFeasibilityResult {
   threshold: { operator: 'gt'; value: 1000 }
   observedAt: string
 }
+
+/**
+ * The durable presentation envelope one settled call persists on
+ * `tool/result.meta`, and the value the `taoluMimic` Session projection folds.
+ *
+ * It is the tool value's aggregate facts: the funnel, the verdict with its
+ * fixed threshold, the source identity, the observation time, and the
+ * limitations. The knowledge-base snapshot, the field-availability report, and
+ * the definition hash stay on the tool value the model reads, because no page
+ * presents them.
+ */
+export interface TaoluMimicMeta {
+  /** `observed` counted the funnel, `incomplete_source` degraded before it. */
+  status: 'observed' | 'incomplete_source'
+  /** Envelope version; always {@link TAOLU_MIMIC_META_VERSION}. */
+  metaVersion: typeof import('./constants.ts').TAOLU_MIMIC_META_VERSION
+  /** Producing tool; always {@link TAOLU_MIMIC_TOOL_NAME}. */
+  tool: typeof import('./constants.ts').TAOLU_MIMIC_TOOL_NAME
+  /** The cohort definition id this run prechecked. */
+  cohortId: string
+  /** The baseline population the funnel started from. */
+  basePopulation: CohortBasePopulation
+  /** The run's own conclusion, verbatim. */
+  conclusion: string
+  /** The configured source's identity. */
+  source: MimicCohortSourceSnapshot
+  /** When the run observed its counts, ISO-8601. */
+  observedAt: string
+  /** The monotonic funnel, in definition order. */
+  funnel: MimicFunnelStep[]
+  /** The last executed step's count; absent on a degraded run. */
+  finalCount?: number | undefined
+  /** The feasibility verdict, never a negative verdict for an unavailable count. */
+  verdict: CohortCountVerdict
+  /** The fixed presales threshold, exactly as users see it. */
+  threshold: { operator: 'gt'; value: typeof import('./constants.ts').MIMIC_COHORT_COUNT_THRESHOLD }
+  /** What this run did not establish; never empty. */
+  limitations: string[]
+}
+
+/**
+ * Status of one run as the durable record and the projection store it.
+ *
+ * `unavailable` is the explicit degradation of a source missing the fields the
+ * definition needs. `legacy` is a successful call whose result carries no
+ * readable envelope — a record written before this release stored one, or a
+ * nested call, which never does. It is a fact about the record rather than a
+ * failure of the run, so it is not folded into `failed`.
+ */
+export type TaoluMimicStatus = 'completed' | 'unavailable' | 'legacy' | 'failed' | 'cancelled' | 'running'
+
+/**
+ * The status a reader presents for a run. `interrupted` is a reading of
+ * `running` for a Session that is no longer running, so it belongs to the
+ * presentation type rather than to the durable record.
+ */
+export type TaoluMimicPresentedStatus = TaoluMimicStatus | 'interrupted'
+
+/** A settled status; `running` exists only while a call awaits its result. */
+export type TaoluMimicSettledStatus = Exclude<TaoluMimicStatus, 'running'>
+
+/** The request one run carries, as the durable `tool/call` arguments state it. */
+export interface TaoluMimicRunInput {
+  /** The cohort definition id, or `''` when the arguments are not readable. */
+  cohortId: string
+  /** The baseline population as supplied, or `''` when not readable. */
+  basePopulation: string
+  /** How many criteria the definition carried, or `0` when not readable. */
+  criteriaCount: number
+}
+
+/** One MIMIC tool call as the durable record stores it. */
+export interface TaoluMimicRun {
+  /** Run identity: the durable `tool/call` callId. */
+  callId: string
+  /** The call input, as parsed from the durable `tool/call` arguments. */
+  input: TaoluMimicRunInput
+  /** Durable status; `running` until a result lands, never `interrupted`. */
+  status: TaoluMimicStatus
+  /** Session time of the durable call event, ms since epoch. */
+  startedAt: number
+  /** Session time of the settling result event, ms since epoch. */
+  completedAt?: number | undefined
+  /** The settled envelope, absent while `running`, on a failure, or on a legacy result. */
+  result?: TaoluMimicMeta | undefined
+  /** The durable error identity of a thrown failure or a cancellation. */
+  error?: { name?: string | undefined; code: string; message: string } | undefined
+}
+
+/**
+ * The client value of one projected run: its durable record plus the presented
+ * status, which differs from `status` only for a pending call in a Session
+ * that is no longer running.
+ */
+export interface TaoluMimicPresentedRun extends Omit<TaoluMimicRun, 'status'> {
+  status: TaoluMimicPresentedStatus
+}
+
+/** The wire value one client reads for the `taoluMimic` projection key. */
+export interface TaoluMimicProjection {
+  /** Tool name this value folds; always {@link TAOLU_MIMIC_TOOL_NAME}. */
+  tool: string
+  /** Envelope version of `latest`'s payload. */
+  metaVersion: number
+  /** Latest call's input and settlement, or `null` before any call. */
+  latest: TaoluMimicPresentedRun | null
+  /** Calls that carry no result while this Session runs; presented as `interrupted` otherwise. */
+  pending: number
+  /** Settled calls the fold has observed, including superseded ones. */
+  settled: number
+}
+
+declare module '@deepseek-ai/dsh-session-projection/types' {
+  interface SessionProjectionStateMap {
+    taoluMimic: TaoluMimicProjectionState
+  }
+
+  interface SessionProjectionMap {
+    taoluMimic: TaoluMimicProjection
+  }
+}
+
+/**
+ * Fold state of the `taoluMimic` unit: the latest run plus the callIds still
+ * awaiting a result. Plain JSON per the unit contract, because the registry
+ * persists it as a checkpoint row.
+ */
+export interface TaoluMimicProjectionState {
+  /** Latest folded call and its settlement, or `null` before any call. */
+  latest: TaoluMimicRun | null
+  /** CallIds of calls whose result has not landed, oldest first. */
+  pendingCallIds: string[]
+  /** Settled calls observed so far. */
+  settled: number
+}

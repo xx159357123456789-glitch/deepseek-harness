@@ -30,6 +30,8 @@ Mount the plugin where a Session should precheck FAERS report counts. Every boun
 ### Composition
 
 ```yaml
+- name: '@deepseek-ai/dsh-session'
+- name: '@deepseek-ai/dsh-session-projection'
 - name: '@deepseek-ai/dsh-system-prompt'
 - name: '@deepseek-ai/dsh-tools'
 - name: '@deepseek-ai/dsh-tool-faers'
@@ -89,6 +91,8 @@ The package adapts the upstream `taolu-business` FAERS pure logic — drug match
 | [`src/faers-drug-search.ts`](src/faers-drug-search.ts) | The adapted drug-search validation: source snapshots, keywords, timestamps |
 | [`src/faers-report-exploration.ts`](src/faers-report-exploration.ts) | The adapted exploration validation: facet buckets and report counts |
 | [`src/tool.ts`](src/tool.ts) | The tool schema, the run shape, the model-facing text, the presentation |
+| [`src/projection.ts`](src/projection.ts) | The `taoluFaers` Session projection unit a client reads |
+| [`src/wire.ts`](src/wire.ts) | Protocol bounds, the durable record schema, and the projection schemas |
 | [`src/errors.ts`](src/errors.ts) | The stable failure codes |
 
 ### Data access rules
@@ -122,7 +126,7 @@ Read these pages when the package contract is not enough.
 
 #### What the model sees
 
-The model sees one tool, `taolu_faers_signal_precheck`, with two required parameters: `mode` (`drug`, `disease`, or `reaction`) and `query` (the keyword, at most the configured character bound). Each result text states the conclusion with the report-count disclaimer, the source locator and server version, the retrieval timestamp, the matched report count in drug mode, the non-empty facet families with their per-label counts, and the limitation lines; the same facts travel as validated `meta` on the durable result, so no client parses the prose.
+The model sees one tool, `taolu_faers_signal_precheck`, with two required parameters: `mode` (`drug`, `disease`, or `reaction`) and `query` (the keyword, at most the configured character bound). Each result text states the conclusion with the report-count disclaimer, the source locator and server version, the retrieval timestamp, the matched report count in drug mode, the non-empty facet families with their per-label counts, and the limitation lines; the same facts travel as validated `meta` on the durable result, so no client parses the prose. That record is what the right column's FAERS page folds through the `taoluFaers` projection key: a `no_match` settlement stays distinct from a failure, and a source that could not be reached settles as a failure rather than as a zero-row reading.
 
 #### Token effect
 
@@ -142,7 +146,8 @@ These limits define what a result describes and what this package does not own.
 - **SCRAM-SHA-256, MD5, and cleartext authentication only** — a server demanding another SASL mechanism (or GSS/SSPI) fails the call; SCRAM iteration counts above 65536 are refused as a denial-of-service bound.
 - **One keyword and one mode** — the upstream analysis-workbench filter exploration (age, sex, country, year, route, and dose-form refinement) is not ported; the precheck takes a keyword and reports facet leaders.
 - **The `faers_raw` schema is the deployment's own contract** — the statements name `faers_raw.drug`, `faers_raw.reac`, `faers_raw.indi`, and `faers_raw.meddra_pt2soc`; a source with a different layout fails the affected calls with `SOURCE_UNAVAILABLE`.
-- **Generator and catalog wiring are deferred** — the package is not yet registered in the aggregate TypeScript solution, the tool catalog, or the group README table; that integration is a separate change.
+- **Only the latest call is projected** — the `taoluFaers` key folds one `latest` run, so a page reads the most recent call and nothing about an earlier one; a history view would need a projection field for it.
+- **Mounted only where its services are composed** — without `tools` and `sessionProjections` the fiber stays pending and neither the tool nor the key exists.
 
 <a id="dev-note"></a>
 ### Dev Note

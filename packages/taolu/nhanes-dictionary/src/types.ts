@@ -6,7 +6,7 @@
  *
  * This module holds only types, so a consumer can name the shapes without
  * importing the file reader of the package root.
- * @module @deepseek-ai/dsh-tool-nhanes/types
+ * @module @deepseek-ai/dsh-nhanes-dictionary/types
  */
 
 import { TAOLU_NHANES_META_VERSION, TAOLU_NHANES_TOOL_NAME } from './constants.ts'

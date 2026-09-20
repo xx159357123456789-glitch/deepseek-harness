@@ -1,26 +1,37 @@
 /**
- * The result envelope this package persists on `tool/result.meta`, and the
- * failure-status mapping both the tool and the projection read.
+ * The result envelopes this package persists on `tool/result.meta`, and the
+ * failure-status mapping both the tools and the projection read.
  *
- * `meta` is the only channel a client reads for structured literature facts: the
- * tool result text is model-facing prose, and a client that parsed it would be
- * deriving scientific counts from prose. The envelope therefore carries the
- * version and every field the right-panel record renders.
+ * `meta` is the only channel a client reads for structured literature facts:
+ * the tool result text is model-facing prose, and a client that parsed it would
+ * be deriving scientific counts from prose. Each envelope therefore carries the
+ * tool name that produced it and every field its reader renders; the tool name
+ * is what tells the drafted structure, the expansion, and the measured run
+ * apart, so the three families share one envelope version.
  * @module @deepseek-ai/dsh-tool-literature/result
  */
 
 import type { z } from 'zod'
 import type { ToolResult } from '@deepseek-ai/dsh-tools'
-import { TAOLU_LIT_META_VERSION, TAOLU_LIT_TOOL_NAME } from './constants.ts'
+import {
+  TAOLU_LIT_EXECUTE_TOOL_NAME,
+  TAOLU_LIT_META_VERSION,
+} from './constants.ts'
 import type { TaoluLitResult, TaoluLitStatus } from './types.ts'
 import type { TaoluLitErrorCode } from './errors.ts'
-import { resultMetaSchema } from './wire.ts'
+import { draftMetaSchema, planMetaSchema, resultMetaSchema } from './wire.ts'
 
 /** A settled status; `running` exists only while a call awaits its result. */
 export type TaoluLitSettledStatus = Exclude<TaoluLitStatus, 'running'>
 
-/** The projection payload one settled literature call persists. */
+/** The projection payload one settled execution call persists. */
 export type TaoluLitResultMeta = z.infer<typeof resultMetaSchema>
+
+/** The payload one settled drafting call persists. */
+export type TaoluLitDraftMeta = z.infer<typeof draftMetaSchema>
+
+/** The payload one settled expansion call persists. */
+export type TaoluLitPlanMeta = z.infer<typeof planMetaSchema>
 
 /**
  * The settled status of every failure this capability's own vocabulary can
@@ -29,7 +40,9 @@ export type TaoluLitResultMeta = z.infer<typeof resultMetaSchema>
  *
  * The mapping is total over {@link TaoluLitErrorCode}, so adding a failure code
  * without deciding whether it means cancellation fails to compile. Only
- * cancellation maps to `cancelled`; every other failure is a `failed` run.
+ * cancellation maps to `cancelled`; every other failure is a `failed` run. A
+ * structural refusal code is not part of this vocabulary and settles as
+ * `failed` through the same default an unknown code takes.
  */
 const FAILURE_STATUS = {
   CANCELLED: 'cancelled',
@@ -66,12 +79,12 @@ export function litStatusFromFailure(error: { name: string; code: string } | und
 
 /**
  * Project one canonical tool value into its persisted presentation payload.
- * @param value - the canonical `taolu_literature_feasibility` result.
+ * @param value - the canonical execution tool's result.
  * @returns the versioned envelope stored on `tool/result.meta`.
  */
 export function litMetaFromValue(value: TaoluLitResult): TaoluLitResultMeta {
   return {
-    tool: TAOLU_LIT_TOOL_NAME,
+    tool: TAOLU_LIT_EXECUTE_TOOL_NAME,
     metaVersion: TAOLU_LIT_META_VERSION,
     // The outcome is the settled status: `completed`, `no_results`, and
     // `conditional` are the three statuses a successful value can carry, so the
@@ -91,7 +104,7 @@ export function litMetaFromValue(value: TaoluLitResult): TaoluLitResultMeta {
 }
 
 /**
- * Narrow a durable `tool/result.meta` value to this package's envelope.
+ * Narrow a durable `tool/result.meta` value to the execution envelope.
  *
  * Malformed, foreign, or version-mismatched metadata returns `undefined` so a
  * reader reports an unreadable record instead of throwing during a replay.
@@ -104,8 +117,28 @@ export function litResultMeta(meta: unknown): TaoluLitResultMeta | undefined {
 }
 
 /**
- * The record this package's presentation projector reads, or `undefined` for a
- * failed call or an unreadable payload.
+ * Narrow a durable `tool/result.meta` value to the drafting envelope.
+ * @param meta - the opaque durable metadata value.
+ * @returns the validated draft, or `undefined` when the payload is not one.
+ */
+export function litDraftMeta(meta: unknown): TaoluLitDraftMeta | undefined {
+  const parsed = draftMetaSchema.safeParse(meta)
+  return parsed.success ? parsed.data : undefined
+}
+
+/**
+ * Narrow a durable `tool/result.meta` value to the expansion envelope.
+ * @param meta - the opaque durable metadata value.
+ * @returns the validated plan, or `undefined` when the payload is not one.
+ */
+export function litPlanMeta(meta: unknown): TaoluLitPlanMeta | undefined {
+  const parsed = planMetaSchema.safeParse(meta)
+  return parsed.success ? parsed.data : undefined
+}
+
+/**
+ * The execution record this package's presentation projector reads, or
+ * `undefined` for a failed call or an unreadable payload.
  * @param result - the tool result handed to `presentResult`.
  * @returns the validated envelope, or `undefined`.
  */

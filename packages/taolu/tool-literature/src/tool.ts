@@ -1,18 +1,24 @@
 /**
- * The `taolu_literature_feasibility` tool: one bounded run that measures how
- * much PubMed literature a disease or topic has, whether a bibliometric
- * literature already covers it, and which candidate articles carry that
- * evidence.
+ * The three tools of one literature request: draft the term slots, expand them
+ * into searchable English terms, and measure the expression the user confirmed.
  *
- * The tool is the only caller of the PubMed reader and the product rules. It
- * owns the run's outcome: `no_results` states only that the configured source
- * answered the expression with nothing, `completed` states that the volume was
- * measured and the repetition pre-check settled, and `conditional` names the
- * one thing the run could not establish.
+ * The split exists because a boolean structure is a business decision, not a
+ * drafting one. The drafting tool only validates, normalizes, and records what
+ * the model proposes; the expansion tool only resolves a structure the user has
+ * already confirmed; and the execution tool measures the expression it is
+ * handed, verbatim. The model drafts and relays, the user owns the operators,
+ * and this package never infers a relation from the words it is given.
+ *
+ * The execution tool is the only caller of the PubMed reader and the product
+ * rules. It owns the run's outcome: `no_results` states only that the
+ * configured source answered the expression with nothing, `completed` states
+ * that the volume was measured and the repetition pre-check settled, and
+ * `conditional` names the one thing the run could not establish.
  * @module @deepseek-ai/dsh-tool-literature/tool
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenericCallView, ToolResult } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
@@ -24,25 +30,32 @@ import {
   PUBMED_SOURCE_ID,
   PUBMED_SOURCE_VERSION,
   STANDING_LIMITATION,
+  TAOLU_LIT_DECOMPOSE_TOOL_NAME,
+  TAOLU_LIT_EXECUTE_TOOL_NAME,
+  TAOLU_LIT_EXPAND_TOOL_NAME,
   TAOLU_LIT_META_VERSION,
-  TAOLU_LIT_TOOL_NAME,
   TRANSLATION_UNAVAILABLE,
 } from './constants.ts'
 import type {
   TaoluLitArticle,
   TaoluLitConfig,
+  TaoluLitDraftArgs,
+  TaoluLitDraftResult,
   TaoluLitDuplicateCheck,
   TaoluLitEvidenceLevel,
   TaoluLitOutcome,
+  TaoluLitPlanArgs,
+  TaoluLitPlanResult,
   TaoluLitResult,
   TaoluLitSimilarTopic,
 } from './types.ts'
 import {
   buildCandidateSeeds,
   candidateTopicQuery,
-  createLiteratureQuery,
   duplicateEvidenceLevel,
   duplicateQuery,
+  expandPlan,
+  normalizeDraft,
   normalizeTopic,
   publicationYearSpan,
   resolveTopicTerms,
@@ -50,6 +63,7 @@ import {
 import { TaoluLitError, type TaoluLitErrorCode } from './errors.ts'
 import { readArticleSummaries, searchPubmed, type PubmedFailure } from './pubmed.ts'
 import { litMetaFromResult, litMetaFromValue } from './result.ts'
+import { WIRE_BOUNDS } from './wire.ts'
 
 /** A run that settled with a record, or with the stable failure that replaced it. */
 export type TaoluLitRunOutcome =
@@ -62,6 +76,24 @@ export interface RunFeasibilityDeps {
   web: WebRuntime
   /** Validated deployment configuration. */
   config: TaoluLitConfig
+}
+
+/**
+ * The invocation one execution run measures.
+ *
+ * `query` is the expression the user confirmed on the panel, including any hand
+ * edit, and is the only expression this capability searches with. `primaryTerm`
+ * scopes the candidate-topic searches alone; when it is absent the topic itself
+ * is resolved for that scope, and a topic whose English term cannot be resolved
+ * leaves that one step unresolved instead of being guessed at.
+ */
+export interface TaoluLitExecution {
+  /** The topic this run is about, as the caller stated it. */
+  topic: string
+  /** The confirmed PubMed expression, measured exactly as given. */
+  query: string
+  /** The English seed term the candidate searches scope, when the caller names one. */
+  primaryTerm?: string | undefined
 }
 
 /** The request rate one deployment runs PubMed at. */
@@ -87,37 +119,38 @@ export function rateModeOf(config: TaoluLitConfig): TaoluLitRateMode {
 }
 
 /**
- * Run one literature feasibility check.
+ * Run one literature feasibility check over the expression the caller confirmed.
  *
  * Every failure this capability can produce is returned as a stable code rather
  * than thrown, except caller cancellation: an aborted call must reach the tool
  * registry as an abort so it settles with the registry's own cancellation
  * identity and never rewrites a previous terminal record.
- * @param request - the request text exactly as the model supplied it.
+ * @param request - the topic and the confirmed expression to measure.
  * @param deps - the web runtime and the configuration.
  * @param signal - the caller's cancellation signal.
  * @returns the settled record, or the stable failure that replaced it.
  * @throws {DOMException} `AbortError` when the caller aborted.
  */
 export async function runFeasibility(
-  request: string,
+  request: TaoluLitExecution,
   deps: RunFeasibilityDeps,
   signal: AbortSignal,
 ): Promise<TaoluLitRunOutcome> {
   const { config } = deps
-  const topic = normalizeTopic(request)
-  if (topic.length === 0) return failedOutcome('INVALID_INPUT', 'the disease or topic must be a non-empty string')
+  const topic = normalizeTopic(request.topic)
+  if (topic.length === 0) return failedOutcome('INVALID_INPUT', 'the topic must be a non-empty string')
   if (topic.length > config.maxQueryChars) {
-    return failedOutcome('INVALID_INPUT', `the disease or topic must be at most ${String(config.maxQueryChars)} characters`)
+    return failedOutcome('INVALID_INPUT', `the topic must be at most ${String(config.maxQueryChars)} characters`)
+  }
+  // The expression is measured exactly as confirmed: it is the user's own text,
+  // so this run never rewrites it and never re-plans the structure behind it.
+  const query = request.query
+  if (query.trim() === '') return failedOutcome('INVALID_INPUT', 'the confirmed query must be a non-empty string')
+  if (query.length > WIRE_BOUNDS.query) {
+    return failedOutcome('INVALID_INPUT', `the confirmed query must be at most ${String(WIRE_BOUNDS.query)} characters`)
   }
   if (signal.aborted) throw abortError()
-  const resolution = resolveTopicTerms(topic)
-  // A request in Han text with no curated English topic is never sent to
-  // PubMed: the run reports what it did not establish instead of searching text
-  // the source cannot index.
-  if (resolution.kind === 'untranslated') return { kind: 'settled', result: untranslatedResult(topic, now()) }
 
-  const query = createLiteratureQuery(resolution.terms)
   const measured = await searchPubmed(deps.web, query, 0, config, signal)
   if (measured.kind === 'unavailable') return failedOutcome(measured.reason.code, measured.reason.message)
   const retrievedAt = now()
@@ -126,6 +159,7 @@ export async function runFeasibility(
   const requestUrl = measured.requestUrl
   const totalResults = measured.value.totalCount
   const check = duplicateQuery(query)
+  const primaryTerm = resolvePrimaryTerm(request.primaryTerm, topic)
   const shared = { topic, query, check, requestUrl, retrievedAt }
   if (totalResults === 0) return { kind: 'settled', result: noResultsResult({ ...shared, totalResults }) }
   if (totalResults <= DUPLICATE_VOLUME_THRESHOLD) {
@@ -144,6 +178,7 @@ export async function runFeasibility(
         topArticles: [],
         similarTopics: [],
         preCheckNoResult: true,
+        ...primaryTerm === undefined ? { seedUnresolved: true } : {},
         failure: duplicated.reason,
       }),
     }
@@ -162,14 +197,12 @@ export async function runFeasibility(
       topArticles = summaries.value
     }
   }
-  const similar = await measureSimilarTopics(
-    deps.web,
-    resolution.term,
-    topArticles,
-    totalResults,
-    config,
-    signal,
-  )
+  // Without a resolved seed term the neighbouring topics have no scope to be
+  // measured in; that step is reported as not performed rather than guessed at,
+  // and every other step still runs over the confirmed expression.
+  const similar = primaryTerm === undefined
+    ? { topics: [] as TaoluLitSimilarTopic[], failedSeeds: 0 }
+    : await measureSimilarTopics(deps.web, primaryTerm, topArticles, totalResults, config, signal)
   return {
     kind: 'settled',
     result: measuredResult({
@@ -182,8 +215,29 @@ export async function runFeasibility(
       ...articleFailure === undefined ? {} : { failure: articleFailure },
       ...similar.failedSeeds === 0 ? {} : { failedSeeds: similar.failedSeeds },
       ...identifiersMissing ? { identifiersMissing } : {},
+      ...primaryTerm === undefined ? { seedUnresolved: true } : {},
     }),
   }
+}
+
+/**
+ * The English seed term the candidate-topic searches scope, or `undefined` when
+ * this capability has none.
+ *
+ * A caller-named term wins. Otherwise the topic itself is resolved the way the
+ * archived reader resolved one: a Latin topic is its own term, and a topic in
+ * Han text needs a curated translation. A Han topic the curated table does not
+ * carry has no seed term at all, and this capability reports that rather than
+ * inventing an English term for it.
+ * @param primaryTerm - the term the caller named, when it named one.
+ * @param topic - the normalized topic.
+ * @returns the seed term, or `undefined` when the scope is unresolved.
+ */
+function resolvePrimaryTerm(primaryTerm: string | undefined, topic: string): string | undefined {
+  const proposed = primaryTerm?.trim() ?? ''
+  if (proposed !== '') return proposed
+  const resolution = resolveTopicTerms(topic)
+  return resolution.kind === 'resolved' ? resolution.term : undefined
 }
 
 /** What measuring the neighbouring topics produced. */
@@ -253,9 +307,15 @@ interface MeasuredInput extends SharedParts {
   failedSeeds?: number | undefined
   identifiersMissing?: boolean | undefined
   /**
+   * Whether the caller named neither a seed term nor a topic this capability can
+   * resolve to one. The neighbouring-topic step is then not performed, which is
+   * a different fact from a search it issued and lost.
+   */
+  seedUnresolved?: boolean | undefined
+  /**
    * Whether the pre-check was issued and returned no result. That is a
    * different fact from a pre-check the run never issued, which the records for
-   * a below-threshold or untranslated request state instead.
+   * a below-threshold request state instead.
    */
   preCheckNoResult?: boolean | undefined
 }
@@ -292,41 +352,28 @@ function measuredResult(input: MeasuredInput): TaoluLitResult {
       ...input.identifiersMissing === true
         ? ['文献计量检索式有命中，但来源未返回标识，因此未读取候选文献。']
         : [],
+      ...input.seedUnresolved === true ? [SEED_UNRESOLVED_LIMITATION] : [],
       ...input.failedSeeds === undefined
         ? []
         : [`有 ${String(input.failedSeeds)} 个候选主题的计数检索未完成，未列入 similarTopics。`],
     ],
-    locator: locatorOf(input.requestUrl, input.query, input.retrievedAt, publicationYearSpan(input.topArticles.map(article => article.year))),
+    locator: locatorOf(
+      input.requestUrl,
+      input.query,
+      input.retrievedAt,
+      publicationYearSpan(input.topArticles.map(article => article.year)),
+    ),
     retrievedAt: input.retrievedAt,
   })
 }
 
 /**
- * The record of a request the capability never sent: Han text with no curated
- * English topic.
- * @param topic - the normalized request text.
- * @param retrievedAt - the time the record was produced.
- * @returns the settled conditional record.
+ * The limitation of a run whose neighbouring-topic step had no seed term to
+ * scope. It states that the empty list is an absent measurement rather than a
+ * finding about the topic, and names why the scope is missing.
  */
-function untranslatedResult(topic: string, retrievedAt: string): TaoluLitResult {
-  return envelope({
-    outcome: 'conditional',
-    topic,
-    query: '',
-    totalResults: 0,
-    duplicateCheck: { query: '', totalResults: 0, evidenceLevel: 'indeterminate' },
-    topArticles: [],
-    similarTopics: [],
-    conclusion: `未找到「${topic}」的策展英文主题词，本次未向 PubMed 发送任何检索，文献量与重复性检查均为未决。`,
-    limitations: [
-      `${TRANSLATION_UNAVAILABLE}: 该请求为中文且无策展译名，因此未向任何来源发出检索。`,
-      NOT_PERFORMED_LIMITATION,
-      STANDING_LIMITATION,
-    ],
-    locator: `pubmed:esearch not-issued reason=${TRANSLATION_UNAVAILABLE} publication-date-range=unknown retrieved-at=${retrievedAt}`,
-    retrievedAt,
-  })
-}
+const SEED_UNRESOLVED_LIMITATION
+  = `${TRANSLATION_UNAVAILABLE}: 未取得可核验的英文主题词，本次未执行相似选题检索；similarTopics 为空表示该步未执行，不是没有相邻方向。`
 
 /** One outcome that measured a volume, and the expression that produced it. */
 interface VolumeInput extends SharedParts {
@@ -406,7 +453,7 @@ function envelope(input: EnvelopeInput): TaoluLitResult {
   return {
     outcome: input.outcome,
     metaVersion: TAOLU_LIT_META_VERSION,
-    tool: TAOLU_LIT_TOOL_NAME,
+    tool: TAOLU_LIT_EXECUTE_TOOL_NAME,
     topic: input.topic,
     query: input.query,
     volume: { totalResults: input.totalResults, source: 'pubmed', retrievedAt: input.retrievedAt },
@@ -425,7 +472,7 @@ function envelope(input: EnvelopeInput): TaoluLitResult {
  * the retrieval instant. The range describes the records read, never a filter
  * the expression applied; the request carries no API key.
  * @param requestUrl - the volume request URL, already redacted.
- * @param query - the volume expression.
+ * @param query - the expression that was measured.
  * @param retrievedAt - the retrieval instant.
  * @param yearSpan - the ascending publication-year range of the articles read.
  * @returns the locator text.
@@ -465,12 +512,52 @@ function valueOrThrow(outcome: TaoluLitRunOutcome): TaoluLitResult {
 }
 
 /**
- * Pending-call presentation: a card titled by the request.
+ * The thrown error of one structural refusal.
+ *
+ * A refusal is not a failure of the PubMed path, so it carries its own stable
+ * code rather than one of `TaoluLitErrorCode`; the registry attaches it to the
+ * result the same way, and the projection settles the step as `failed`.
+ * @param code - the stable refusal code.
+ * @param message - the message naming the rule the argument broke.
+ * @returns never; this function always throws.
+ * @throws {HarnessError} always, carrying the refusal code.
+ */
+function refuse(code: string, message: string): never {
+  throw new HarnessError(message, code)
+}
+
+/**
+ * Pending-call presentation for the drafting step: a card titled by the topic.
  * @param args - the model arguments for the pending call.
  * @returns the generic call card the transcript renders while the call runs.
  */
-export function presentTaoluLitCall(args: { diseaseOrTopic: string }): GenericCallView {
-  return { card: 'generic', title: args.diseaseOrTopic, kind: 'search', rawInput: args.diseaseOrTopic }
+export function presentTaoluLitDraftCall(args: TaoluLitDraftArgs): GenericCallView {
+  return { card: 'generic', title: args.topic, kind: 'search', rawInput: args.topic }
+}
+
+/**
+ * The expansion tool's arguments. `omit` is optional at the tool boundary — a
+ * caller that disables nothing names nothing — while the durable read-back
+ * always states the array it applied.
+ */
+type TaoluLitExpandArgs = Omit<TaoluLitPlanArgs, 'omit'> & { omit?: string[] | undefined }
+
+/**
+ * Pending-call presentation for the expansion step: a card titled by the topic.
+ * @param args - the model arguments for the pending call.
+ * @returns the generic call card the transcript renders while the call runs.
+ */
+export function presentTaoluLitPlanCall(args: { topic: string }): GenericCallView {
+  return { card: 'generic', title: args.topic, kind: 'search', rawInput: args.topic }
+}
+
+/**
+ * Pending-call presentation for the execution step: a card titled by the topic.
+ * @param args - the model arguments for the pending call.
+ * @returns the generic call card the transcript renders while the call runs.
+ */
+export function presentTaoluLitCall(args: TaoluLitExecution): GenericCallView {
+  return { card: 'generic', title: args.topic, kind: 'search', rawInput: args.query }
 }
 
 /**
@@ -480,7 +567,7 @@ export function presentTaoluLitCall(args: { diseaseOrTopic: string }): GenericCa
  * @param result - the settled tool result.
  * @returns the card view, or `undefined` for a failed or unreadable result.
  */
-export function presentTaoluLitResult(_args: { diseaseOrTopic: string }, result: ToolResult): GenericCallView | undefined {
+export function presentTaoluLitResult(_args: TaoluLitExecution, result: ToolResult): GenericCallView | undefined {
   const meta = litMetaFromResult(result)
   if (meta === undefined) return undefined
   return { card: 'generic', title: meta.conclusion, kind: 'search' }
@@ -514,7 +601,7 @@ const similarTopicSpec = {
 } as const
 
 /**
- * The output schema of one settled run.
+ * The output schema of one execution run.
  *
  * Every outcome carries every field, so a reader never reads a placeholder for
  * a field an outcome does not define; `additionalProperties: false` rejects any
@@ -526,7 +613,7 @@ const outputSchema = {
   properties: {
     outcome: { type: 'string', required: true, enum: ['completed', 'no_results', 'conditional'] },
     metaVersion: { type: 'integer', required: true, const: TAOLU_LIT_META_VERSION },
-    tool: { type: 'string', required: true, const: TAOLU_LIT_TOOL_NAME },
+    tool: { type: 'string', required: true, const: TAOLU_LIT_EXECUTE_TOOL_NAME },
     topic: { type: 'string', required: true },
     query: { type: 'string', required: true },
     volume: {
@@ -570,57 +657,119 @@ const outputSchema = {
   },
 } as const
 
+/** The output schema of one drafting call: the normalized structure, and nothing measured. */
+const draftOutputSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    tool: { type: 'string', required: true, const: TAOLU_LIT_DECOMPOSE_TOOL_NAME },
+    metaVersion: { type: 'integer', required: true, const: TAOLU_LIT_META_VERSION },
+    topic: { type: 'string', required: true },
+    terms: { type: 'array', required: true, items: { type: 'string' } },
+    relations: { type: 'array', required: true, items: { type: 'string', enum: ['AND', 'OR', 'NOT'] } },
+  },
+} as const
+
+/** One resolved term slot as the expansion output schema declares it. */
+const planSlotSpec = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    term: { type: 'string', required: true },
+    translated: { required: true, oneOf: [{ type: 'string' }, { type: 'null' }] },
+    expansions: { type: 'array', required: true, items: { type: 'string' } },
+    resolution: { type: 'string', required: true, enum: ['resolved', 'unresolved'] },
+  },
+} as const
+
+/** The output schema of one expansion call: every slot's terms, and the expression they assemble. */
+const planOutputSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    tool: { type: 'string', required: true, const: TAOLU_LIT_EXPAND_TOOL_NAME },
+    metaVersion: { type: 'integer', required: true, const: TAOLU_LIT_META_VERSION },
+    topic: { type: 'string', required: true },
+    relations: { type: 'array', required: true, items: { type: 'string', enum: ['AND', 'OR', 'NOT'] } },
+    slots: { type: 'array', required: true, items: planSlotSpec },
+    query: { required: true, oneOf: [{ type: 'string' }, { type: 'null' }] },
+    unmatchedOmit: { type: 'array', required: true, items: { type: 'string' } },
+  },
+} as const
+
 /**
- * Register the `taolu_literature_feasibility` tool.
- *
- * The body issues its requests on every call, so activation performs no
- * retrieval and a source or credential replaced afterwards is read through its
- * new value.
- * @param ctx - context whose `tools` registry receives the registration.
- * @param config - validated deployment configuration.
- * @param deps - the web runtime the run fetches through.
- * @returns the disposer that unregisters the tool.
+ * The model-facing text of one drafting answer: the structure that was
+ * recorded, and the step that must happen before anything is measured.
+ * @param value - the canonical draft value.
+ * @returns the bounded text block.
  */
-export function applyTaoluLitTool(
-  ctx: Context,
-  config: TaoluLitConfig,
-  deps: { web: WebRuntime },
-): () => void {
-  const rateMode = rateModeOf(config)
-  return ctx.tools.register(defineTool({
-    name: TAOLU_LIT_TOOL_NAME,
-    description: 'Assess whether a disease or research topic can carry a bibliometric study: report how many PubMed records the topic has, how many of those match a bibliometric query, the most relevant candidate articles, and the neighbouring topics those articles suggest. It returns no full text and no citation counts, and neither a large volume nor a close count is sufficient evidence that the topic is already duplicated.',
-    parameters: {
-      diseaseOrTopic: {
-        type: 'string',
-        required: true,
-        description: `Disease or research topic to assess, at most ${String(config.maxQueryChars)} characters. A Chinese topic must have a curated English term; otherwise the tool reports ${TRANSLATION_UNAVAILABLE} without searching.`,
-      },
-    },
-    output: {
-      schema: outputSchema,
-      render: (_args, value) => [{ type: 'text', text: renderResult(value, rateMode) }],
-      presentationMeta: (_args, value) => litMetaFromValue(value) as unknown as JsonValue,
-    },
-    isConcurrencySafe: () => true,
-    async execute(args, exec) {
-      const request = args as { diseaseOrTopic: string }
-      const outcome = await runFeasibility(request.diseaseOrTopic, { web: deps.web, config }, exec.signal)
-      // The declared schema fixes every field the envelope carries, and the
-      // tool spec drives a value of each outcome through the registry, so a
-      // drift between the two fails a test rather than a call.
-      return valueOrThrow(outcome)
-    },
-    presentCall: presentTaoluLitCall,
-    presentResult: (args, result) => presentTaoluLitResult(args as { diseaseOrTopic: string }, result),
-  }))
+export function renderDraftResult(value: TaoluLitDraftResult): string {
+  const lines = [
+    '检索式草案已记录；本步不执行任何检索，也不判断词与词之间的业务关系是否正确。',
+    '',
+    `主题：${value.topic}`,
+    `词槽（${String(value.terms.length)} 个，顺序即检索式的从左到右顺序）：`,
+  ]
+  for (const [index, term] of value.terms.entries()) {
+    lines.push(`- 词槽 ${String(index + 1)}：${term}`)
+    const relation = value.relations[index]
+    if (relation !== undefined) lines.push(`  关系 ${String(index + 1)}：${relation}`)
+  }
+  if (value.relations.length > 0) {
+    lines.push(
+      '',
+      '括号化规则：同一词槽内的扩展词以 OR 连接；词槽之间按上面的关系左结合拼接，即 ((槽1 关系1 槽2) 关系2 槽3)。',
+      '本结构无法表达 A OR (B AND C) 这类右嵌分组；这种需求只能由用户在 Query box 手改检索式后原样执行。',
+    )
+  }
+  lines.push('', `下一步：用户确认或修改词槽与关系之后，调用 ${TAOLU_LIT_EXPAND_TOOL_NAME} 扩展；本步不检索。`)
+  return lines.join('\n')
 }
 
 /**
- * The model-facing text of one result: the conclusion, the expression and
- * retrieval time a planner re-runs and audits, the measured counts, the
+ * The model-facing text of one expansion answer: every slot's terms, the
+ * assembled expression, and what could not be resolved.
+ * @param value - the canonical plan value.
+ * @returns the bounded text block.
+ */
+export function renderPlanResult(value: TaoluLitPlanResult): string {
+  const lines = [
+    '扩展已完成；本步不执行任何检索。',
+    '',
+    `主题：${value.topic}`,
+    `检索式（左结合拼装，待用户确认，可在 Query box 手改）：${value.query === null ? '（未生成：存在未解析词槽）' : value.query}`,
+    '',
+    '词槽明细：',
+  ]
+  for (const [index, slot] of value.slots.entries()) {
+    const relation = value.relations[index]
+    if (relation !== undefined) lines.push(`- 关系 ${String(index + 1)}：${relation}`)
+    const terms = slot.resolution === 'unresolved'
+      ? '（未解析：无策展译名，也未取得可核验的英文主题词；不会向 PubMed 发送中文原词）'
+      : slot.expansions.map(expansion => `"${expansion}"[Title/Abstract]`).join(' OR ')
+    lines.push(`- 词槽 ${String(index + 1)}：${slot.term} -> ${terms}`)
+  }
+  if (value.unmatchedOmit.length > 0) {
+    lines.push('', `未匹配任何扩展词的 omit 条目（未静默忽略）：${value.unmatchedOmit.join('、')}`)
+  }
+  const unresolved = value.slots.filter(slot => slot.resolution === 'unresolved').map(slot => slot.term)
+  if (unresolved.length > 0) {
+    lines.push('', `未解析词槽：${unresolved.join('、')}——请用户补充规范英文主题词后重新扩展。`)
+  }
+  lines.push(
+    '',
+    '括号化规则：词槽之间左结合拼接；本结构无法表达 A OR (B AND C) 这类右嵌分组，这种需求只能由用户在 Query box 手改。',
+    `下一步：只有在用户于面板上确认（含手改）之后，才调用 ${TAOLU_LIT_EXECUTE_TOOL_NAME}，并把确认后的检索式原文作为 query 传入。`,
+  )
+  return lines.join('\n')
+}
+
+/**
+ * The model-facing text of one execution result: the conclusion, the expression
+ * and retrieval time a planner re-runs and audits, the measured counts, the
  * candidate articles, the neighbouring topics, the rate mode the run used, and
- * every limitation. The configured API key itself never appears.
+ * every limitation. The configured API key itself never appears. Every settled
+ * outcome measured one expression, so the text always states it.
  * @param value - the canonical result value.
  * @param rateMode - the request rate this deployment ran at.
  * @returns the bounded text block.
@@ -629,7 +778,7 @@ export function renderResult(value: TaoluLitResult, rateMode: TaoluLitRateMode):
   const lines = [
     value.conclusion,
     '',
-    `检索式：${value.query === '' ? '（未发出检索）' : value.query}`,
+    `检索式：${value.query}`,
     `来源：${value.source.id}（${value.source.locator}）`,
     `文献量：${String(value.volume.totalResults)} 篇；检索时间：${value.volume.retrievedAt}`,
     `重复性初判：${EVIDENCE_LABEL[value.duplicateCheck.evidenceLevel]}；文献计量检索式命中 ${String(value.duplicateCheck.totalResults)} 篇`,
@@ -650,4 +799,208 @@ export function renderResult(value: TaoluLitResult, rateMode: TaoluLitRateMode):
   for (const limitation of value.limitations) lines.push(`- ${limitation}`)
   lines.push('', `PubMed 速率模式：${rateMode === 'authenticated' ? '已认证（NCBI_API_KEY 已配置，密钥不落库）' : '未认证（未配置 NCBI_API_KEY）'}`)
   return lines.join('\n')
+}
+
+/** The instruction every tool description ends with, so the gate is stated wherever a tool is read. */
+const CONFIRMATION_GATE
+  = 'The user owns the boolean structure: never call the execution tool before the user has confirmed the structure on the panel.'
+
+/**
+ * Register the three literature tools.
+ *
+ * The bodies issue requests only in the execution tool, so activation performs
+ * no retrieval and a source or credential replaced afterwards is read through
+ * its new value.
+ * @param ctx - context whose `tools` registry receives the registrations.
+ * @param config - validated deployment configuration.
+ * @param deps - the web runtime the execution run fetches through.
+ * @returns the disposer that unregisters all three tools.
+ */
+export function applyTaoluLitTool(
+  ctx: Context,
+  config: TaoluLitConfig,
+  deps: { web: WebRuntime },
+): () => void {
+  const rateMode = rateModeOf(config)
+  const disposers = [
+    ctx.tools.register(defineTool({
+      name: TAOLU_LIT_DECOMPOSE_TOOL_NAME,
+      description: 'Draft the term slots of one literature request and the AND/OR/NOT relation between each '
+        + 'neighbouring pair, from the title or short description the user gave. This tool drafts only: it runs no '
+        + 'PubMed search, infers no relation from the wording, and decides nothing about the topic. Pass one term per '
+        + 'concept — the words the user wants combined — and exactly one operator fewer than the slots. The user '
+        + 'confirms or edits the slots and operators on the panel afterwards; the user, not this tool and not you, owns '
+        + 'the boolean structure. Relations are the user\'s business language, so never merge slots to make the array '
+        + 'fit, and never guess that a phrase means AND or OR. After the user confirms, relay their structure verbatim '
+        + `to ${TAOLU_LIT_EXPAND_TOOL_NAME}.`,
+      parameters: {
+        topic: {
+          type: 'string',
+          required: true,
+          description: `The title or short description the request is about, at most ${String(config.maxQueryChars)} characters.`,
+        },
+        terms: {
+          type: 'array',
+          items: { type: 'string' },
+          required: true,
+          description: 'One entry per term slot, 1 to 8 entries, each at most 128 characters, in the left-to-right order of the expression. Draft the slots the user asked for; do not merge or split them to fit a relation count.',
+        },
+        relations: {
+          type: 'array',
+          items: { type: 'string', enum: ['AND', 'OR', 'NOT'] },
+          required: true,
+          description: 'Exactly one operator fewer than terms: relations[i] joins terms[i] and terms[i + 1]. A single slot carries an empty array. The operators are the user\'s decision, not a derivation from the words.',
+        },
+      },
+      output: {
+        schema: draftOutputSchema,
+        render: (_args, value) => [{ type: 'text', text: renderDraftResult(value as unknown as TaoluLitDraftResult) }],
+        presentationMeta: (_args, value) => {
+          const draft = value as unknown as TaoluLitDraftResult
+          return {
+            tool: draft.tool,
+            metaVersion: draft.metaVersion,
+            draft: { topic: draft.topic, terms: draft.terms, relations: draft.relations },
+          } as unknown as JsonValue
+        },
+      },
+      isConcurrencySafe: () => true,
+      async execute(args) {
+        const outcome = normalizeDraft(args as TaoluLitDraftArgs, config.maxQueryChars)
+        if (outcome.kind === 'refused') refuse(outcome.code, outcome.message)
+        const value: TaoluLitDraftResult = {
+          tool: TAOLU_LIT_DECOMPOSE_TOOL_NAME,
+          metaVersion: TAOLU_LIT_META_VERSION,
+          ...outcome.draft,
+        }
+        return value
+      },
+      presentCall: args => presentTaoluLitDraftCall(args as TaoluLitDraftArgs),
+    })),
+    ctx.tools.register(defineTool({
+      name: TAOLU_LIT_EXPAND_TOOL_NAME,
+      description: 'Expand each confirmed term slot into the English terms a PubMed search can use, and assemble the '
+        + 'confirmed structure into one expression. Relay the structure the user confirmed on the panel exactly: never '
+        + 'rewrite a slot, add or drop a slot, change a relation, or "improve" an operator, and never call this tool '
+        + 'before the user has confirmed the structure. This tool runs no PubMed search. A curated English entry for a '
+        + 'slot\'s own text replaces the translation, synonyms, and MeSH terms proposed for that slot. A slot whose '
+        + 'English terms cannot be resolved is reported as unresolved and is never searched as Han text; report that to '
+        + 'the user instead of translating it yourself. `omit` disables individual expansion terms, matched exactly and '
+        + 'case-sensitively after trimming; an entry that matches nothing is reported back in unmatchedOmit. The '
+        + 'returned expression is left-associative and fully parenthesized: it cannot express a right-nested group such '
+        + `as A OR (B AND C), and such a request must be hand-written in the Query box and passed verbatim to ${TAOLU_LIT_EXECUTE_TOOL_NAME}.`,
+      parameters: {
+        topic: {
+          type: 'string',
+          required: true,
+          description: 'The topic the user confirmed, unchanged.',
+        },
+        terms: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              text: { type: 'string', required: true, description: 'The term slot exactly as the user confirmed it.' },
+              translated: { type: 'string', description: 'English term proposed for this slot, when the slot text is not English.' },
+              synonyms: { type: 'array', items: { type: 'string' }, description: 'Up to 8 English synonyms proposed for this slot.' },
+              meshTerms: { type: 'array', items: { type: 'string' }, description: 'Up to 8 MeSH terms proposed for this slot.' },
+            },
+          },
+          required: true,
+          description: 'The confirmed term slots, in the confirmed order, 1 to 8 entries.',
+        },
+        relations: {
+          type: 'array',
+          items: { type: 'string', enum: ['AND', 'OR', 'NOT'] },
+          required: true,
+          description: 'The confirmed operators, exactly one fewer than terms, in the confirmed order. Relay them unchanged.',
+        },
+        omit: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Expansion terms the user disabled, matched exactly and case-sensitively after trimming. Removing a term never removes its slot or changes a relation; a slot that loses every term is refused.',
+        },
+      },
+      output: {
+        schema: planOutputSchema,
+        render: (_args, value) => [{ type: 'text', text: renderPlanResult(value as unknown as TaoluLitPlanResult) }],
+        presentationMeta: (_args, value) => {
+          const plan = value as unknown as TaoluLitPlanResult
+          return {
+            tool: plan.tool,
+            metaVersion: plan.metaVersion,
+            plan: {
+              topic: plan.topic,
+              relations: plan.relations,
+              slots: plan.slots,
+              query: plan.query,
+              unmatchedOmit: plan.unmatchedOmit,
+            },
+          } as unknown as JsonValue
+        },
+      },
+      isConcurrencySafe: () => true,
+      async execute(args) {
+        const request = args as TaoluLitExpandArgs
+        const outcome = expandPlan({ ...request, omit: request.omit ?? [] }, config.maxQueryChars)
+        if (outcome.kind === 'refused') refuse(outcome.code, outcome.message)
+        const value: TaoluLitPlanResult = {
+          tool: TAOLU_LIT_EXPAND_TOOL_NAME,
+          metaVersion: TAOLU_LIT_META_VERSION,
+          ...outcome.plan,
+        }
+        return value
+      },
+      presentCall: args => presentTaoluLitPlanCall(args as { topic: string }),
+    })),
+    ctx.tools.register(defineTool({
+      name: TAOLU_LIT_EXECUTE_TOOL_NAME,
+      description: 'Measure PubMed for a topic: report how many records the confirmed expression returns, how many of '
+        + 'those match a bibliometric query, the most relevant candidate articles, and the neighbouring topics those '
+        + 'articles suggest. Call it only after the user has confirmed the structure on the panel: the confirmation is '
+        + `the authorisation to spend real requests. ${CONFIRMATION_GATE} Pass the confirmed expression verbatim in `
+        + 'query, including any hand edit the user made in the Query box — a hand-written expression is the authoritative '
+        + 'one, and this tool measures exactly what it is handed and never re-plans or rewrites it. A right-nested group '
+        + 'such as A OR (B AND C) cannot be built by the expansion step; when the user needs one, they write it in the '
+        + 'Query box and you pass that text unchanged. primaryTerm scopes the neighbouring-topic searches to the English '
+        + 'term this run is about. It returns no full text and no citation counts, and neither a large volume nor a '
+        + 'close count is sufficient evidence that the topic is already duplicated.',
+      parameters: {
+        topic: {
+          type: 'string',
+          required: true,
+          description: `The topic this run is about, at most ${String(config.maxQueryChars)} characters.`,
+        },
+        query: {
+          type: 'string',
+          required: true,
+          description: `The confirmed PubMed expression, at most ${String(WIRE_BOUNDS.query)} characters, passed unchanged. Do not rewrite, tidy, or re-plan it.`,
+        },
+        primaryTerm: {
+          type: 'string',
+          description: 'The English term the neighbouring-topic searches scope, at most 128 characters. Omit it only when the topic is already English; a Han topic with no curated English term is then reported as an unresolved seed scope rather than guessed.',
+        },
+      },
+      output: {
+        schema: outputSchema,
+        render: (_args, value) => [{ type: 'text', text: renderResult(value, rateMode) }],
+        presentationMeta: (_args, value) => litMetaFromValue(value) as unknown as JsonValue,
+      },
+      isConcurrencySafe: () => true,
+      async execute(args, exec) {
+        const request = args as TaoluLitExecution
+        const outcome = await runFeasibility(request, { web: deps.web, config }, exec.signal)
+        // The declared schema fixes every field the envelope carries, and the
+        // tool spec drives a value of each outcome through the registry, so a
+        // drift between the two fails a test rather than a call.
+        return valueOrThrow(outcome)
+      },
+      presentCall: presentTaoluLitCall,
+      presentResult: (args, result) => presentTaoluLitResult(args as TaoluLitExecution, result),
+    })),
+  ]
+  return () => {
+    for (const dispose of disposers) dispose()
+  }
 }

@@ -182,7 +182,7 @@ describe('bounded rejections', () => {
   let root: string
 
   beforeAll(async () => {
-    root = await mkdtemp(join(tmpdir(), 'dsh-tool-nhanes-'))
+    root = await mkdtemp(join(tmpdir(), 'dsh-nhanes-dictionary-'))
   })
 
   afterAll(async () => {

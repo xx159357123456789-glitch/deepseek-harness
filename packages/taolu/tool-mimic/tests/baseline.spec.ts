@@ -61,6 +61,7 @@ describe('parseMimicBaselineResult', () => {
   it('keeps counts mandatory and drops the statistics SQL NULL answered', () => {
     const result = parseMimicBaselineResult(HASH, SETTINGS, baselineValue())
     const sofa = result.variables.find(variable => variable.variableId === 'sofa')
+    if (sofa === undefined) throw new Error('expected the sofa variable in the parsed result')
     expect(sofa).toMatchObject({ totalCount: 1_200, nonmissingCount: 1_100 })
     expect('mean' in sofa).toBe(false)
     expect('median' in sofa).toBe(false)
@@ -99,7 +100,7 @@ describe('parseMimicBaselineResult', () => {
 
   it('rejects a variable carrying a patient identifier payload', () => {
     const smuggled = baselineValue()
-    ;(smuggled.variables as Record<string, unknown>[])[0].subjectIds = [42]
+    ;(smuggled.variables as Record<string, unknown>[])[0]!.subjectIds = [42]
     expect(() => parseMimicBaselineResult(HASH, SETTINGS, smuggled)).toThrow(TaoluMimicError)
   })
 })

@@ -1,8 +1,8 @@
 /**
  * REAL Loader composition: a package-owned `cordis.yml` names this package the
  * way a deployment row does, the vendored Loader mounts it, and the composed
- * tree carries the tool. Disposal removes it, which is what an unloaded plugin
- * must do.
+ * tree carries the tool and the projection. Disposal removes it, which is what
+ * an unloaded plugin must do.
  *
  * The data root is a fixture directory written per test, so this spec
  * exercises composition, activation checks, registration, and teardown — not
@@ -17,6 +17,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
+import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as TaoluNetworkPharmacology from '../src/index.ts'
@@ -53,6 +55,8 @@ async function loadComposition(dataRoot: string): Promise<Context> {
   roots.push(root)
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
+    "- name: '@deepseek-ai/dsh-session'",
+    "- name: '@deepseek-ai/dsh-session-projection'",
     "- name: '@deepseek-ai/dsh-system-prompt'",
     "- name: '@deepseek-ai/dsh-tools'",
     "- name: '@deepseek-ai/dsh-tool-network-pharmacology'",
@@ -71,6 +75,8 @@ async function loadComposition(dataRoot: string): Promise<Context> {
   await context.plugin(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
+    ['@deepseek-ai/dsh-session', SessionStore],
+    ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
     ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
     ['@deepseek-ai/dsh-tools', ToolRuntime],
     ['@deepseek-ai/dsh-tool-network-pharmacology', TaoluNetworkPharmacology],
@@ -101,6 +107,11 @@ describe('real Loader composition', () => {
       .map(entry => entry.options.name)
     expect(unloaded).toEqual([])
     expect(loaded.tools.get(TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME)).toBeDefined()
+    // The projection registers through the same row: a client reads the key the
+    // composed Session carries, and it folds this tool's name.
+    const session = loaded.sessions.create(SessionId('composed'))
+    expect(loaded.sessionProjections.snapshot(session).values.taoluNetworkPharmacology?.tool)
+      .toBe(TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME)
   })
 
   it('keeps the function-plugin namespace free of a default export', () => {

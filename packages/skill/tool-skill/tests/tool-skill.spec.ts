@@ -507,6 +507,58 @@ describe('dsh-tool-skill', () => {
     expect(catalogMessages(session)).toHaveLength(3)
   })
 
+  it('narrows the durable catalog and refuses loading under a visibility contribution', async () => {
+    const home = await tempDir('tool-visibility')
+    const ctx = await setup(home)
+    ctx.skills.register({ name: 'kept-skill', description: 'Kept skill', source: 'runtime', content: 'Kept body.' })
+    ctx.skills.register({ name: 'filtered-skill', description: 'Filtered skill', source: 'runtime', content: 'Filtered body.' })
+    const session = Session.create(SessionId('visibility-catalog'))
+    const agent = sessionAgent(session)
+    openMessageTurn(session)
+
+    expect(JSON.stringify(await composePrefixForAgent(ctx, agent))).toContain('filtered-skill')
+    await fireStep(ctx, agent, 1, 1)
+    expect(catalogMessages(session)).toHaveLength(1)
+
+    // The calling agent's own view decides what this session may see and load.
+    ctx.skills.registerVisibility(() => ({
+      name: 'session-module-scope',
+      visible: (skill, view) => view.agent !== agent || skill.name !== 'filtered-skill',
+    }))
+    await fireStep(ctx, agent, 1, 2)
+
+    const narrowed = catalogMessages(session)[1]
+    if (narrowed?.type !== 'user/message') throw new Error('expected a replacement catalog')
+    expect(narrowed.data.source).toMatchObject({
+      kind: 'skill-catalog',
+      form: 'catalog',
+      update: true,
+      entries: [{ name: 'kept-skill', description: 'Kept skill' }],
+    })
+    expect(JSON.stringify(narrowed.data.content)).toContain('kept-skill')
+    expect(JSON.stringify(narrowed.data.content)).not.toContain('filtered-skill')
+
+    const filtered = await ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId('filtered-load'),
+      name: 'skill',
+      arguments: { name: 'filtered-skill' },
+      agent,
+    })
+    expect(filtered.isError).toBe(true)
+    expect(JSON.stringify(filtered.content)).toContain('unknown or no longer available')
+
+    const kept = await ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId('kept-load'),
+      name: 'skill',
+      arguments: { name: 'kept-skill' },
+      agent,
+    })
+    expect(kept.isError).toBe(false)
+    expect(JSON.stringify(kept.content)).toContain('Kept body.')
+  })
+
   it('resumes from the durable entries of the latest visible catalog', async () => {
     // Catalog identity lives on `source.entries`: the model-facing prose does
     // not decide whether a republish is needed, so a seeded message is
@@ -1062,6 +1114,20 @@ describe('user-explicit invocation injection', () => {
     // own skill-catalog message; only skill-invocation sources matter here).
     expect(decision.messages.some(message =>
       (message.source as { kind?: string }).kind === 'skill-invocation')).toBe(false)
+  })
+
+  it('leaves a gesture for a visibility-filtered skill as plain prose', async () => {
+    const { ctx, agent } = await invokeHarness()
+    const injects = (decision: PreStepDecision): boolean => decision.kind === 'enter'
+      && decision.messages.some(message => (message.source as { kind?: string }).kind === 'skill-invocation')
+    expect(injects(await proposeStep(ctx, agent, [gesture('/hidden-demo now')]))).toBe(true)
+
+    ctx.skills.registerVisibility(() => ({
+      name: 'session-module-scope',
+      visible: (skill, view) => view.agent !== agent || skill.name !== 'hidden-demo',
+    }))
+
+    expect(injects(await proposeStep(ctx, agent, [gesture('/hidden-demo now')]))).toBe(false)
   })
 
   it('never scans non-user sources and dedupes repeated gestures', async () => {

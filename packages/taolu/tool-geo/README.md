@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package answers one bounded question about a GEO series: how many samples it has, which characteristics field separates the experimental groups, and how many samples each group holds. The model calls `taolu_geo_feasibility` with a `GSE` accession; the run reads the series-matrix metadata from NCBI, stops before the expression table, and reports the group structure with keyword-derived control/disease roles. A result that measured nothing names its own state — the address had no matrix, the request did not complete, the content was unreadable, or a configured bound refused it — and none of those states is shaped like a sample structure.
+This package answers one bounded question about a GEO series: how many samples it has, which characteristics field separates the experimental groups, and how many samples each group holds. The model calls `taolu_geo_feasibility` with a `GSE` accession; the run reads the series-matrix metadata from NCBI, stops before the expression table, and reports the group structure with keyword-derived control/disease roles. A result that measured nothing names its own state — no matrix at the address, an incomplete request, unreadable content, or a configured bound that refused it — and none of those states is shaped like a sample structure.
 
 ## Table of Contents
 

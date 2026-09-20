@@ -15,6 +15,11 @@
  * @module @deepseek-ai/dsh-tool-faers/wire
  */
 
+import { z } from 'zod'
+import { FAERS_ENGINE, FAERS_META_VERSION, FAERS_MODES, FAERS_TOOL_NAME } from './constants.ts'
+import type { FaersReportBucket } from './faers-report-exploration.ts'
+import type { FaersSection, FaersSignalPrecheckRecord, FaersSourceSnapshot } from './types.ts'
+
 /** Protocol and safety upper bounds for every value crossing a boundary. */
 export const WIRE_BOUNDS = {
   /** Characters in one search keyword: the upstream keyword bound. */
@@ -39,6 +44,12 @@ export const WIRE_BOUNDS = {
   serverVersion: 128,
   /** Characters in one retrieval timestamp. */
   timestamp: 64,
+  /** Characters in one error code. */
+  errorCode: 64,
+  /** Characters in one failure message. */
+  errorMessage: 1024,
+  /** Distinct callIds one fold state may remember as awaiting a result. */
+  pendingCallIds: 32,
 } as const
 
 /**
@@ -60,3 +71,107 @@ export const FAERS_TIMEOUT_CODE = 'FAERS_REQUEST_TIMEOUT'
 
 /** The `application_name` the wire client announces to the server. */
 export const FAERS_APPLICATION_NAME = 'taolu-faers'
+
+/** The source identity one record carries. */
+export const faersSourceSchema: z.ZodType<FaersSourceSnapshot> = z.object({
+  id: z.string().max(WIRE_BOUNDS.snapshotText),
+  locator: z.string().max(WIRE_BOUNDS.snapshotText),
+  version: z.string().max(WIRE_BOUNDS.snapshotText),
+}).strict()
+
+/** One facet family's bucket: the label and the report count it matched. */
+export const faersBucketSchema: z.ZodType<FaersReportBucket> = z.object({
+  label: z.string().min(1).max(WIRE_BOUNDS.label),
+  reportCount: z.number().int().nonnegative(),
+}).strict()
+
+/** One facet family of a reading. */
+export const faersSectionSchema: z.ZodType<FaersSection> = z.object({
+  kind: z.enum(['reaction_soc', 'reaction_pt', 'indication', 'drug']),
+  buckets: z.array(faersBucketSchema).max(WIRE_BOUNDS.facetValues),
+}).strict()
+
+/**
+ * The record one settled call persists on `tool/result.meta`, and the value
+ * the `taoluFaers` Session projection folds.
+ *
+ * `limitations` is never empty: every reading states the report-count
+ * disclaimer beside its own limits.
+ */
+export const faersRecordSchema: z.ZodType<FaersSignalPrecheckRecord> = z.object({
+  tool: z.literal(FAERS_TOOL_NAME),
+  metaVersion: z.literal(FAERS_META_VERSION),
+  engine: z.literal(FAERS_ENGINE),
+  mode: z.enum(FAERS_MODES),
+  query: z.string().min(1).max(WIRE_BOUNDS.keyword),
+  outcome: z.enum(['completed', 'no_match']),
+  matchedReportCount: z.number().int().nonnegative().nullable(),
+  sections: z.array(faersSectionSchema).max(WIRE_BOUNDS.sections),
+  source: faersSourceSchema,
+  retrievedAt: z.string().min(1).max(WIRE_BOUNDS.timestamp),
+  conclusion: z.string().min(1).max(WIRE_BOUNDS.conclusion),
+  limitations: z.array(z.string().min(1).max(WIRE_BOUNDS.limitation)).min(1).max(WIRE_BOUNDS.limitationLines),
+}).strict()
+
+/**
+ * Narrow a durable `tool/result.meta` value to this package's record.
+ *
+ * This is the durable/wire reader, and it is stricter than the display-only
+ * `faersMetaFromResult` in `./tool`: the projection serves this value to a
+ * browser, where a payload written by another build must be refused rather
+ * than presented. Malformed, foreign, or over-bound values return `undefined`.
+ * @param meta - the opaque durable metadata value.
+ * @returns the validated record, or `undefined` when it is not one.
+ */
+export function faersResultMeta(meta: unknown): FaersSignalPrecheckRecord | undefined {
+  const parsed = faersRecordSchema.safeParse(meta)
+  return parsed.success ? parsed.data : undefined
+}
+
+/** The durable status of a run; `running` until a result lands. */
+export const durableStatusSchema = z.enum(['completed', 'no_match', 'failed', 'cancelled', 'running'])
+
+/** The presented statuses; `interrupted` is a reading of `running`. */
+export const presentedStatusSchema = z.enum(['completed', 'no_match', 'failed', 'cancelled', 'running', 'interrupted'])
+
+/**
+ * One FAERS run as the durable record carries it.
+ *
+ * `result` is optional because one closed object covers all states: a running
+ * or thrown-failure run carries none.
+ */
+export const runSchema = z.object({
+  callId: z.string().max(WIRE_BOUNDS.errorCode),
+  input: z.object({
+    mode: z.string().max(WIRE_BOUNDS.label),
+    query: z.string().max(WIRE_BOUNDS.keyword),
+  }).strict(),
+  status: durableStatusSchema,
+  startedAt: z.number(),
+  completedAt: z.number().optional(),
+  result: faersRecordSchema.optional(),
+  error: z.object({
+    name: z.string().max(WIRE_BOUNDS.errorCode).optional(),
+    code: z.string().max(WIRE_BOUNDS.errorCode),
+    message: z.string().max(WIRE_BOUNDS.errorMessage),
+  }).strict().optional(),
+}).strict()
+
+/** One FAERS run as a client reads it, with its presented status. */
+export const presentedRunSchema = runSchema.extend({ status: presentedStatusSchema })
+
+/** The client value of the `taoluFaers` projection key. */
+export const projectionSchema = z.object({
+  tool: z.literal(FAERS_TOOL_NAME),
+  metaVersion: z.literal(FAERS_META_VERSION),
+  latest: presentedRunSchema.nullable(),
+  pending: z.number().int().nonnegative().max(WIRE_BOUNDS.pendingCallIds),
+  settled: z.number().int().nonnegative(),
+}).strict()
+
+/** The fold state of the `taoluFaers` unit, validated before it seeds a fold. */
+export const projectionStateSchema = z.object({
+  latest: runSchema.nullable(),
+  pendingCallIds: z.array(z.string().max(WIRE_BOUNDS.errorCode)).max(WIRE_BOUNDS.pendingCallIds),
+  settled: z.number().int().nonnegative(),
+}).strict()

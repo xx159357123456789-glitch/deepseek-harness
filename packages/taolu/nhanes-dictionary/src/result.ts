@@ -5,7 +5,7 @@
  * every result — matched or not — carries the same honest reading of what the
  * dictionary is: seven fields, none of them a survey cycle, year, dataset
  * file name, or CDC URL. No code path can emit a result without them.
- * @module @deepseek-ai/dsh-tool-nhanes/result
+ * @module @deepseek-ai/dsh-nhanes-dictionary/result
  */
 
 import { NHANES_VARIABLE_NAME_FIELD, TAOLU_NHANES_META_VERSION, TAOLU_NHANES_TOOL_NAME } from './constants.ts'

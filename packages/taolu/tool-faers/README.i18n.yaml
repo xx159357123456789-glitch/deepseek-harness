@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/taolu/tool-faers/README.md
-README.md: e5edf09c2e221bfe0fd05fde3d9fc2eaebb22003
-README.zh.md: e9ea620cca1c5d18b0ffb86659e0d04563ddc842
+README.md: 81e8d7eb61758aedb21c45b66979df5d0f282d25
+README.zh.md: 1fe93f8a40b94c5ba67e739476216a78073f8bf8

@@ -2167,13 +2167,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'skills',
     summary: 'Layered registry of skill providers, the host+per-scope shape the tools registry established.',
-    description: 'Layered registry of skill providers, the host+per-scope shape the tools registry established. A registration files into the layer of its calling context\'s scope (scopeOf): host rows and repository plugins land in the global layer, while a plugin mounted by an agent preset\'s standing composition lands in that preset\'s layer. A read merges the global layer with the viewing scope\'s chain — the nearest layer\'s entry wins a duplicate name outright, and the rank order decides duplicates only within one layer. It exposes sorted invocation-neutral summaries and loads full skill bodies on demand.',
+    description: 'Layered registry of skill providers, the host+per-scope shape the tools registry established. A registration files into the layer of its calling context\'s scope (scopeOf): host rows and repository plugins land in the global layer, while a plugin mounted by an agent preset\'s standing composition lands in that preset\'s layer. A read merges the global layer with the viewing scope\'s chain — the nearest layer\'s entry wins a duplicate name outright, and the rank order decides duplicates only within one layer. Visibility contributions registered in those same layers then filter the merged result for the caller, combined with AND and applied after merging rather than through the collect cache. It exposes sorted invocation-neutral summaries and loads full skill bodies on demand.',
     methods: [
       {
         signature: 'registerProvider(create: (control: SkillProviderControl) => SkillProvider): () => void',
         description: 'Register a borrowed same-process provider synchronously during plugin apply, into the calling context\'s layer: a scoped context (an agent preset\'s standing mount) registers for that scope alone, an unscoped context registers globally. Duplicate names within one layer and reserved names throw; remote initialization belongs in `list()`. Fiber disposal unregisters the provider and invalidates catalog caches.',
         parameters: [{ name: 'create', description: 'synchronous factory receiving this registration\'s lifecycle and invalidation control.' }],
         returns: 'the exact Cordis effect disposer that unregisters this provider; composite effects may yield it directly to preserve teardown ordering.',
+      },
+      {
+        signature: 'registerVisibility(create: (control: SkillVisibilityControl) => SkillVisibility): () => void',
+        description: 'Register a caller-perspective catalog filter into the calling context\'s layer: a scoped context (an agent preset\'s standing mount) filters for that scope alone, an unscoped context filters for every caller. Every contribution registered in the global layer or the viewing scope\'s chain must permit a skill (SkillViewOptions); a nearer layer narrows a farther one rather than replacing it, so the visibility registered next to a provider cannot be undone by an outer layer\'s admission. Duplicate names within one layer throw. Registration and disposal change no completed catalog — visibility is evaluated on every read — and fiber disposal removes the contribution from the next read onward.',
+        parameters: [{ name: 'create', description: 'synchronous factory receiving this registration\'s lifecycle control.' }],
+        returns: 'the exact Cordis effect disposer that unregisters this contribution; composite effects may yield it directly to preserve teardown ordering.',
       },
       {
         signature: 'register(skill: SkillRegistration): () => void',
@@ -2183,19 +2189,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: 'async list(options: SkillViewOptions = {}): Promise<SkillSummary[]>',
-        description: 'List invocation-neutral skill summaries for a workspace. Consumers apply model or user invocation policy at their operational boundary. Lookup options and provider candidates are readonly same-process values borrowed throughout discovery.',
+        description: 'List invocation-neutral skill summaries for a workspace, restricted to the skills every visibility contribution in this view permits. Consumers apply model or user invocation policy at their operational boundary. Lookup options and provider candidates are readonly same-process values borrowed throughout discovery.',
         parameters: [{ name: 'options', description: 'view options; `scope` selects the viewing agent\'s layers, `cwd` selects project roots, and `signal` cancels discovery.' }],
-        returns: 'all sorted winning summaries.',
+        returns: 'all sorted winning summaries this caller may see.',
       },
       {
         signature: 'async snapshot(options: SkillViewOptions = {}): Promise<SkillCatalogSnapshot>',
         description: 'Observe the current invocation-neutral catalog and whether discovery completed within a stable revision. Incomplete observations are never cached, allowing consumers to retain last-good state and retry on their next request boundary.',
         parameters: [{ name: 'options', description: 'view options; `scope` selects the viewing agent\'s layers, `cwd` selects project roots, and `signal` cancels discovery.' }],
-        returns: 'sorted summaries plus discovery-completeness state.',
+        returns: 'sorted visible summaries plus discovery-completeness state.',
       },
       {
         signature: 'async get(name: string, options: SkillViewOptions = {}): Promise<SkillDefinition | undefined>',
-        description: 'Load and validate the winning candidate, passing its opaque discovery locator back to the provider. Cancellation is rechecked after selection, including cache hits, and raced against loading so an uncooperative provider cannot hang the caller.',
+        description: 'Load and validate the winning candidate, passing its opaque discovery locator back to the provider. A skill no visibility contribution in this view permits is reported exactly like an unknown name, so a filtered skill is never loaded. Cancellation is rechecked after selection, including cache hits, and raced against loading so an uncooperative provider cannot hang the caller.',
         parameters: [{ name: 'name', description: 'kebab-case skill name.' }, { name: 'options', description: 'view options; `scope` selects the viewing agent\'s layers, `cwd` selects workspace-sensitive skills, and `signal` cancels work.' }],
         returns: 'the full skill, including body content, or `undefined`.',
       },
@@ -5668,7 +5674,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SkillViewOptions',
-    declaration: 'export interface SkillViewOptions extends SkillLookupOptions {\n    readonly scope?: ScopeKey | undefined;\n}',
+    declaration: 'export interface SkillViewOptions extends SkillLookupOptions {\n    readonly scope?: ScopeKey | undefined;\n    readonly agent?: Agent | undefined;\n}',
+  },
+  {
+    name: 'SkillVisibility',
+    declaration: 'export interface SkillVisibility {\n    readonly name: string;\n    readonly visible: (skill: SkillSummary, view: SkillViewOptions) => boolean;\n}',
+  },
+  {
+    name: 'SkillVisibilityControl',
+    declaration: 'export interface SkillVisibilityControl {\n    readonly signal: AbortSignal;\n}',
   },
   {
     name: 'SpawnTeammateRequest',

@@ -30,6 +30,8 @@ kind: "package-reference"
 ### 组合
 
 ```yaml
+- name: '@deepseek-ai/dsh-session'
+- name: '@deepseek-ai/dsh-session-projection'
 - name: '@deepseek-ai/dsh-tools'
 - name: '@deepseek-ai/dsh-tool-mimic'
   config:
@@ -110,7 +112,9 @@ kind: "package-reference"
 | [`src/knowledge-base.ts`](src/knowledge-base.ts) | 知识库原位读取与 SHA-256 快照 |
 | [`src/baseline.ts`](src/baseline.ts) | 为后续分析阶段移植的基线契约 |
 | [`src/tool.ts`](src/tool.ts) | 工具 schema、运行顺序、并发闸门、输出 schema |
-| [`src/result.ts`](src/result.ts) | 一条结果的模型可见文本 |
+| [`src/result.ts`](src/result.ts) | 一条结果的模型可见文本，以及已结算调用持久化的信封 |
+| [`src/projection.ts`](src/projection.ts) | 客户端读取的 `taoluMimic` 会话投影单元 |
+| [`src/wire.ts`](src/wire.ts) | 协议边界、持久呈现信封与投影 schema |
 | [`src/config.ts`](src/config.ts) | 全必填配置 schema 与激活边界 |
 | [`src/errors.ts`](src/errors.ts) | 唯一的稳定错误类型及其错误码 |
 
@@ -141,7 +145,15 @@ kind: "package-reference"
 <a id="model-experience"></a>
 ## 模型体验
 
-无，因为本包不注册任何系统提示词段落：它的模型侧效应完全由 `taolu_mimic_cohort_feasibility` 工具 schema 及其渲染的单次调用结果文本承载。
+### 工具面
+
+#### 模型看到什么
+
+模型看到 `taolu_mimic_cohort_feasibility`：一个工具，三个必填参数——`cohortId`、`basePopulation`（`icu` 或 `hospital`）与有序的 `criteria` 列表——不存在可填的主机、凭据、路径或 SQL 字段。其描述说明该预检在只读事务中逐步骤计数、报告定义所需字段的可用性，并附知识库文件的 SHA-256 来源信息。结果文本陈述状态与结论、带 `executed` 语义的逐步漏斗、字段可用性报告、已查阅文件的指纹、「报告计数不是合格样本量」这一恒常声明，以及全部限制；`incomplete_source` 的一次运行把每一步都报告为未执行，而不是零排除。已结算的调用还会在持久结果上携带一个聚合信封——漏斗、判定及其固定阈值、来源身份、观测时间与限制——这正是右栏 MIMIC 页面经 `taoluMimic` 投影键折叠的值；该信封不含知识库快照、字段可用性报告与定义哈希（它们留在工具值上），其任何字段都不可能携带患者级数据行。
+
+#### Token 影响
+
+工具 schema 增加三个属性。结果长度取决于提交的判据以及配置的 `maxIcdDiseaseNames`、`maxSqlTemplateFiles` 与 `maxSqlTemplateBytes` 上限，而不是 MIMIC 来源的规模；从未执行计数语句的运行完全不携带漏斗计数。
 
 #### KV Cache 效应
 
@@ -158,8 +170,9 @@ kind: "package-reference"
 - **`sslMode: require` 加密但不校验服务器身份** —— 需要身份校验的部署必须用自己掌控的隧道前置来源；本包没有 CA 配置。
 - **SCRAM 密码按 UTF-8 哈希，未做 `saslprep`** —— 密码含组合 Unicode 字形的部署必须固定一种字形。
 - **基线契约尚无工具面** —— `parseMimicBaselineResult` 为后续分析阶段导出，售前工具尚不调用。
-- **部署接线待办** —— 该工具尚未采集进生成的工具目录；本包的聚合 TypeScript 解决方案、组 README 行与模型体验门条目是另行的所有者本地改动。
 - **连接仅以脚本化套接字验证，未连真实 MIMIC 来源** —— 规格证明协议会话本身；真实来源检查是部署方以环境注入真实凭据完成的事项。
+- **本版本之前存储的结果不携带信封** —— MIMIC 页面折叠的是本版本起工具持久化的聚合信封；更早的记录、以及注册表从不投影的嵌套调用，都折叠为历史记录，页面如实说明这一点，而不是给出一次读数。
+- **仅在其服务被组合处挂载** —— 缺少 `tools` 与 `sessionProjections` 时该 fiber 保持 pending，工具与投影键都不存在。
 
 <a id="dev-note"></a>
 ### 开发备注

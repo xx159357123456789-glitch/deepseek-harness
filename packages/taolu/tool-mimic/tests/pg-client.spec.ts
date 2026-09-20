@@ -290,7 +290,7 @@ describe('scripted conversations', () => {
           return
         }
         const clientFinal = message.payload.toString('utf8')
-        const withoutProof = clientFinal.split(',p=')[0]
+        const withoutProof = clientFinal.split(',p=')[0]!
         const serverFirst = `r=${withoutProof.slice('c=biws,r='.length)},s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096`
         const signature = scramServerSignature('secret', `${clientFirstBare},${serverFirst},${withoutProof}`)
         send([auth(12, Buffer.from(`v=${signature.toString('base64')}`, 'utf8')), auth(0), ready()])

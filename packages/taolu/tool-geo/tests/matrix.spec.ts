@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { gzipSync } from 'node:zlib'
 import { assertAllowedOutboundUrl, buildMatrixListUrl, buildMatrixUrl, discoverMultiGplPlatforms, extractSampleMapping, fetchMatrixLines, userAgentFor } from '../src/matrix.ts'
-import type { MatrixFetchOutcome } from '../src/matrix.ts'
+import type { DiscoveryOutcome, MatrixFetchOutcome } from '../src/matrix.ts'
 import { WIRE_BOUNDS } from '../src/wire.ts'
 import { goldenMatrixLines, loadGolden } from './fixtures/golden.ts'
 import { geoConfig, gzipResponse, stubFetch, textResponse } from './fixtures/stub.ts'
@@ -235,12 +235,14 @@ describe('URL construction and the outbound allowlist', () => {
     const stub = stubFetch(() => gzipResponse('!series_matrix_table_begin\n'))
     await fetchMatrixLines(stub.fetch, buildMatrixUrl('GSE31210', ''), geoConfig(), new AbortController().signal)
     expect(stub.requests[0]?.headers['user-agent']).toBe('DSH-Tool-Geo-Test (dsh-geo@example.org)')
+    expect(userAgentFor(geoConfig())).toBe('DSH-Tool-Geo-Test (dsh-geo@example.org)')
   })
 })
 
-/** Require a fetch outcome to be the one failure kind. */
-function expectKind(outcome: MatrixFetchOutcome, kind: 'notFound' | 'networkError' | 'parseError' | 'limitExceeded'): void {
+/** Require a fetch or discovery outcome to be one failure kind; every failure carries a detail. */
+function expectKind(outcome: MatrixFetchOutcome | DiscoveryOutcome, kind: 'notFound' | 'networkError' | 'parseError' | 'limitExceeded'): void {
   if (outcome.kind === 'lines') throw new Error(`expected a ${kind} outcome, got metadata lines`)
+  if (outcome.kind === 'platforms') throw new Error(`expected a ${kind} outcome, got a platform listing`)
   expect(outcome.kind).toBe(kind)
   expect(outcome.detail).not.toBe('')
 }

@@ -1,5 +1,5 @@
 /**
- * `@deepseek-ai/dsh-tool-nhanes`: deterministic substring lookup over a
+ * `@deepseek-ai/dsh-nhanes-dictionary`: deterministic substring lookup over a
  * deployment-configured NHANES variable dictionary.
  *
  * The package answers exactly one bounded question — which variable names a
@@ -13,7 +13,7 @@
  *
  * The exports here are the pure operations a consumer (the future Cordis
  * tool registration) composes, beside the constants and types a reader names.
- * @module @deepseek-ai/dsh-tool-nhanes
+ * @module @deepseek-ai/dsh-nhanes-dictionary
  */
 
 import { readNhanesDictionary } from './dictionary.ts'

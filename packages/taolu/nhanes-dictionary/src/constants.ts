@@ -7,7 +7,7 @@
  * these seven keys, so a renamed or extended dictionary fails loudly instead
  * of being silently remapped. They live beside the envelope identity so the
  * record types can be derived without importing the package root.
- * @module @deepseek-ai/dsh-tool-nhanes/constants
+ * @module @deepseek-ai/dsh-nhanes-dictionary/constants
  */
 
 /** Capability name the result envelope declares in its `tool` field. */

@@ -1313,6 +1313,16 @@
     },
     {
       "doc": "docs/subsystems/skills.md",
+      "symbol": "SkillVisibilityControl",
+      "source": "packages/skill/skill/src/index.ts"
+    },
+    {
+      "doc": "docs/subsystems/skills.md",
+      "symbol": "SkillVisibility",
+      "source": "packages/skill/skill/src/index.ts"
+    },
+    {
+      "doc": "docs/subsystems/skills.md",
       "symbol": "Config",
       "source": "packages/skill/skill/src/index.ts"
     },

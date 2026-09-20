@@ -1,8 +1,8 @@
 /**
  * REAL Loader composition: a package-owned composition row names this package
  * the way a deployment does, the vendored Loader mounts it, and the composed
- * tree carries the tool. Disposal removes it, which is what an unloaded plugin
- * must do.
+ * tree carries the tool and the projection. Disposal removes it, which is what
+ * an unloaded plugin must do.
  *
  * No database participates: the tool registers, but the specs never execute a
  * call against a live source.
@@ -16,6 +16,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
+import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as TaoluMimic from '../src/index.ts'
@@ -44,6 +46,8 @@ async function loadComposition(): Promise<Context> {
   await writeFile(join(templateDir, 'first_icu.sql'), 'SELECT 1;\n')
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
+    "- name: '@deepseek-ai/dsh-session'",
+    "- name: '@deepseek-ai/dsh-session-projection'",
     "- name: '@deepseek-ai/dsh-system-prompt'",
     "- name: '@deepseek-ai/dsh-tools'",
     "- name: '@deepseek-ai/dsh-tool-mimic'",
@@ -70,6 +74,8 @@ async function loadComposition(): Promise<Context> {
   await context.plugin(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
+    ['@deepseek-ai/dsh-session', SessionStore],
+    ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
     ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
     ['@deepseek-ai/dsh-tools', ToolRuntime],
     ['@deepseek-ai/dsh-tool-mimic', TaoluMimic],
@@ -99,6 +105,10 @@ describe('real Loader composition', () => {
     expect(unloaded).toEqual([])
 
     expect(loaded.tools.get(TAOLU_MIMIC_TOOL_NAME)).toBeDefined()
+    // The projection registers through the same row: a client reads the key the
+    // composed Session carries, and it folds this tool's name.
+    const session = loaded.sessions.create(SessionId('composed'))
+    expect(loaded.sessionProjections.snapshot(session).values.taoluMimic?.tool).toBe(TAOLU_MIMIC_TOOL_NAME)
   })
 
   it('keeps the function-plugin namespace free of a default export', () => {

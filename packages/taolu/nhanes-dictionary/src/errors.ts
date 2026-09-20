@@ -3,7 +3,7 @@
  * a missing or oversized source, a dictionary that violates its own schema or
  * the configured record bound, and an invalid query — carries a fixed `code`
  * so a caller can distinguish the failure modes without reading message text.
- * @module @deepseek-ai/dsh-tool-nhanes/errors
+ * @module @deepseek-ai/dsh-nhanes-dictionary/errors
  */
 
 /** Machine-routable failure codes of the NHANES dictionary lookup. */

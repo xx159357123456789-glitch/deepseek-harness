@@ -92,6 +92,7 @@ describe('aggregateFunnelRows', () => {
 describe('unexecutedFunnelSteps', () => {
   it('keeps the step identity and carries no count fields at all', () => {
     const [step] = unexecutedFunnelSteps([{ criterionId: 'sepsis', label: 'Sepsis' }])
+    if (step === undefined) throw new Error('expected the unexecuted step to be listed')
     expect(step).toMatchObject({ criterionId: 'sepsis', label: 'Sepsis', executed: false })
     expect('count' in step).toBe(false)
     expect('excluded' in step).toBe(false)
@@ -145,13 +146,13 @@ describe('parseMimicCohortCountResult', () => {
 
   it('rejects a funnel that carries a patient-level payload', () => {
     const value = observedResult()
-    ;(value.funnel as Record<string, unknown>[])[1].subject_ids = [10_001, 10_002]
+    ;(value.funnel as Record<string, unknown>[])[1]!.subject_ids = [10_001, 10_002]
     expect(() => parseMimicCohortCountResult(buildDefinition(), value)).toThrow(TaoluMimicError)
   })
 
   it('rejects a step identity the definition does not declare', () => {
     const value = observedResult()
-    ;(value.funnel as Record<string, unknown>[])[1].criterionId = 'unrelated'
+    ;(value.funnel as Record<string, unknown>[])[1]!.criterionId = 'unrelated'
     expect(() => parseMimicCohortCountResult(buildDefinition(), value)).toThrow(TaoluMimicError)
   })
 

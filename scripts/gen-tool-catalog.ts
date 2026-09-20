@@ -56,6 +56,15 @@ import * as ToolPty from '@deepseek-ai/dsh-tool-terminal'
 import * as ToolGbd from '@deepseek-ai/dsh-tool-gbd'
 import * as ToolLiterature from '@deepseek-ai/dsh-tool-literature'
 import * as ToolQa from '@deepseek-ai/dsh-tool-qa'
+import * as ToolMimic from '@deepseek-ai/dsh-tool-mimic'
+import * as ToolFaers from '@deepseek-ai/dsh-tool-faers'
+import * as ToolGeo from '@deepseek-ai/dsh-tool-geo'
+import * as ToolGeoDatasets from '@deepseek-ai/dsh-tool-geo-datasets'
+import * as ToolMr from '@deepseek-ai/dsh-tool-mr'
+import * as ToolNetworkPharmacology from '@deepseek-ai/dsh-tool-network-pharmacology'
+import * as ToolCohortDictionary from '@deepseek-ai/dsh-tool-cohort-dictionary'
+import * as ToolTcga from '@deepseek-ai/dsh-tool-tcga'
+import * as ToolResearchReport from '@deepseek-ai/dsh-tool-research-report'
 import * as ToolGoal from '@deepseek-ai/dsh-tool-goal'
 import * as ToolSchedule from '@deepseek-ai/dsh-schedule'
 import Lsp from '@deepseek-ai/dsh-lsp'
@@ -120,20 +129,20 @@ function registerCatalogSubagentProvider(ctx: Context, name: string): void {
 }
 
 /** The `src` modules `@deepseek-ai/dsh-tool-qa` checks for at activation. */
-const SERVICE_MODULES = ['answer', 'triage', 'phenotype', 'server', 'store'] as const
+const SERVICE_MODULES = ['answer', 'docx', 'triage', 'phenotype', 'server', 'store'] as const
 
 /**
  * The checkout `@deepseek-ai/dsh-tool-qa`'s harvest activates against.
  *
  * `qaServiceRoot` is a deployment value with no repository default, so this
  * harvest uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it. Otherwise
- * it writes a scratch checkout holding the five `src` modules activation stats:
+ * it writes a scratch checkout holding the six `src` modules activation stats:
  * activation only checks that those files exist and imports none of them, so no
  * deployment's knowledge, rules, or data is read either way. The scratch
  * directory is returned for the caller to remove.
  * @returns the checkout path, and the scratch directory to remove (if any).
  */
-function resolveQaServiceRoot(): { root: string, scratch?: string } {
+function resolveQaServiceRoot(): { root: string; scratch?: string } {
   const configured = process.env.TAOLU_QA_SERVICE_ROOT?.trim() ?? ''
   if (configured !== '') return { root: configured }
   const scratch = mkdtempSync(join(tmpdir(), 'dsh-tool-catalog-qa-'))
@@ -469,14 +478,15 @@ const TOOL_PACKAGES: ToolPackage[] = [
       const { root: qaServiceRoot, scratch } = resolveQaServiceRoot()
       try {
         await ctx.plugin(ToolQa, {
-          // The bound set `dsh-taolu-web` ships; `maxTextChars` is the one bound
-          // the harvested parameter descriptions state.
+          // The bound set `dsh-taolu-web` ships; these are the bounds the
+          // harvested parameter descriptions state.
           qaServiceRoot,
           maxTextChars: 30000,
           maxAnswerItems: 64,
           maxKnowledgeEntries: 256,
           maxPmids: 128,
           maxFieldChars: 4096,
+          maxAnswerFileBytes: 67108864,
         })
       } finally {
         // The scratch checkout exists only so activation's file check passes.
@@ -484,7 +494,240 @@ const TOOL_PACKAGES: ToolPackage[] = [
       }
     },
     note:
-      'The qa-service checkout belongs to the deployment: `qaServiceRoot` is required with no default and this catalog uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it, otherwise a scratch checkout whose five `src` modules are empty. Activation only checks that those files exist and imports nothing, so the harvest reads no checkout\'s knowledge, rules, or data, and calls no service function. The four tools are one endpoint function each; this adapter adds no classification, retrieval, gating, or answer assembly of its own.',
+      'The qa-service checkout belongs to the deployment: `qaServiceRoot` is required with no default and this catalog uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it, otherwise a scratch checkout whose six `src` modules are empty. Activation only checks that those files exist and imports nothing, so the harvest reads no checkout\'s knowledge, rules, or data, and calls no service function. The four tools are one endpoint function each; this adapter adds no classification, retrieval, gating, or answer assembly of its own.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-mimic',
+    dir: 'tool-mimic',
+    source: 'packages/taolu/tool-mimic/src/tool.ts',
+    requires: ['ctx.tools', 'the configured ICD code list, SQL template directory, and MIMIC_PG_* variables (call time)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Activation validates bounds only and never opens a connection or reads
+      // the knowledge base, so the harvest boots the bound set `dsh-taolu-web`
+      // ships with scratch path strings; no file is created or read.
+      const scratch = join(tmpdir(), `dsh-tool-catalog-mimic-${String(process.pid)}`)
+      mkdirSync(scratch, { recursive: true })
+      try {
+        await ctx.plugin(ToolMimic, {
+          connectionEnvPrefix: 'MIMIC_PG',
+          sourceId: 'mimic-local',
+          sourceLocator: 'mimic://configured-source',
+          sourceVersion: 'MIMIC-IV 3.0',
+          icdCodesPath: join(scratch, 'icd_codes.json'),
+          sqlTemplateDir: join(scratch, 'sql'),
+          sslMode: 'require',
+          connectTimeoutMs: 5000,
+          statementTimeoutMs: 30000,
+          maxConcurrentCalls: 2,
+          maxIcdCodesBytes: 33554432,
+          maxIcdDiseaseNames: 256,
+          maxSqlTemplateFiles: 32,
+          maxSqlTemplateBytes: 1048576,
+        })
+      } finally {
+        rmSync(scratch, { recursive: true, force: true })
+      }
+    },
+    note:
+      'Credentials travel under MIMIC_PG_* and are read at call time; the ICD list and SQL templates are read in place per call and hashed into the result provenance. The funnel count statement is one parameterized aggregate CTE whose step counts are monotonically non-increasing; a count is reported only when every step executed, and the reported count is never a qualified sample size.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-faers',
+    dir: 'tool-faers',
+    source: 'packages/taolu/tool-faers/src/tool.ts',
+    requires: ['ctx.tools', 'FAERS_PG_* connection variables at call time'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Activation validates bounds only; the connection is opened per call
+      // from the configured environment prefix, so the harvest boots the
+      // preset bound set and touches no database.
+      await ctx.plugin(ToolFaers, {
+        connectionEnvPrefix: 'FAERS_PG',
+        maxRows: 200,
+        maxQueryChars: 500,
+        requestTimeoutMs: 30000,
+      })
+    },
+    note:
+      'Credentials travel under FAERS_PG_* and are read at call time with no fallback to other prefixes; the statements are compile-time constants with bound values, and an unreachable database fails the call instead of answering with an empty success. Report counts are not incidence rates and support no causal or signal claims.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-geo',
+    dir: 'tool-geo',
+    source: 'packages/taolu/tool-geo/src/tool.ts',
+    requires: ['ctx.tools', 'ctx.sessionProjections', 'network access to the two allowlisted NCBI origins at call time'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Activation validates bounds and the allowlist; the harvest boots the
+      // preset bound set and issues no request.
+      await ctx.plugin(ToolGeo, {
+        ncbiEmail: 'tool-catalog@example.org',
+        requestTimeoutMs: 15000,
+        cacheTtlMs: 604800000,
+        maxSamples: 5000,
+        maxMatrixBytes: 33554432,
+        userAgent: 'DSH-Tool-Geo',
+      })
+    },
+    note:
+      'Both NCBI origins are allowlist-checked on every request inside the package; the contact email travels with the user-agent token as NCBI asks, and a deployment states its own address. One series is checked per call and the sample-structure answer is reported with its source URL.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-geo-datasets',
+    dir: 'tool-geo-datasets',
+    source: 'packages/taolu/tool-geo-datasets/src/tool.ts',
+    requires: ['ctx.tools', 'ctx.sessionProjections', 'a built JSONL index readable at the configured libraryPath (call time)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Activation validates the bounds and that `libraryPath` is non-blank; it
+      // stats and reads nothing, so the harvest boots the bound set
+      // `dsh-taolu-web` ships with a path no file backs.
+      await ctx.plugin(ToolGeoDatasets, {
+        libraryPath: join(tmpdir(), `dsh-tool-catalog-geo-datasets-${String(process.pid)}.jsonl`),
+        maxLibraryBytes: 201326592,
+        maxRecords: 200000,
+        maxTerms: 8,
+        maxTermChars: 64,
+        maxMatches: 50,
+        cacheTtlMs: 3600000,
+      })
+    },
+    note:
+      'The JSONL index belongs to the deployment: `libraryPath` is required with no default, and this catalog names a path under the OS temp directory that no file backs — activation only validates the bounds and that the path is non-blank, and the index is read on the first call and retained for `cacheTtlMs`. The bounds are the set `dsh-taolu-web` ships; `maxTerms` and `maxTermChars` are the two the harvested parameter description states.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-mr',
+    dir: 'tool-mr',
+    source: 'packages/taolu/tool-mr/src/tool.ts',
+    requires: ['ctx.tools', 'three outcome-catalog workbooks readable under the configured catalogDir (call time)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Activation validates bounds only and reads no catalog, so the harvest
+      // boots the preset bound set with a scratch directory string.
+      const scratch = join(tmpdir(), `dsh-tool-catalog-mr-${String(process.pid)}`)
+      mkdirSync(scratch, { recursive: true })
+      try {
+        // Activation stats the three configured catalogs, so the harvest owns
+        // three empty stand-ins; workbook content is read only at call time.
+        for (const name of ['UKB.xlsx', 'EBI.xlsx', 'Finngen-R12.xlsx']) {
+          writeFileSync(join(scratch, name), '')
+        }
+        await ctx.plugin(ToolMr, {
+          catalogDir: scratch,
+          maxFileBytes: 67108864,
+          maxRows: 250000,
+          maxQueryChars: 512,
+          maxMatches: 64,
+        })
+      } finally {
+        rmSync(scratch, { recursive: true, force: true })
+      }
+    },
+    note:
+      'The three outcome catalogs (UKB/EBI/Finngen) belong to the deployment and are read in place per call under per-call bounds; this is catalog retrieval only — exposure-side lookup, instrument extraction, harmonization, and effect estimation stay outside. Per-catalog license presence is reported and is absent in the catalogs themselves.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-network-pharmacology',
+    dir: 'tool-network-pharmacology',
+    source: 'packages/taolu/tool-network-pharmacology/src/tool.ts',
+    requires: ['ctx.tools', 'the configured read-only network-pharmacology asset directory (call time)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Activation validates bounds only; the asset root is read in place per
+      // call, so the harvest boots the preset bound set with a scratch path.
+      const scratch = join(tmpdir(), `dsh-tool-catalog-netpharm-${String(process.pid)}`)
+      mkdirSync(join(scratch, 'cache'), { recursive: true })
+      try {
+        // Activation locates each source workbook by name, so the harvest owns
+        // empty stand-ins; workbook content is read only at call time.
+        for (const name of [
+          '网药药物名称-TCMSP-20240618.xlsx',
+          '网药药物名称-HERB-20260217.xlsx',
+          '网药药物名称-SymMap-20260217.xlsx',
+          '网药药物名称-BATMAN2.0-20260217.xlsx',
+        ]) {
+          writeFileSync(join(scratch, name), '')
+        }
+        writeFileSync(join(scratch, 'cache', 'compound_cache.json'), '{}')
+        await ctx.plugin(ToolNetworkPharmacology, {
+          dataRoot: scratch,
+          maxFileBytes: 8388608,
+          maxRows: 20000,
+          maxQueryChars: 200,
+          maxMatches: 50,
+          requestTimeoutMs: 120000,
+        })
+      } finally {
+        rmSync(scratch, { recursive: true, force: true })
+      }
+    },
+    note:
+      'Two evidence levels are reported separately: a name-level hit only states that the name appears in a source row, and target-level evidence comes only from sources whose measured header row contains target columns — a source without one is never degraded into "no targets". The asset root belongs to the deployment and is read in place per call.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-cohort-dictionary',
+    dir: 'tool-cohort-dictionary',
+    source: 'packages/taolu/tool-cohort-dictionary/src/tool.ts',
+    requires: ['ctx.tools', 'ctx.sessionProjections', 'the configured CHARLS/CLHLS dictionary directory (call time)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Activation validates bounds only; the dictionaries are read in place
+      // per call, so the harvest boots the preset bound set with a scratch path.
+      const scratch = join(tmpdir(), `dsh-tool-catalog-cohort-dict-${String(process.pid)}`)
+      mkdirSync(scratch, { recursive: true })
+      try {
+        // Activation inspects both dictionary files, so the harvest owns two
+        // empty stand-ins; dictionary content is read only at call time.
+        writeFileSync(join(scratch, 'CHARLS.csv'), '')
+        writeFileSync(join(scratch, 'CLHLS.xlsx'), '')
+        await ctx.plugin(ToolCohortDictionary, {
+          dataDir: scratch,
+          maxFileBytes: 4194304,
+          maxRecords: 10000,
+          maxQueryChars: 200,
+          maxMatches: 20,
+        })
+      } finally {
+        rmSync(scratch, { recursive: true, force: true })
+      }
+    },
+    note:
+      'CHARLS licensing forbids commercial use and redistribution while this platform is presales (REQ-W3-002, owner-accepted risk), and CLHLS carries no registered evidence; every result states both facts alongside the scope limitation, and the dictionaries are read in place per call.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-tcga',
+    dir: 'tool-tcga',
+    source: 'packages/taolu/tool-tcga/src/tool.ts',
+    requires: ['ctx.tools', 'ctx.sessionProjections', 'the configured TCGA clinical data root (call time)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Activation checks the declared value's shape only; the clinical data
+      // root is read in place per call, so the harvest boots a scratch path.
+      const scratch = join(tmpdir(), `dsh-tool-catalog-tcga-${String(process.pid)}`)
+      mkdirSync(scratch, { recursive: true })
+      try {
+        await ctx.plugin(ToolTcga, { dataDir: scratch })
+      } finally {
+        rmSync(scratch, { recursive: true, force: true })
+      }
+    },
+    note:
+      'Admission to the TCGA clinical corpus is user-authorized (REQ-W3-001) while privacy classification is still pending (REQ-PRESALES-006); the tool therefore reports file-level metadata only — file name, sheet label, clinical record rows, and the match basis — never patient-level rows, and both statements travel with every result.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-research-report',
+    dir: 'tool-research-report',
+    source: 'packages/taolu/tool-research-report/src/tool.ts',
+    requires: ['ctx.tools'],
+    writes: ['tool/call', 'tool/result.meta with the report envelope the client card renders'],
+    async mount(ctx) {
+      // The tool is a pure validator over protocol constants: activation reads
+      // no source and holds no state, so the harvest mounts it bare.
+      await ctx.plugin(ToolResearchReport)
+    },
+    note:
+      'The terminal step of one multi-library research round, submitted once after the per-library research tools settle: one entry per examined library of the closed roster (gbd, bibliometrics, geo, nhanes, mr, mimic, faers, tcga) with its status, evidence count, and summary, and a reason for every failed or not-executed library. The package is a pure validator — it reads no external source, holds no state, and every bound (roster, field bounds, and the 64 KiB serialized envelope) is a protocol constant rather than a deployment choice — so the package has no config to record. The validated report is persisted on the result metadata the client session card renders.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-terminal',

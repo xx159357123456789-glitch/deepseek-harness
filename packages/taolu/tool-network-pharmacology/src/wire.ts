@@ -11,6 +11,7 @@
  * @module @deepseek-ai/dsh-tool-network-pharmacology/wire
  */
 
+import { z } from 'zod'
 import { TAOLU_NETWORK_PHARMACOLOGY_META_VERSION, TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME } from './constants.ts'
 import type {
   NetworkPharmacologyCtdHit,
@@ -60,6 +61,8 @@ export const WIRE_BOUNDS = {
   errorCode: 64,
   /** Characters in one error message. */
   errorMessage: 1024,
+  /** Distinct callIds one fold state may remember as awaiting a result. */
+  pendingCallIds: 32,
 } as const
 
 /**
@@ -164,90 +167,109 @@ export const outputSchema = {
   },
 } as const
 
-/** Whether one value is a bounded string. */
-function isBoundedString(value: unknown, max: number): value is string {
-  return typeof value === 'string' && value.length <= max
-}
+/** One name-level source hit as the durable payload carries it. */
+export const nameSourceHitSchema: z.ZodType<NetworkPharmacologyNameSourceHit> = z.object({
+  source: z.enum(['TCMSP', 'HERB', 'SymMap', 'BATMAN-TCM']),
+  matched: z.boolean(),
+  hasIngredientColumn: z.boolean(),
+  hasTargetColumn: z.boolean(),
+}).strict()
 
-/** Whether one value is a non-negative safe integer. */
-function isCount(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-}
+/** One target-level source hit as the durable payload carries it. */
+export const targetSourceHitSchema: z.ZodType<NetworkPharmacologyTargetSourceHit> = z.object({
+  source: z.enum(['TCMSP', 'HERB', 'SymMap', 'BATMAN-TCM']),
+  targetCount: z.number().int().nonnegative(),
+  sampleTargets: z.array(z.string().max(WIRE_BOUNDS.cellChars)).max(WIRE_BOUNDS.sampleTargets),
+}).strict()
 
-/** Whether one value is a bounded string array. */
-function isBoundedStringArray(value: unknown, maxItems: number, maxChars: number): value is string[] {
-  return Array.isArray(value) && value.length <= maxItems && value.every(item => isBoundedString(item, maxChars))
-}
+/** The CTD compound-target cache hit as the durable payload carries it. */
+export const ctdHitSchema: z.ZodType<NetworkPharmacologyCtdHit> = z.object({
+  matched: z.boolean(),
+  targetCount: z.number().int().nonnegative(),
+  sampleTargets: z.array(z.string().max(WIRE_BOUNDS.cellChars)).max(WIRE_BOUNDS.sampleTargets),
+}).strict()
 
-/** Whether one value is a name-level source hit. */
-function isNameSourceHit(value: unknown): value is NetworkPharmacologyNameSourceHit {
-  if (typeof value !== 'object' || value === null) return false
-  const hit = value as Record<string, unknown>
-  return isBoundedString(hit['source'], WIRE_BOUNDS.sourceName)
-    && typeof hit['matched'] === 'boolean'
-    && typeof hit['hasIngredientColumn'] === 'boolean'
-    && typeof hit['hasTargetColumn'] === 'boolean'
-}
-
-/** Whether one value is a target-level source hit. */
-function isTargetSourceHit(value: unknown): value is NetworkPharmacologyTargetSourceHit {
-  if (typeof value !== 'object' || value === null) return false
-  const hit = value as Record<string, unknown>
-  return isBoundedString(hit['source'], WIRE_BOUNDS.sourceName)
-    && isCount(hit['targetCount'])
-    && isBoundedStringArray(hit['sampleTargets'], WIRE_BOUNDS.sampleTargets, WIRE_BOUNDS.cellChars)
-}
-
-/** Whether one value is a CTD cache hit. */
-function isCtdHit(value: unknown): value is NetworkPharmacologyCtdHit {
-  if (typeof value !== 'object' || value === null) return false
-  const hit = value as Record<string, unknown>
-  return typeof hit['matched'] === 'boolean'
-    && isCount(hit['targetCount'])
-    && isBoundedStringArray(hit['sampleTargets'], WIRE_BOUNDS.sampleTargets, WIRE_BOUNDS.cellChars)
-}
+/**
+ * The durable `tool/result.meta` payload one settled call persists, and the
+ * value the `taoluNetworkPharmacology` Session projection folds.
+ *
+ * `limitations` is never empty: every run states the standing boundaries of
+ * the capability, whatever it matched.
+ */
+export const metaSchema: z.ZodType<NetworkPharmacologyMeta> = z.object({
+  tool: z.literal(TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME),
+  metaVersion: z.literal(TAOLU_NETWORK_PHARMACOLOGY_META_VERSION),
+  query: z.string().min(1).max(WIRE_BOUNDS.query),
+  nameLevel: z.object({
+    sources: z.array(nameSourceHitSchema).max(WIRE_BOUNDS.nameSources),
+  }).strict(),
+  targetLevel: z.object({
+    sources: z.array(targetSourceHitSchema).max(WIRE_BOUNDS.targetSources),
+    ctd: ctdHitSchema,
+  }).strict(),
+  limitations: z.array(z.string().min(1).max(WIRE_BOUNDS.limitationChars)).min(1).max(WIRE_BOUNDS.limitations),
+  retrievedAt: z.string().min(1).max(WIRE_BOUNDS.timestamp),
+}).strict()
 
 /**
  * Narrow a durable `tool/result.meta` value to this package's envelope.
  *
  * The validator is structural because the envelope crosses a durable boundary
  * where static typing proves nothing: the payload may have been written by
- * another build. Malformed, foreign, or over-bound values return `undefined`
- * so a reader reports an unreadable record instead of throwing during a
- * replay.
+ * another build, and the projection serves it to a browser. Malformed,
+ * foreign, or over-bound values return `undefined` so a reader reports an
+ * unreadable record instead of throwing during a replay.
  * @param meta - the opaque durable metadata value.
  * @returns the validated envelope, or `undefined` when it is not one.
  */
 export function validateMeta(meta: unknown): NetworkPharmacologyMeta | undefined {
-  if (typeof meta !== 'object' || meta === null) return undefined
-  const value = meta as Record<string, unknown>
-  if (value['tool'] !== TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME) return undefined
-  if (value['metaVersion'] !== TAOLU_NETWORK_PHARMACOLOGY_META_VERSION) return undefined
-  if (!isBoundedString(value['query'], WIRE_BOUNDS.query)) return undefined
-  if (!isBoundedString(value['retrievedAt'], WIRE_BOUNDS.timestamp)) return undefined
-  const nameLevel = value['nameLevel']
-  if (typeof nameLevel !== 'object' || nameLevel === null) return undefined
-  const nameSources = (nameLevel as Record<string, unknown>)['sources']
-  if (!Array.isArray(nameSources) || nameSources.length > WIRE_BOUNDS.nameSources || !nameSources.every(isNameSourceHit)) {
-    return undefined
-  }
-  const targetLevel = value['targetLevel']
-  if (typeof targetLevel !== 'object' || targetLevel === null) return undefined
-  const targetRecord = targetLevel as Record<string, unknown>
-  const targetSources = targetRecord['sources']
-  if (!Array.isArray(targetSources) || targetSources.length > WIRE_BOUNDS.targetSources || !targetSources.every(isTargetSourceHit)) {
-    return undefined
-  }
-  if (!isCtdHit(targetRecord['ctd'])) return undefined
-  if (!isBoundedStringArray(value['limitations'], WIRE_BOUNDS.limitations, WIRE_BOUNDS.limitationChars)) return undefined
-  if (value['limitations'].length === 0) return undefined
-  return {
-    tool: TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME,
-    metaVersion: TAOLU_NETWORK_PHARMACOLOGY_META_VERSION,
-    query: value['query'],
-    nameLevel: { sources: nameSources },
-    targetLevel: { sources: targetSources, ctd: targetRecord['ctd'] },
-    limitations: value['limitations'],
-    retrievedAt: value['retrievedAt'],
-  }
+  const parsed = metaSchema.safeParse(meta)
+  return parsed.success ? parsed.data : undefined
 }
+
+/** The durable status of a run; `running` until a result lands. */
+export const durableStatusSchema = z.enum(['completed', 'failed', 'cancelled', 'running'])
+
+/** The presented statuses; `interrupted` is a reading of `running`. */
+export const presentedStatusSchema = z.enum(['completed', 'failed', 'cancelled', 'running', 'interrupted'])
+
+/**
+ * One pre-check run as the durable record carries it.
+ *
+ * `result` is optional because one closed object covers all states: a running
+ * or thrown-failure run carries none.
+ */
+export const runSchema = z.object({
+  callId: z.string().max(WIRE_BOUNDS.errorCode),
+  input: z.object({
+    query: z.string().max(WIRE_BOUNDS.query),
+  }).strict(),
+  status: durableStatusSchema,
+  startedAt: z.number(),
+  completedAt: z.number().optional(),
+  result: metaSchema.optional(),
+  error: z.object({
+    name: z.string().max(WIRE_BOUNDS.errorCode).optional(),
+    code: z.string().max(WIRE_BOUNDS.errorCode),
+    message: z.string().max(WIRE_BOUNDS.errorMessage),
+  }).strict().optional(),
+}).strict()
+
+/** One pre-check run as a client reads it, with its presented status. */
+export const presentedRunSchema = runSchema.extend({ status: presentedStatusSchema })
+
+/** The client value of the `taoluNetworkPharmacology` projection key. */
+export const projectionSchema = z.object({
+  tool: z.literal(TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME),
+  metaVersion: z.literal(TAOLU_NETWORK_PHARMACOLOGY_META_VERSION),
+  latest: presentedRunSchema.nullable(),
+  pending: z.number().int().nonnegative().max(WIRE_BOUNDS.pendingCallIds),
+  settled: z.number().int().nonnegative(),
+}).strict()
+
+/** The fold state of the `taoluNetworkPharmacology` unit, validated before it seeds a fold. */
+export const projectionStateSchema = z.object({
+  latest: runSchema.nullable(),
+  pendingCallIds: z.array(z.string().max(WIRE_BOUNDS.errorCode)).max(WIRE_BOUNDS.pendingCallIds),
+  settled: z.number().int().nonnegative(),
+}).strict()

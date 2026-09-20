@@ -30,6 +30,8 @@ kind: "package-reference"
 ### 组合
 
 ```yaml
+- name: '@deepseek-ai/dsh-session'
+- name: '@deepseek-ai/dsh-session-projection'
 - name: '@deepseek-ai/dsh-system-prompt'
 - name: '@deepseek-ai/dsh-tools'
 - name: '@deepseek-ai/dsh-tool-faers'
@@ -89,6 +91,8 @@ kind: "package-reference"
 | [`src/faers-drug-search.ts`](src/faers-drug-search.ts) | 适配的药物搜索校验：源快照、关键词、时间戳 |
 | [`src/faers-report-exploration.ts`](src/faers-report-exploration.ts) | 适配的探索校验：分面桶与报告数 |
 | [`src/tool.ts`](src/tool.ts) | 工具 schema、运行形态、模型可见文本、呈现 |
+| [`src/projection.ts`](src/projection.ts) | 客户端读取的 `taoluFaers` 会话投影单元 |
+| [`src/wire.ts`](src/wire.ts) | 协议边界、持久记录 schema 与投影 schema |
 | [`src/errors.ts`](src/errors.ts) | 稳定失败码 |
 
 ### 数据访问规则
@@ -122,7 +126,7 @@ kind: "package-reference"
 
 #### 模型看到什么
 
-模型看到一个工具 `taolu_faers_signal_precheck`，带两个必填参数：`mode`（`drug`、`disease` 或 `reaction`）与 `query`（关键词，不超过配置的字符上限）。每条结果文本给出结论及其报告数声明、来源定位与服务端版本、检索时间、drug 模式下的匹配报告数、非空分面家族及其逐条计数，以及限制行；同一批事实以已校验的 `meta` 随持久结果携带，因此没有客户端需要解析散文。
+模型看到一个工具 `taolu_faers_signal_precheck`，带两个必填参数：`mode`（`drug`、`disease` 或 `reaction`）与 `query`（关键词，不超过配置的字符上限）。每条结果文本给出结论及其报告数声明、来源定位与服务端版本、检索时间、drug 模式下的匹配报告数、非空分面家族及其逐条计数，以及限制行；同一批事实以已校验的 `meta` 随持久结果携带，因此没有客户端需要解析散文。该记录正是右栏 FAERS 页面经 `taoluFaers` 投影键折叠的值：`no_match` 保持为独立于失败的结算，而无法连通的来源结算为失败，而不是零行读数。
 
 #### Token 影响
 
@@ -142,7 +146,8 @@ kind: "package-reference"
 - **仅支持 SCRAM-SHA-256、MD5 与明文认证** — 要求其他 SASL 机制（或 GSS/SSPI）的服务端会使调用失败；SCRAM 迭代次数超过 65536 会被作为拒绝服务上界拒绝。
 - **一个关键词一种模式** — 上游分析工作台的过滤探索（年龄、性别、国家、年份、给药途径与剂型细化）未移植；预检接受一个关键词并报告分面领先条目。
 - **`faers_raw` 模式是部署自己的契约** — 语句点名 `faers_raw.drug`、`faers_raw.reac`、`faers_raw.indi` 与 `faers_raw.meddra_pt2soc`；布局不同的数据源会让受影响调用以 `SOURCE_UNAVAILABLE` 失败。
-- **生成器与目录接线待办** — 本包尚未登记进聚合 TypeScript 解决方案、工具目录与组 README 表；该集成是另一项改动。
+- **只投影最近一次调用** — `taoluFaers` 键只折叠一个 `latest` 运行，页面读到的是最近一次调用，对更早的调用不作陈述；要做历史视图需要投影增加字段。
+- **仅在其服务被组合处挂载** — 缺少 `tools` 与 `sessionProjections` 时该 fiber 保持 pending，工具与投影键都不存在。
 
 <a id="dev-note"></a>
 ### 开发备注

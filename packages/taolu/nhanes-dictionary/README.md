@@ -3,13 +3,13 @@ description: "Bounded NHANES variable-dictionary substring lookup with measured 
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-tool-nhanes
+# @deepseek-ai/dsh-nhanes-dictionary
 
 English | [中文](README.zh.md)
 
 ## Summary
 
-The NHANES variable dictionary as one bounded, deterministic question: which variable names does a substring match, and which fields does this dictionary actually carry. The package reads the deployment-configured `nhanes-variables.json` in place — the file is never copied into the repository — hashes the exact bytes it read, and measures the structure it reports: records, distinct variable names, modules, and the field list. Every result, matched or not, carries the measured `dictionaryFields` and the standing `limitations`, because the dictionary carries no survey cycle, no year, no dataset file name, and no CDC URL: a match count is never evidence that NHANES data for a topic exists, and the lookup fabricates none of the missing facts. The package registers nothing, holds no state, and reaches no network and no model.
+One bounded, deterministic question over the NHANES variable dictionary: which variable names a substring matches, and which fields the dictionary actually carries. The package reads the deployment-configured `nhanes-variables.json` in place, hashes the bytes it read, and measures the structure it reports. Every result carries the measured `dictionaryFields` and the standing `limitations`, because the dictionary has no survey cycle, year, dataset file name, or CDC URL: a match count never evidences that NHANES data exists for a topic. It registers nothing, holds no state, and reaches no network and no model.
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ The NHANES variable dictionary as one bounded, deterministic question: which var
 It is a **library, not a service or plugin**: no `ctx`, registers nothing, holds no state, and re-reads the configured file on every lookup, so a replaced dictionary is read through its new version.
 
 ```ts
-import { inspectNhanesDictionary, lookupNhanesVariables } from '@deepseek-ai/dsh-tool-nhanes'
+import { inspectNhanesDictionary, lookupNhanesVariables } from '@deepseek-ai/dsh-nhanes-dictionary'
 
 const config = {
   dataPath: 'D:/data/nhanes-variables.json',

@@ -30,6 +30,8 @@ Mount the plugin where a session should be able to pre-check a name against the 
 ### Composition
 
 ```yaml
+- name: '@deepseek-ai/dsh-session'
+- name: '@deepseek-ai/dsh-session-projection'
 - name: '@deepseek-ai/dsh-system-prompt'
 - name: '@deepseek-ai/dsh-tools'
 - name: '@deepseek-ai/dsh-tool-network-pharmacology'
@@ -91,9 +93,10 @@ The package holds the Service Definition, Provider, and Consumer roles of one ca
 | [`src/reader.ts`](src/reader.ts) | Bounded in-place reads: byte-bounded descriptors, the OOXML container, the shared-string and worksheet parts, the cache structure |
 | [`src/sources.ts`](src/sources.ts) | The five source declarations, normalization and matching, the two-level evidence, the tri-state source failures |
 | [`src/result.ts`](src/result.ts) | The canonical envelope and the limitations assembly |
-| [`src/projection.ts`](src/projection.ts) | The model-facing text and the client cards |
+| [`src/presentation.ts`](src/presentation.ts) | The model-facing text and the client cards |
+| [`src/projection.ts`](src/projection.ts) | The `taoluNetworkPharmacology` Session projection unit a client reads |
 | [`src/tool.ts`](src/tool.ts) | Tool schema, request check, failure mapping |
-| [`src/wire.ts`](src/wire.ts) | Protocol bounds, ceilings, the declared output schema, metadata validation |
+| [`src/wire.ts`](src/wire.ts) | Protocol bounds, ceilings, the declared output schema, metadata validation, and the projection schemas |
 | [`src/config.ts`](src/config.ts) | The required-field config schema and its ceiling checks |
 | [`src/types.ts`](src/types.ts) | The result vocabulary shared with client readers |
 
@@ -127,7 +130,15 @@ Read these pages when the package contract is not enough.
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as this tool reads local files the deployment already owns and contributes no prompt section.
+### Tool surface
+
+#### What the model sees
+
+The model sees `taolu_network_pharmacology_feasibility`: one tool with a single required `query` string and no other parameter — no path, source selector, column name, or analysis field exists to fill. Its description states that the pre-check reads a deployment-owned asset directory in place, reports name-level hits with the ingredient and target column facts measured from each file, and returns target evidence only from sources that measurably carry a target column. Every result text carries the per-source name-level hits, the separately reported target level with its sample targets and CTD cache hit, the consulted files with their SHA-256 fingerprints, the reading limits and truncation facts, and the standing statements that a name-level hit is not target evidence and that a pre-check is not a feasibility verdict; the hit, evidence, and limitation facts travel as validated `meta` on the durable result, and that record is what the right column's network-pharmacology page folds through the `taoluNetworkPharmacology` projection key.
+
+#### Token effect
+
+The tool schema adds one property. A result's length follows the configured `maxMatches`, `maxRows`, and `maxFileBytes` bounds rather than the size of the asset directory, and an unmatched query returns no hit text at all.
 
 #### KV Cache effect
 
@@ -141,7 +152,10 @@ These limits define what the result describes and when the package is absent.
 
 - **The configured herb workbooks carry no target column** — measured against the current assets, so a name-level hit on them never produces source target evidence; the only target data is the CTD cache for compound names, and the result says which it used.
 - **A pre-check is not a verdict** — the result states inclusion and evidence facts only; it never concludes that a research direction is or is not feasible, and an unmatched name may still exist elsewhere.
-- **No session projection unit** — folding this tool's durable calls into a client-facing projection key requires the `zod` dependency the sibling tools use (`ProjectionDefinition.stateSchema` is a zod type); this package ships without it under its zero-new-dependency constraint, and `src/projection.ts` is the pure result projection. Adding the unit is deferred until dependency registration is available.
+- **The two evidence levels are never merged** — a name-level hit states only that the name appears in a source's rows, and target evidence exists only for sources whose measured header carries a target column plus the configured CTD cache; `src/projection.ts` folds those levels as the record keeps them apart.
+- **This envelope carries no feasibility verdict** — a pre-check reports what the configured sources hold, never whether a network-pharmacology study is worth running.
+- **Only the latest call is projected** — the `taoluNetworkPharmacology` key folds one `latest` run, so a page reads the most recent call and says nothing about an earlier one.
+- **Mounted only where its services are composed** — without `tools` and `sessionProjections` the fiber stays pending and neither the tool nor the key exists.
 - **Entrance mounting is registration-owned** — per REQ-W3-005 the four entry presets mount the same row, so every entry's sessions can call this tool; the rows live in the bundle's `presets/` compositions, not in this package.
 - **One call re-reads the assets** — there is no cross-call cache; a call's cost is dominated by unpacking the BATMAN part set and hashing the consulted files (seconds at the current asset sizes). Raise `requestTimeoutMs` before raising `maxFileBytes`.
 

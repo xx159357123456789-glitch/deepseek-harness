@@ -30,6 +30,8 @@ Mount the plugin where a session should search the configured MR outcome catalog
 ### Composition
 
 ```yaml
+- name: '@deepseek-ai/dsh-session'
+- name: '@deepseek-ai/dsh-session-projection'
 - name: '@deepseek-ai/dsh-system-prompt'
 - name: '@deepseek-ai/dsh-tools'
 - name: '@deepseek-ai/dsh-tool-mr'
@@ -91,7 +93,8 @@ The package is the minimum slice of the research-workbench MR module: the candid
 | [`src/match.ts`](src/match.ts) | CJK detection, term normalization, the bounded scan |
 | [`src/result.ts`](src/result.ts) | Per-status conclusions, the licensing declaration, the boundary statement |
 | [`src/tool.ts`](src/tool.ts) | Tool schema, run outcome, model-facing text, presentation |
-| [`src/wire.ts`](src/wire.ts) | Protocol bounds and the result validation schema |
+| [`src/projection.ts`](src/projection.ts) | The `taoluMr` Session projection unit a client reads |
+| [`src/wire.ts`](src/wire.ts) | Protocol bounds, the result validation schema, and the projection schemas |
 | [`src/config.ts`](src/config.ts) | The required-fields config schema and its ceiling check |
 
 ### Data model
@@ -126,7 +129,7 @@ Read these pages when the package contract is not enough.
 
 #### What the model sees
 
-The model sees one `taolu_mr_catalog_search` schema with a single optional `query` string — no path, URL, source-file, population-filter, or analysis field exists to fill. Its description states that the tool searches candidate outcome GWAS catalog entries, reports each file's SHA-256 and the search time, and never runs an MR analysis, validates no instrumental variables, or returns a causal estimate. The result text states the per-status conclusion, the per-source row counts with file provenance, every match's accession, phenotype, population, sample size, stored licensing status, and file/sheet/row provenance, and the limitations; the same facts travel as validated `meta`.
+The model sees one `taolu_mr_catalog_search` schema with a single optional `query` string — no path, URL, source-file, population-filter, or analysis field exists to fill. Its description states that the tool searches candidate outcome GWAS catalog entries, reports each file's SHA-256 and the search time, and never runs an MR analysis, validates no instrumental variables, or returns a causal estimate. The result text states the per-status conclusion, the per-source row counts with file provenance, every match's accession, phenotype, population, sample size, stored licensing status, and file/sheet/row provenance, and the limitations; the same facts travel as validated `meta`, which is the record the right column's MR page folds through the `taoluMr` projection key. A `no_match` and a `need_english_query` settlement each keep their own presented status rather than reading as a failure.
 
 #### Token effect
 
@@ -147,7 +150,7 @@ These limits define what the result describes and when the package is absent.
 - **The UKB and Finngen catalogs carry no population or sample-size column** — those fields are `null` on their rows instead of assumed from the catalogs' usual ancestry scope.
 - **A CJK query is never scanned** — the run asks for an English name and carries the catalogs' row counts, so a language barrier can never be reported as an empty catalog.
 - **Reads are bounded and say so** — a catalog declaring more rows than `maxRows` reads is marked `rowsTruncated`, and a match list beyond `maxMatches` reports its unbounded total.
-- **Mounted only where its services are composed** — without `tools` (and the `systemPrompt` service `dsh-tools` injects) the fiber stays pending and no tool exists.
+- **Mounted only where its services are composed** — without `tools`, `sessionProjections` (and the `systemPrompt` service `dsh-tools` injects) the fiber stays pending and neither the tool nor the key exists.
 - **A missing or oversized catalog fails loudly** — activation refuses the composition; nothing silently degrades to a partial catalog set.
 
 <a id="dev-note"></a>

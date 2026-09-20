@@ -1,13 +1,13 @@
 /**
- * The pure projection of one settled pre-check result into what the model and
- * the client read: the model-facing text block, the pending-call card, and the
- * completed-call card.
+ * The pure presentation projections of one settled pre-check result into what
+ * the model and the client read: the model-facing text block, the pending-call
+ * card, and the completed-call card.
  *
  * Every projection is a function of the value it projects. The text names the
  * two evidence levels separately — a name-level hit is never phrased as
  * target evidence — and prints the run's own limitations, so the model never
  * reads a claim the result does not carry.
- * @module @deepseek-ai/dsh-tool-network-pharmacology/projection
+ * @module @deepseek-ai/dsh-tool-network-pharmacology/presentation
  */
 
 import type { GenericCallView, ToolResult } from '@deepseek-ai/dsh-tools'

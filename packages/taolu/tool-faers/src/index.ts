@@ -1,7 +1,7 @@
 /**
  * `@deepseek-ai/dsh-tool-faers`: the one model-facing FAERS signal precheck
  * tool, `taolu_faers_signal_precheck`, over a deployment-configured FAERS
- * PostgreSQL source.
+ * PostgreSQL source, plus the `taoluFaers` Session projection a client reads.
  *
  * This package adapts the upstream `taolu-business` FAERS pure logic — drug
  * matching and report exploration validation — into one tool whose database
@@ -22,9 +22,11 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-session-projection'
 import type { FaersConfig } from './types.ts'
 import { assertConfigBounds } from './config.ts'
 import { FAERS_PLUGIN_NAME } from './constants.ts'
+import { taoluFaersProjectionDefinition } from './projection.ts'
 import { applyTaoluFaersTool } from './tool.ts'
 
 /** The plugin config schema the Loader validates a row's `config` against. */
@@ -38,7 +40,18 @@ export {
   FAERS_TOOL_NAME,
 } from './constants.ts'
 export type { FaersMode } from './constants.ts'
-export type { FaersConfig } from './types.ts'
+export type {
+  FaersConfig,
+  TaoluFaersPresentedRun,
+  TaoluFaersPresentedStatus,
+  TaoluFaersProjection,
+  TaoluFaersProjectionState,
+  TaoluFaersRun,
+  TaoluFaersRunInput,
+  TaoluFaersSettledStatus,
+  TaoluFaersStatus,
+} from './types.ts'
+export { faersResultMeta } from './wire.ts'
 export {
   faersEnvVariableNames,
   resolveFaersConnection,
@@ -47,20 +60,21 @@ export {
 /** Stable Cordis plugin name. */
 export const name = FAERS_PLUGIN_NAME
 
-/** Services the tool contributes to. */
-export const inject = ['tools']
+/** Services the tool and its projection contribute to. */
+export const inject = ['tools', 'sessionProjections']
 
 /**
- * Register the FAERS signal precheck tool.
+ * Register the FAERS signal precheck tool and its projection.
  *
  * Activation validates the configuration bounds, so a deployment whose bounds
  * cannot produce a valid reading fails at load. The credentials and the
  * source are read per call, so activation opens no socket.
- * @param ctx - context carrying `tools`.
+ * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link FaersConfig}.
  * @throws {Error} when a configured bound is outside its ceiling.
  */
 export function apply(ctx: Context, config: FaersConfig): void {
   assertConfigBounds(config)
+  ctx.sessionProjections.register(taoluFaersProjectionDefinition)
   applyTaoluFaersTool(ctx, config)
 }

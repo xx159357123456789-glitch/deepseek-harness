@@ -1,6 +1,6 @@
 /**
- * The product rules of the literature feasibility capability, and the two
- * constants that name its protocol identity.
+ * The product rules of the literature feasibility capability, and the constants
+ * that name its protocol identity.
  *
  * These values come from the archived taolu implementation this package
  * migrates (`taolu-integrations/src/literature-provider.ts` and
@@ -13,15 +13,84 @@
  * @module @deepseek-ai/dsh-tool-literature/constants
  */
 
-/** Tool name this capability registers and the projection folds. */
+/**
+ * Tool name of the drafting step: the model drafts term slots and the relations
+ * between them, and this tool only validates, normalizes, and records them.
+ */
+export const TAOLU_LIT_DECOMPOSE_TOOL_NAME = 'taolu_literature_decompose_topic'
+
+/**
+ * Tool name of the expansion step: the model relays the structure the user
+ * confirmed, and this tool resolves it into searchable English terms.
+ */
+export const TAOLU_LIT_EXPAND_TOOL_NAME = 'taolu_literature_expand_plan'
+
+/**
+ * Tool name of the execution step: it measures the expression the user
+ * confirmed, verbatim, and never derives one of its own.
+ */
+export const TAOLU_LIT_EXECUTE_TOOL_NAME = 'taolu_literature_execute_query'
+
+/**
+ * The tool name this capability registered before the three-step flow. It stays
+ * part of the protocol identity because the `taoluLit` projection still folds
+ * this name's durable `tool/call` and `tool/result` events, so a session
+ * written by an earlier build replays to a readable run record.
+ */
 export const TAOLU_LIT_TOOL_NAME = 'taolu_literature_feasibility'
 
 /**
- * Version of the tool-result `meta` payload, the projection wire value, and the
- * output schema's `metaVersion` constant. A reader refuses a payload whose
- * version differs, so a shape change cannot be mistaken for current data.
- * Independent of `SESSION_FORMAT_VERSION`: the durable `tool/result` events are
- * unchanged.
+ * Every tool name this capability registers, in flow order: draft, expand, run.
+ * The `taoluLit` projection folds exactly this set, plus
+ * {@link TAOLU_LIT_TOOL_NAME} for historical sessions.
+ */
+export const TAOLU_LIT_TOOL_NAMES = [
+  TAOLU_LIT_DECOMPOSE_TOOL_NAME,
+  TAOLU_LIT_EXPAND_TOOL_NAME,
+  TAOLU_LIT_EXECUTE_TOOL_NAME,
+] as const
+
+/** One tool name this capability registers. */
+export type TaoluLitToolName = typeof TAOLU_LIT_TOOL_NAMES[number]
+
+/**
+ * Stable refusal codes of the drafting and expansion steps, and the one refusal
+ * type both `decompose` and `expand` share.
+ *
+ * A refusal names the rule the caller's argument broke, so the model can
+ * correct that one rule and resend; the drafting tools correct nothing
+ * themselves. The set is separate from
+ * {@link import('./errors.ts').TaoluLitErrorCode}, which names the failures of
+ * the PubMed path and is what a settled run reports.
+ */
+export const TAOLU_LIT_STRUCTURE_REFUSALS = {
+  /** The topic is blank, or longer than the configured request bound. */
+  INVALID_TOPIC: 'INVALID_TOPIC',
+  /** The call carries no term slot, or more than the protocol's slot bound. */
+  TERMS_OUT_OF_BOUNDS: 'TERMS_OUT_OF_BOUNDS',
+  /** One term slot, or one relayed proposal field, exceeds its character bound. */
+  TERM_TOO_LONG: 'TERM_TOO_LONG',
+  /** One term slot is blank after trimming. */
+  EMPTY_TERM_SLOT: 'EMPTY_TERM_SLOT',
+  /** Two term slots carry the same text, case-insensitively. */
+  DUPLICATE_TERM_SLOT: 'DUPLICATE_TERM_SLOT',
+  /** `relations` does not carry exactly one operator fewer than `terms` carries slots. */
+  RELATIONS_LENGTH_MISMATCH: 'RELATIONS_LENGTH_MISMATCH',
+  /** `omit` removed every expansion term of one slot. */
+  EMPTY_TERM_GROUP: 'EMPTY_TERM_GROUP',
+} as const
+
+/** One stable refusal code of the drafting and expansion steps. */
+export type TaoluLitStructureRefusalCode
+  = typeof TAOLU_LIT_STRUCTURE_REFUSALS[keyof typeof TAOLU_LIT_STRUCTURE_REFUSALS]
+
+/**
+ * Version of every `tool/result.meta` payload this capability persists, and of
+ * the projection wire value. A reader refuses a payload whose version differs,
+ * so a shape change cannot be mistaken for current data. The three payload
+ * families (draft, plan, run) share this version because each carries the tool
+ * name that produced it, which is what tells them apart. Independent of
+ * `SESSION_FORMAT_VERSION`: the durable `tool/result` events are unchanged.
  */
 export const TAOLU_LIT_META_VERSION = 1
 

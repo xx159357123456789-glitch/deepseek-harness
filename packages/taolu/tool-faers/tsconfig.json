@@ -16,10 +16,19 @@
       "path": "../../llm/llm"
     },
     {
+      "path": "../../core/session"
+    },
+    {
       "path": "../../core/tools"
     },
     {
+      "path": "../../session/session-projection"
+    },
+    {
       "path": "../../util/timeout"
+    },
+    {
+      "path": "../../util/values"
     }
   ]
 }

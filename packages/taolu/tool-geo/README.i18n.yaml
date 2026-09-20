@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/taolu/tool-geo/README.md
-README.md: 2850896fe2b1eb4423863125df93668c3e88381b
+README.md: 445cdf50d1886454de35b131abc34517db0cd7b0
 README.zh.md: fc3307cf1bfd893501e55307f8bfd68aeb03367f

@@ -41,6 +41,16 @@ const ROW_CONFIG: TaoluGeoConfig = {
   userAgent: 'DSH-Tool-Geo-Composed',
 }
 
+/** The YAML lines under the plugin row, derived from ROW_CONFIG. */
+const ROW_CONFIG_LINES = [
+  `    ncbiEmail: '${ROW_CONFIG.ncbiEmail}'`,
+  `    requestTimeoutMs: ${ROW_CONFIG.requestTimeoutMs}`,
+  `    cacheTtlMs: ${ROW_CONFIG.cacheTtlMs}`,
+  `    maxSamples: ${ROW_CONFIG.maxSamples}`,
+  `    maxMatrixBytes: ${ROW_CONFIG.maxMatrixBytes}`,
+  `    userAgent: '${ROW_CONFIG.userAgent}'`,
+]
+
 afterEach(async () => {
   await context?.fiber.dispose()
   context = undefined
@@ -62,12 +72,7 @@ async function loadComposition(): Promise<Context> {
     "- name: '@deepseek-ai/dsh-tools'",
     "- name: '@deepseek-ai/dsh-tool-geo'",
     '  config:',
-    "    ncbiEmail: 'composed@example.org'",
-    '    requestTimeoutMs: 5000',
-    '    cacheTtlMs: 604800000',
-    '    maxSamples: 5000',
-    '    maxMatrixBytes: 33554432',
-    "    userAgent: 'DSH-Tool-Geo-Composed'",
+    ...ROW_CONFIG_LINES,
     '',
   ].join('\n'))
 
@@ -225,12 +230,7 @@ describe('real Loader composition', () => {
       "- name: '@deepseek-ai/dsh-tools'",
       "- name: '@deepseek-ai/dsh-tool-geo'",
       '  config:',
-      "    ncbiEmail: 'composed@example.org'",
-      '    requestTimeoutMs: 5000',
-      '    cacheTtlMs: 604800000',
-      '    maxSamples: 5000',
-      '    maxMatrixBytes: 33554432',
-      "    userAgent: 'DSH-Tool-Geo-Composed'",
+      ...ROW_CONFIG_LINES,
       '',
     ].join('\n'))
 

@@ -30,6 +30,8 @@ kind: "package-reference"
 ### 组合
 
 ```yaml
+- name: '@deepseek-ai/dsh-session'
+- name: '@deepseek-ai/dsh-session-projection'
 - name: '@deepseek-ai/dsh-system-prompt'
 - name: '@deepseek-ai/dsh-tools'
 - name: '@deepseek-ai/dsh-tool-mr'
@@ -91,7 +93,8 @@ kind: "package-reference"
 | [`src/match.ts`](src/match.ts) | 中日韩文本识别、检索词归一化、有界扫描 |
 | [`src/result.ts`](src/result.ts) | 各状态结论文本、许可声明、边界声明 |
 | [`src/tool.ts`](src/tool.ts) | 工具 schema、运行结果、模型可见文本、呈现 |
-| [`src/wire.ts`](src/wire.ts) | 协议边界与结果校验 schema |
+| [`src/projection.ts`](src/projection.ts) | 客户端读取的 `taoluMr` 会话投影单元 |
+| [`src/wire.ts`](src/wire.ts) | 协议边界、结果校验 schema 与投影 schema |
 | [`src/config.ts`](src/config.ts) | 全必填配置 schema 及其上限检查 |
 
 ### 数据模型
@@ -126,7 +129,7 @@ kind: "package-reference"
 
 #### 模型所见
 
-模型看到一份 `taolu_mr_catalog_search` schema，只有一个可选的 `query` 字符串——不存在路径、URL、来源文件、人群过滤或分析类字段可填。其描述说明该工具检索候选结局 GWAS 目录条目、报告每个文件的 SHA-256 与检索时间，绝不运行 MR 分析、绝不核验工具变量、绝不返回因果估计。结果文本陈述各状态结论文本、带文件来源的各目录行数、每条命中的 accession、表型、人群、样本量、按原样存储的许可状态、文件/工作表/行级来源，以及全部限制；同样的字段以校验过的 `meta` 形式携带。
+模型看到一份 `taolu_mr_catalog_search` schema，只有一个可选的 `query` 字符串——不存在路径、URL、来源文件、人群过滤或分析类字段可填。其描述说明该工具检索候选结局 GWAS 目录条目、报告每个文件的 SHA-256 与检索时间，绝不运行 MR 分析、绝不核验工具变量、绝不返回因果估计。结果文本陈述各状态结论文本、带文件来源的各目录行数、每条命中的 accession、表型、人群、样本量、按原样存储的许可状态、文件/工作表/行级来源，以及全部限制；同样的字段以校验过的 `meta` 形式携带，该记录正是右栏 MR 页面经 `taoluMr` 投影键折叠的值。`no_match` 与 `need_english_query` 各自保持自己的呈现状态，而不会被读成失败。
 
 #### Token 影响
 
@@ -147,7 +150,7 @@ schema 新增一个可选属性。结果长度取决于配置的 `maxMatches` �
 - **UKB 与 Finngen 目录不含人群或样本量列**——这些字段在其行上为 `null`，而不是按目录惯常的人群范围代填。
 - **中日韩查询绝不扫描**——运行会要求英文名并携带目录行数，语言障碍绝不会被报告成空目录。
 - **读取有界且明说**——目录声明的行数超过 `maxRows` 时标记 `rowsTruncated`，命中超过 `maxMatches` 时报告未截断总数。
-- **仅在服务被组合处挂载**——缺少 `tools`（以及 `dsh-tools` 注入的 `systemPrompt` 服务）时 fiber 保持 pending，工具不存在。
+- **仅在服务被组合处挂载**——缺少 `tools`、`sessionProjections`（以及 `dsh-tools` 注入的 `systemPrompt` 服务）时 fiber 保持 pending，工具与投影键都不存在。
 - **目录缺失或超限即大声失败**——激活拒绝该组合；绝不静默退化成残缺目录集。
 
 <a id="dev-note"></a>

@@ -5,7 +5,7 @@
  * default. All six fields are required: a missing or non-positive bound would
  * silently read nothing or run unbounded, and a blank `dataPath` names no
  * dictionary, so every such value fails loudly with the field named.
- * @module @deepseek-ai/dsh-tool-nhanes/config
+ * @module @deepseek-ai/dsh-nhanes-dictionary/config
  */
 
 import type { TaoluNhanesConfig } from './types.ts'
@@ -35,5 +35,5 @@ export function assertNhanesConfig(config: TaoluNhanesConfig): void {
       problems.push(`${field} must be a positive integer, got ${String(value)}`)
     }
   }
-  if (problems.length > 0) throw new Error(`dsh-tool-nhanes: invalid configuration: ${problems.join('; ')}`)
+  if (problems.length > 0) throw new Error(`dsh-nhanes-dictionary: invalid configuration: ${problems.join('; ')}`)
 }

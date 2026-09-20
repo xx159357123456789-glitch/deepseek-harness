@@ -185,7 +185,7 @@ describe('taoluGeo projection unit', () => {
     expect(state.latest?.status).toBe('unavailable')
     expect(state.latest?.outcome).toBe('notFound')
     if (state.latest?.result?.outcome === 'notFound') {
-      expect(state.latest.result.totalSamples).toBeUndefined()
+      expect('totalSamples' in state.latest.result).toBe(false)
       expect(state.latest.result.detail).toContain('HTTP 404')
     }
     expect(state.pendingCallIds).toEqual([])

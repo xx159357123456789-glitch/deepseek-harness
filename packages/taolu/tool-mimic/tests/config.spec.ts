@@ -34,7 +34,8 @@ describe('Config schema', () => {
   it('accepts a full configuration and rejects a missing field', () => {
     expect(Config(validConfig())).toMatchObject({ connectionEnvPrefix: 'MIMIC_PG', sslMode: 'require' })
     const incomplete = validConfig()
-    delete (incomplete as Record<string, unknown>).connectionEnvPrefix
+    // The deletion is the point: the record view lets the required field go.
+    delete (incomplete as unknown as Record<string, unknown>).connectionEnvPrefix
     expect(() => Config(incomplete)).toThrow()
   })
 })
@@ -54,7 +55,8 @@ describe('assertConfigBounds', () => {
       assertConfigBounds(validConfig({ icdCodesPath: '  ' }))
     }).toThrow(/icdCodesPath/)
     expect(() => {
-      assertConfigBounds(validConfig({ sslMode: 'prefer' }))
+      // The payload deliberately carries a mode outside the declared pair.
+      assertConfigBounds({ ...validConfig(), sslMode: 'prefer' } as unknown as TaoluMimicConfig)
     }).toThrow(/sslMode/)
   })
 

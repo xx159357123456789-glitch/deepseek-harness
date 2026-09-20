@@ -1,12 +1,13 @@
 /**
  * `@deepseek-ai/dsh-tool-literature`: the model-facing
- * `taolu_literature_feasibility` tool over PubMed, plus the `taoluLit` Session
- * projection a client reads.
+ * `taolu_literature_decompose_topic`, `taolu_literature_expand_plan`, and
+ * `taolu_literature_execute_query` tools over PubMed, plus the `taoluLit`
+ * Session projection a client reads.
  *
  * The package combines the Service Definition, Provider, and Consumer roles of
  * its capability: one PubMed path through the existing `ctx.web` seam, the
- * product rules that turn a request into expressions, and one tool that
- * consumes both. A general research-module registry is deferred until a second
+ * product rules that turn a request into expressions, and three tools that
+ * consume both. A general research-module registry is deferred until a second
  * module needs a shared operation.
  *
  * Activation validates its configuration, so a deployment that cannot run fails
@@ -30,7 +31,21 @@ import { applyTaoluLitTool } from './tool.ts'
 /** The plugin config schema the Loader validates a row's `config` against. */
 export { Config, MAX_PUBMED_RETRIES, PUBMED_EUTILS_BASE_URL } from './config.ts'
 export { TaoluLitError, type TaoluLitErrorCode } from './errors.ts'
-export { TAOLU_LIT_META_VERSION, TAOLU_LIT_TOOL_NAME, TRANSLATION_UNAVAILABLE } from './constants.ts'
+/**
+ * The three tool names this capability registers, in flow order — draft,
+ * expand, run — beside the aggregate list a consumer iterates and
+ * {@link TAOLU_LIT_TOOL_NAME}, the name it registered before the split, which
+ * the `taoluLit` projection still folds for historical sessions.
+ */
+export {
+  TAOLU_LIT_DECOMPOSE_TOOL_NAME,
+  TAOLU_LIT_EXECUTE_TOOL_NAME,
+  TAOLU_LIT_EXPAND_TOOL_NAME,
+  TAOLU_LIT_META_VERSION,
+  TAOLU_LIT_TOOL_NAME,
+  TAOLU_LIT_TOOL_NAMES,
+  TRANSLATION_UNAVAILABLE,
+} from './constants.ts'
 export type { TaoluLitConfig } from './types.ts'
 
 /** Stable Cordis plugin name. */

@@ -30,6 +30,8 @@ Mount the plugin where a session should be able to precheck MIMIC cohort feasibi
 ### Composition
 
 ```yaml
+- name: '@deepseek-ai/dsh-session'
+- name: '@deepseek-ai/dsh-session-projection'
 - name: '@deepseek-ai/dsh-tools'
 - name: '@deepseek-ai/dsh-tool-mimic'
   config:
@@ -110,7 +112,9 @@ The business logic is ported from the taolu owner modules (`mimic-cohort-count.t
 | [`src/knowledge-base.ts`](src/knowledge-base.ts) | In-place knowledge-base reads and their SHA-256 snapshot |
 | [`src/baseline.ts`](src/baseline.ts) | The ported baseline contract for the follow-up analysis stage |
 | [`src/tool.ts`](src/tool.ts) | Tool schema, run order, concurrency gate, output schema |
-| [`src/result.ts`](src/result.ts) | The model-facing text of one result |
+| [`src/result.ts`](src/result.ts) | The model-facing text of one result, and the durable envelope one settled call persists |
+| [`src/projection.ts`](src/projection.ts) | The `taoluMimic` Session projection unit a client reads |
+| [`src/wire.ts`](src/wire.ts) | Protocol bounds, the durable presentation envelope, and the projection schemas |
 | [`src/config.ts`](src/config.ts) | The required configuration schema and activation bounds |
 | [`src/errors.ts`](src/errors.ts) | The one stable error type and its codes |
 
@@ -141,7 +145,15 @@ Read these pages when the package contract is not enough.
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as this package registers no system-prompt section: its model-facing effect is carried entirely by the `taolu_mimic_cohort_feasibility` tool schema and the per-call result text it renders.
+### Tool surface
+
+#### What the model sees
+
+The model sees `taolu_mimic_cohort_feasibility`: one tool with three required parameters — `cohortId`, `basePopulation` (`icu` or `hospital`), and the ordered `criteria` list — and no host, credential, path, or SQL field exists to fill. Its description states that the pre-check counts the funnel step by step inside a read-only transaction, reports the availability of the fields the definition needs, and attaches the knowledge-base files' SHA-256 provenance. The result text states the status and verdict, the per-step funnel with its `executed` semantics, the field availability report, the consulted-file fingerprints, the standing statement that a reported count is not a qualified sample size, and the limitations; an `incomplete_source` run reports every step as unexecuted rather than as a zero exclusion. A settled call also persists an aggregate envelope on the durable result — the funnel, the verdict with its fixed threshold, the source identity, the observation time, and the limitations — which is the value the right column's MIMIC page folds through the `taoluMimic` projection key; the envelope drops the knowledge-base snapshot, the field-availability report, and the definition hash, which stay on the tool value, and no field of it can carry a patient-level row.
+
+#### Token effect
+
+The tool schema adds three properties. A result's length follows the submitted criteria and the configured `maxIcdDiseaseNames`, `maxSqlTemplateFiles`, and `maxSqlTemplateBytes` bounds rather than the size of the MIMIC source, and a run that never executed the count statement carries no funnel counts at all.
 
 #### KV Cache effect
 
@@ -158,8 +170,9 @@ These limits define what a result describes and what this package does not own.
 - **`sslMode: require` encrypts without verifying the server identity** — a deployment that needs identity verification must front the source with a tunnel it controls; no CA configuration exists in this package.
 - **SCRAM passwords are hashed as UTF-8 without `saslprep`** — a deployment whose password uses composed Unicode forms must keep one stable form.
 - **The baseline contract has no tool surface yet** — `parseMimicBaselineResult` is exported for the follow-up analysis stage and is not called by the presales tool.
-- **Deployment wiring is deferred** — the tool is not yet harvested into the generated tool catalog, and the aggregate TypeScript solutions, group README row, and Model Experience gate entry for this package are separate owner-local changes.
 - **The connection is exercised against scripted sockets, not a live MIMIC source** — the specs prove the protocol conversations; a live source check is a deployment concern with real credentials injected by the environment.
+- **A result stored before this release carries no envelope** — the MIMIC page folds the aggregate envelope the tool persists from this release on; an older record, and a nested call the registry never projects, fold as a legacy record, and the page states that instead of presenting a reading.
+- **Mounted only where its services are composed** — without `tools` and `sessionProjections` the fiber stays pending and neither the tool nor the key exists.
 
 <a id="dev-note"></a>
 ### Dev Note

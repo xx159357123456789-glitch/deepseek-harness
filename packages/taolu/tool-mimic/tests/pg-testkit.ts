@@ -28,7 +28,7 @@ export function createScriptedPg(
 ): { socket: Duplex } & ScriptedPg {
   const received: ReceivedMessage[] = []
   const written: Buffer[] = []
-  let pending = Buffer.alloc(0)
+  let pending: Buffer = Buffer.alloc(0)
   const api = {
     send: (buffers: Buffer[]): void => {
       socket.push(Buffer.concat(buffers))
@@ -62,7 +62,7 @@ export function attachScriptedTcp(
 ): ScriptedPg {
   const received: ReceivedMessage[] = []
   const written: Buffer[] = []
-  let pending = Buffer.alloc(0)
+  let pending: Buffer = Buffer.alloc(0)
   const api = {
     send: (buffers: Buffer[]): void => {
       socket.write(Buffer.concat(buffers))

@@ -61,6 +61,12 @@ kind: "package-reference"
 | `{ modelInvocable: false, userInvocable: true }` | 排除 | 包含 |
 | `{ modelInvocable: false, userInvocable: false }` | 排除 | 排除 |
 
+### 可见性贡献
+
+消费方看到的是自己那份视图的目录：只有当为该视图注册的每个可见性贡献都放行时，`list()`、`snapshot()` 与 `get()` 才会返回某个 skill。插件用 `ctx.skills.registerVisibility(create)` 添加贡献，它落入调用上下文的层——作用域上下文（agent preset 的常驻挂载）只为其 scope 过滤，未作用域的上下文为每个调用方过滤——并返回将其移除的 Cordis disposer。贡献在全局层与观察 scope 的链上以 AND 组合，因此近层只会收窄远层而不会将其替换；同一层内重名会抛错。`get()` 对被滤掉的 skill 返回 `undefined`，面向模型的目录与 `skill` 加载器传入同一份视图选项，所以两者不会对哪些 skill 可见产生分歧。注册与处置不改变已完成的目录：过滤器在每次读取时运行，位于发现缓存之外。
+
+贡献为被询问的那个调用方做判断，`SkillViewOptions.agent` 在视图有调用方时携带该 agent。没有 agent 的消费方——`dsh-api-session-controller` 中服务休眠 Session 的冷会话技能目录——传入 `undefined`，由每个贡献自行决定该情形；taolu 产品放行这类调用方，使休眠会话仍能列出完整目录。提供方从不读取 `agent`：它们拿到的是同一个借用选项对象，只读取其中的 `SkillLookupOptions` 约定。
+
 ### 可观察的成功与失败
 
 任意提供方报告的 skill 都会出现在合并目录中，按其精确 kebab-case 名称加载即可返回正文；无效名称返回无结果而非抛错。发现失败的提供方会被记录并跳过，观测被标记为不完整，因此消费方保留其最后一份可用目录；显式的不完整观测仍会贡献其候选项。格式错误的候选项会快速失败——注册表在缓存或返回任何内容之前，会先验证名称、描述、调用布尔值与提供方归属。

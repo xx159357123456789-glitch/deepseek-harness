@@ -30,6 +30,8 @@ kind: "package-reference"
 ### 组合
 
 ```yaml
+- name: '@deepseek-ai/dsh-session'
+- name: '@deepseek-ai/dsh-session-projection'
 - name: '@deepseek-ai/dsh-system-prompt'
 - name: '@deepseek-ai/dsh-tools'
 - name: '@deepseek-ai/dsh-tool-network-pharmacology'
@@ -91,9 +93,10 @@ kind: "package-reference"
 | [`src/reader.ts`](src/reader.ts) | 有界原位读取：字节上限的描述符、OOXML 容器、共享字符串与工作表部件、缓存结构 |
 | [`src/sources.ts`](src/sources.ts) | 五个来源声明、归一化与匹配、两级证据、三态来源失败 |
 | [`src/result.ts`](src/result.ts) | 规范结果信封与局限的组装 |
-| [`src/projection.ts`](src/projection.ts) | 模型侧文本与客户端卡片 |
+| [`src/presentation.ts`](src/presentation.ts) | 模型侧文本与客户端卡片 |
+| [`src/projection.ts`](src/projection.ts) | 客户端读取的 `taoluNetworkPharmacology` 会话投影单元 |
 | [`src/tool.ts`](src/tool.ts) | 工具 schema、请求校验、失败映射 |
-| [`src/wire.ts`](src/wire.ts) | 协议上限、配置上限、声明的输出 schema、元数据校验 |
+| [`src/wire.ts`](src/wire.ts) | 协议上限、配置上限、声明的输出 schema、元数据校验与投影 schema |
 | [`src/config.ts`](src/config.ts) | 全必填的配置 schema 及其上限检查 |
 | [`src/types.ts`](src/types.ts) | 与客户端读者共享的结果词汇 |
 
@@ -127,7 +130,15 @@ kind: "package-reference"
 <a id="model-experience"></a>
 ## 模型体验
 
-无，本工具只读取部署已有的本地文件，不贡献任何提示词段落。
+### 工具面
+
+#### 模型看到什么
+
+模型看到 `taolu_network_pharmacology_feasibility`：一个工具，唯一必填参数是 `query` 字符串，没有其他参数——不存在路径、来源选择器、列名或分析类字段可供填写。其描述说明该预检就地读取部署方自有的资产目录，报告名称级命中及其从各文件实测到的成分列与靶点列事实，且只从实测携带靶点列的来源给出靶点证据。每条结果文本携带逐来源的名称级命中、分开报告的靶点层级及其样本靶点与 CTD 缓存命中、带 SHA-256 指纹的已查阅文件、阅读限度与截断事实，以及「药名命中不是靶点证据」「预检不是可行性结论」这两条恒常声明；命中、证据与限制这些事实以已校验的 `meta` 随持久结果携带，而该记录正是右栏网络药理页经 `taoluNetworkPharmacology` 投影键折叠的值。
+
+#### Token 影响
+
+工具 schema 增加一个属性。结果长度取决于配置的 `maxMatches`、`maxRows` 与 `maxFileBytes` 上限，而不是资产目录的规模；未命中的查询完全不携带命中文本。
 
 #### KV 缓存影响
 
@@ -141,7 +152,10 @@ kind: "package-reference"
 
 - **已配置的药名工作簿不含靶点列** —— 对当前资产实测如此，因此对它们的药名级命中不会产生来源靶点证据；唯一的靶点数据是面向化合物名的 CTD 缓存，结果会说明本次使用的是哪一个。
 - **预检不是结论** —— 结果只陈述收录与证据事实；它绝不会断定某个研究方向可行或不可行，未命中的名称也可能在别处存在。
-- **没有会话投影单元** —— 把本工具的持久调用折叠为客户端投影键需要兄弟工具使用的 `zod` 依赖（`ProjectionDefinition.stateSchema` 是 zod 类型）；本包在零新增依赖约束下不携带它，`src/projection.ts` 是纯结果投影。待依赖注册可用后再补装该单元。
+- **两级证据绝不合并** —— 药名级命中只说明该名称出现在来源的行中；靶点证据只存在于实测携带靶点列的来源与部署方配置的 CTD 缓存中，`src/projection.ts` 按记录本来的分界折叠这两级。
+- **本信封不携带可行性结论** —— 预检只报告已配置来源里有什么，绝不判断网络药理学研究是否值得开展。
+- **只投影最近一次调用** —— `taoluNetworkPharmacology` 键只折叠一个 `latest` 运行，页面读到最近一次调用，对更早的调用不作陈述。
+- **仅在其服务被组合处挂载** —— 缺少 `tools` 与 `sessionProjections` 时该 fiber 保持 pending，工具与投影键都不存在。
 - **入口挂载由注册面决定** —— 按 `REQ-W3-005`，四个入口预设挂载同一行，任何入口的会话都能调用本工具；挂载行位于 bundle 的 `presets/` 组合中，不在本包内。
 - **一次调用即重新读取资料** —— 没有跨调用缓存；单次调用的开销由 BATMAN 部件解包与所读文件的哈希主导（按当前资产规模为秒级）。先提高 `requestTimeoutMs`，再提高 `maxFileBytes`。
 

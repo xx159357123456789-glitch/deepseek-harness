@@ -1,14 +1,20 @@
 /**
- * The product rules of literature feasibility: how a request becomes a PubMed
- * expression, which evidence a repetition pre-check rests on, and which
- * neighbouring topics the candidate articles suggest.
+ * The product rules of literature feasibility: what one relayed structure
+ * normalizes to, how a term slot expands into searchable English terms, how the
+ * slots assemble into one PubMed expression, which evidence a repetition
+ * pre-check rests on, and which neighbouring topics the candidate articles
+ * suggest.
  *
- * Every rule here is the archived taolu implementation's, carried over
- * unchanged: the phrase-quoting and field scoping of one term, the
- * deduplication and subset removal of a term group, the bibliometric
- * conjunction, the candidate-seed filter, and the ratio and coverage bounds that
- * read the pre-check. Nothing here performs I/O; {@link import('./pubmed.ts')}
- * owns every request.
+ * The rules carried over from the archived taolu implementation are the phrase
+ * quoting and field scoping of one term, the deduplication and subset removal
+ * of a term group, the bibliometric conjunction, the candidate-seed filter, and
+ * the ratio and coverage bounds that read the pre-check. The drafting rules —
+ * structure normalization, curated override, `omit`, and left-associative
+ * assembly — are this capability's own, and they are the only place an
+ * expression is built. Nothing here performs I/O;
+ * {@link import('./pubmed.ts')} owns every request, and nothing here decides a
+ * refusal's wire identity: an outcome is a value, and
+ * {@link import('./tool.ts')} turns it into the registry's error.
  * @module @deepseek-ai/dsh-tool-literature/analyze
  */
 
@@ -21,8 +27,19 @@ import {
   CURATED_TOPIC_TRANSLATIONS,
   MAX_SEED_TERM_CHARS,
   MIN_SEED_TERM_CHARS,
+  type TaoluLitStructureRefusalCode,
 } from './constants.ts'
 import type { TaoluLitEvidenceLevel } from './wire.ts'
+import {
+  type TaoluLitDraft,
+  type TaoluLitDraftArgs,
+  type TaoluLitPlan,
+  type TaoluLitPlanArgs,
+  type TaoluLitPlanSlot,
+  type TaoluLitPlanTerm,
+  type TaoluLitRelation,
+  WIRE_BOUNDS,
+} from './wire.ts'
 
 /** A definite coverage judgement; `indeterminate` is not a measurement. */
 export type TaoluLitDefiniteEvidenceLevel = Exclude<TaoluLitEvidenceLevel, 'indeterminate'>
@@ -116,16 +133,229 @@ export function removeSubsetTerms(terms: readonly string[]): string[] {
   }))
 }
 
+/** One term slot's expansions under `OR`, wrapped in one group so it is one conjunct. */
+function groupExpression(terms: readonly string[]): string {
+  return `(${terms.map(term => quotePubmedTerm(term)).join(' OR ')})`
+}
+
 /**
- * The volume expression of one topic: its resolved terms alternated under `OR`
- * and wrapped in one group, so a multi-term topic is one conjunct. This
- * function performs the group's single subset removal, so a term a longer
- * comma-bearing term extends never reaches the expression twice.
- * @param terms - the resolved topic terms.
- * @returns the complete expression.
+ * Assemble one expression from the slot groups and the operators between them.
+ *
+ * Same-slot terms are alternated under `OR` inside one group; the groups are
+ * then joined strictly left-associatively, so three slots and two operators
+ * yield `((G1 op1 G2) op2 G3)`. The parenthesis placement is fixed by this
+ * function, not by the caller: the structure the drafting step accepted cannot
+ * express a right-nested group such as `A OR (B AND C)`, and a caller that
+ * needs one supplies the finished expression instead.
+ * @param groups - one term list per term slot, in slot order.
+ * @param relations - one operator fewer than `groups`; `relations[i]` joins `groups[i]` and `groups[i + 1]`.
+ * @returns the left-associative, fully parenthesized expression.
  */
-export function createLiteratureQuery(terms: readonly string[]): string {
-  return `(${removeSubsetTerms(terms).join(' OR ')})`
+export function assembleQuery(
+  groups: readonly (readonly string[])[],
+  relations: readonly TaoluLitRelation[],
+): string {
+  let expression = groupExpression(groups[0] as readonly string[])
+  for (const [index, operator] of relations.entries()) {
+    expression = `(${expression} ${operator} ${groupExpression(groups[index + 1] as readonly string[])})`
+  }
+  return expression
+}
+
+/** One structural refusal, as every drafting outcome states it. */
+export interface TaoluLitStructureRefusal {
+  kind: 'refused'
+  code: TaoluLitStructureRefusalCode
+  message: string
+}
+
+/** What normalizing one relayed draft produced. */
+export type TaoluLitDraftOutcome =
+  | { kind: 'draft'; draft: TaoluLitDraft }
+  | TaoluLitStructureRefusal
+
+/** What expanding one relayed plan produced. */
+export type TaoluLitPlanOutcome =
+  | { kind: 'plan'; plan: TaoluLitPlan }
+  | TaoluLitStructureRefusal
+
+/** One accepted structure, or the rule the caller's argument broke. */
+type StructureOutcome =
+  | { kind: 'structure'; topic: string; terms: string[]; relations: TaoluLitRelation[] }
+  | TaoluLitStructureRefusal
+
+/** One refusal outcome with its stable code. */
+function refused(code: TaoluLitStructureRefusalCode, message: string): TaoluLitStructureRefusal {
+  return { kind: 'refused', code, message }
+}
+
+/**
+ * Validate and normalize one relayed structure.
+ *
+ * Normalization is length-preserving: the relation array is positional, so a
+ * slot cannot be removed without re-pairing operators the caller never paired.
+ * A blank or repeated slot is therefore refused rather than dropped, and only
+ * whitespace is normalized away.
+ * @param topic - the topic the caller relayed.
+ * @param slotTexts - the slot texts the caller relayed, before trimming.
+ * @param relations - the operators the caller relayed.
+ * @param maxTopicChars - the deployment's bound on the topic text.
+ * @returns the normalized structure, or the refusal that names the broken rule.
+ */
+function normalizeStructure(
+  topic: string,
+  slotTexts: readonly string[],
+  relations: readonly TaoluLitRelation[],
+  maxTopicChars: number,
+): StructureOutcome {
+  const normalizedTopic = normalizeTopic(topic)
+  if (normalizedTopic.length === 0) {
+    return refused('INVALID_TOPIC', 'the topic must be a non-empty string')
+  }
+  if (normalizedTopic.length > maxTopicChars) {
+    return refused('INVALID_TOPIC', `the topic must be at most ${String(maxTopicChars)} characters`)
+  }
+  if (slotTexts.length < 1 || slotTexts.length > WIRE_BOUNDS.terms) {
+    return refused('TERMS_OUT_OF_BOUNDS', `terms must carry 1 to ${String(WIRE_BOUNDS.terms)} term slots, got ${String(slotTexts.length)}`)
+  }
+  if (relations.length !== slotTexts.length - 1) {
+    return refused(
+      'RELATIONS_LENGTH_MISMATCH',
+      `relations must carry ${String(slotTexts.length - 1)} operators for ${String(slotTexts.length)} term slots, got ${String(relations.length)}`,
+    )
+  }
+  const terms: string[] = []
+  const seen = new Set<string>()
+  for (const raw of slotTexts) {
+    const position = terms.length + 1
+    const term = normalizeTopic(raw)
+    if (term === '') return refused('EMPTY_TERM_SLOT', `term slot ${String(position)} is blank`)
+    if (term.length > WIRE_BOUNDS.term) {
+      return refused('TERM_TOO_LONG', `term slot ${String(position)} must be at most ${String(WIRE_BOUNDS.term)} characters`)
+    }
+    const key = term.toLocaleLowerCase('en-US')
+    if (seen.has(key)) return refused('DUPLICATE_TERM_SLOT', `term slot ${String(position)} repeats「${term}」`)
+    seen.add(key)
+    terms.push(term)
+  }
+  return { kind: 'structure', topic: normalizedTopic, terms, relations: [...relations] }
+}
+
+/**
+ * Normalize one relayed draft.
+ *
+ * The intelligence of splitting a topic into slots is the caller's; this
+ * function infers nothing from the words it is handed. It checks the structure,
+ * trims each slot and the topic, and returns the draft those rules produce.
+ * @param input - the drafting call's arguments.
+ * @param maxTopicChars - the deployment's bound on the topic text.
+ * @returns the normalized draft, or the refusal that names the broken rule.
+ */
+export function normalizeDraft(input: TaoluLitDraftArgs, maxTopicChars: number): TaoluLitDraftOutcome {
+  const structure = normalizeStructure(input.topic, input.terms, input.relations, maxTopicChars)
+  if (structure.kind === 'refused') return structure
+  return {
+    kind: 'draft',
+    draft: { topic: structure.topic, terms: structure.terms, relations: structure.relations },
+  }
+}
+
+/**
+ * Normalize the `omit` entries of one expansion call.
+ *
+ * An entry is trimmed and compared to an expansion term exactly and
+ * case-sensitively, so `TCM` and `tcm` name different terms. Repeated entries
+ * collapse to their first occurrence, and an entry that is blank after trimming
+ * names no term at all and is dropped; it is not an unmatched entry, because it
+ * never was one.
+ * @param omit - the entries the caller relayed.
+ * @returns the trimmed, deduplicated entries in input order.
+ */
+export function normalizeOmitEntries(omit: readonly string[]): string[] {
+  const seen = new Set<string>()
+  const entries: string[] = []
+  for (const raw of omit) {
+    const entry = raw.trim()
+    if (entry === '' || seen.has(entry)) continue
+    seen.add(entry)
+    entries.push(entry)
+  }
+  return entries
+}
+
+/**
+ * Expand one relayed plan into searchable English terms and one expression.
+ *
+ * A curated entry for a slot's subject text replaces every proposal that slot
+ * carried, because the curated table is reviewed and a proposal is not. A
+ * candidate term carrying Han text is never searchable and is dropped from the
+ * slot's expansions, whatever else the slot resolves to; a slot left with no
+ * expansion at all is marked `unresolved` rather than sent as Han text or
+ * silently removed from the structure. `omit` then removes terms from within
+ * their slots only: the slots and the operators between them keep their length
+ * and order, and a slot that loses every expansion this way is refused instead
+ * of becoming an empty conjunct.
+ * @param input - the expansion call's arguments.
+ * @param maxTopicChars - the deployment's bound on the topic text.
+ * @returns the plan with every slot's expansions and the assembled expression, or the refusal that names the broken rule.
+ */
+export function expandPlan(input: TaoluLitPlanArgs, maxTopicChars: number): TaoluLitPlanOutcome {
+  const structure = normalizeStructure(
+    input.topic,
+    input.terms.map(term => term.text),
+    input.relations,
+    maxTopicChars,
+  )
+  if (structure.kind === 'refused') return structure
+  const omit = normalizeOmitEntries(input.omit)
+  const omitted = new Set(omit)
+  const matched = new Set<string>()
+  const slots: TaoluLitPlanSlot[] = []
+  for (const [index, term] of structure.terms.entries()) {
+    const proposal = input.terms[index] as TaoluLitPlanTerm
+    const curated = CURATED_TOPIC_TRANSLATIONS[term.toLocaleLowerCase('en-US')]
+    const proposedConcept = curated?.translatedKeyword ?? proposal.translated?.trim() ?? ''
+    const concept = proposedConcept !== '' ? proposedConcept : (containsCjk(term) ? '' : term)
+    const synonyms = curated?.synonyms ?? proposal.synonyms ?? []
+    const meshTerms = curated?.meshTerms ?? proposal.meshTerms ?? []
+    const position = index + 1
+    for (const value of [concept, ...synonyms, ...meshTerms]) {
+      if (value.trim().length > WIRE_BOUNDS.term) {
+        return refused('TERM_TOO_LONG', `term slot ${String(position)} proposes a term longer than ${String(WIRE_BOUNDS.term)} characters`)
+      }
+    }
+    if (synonyms.length > WIRE_BOUNDS.proposalTerms || meshTerms.length > WIRE_BOUNDS.proposalTerms) {
+      return refused(
+        'TERMS_OUT_OF_BOUNDS',
+        `term slot ${String(position)} proposes at most ${String(WIRE_BOUNDS.proposalTerms)} synonyms and ${String(WIRE_BOUNDS.proposalTerms)} MeSH terms`,
+      )
+    }
+    // The group's single subset pass: a term a longer comma-bearing term
+    // extends never reaches the expression twice.
+    const searchable = removeSubsetTerms([concept, ...synonyms, ...meshTerms].filter(value => !containsCjk(value)))
+    for (const value of searchable) if (omitted.has(value)) matched.add(value)
+    const expansions = searchable.filter(value => !omitted.has(value))
+    if (searchable.length > 0 && expansions.length === 0) {
+      return refused('EMPTY_TERM_GROUP', `term slot ${String(position)}「${term}」lost every expansion term to omit`)
+    }
+    slots.push({
+      term,
+      translated: concept === '' ? null : concept,
+      expansions,
+      resolution: expansions.length === 0 ? 'unresolved' : 'resolved',
+    })
+  }
+  const complete = slots.every(slot => slot.resolution === 'resolved')
+  return {
+    kind: 'plan',
+    plan: {
+      topic: structure.topic,
+      relations: structure.relations,
+      slots,
+      query: complete ? assembleQuery(slots.map(slot => slot.expansions), structure.relations) : null,
+      unmatchedOmit: omit.filter(entry => !matched.has(entry)),
+    },
+  }
 }
 
 /**

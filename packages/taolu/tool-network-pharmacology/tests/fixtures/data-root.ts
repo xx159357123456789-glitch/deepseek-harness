@@ -153,11 +153,6 @@ function batmanSheet(options: DataRootOptions): FixtureCell[][] {
   return rows
 }
 
-/** Append repeated rows in the sources whose workbooks the option names, so a scan has more matches than a bound retains. */
-function withRepeats(rows: FixtureCell[][], header: readonly string[]): FixtureCell[][] {
-  return rows
-}
-
 /** The default cache text: one Chinese-named entry with three genes, one English-named entry with one. */
 function defaultCacheText(): string {
   return JSON.stringify([

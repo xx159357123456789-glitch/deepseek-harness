@@ -6,7 +6,7 @@
  * `matchesTruncated` states when more exist. A variable name recurring in
  * several modules counts once per record, and the other dictionary fields are
  * never searched.
- * @module @deepseek-ai/dsh-tool-nhanes/match
+ * @module @deepseek-ai/dsh-nhanes-dictionary/match
  */
 
 import type { TaoluNhanesDictionaryRow } from './dictionary.ts'

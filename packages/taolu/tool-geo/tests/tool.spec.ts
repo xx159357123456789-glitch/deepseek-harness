@@ -311,7 +311,6 @@ describe('the cache (V6)', () => {
   })
 
   it('caches per platform key: a stated GPL re-requests', async () => {
-    const golden = loadGolden()
     const stub = stubFetch((request) => {
       if (request.url === GOLDEN_URL) return textResponse('no file', 404)
       return gzipResponse(goldenMatrixLines().join('\n'))

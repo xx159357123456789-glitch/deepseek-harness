@@ -11,6 +11,7 @@ import {
   cohortDefinitionHash,
   deriveCohortCountVerdict,
   parseCohortDefinitionInput,
+  type CohortCode,
 } from '../src/contracts.ts'
 import { aggregateFunnelRows, parseMimicCohortCountResult, type MimicCohortSourceSnapshot } from '../src/funnel.ts'
 import { parseMimicBaselineResult } from '../src/baseline.ts'
@@ -69,7 +70,7 @@ describe('cohort definition rejections', () => {
   }
 
   it('resolves hash tie-breaks through the full code comparison order', () => {
-    const definitions = [
+    const definitions: CohortCode[] = [
       { system: 'icd10', code: 'A41', label: 'Sepsis', version: 'v2' },
       { system: 'icd10', code: 'A41', label: 'Sepsis', version: 'v1' },
       { system: 'icd10', code: 'A41', label: 'aSepsis', version: 'v1' },
@@ -126,7 +127,7 @@ describe('funnel narrowing rejections', () => {
 
   it('rejects a first step whose exclusion is not zero', () => {
     const value = observed()
-    ;(value.funnel as Record<string, unknown>[])[0].excluded = 5
+    ;(value.funnel as Record<string, unknown>[])[0]!.excluded = 5
     expect(() => parseMimicCohortCountResult(buildDefinition({ criteria: [buildDefinition().criteria[0]!] }), value))
       .toThrow(TaoluMimicError)
   })
@@ -175,13 +176,13 @@ describe('baseline narrowing rejections', () => {
 
   it('rejects a variable whose totals disagree with the cohort size', () => {
     const value = baseline()
-    ;(value.variables as Record<string, unknown>[])[0].totalCount = 99
+    ;(value.variables as Record<string, unknown>[])[0]!.totalCount = 99
     expect(() => parseMimicBaselineResult(HASH, SETTINGS, value)).toThrow(TaoluMimicError)
   })
 
   it('rejects a variable missing a mandatory count', () => {
     const value = baseline()
-    delete (value.variables as Record<string, unknown>[])[0].nonmissingCount
+    delete (value.variables as Record<string, unknown>[])[0]!.nonmissingCount
     expect(() => parseMimicBaselineResult(HASH, SETTINGS, value)).toThrow(TaoluMimicError)
   })
 
@@ -327,7 +328,9 @@ describe('degraded and boundary rendering', () => {
 
 describe('remaining narrowing branches', () => {
   it('rejects codes outside the icd9/icd10 systems', () => {
-    expect(() => parseCohortDefinitionInput(buildDefinition({
+    // The invalid system crosses as the raw input the parser must reject.
+    expect(() => parseCohortDefinitionInput({
+      ...buildDefinition(),
       criteria: [{
         kind: 'diagnosis',
         id: 'd',
@@ -335,11 +338,11 @@ describe('remaining narrowing branches', () => {
         label: 'D',
         codes: [{ system: 'icd11', code: 'A41', label: 'S', version: 'v' }],
       }],
-    }))).toThrow(TaoluMimicError)
+    })).toThrow(TaoluMimicError)
   })
 
   it('resolves hash tie-breaks through the full comparison chain inside one criterion', () => {
-    const codes = [
+    const codes: CohortCode[] = [
       { system: 'icd10', code: 'A41', label: 'B', version: 'v' },
       { system: 'icd10', code: 'A41', label: 'A', version: 'v' },
       { system: 'icd10', code: 'A40', label: 'Z', version: 'v' },

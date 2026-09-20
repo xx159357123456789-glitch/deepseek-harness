@@ -1,12 +1,12 @@
 /**
  * REAL Loader composition: a package-owned `cordis.yml` names this package the
  * way a deployment row does, the vendored Loader mounts it, and the composed
- * tree carries the tool and the projection. One call then runs through the
- * composed registry against a fixture `ctx.web` service, and disposal removes
- * both contributions.
+ * tree carries the three tools and the projection. One request then runs
+ * through the composed registry against a fixture `ctx.web` service, and
+ * disposal removes every contribution.
  *
  * The second composition omits the `web` service: the plugin declares it as an
- * injection, so the row stays pending and neither the tool nor the projection
+ * injection, so the row stays pending and neither the tools nor the projection
  * key exists — activation fails loud instead of degrading silently.
  */
 
@@ -25,7 +25,12 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import type { WebRuntime } from '@deepseek-ai/dsh-web'
 import * as TaoluLiterature from '../src/index.ts'
-import { TAOLU_LIT_TOOL_NAME } from '../src/constants.ts'
+import {
+  TAOLU_LIT_DECOMPOSE_TOOL_NAME,
+  TAOLU_LIT_EXECUTE_TOOL_NAME,
+  TAOLU_LIT_EXPAND_TOOL_NAME,
+  TAOLU_LIT_TOOL_NAME,
+} from '../src/constants.ts'
 import { esearchResponse, esummaryResponse, stubWeb } from './fixtures/stub.ts'
 
 const roots: string[] = []
@@ -109,7 +114,7 @@ async function loadComposition(withWeb: boolean): Promise<Context> {
 }
 
 describe('real Loader composition', () => {
-  it('mounts the plugin row and activates the tool and the projection', async () => {
+  it('mounts the plugin row and activates the three tools and the projection', async () => {
     const loaded = await loadComposition(true)
 
     const unloaded = [...loaded.loader.entries()]
@@ -117,23 +122,30 @@ describe('real Loader composition', () => {
       .map(entry => entry.options.name)
     expect(unloaded).toEqual([])
 
-    expect(loaded.tools.get(TAOLU_LIT_TOOL_NAME)).toBeDefined()
+    expect(loaded.tools.get(TAOLU_LIT_DECOMPOSE_TOOL_NAME)).toBeDefined()
+    expect(loaded.tools.get(TAOLU_LIT_EXPAND_TOOL_NAME)).toBeDefined()
+    expect(loaded.tools.get(TAOLU_LIT_EXECUTE_TOOL_NAME)).toBeDefined()
+    // The historical single-tool name is no longer offered; the projection
+    // still folds the sessions that carry it.
+    expect(loaded.tools.get(TAOLU_LIT_TOOL_NAME)).toBeUndefined()
     const session = loaded.sessions.create(SessionId('composed'))
     expect(loaded.sessionProjections.snapshot(session).values.taoluLit).toMatchObject({
-      tool: TAOLU_LIT_TOOL_NAME,
-      latest: null,
+      metaVersion: 1,
+      draft: null,
+      plan: null,
+      run: null,
       pending: 0,
       settled: 0,
     })
   })
 
-  it('completes one real call and serves its record through the projection', async () => {
+  it('runs the three steps in order and serves the record through the projection', async () => {
     const loaded = await loadComposition(true)
     const callId = ToolCallId('composed-call')
     const executed = await loaded.tools.execute({
       callId,
-      name: TAOLU_LIT_TOOL_NAME,
-      arguments: { diseaseOrTopic: 'breast cancer' },
+      name: TAOLU_LIT_EXECUTE_TOOL_NAME,
+      arguments: { topic: 'breast cancer', query: '(breast cancer)', primaryTerm: 'breast cancer' },
       signal: new AbortController().signal,
     })
     expect(executed.isError).toBe(false)
@@ -143,7 +155,7 @@ describe('real Loader composition', () => {
     expect(text).toContain('检索式：(breast cancer)')
     expect(text).toContain('文献量：500 篇')
     expect(text).toContain('限制：')
-    expect(executed.value).toMatchObject({ outcome: 'completed', tool: TAOLU_LIT_TOOL_NAME })
+    expect(executed.value).toMatchObject({ outcome: 'completed', tool: TAOLU_LIT_EXECUTE_TOOL_NAME })
 
     // What a client reads: the same call and result, folded from the durable
     // events the loop writes.
@@ -152,8 +164,8 @@ describe('real Loader composition', () => {
       turn: 1,
       step: 1,
       callId,
-      name: TAOLU_LIT_TOOL_NAME,
-      arguments: '{"diseaseOrTopic":"breast cancer"}',
+      name: TAOLU_LIT_EXECUTE_TOOL_NAME,
+      arguments: '{"topic":"breast cancer","query":"(breast cancer)","primaryTerm":"breast cancer"}',
     })
     session.append('tool/result', {
       turn: 1,
@@ -164,14 +176,15 @@ describe('real Loader composition', () => {
     }, { surfaceOp: 'append', sourceEventSeqs: [call.seq] })
 
     const projected = loaded.sessionProjections.snapshot(session).values.taoluLit
-    expect(projected?.latest).toMatchObject({
+    expect(projected?.run).toMatchObject({
       callId: 'composed-call',
+      tool: TAOLU_LIT_EXECUTE_TOOL_NAME,
       status: 'completed',
-      input: { diseaseOrTopic: 'breast cancer' },
+      input: { topic: 'breast cancer', query: '(breast cancer)', primaryTerm: 'breast cancer' },
       outcome: 'completed',
       topic: 'breast cancer',
     })
-    expect(projected?.latest?.volume?.totalResults).toBe(500)
+    expect(projected?.run?.volume?.totalResults).toBe(500)
     expect(projected?.settled).toBe(1)
     expect(projected?.pending).toBe(0)
   })
@@ -190,14 +203,16 @@ describe('real Loader composition', () => {
     // The row stays pending on its injection: no tool reaches the registry and
     // no projection key exists, so the model is never offered a tool that
     // cannot run.
-    expect(loaded.tools.get(TAOLU_LIT_TOOL_NAME)).toBeUndefined()
+    expect(loaded.tools.get(TAOLU_LIT_DECOMPOSE_TOOL_NAME)).toBeUndefined()
+    expect(loaded.tools.get(TAOLU_LIT_EXPAND_TOOL_NAME)).toBeUndefined()
+    expect(loaded.tools.get(TAOLU_LIT_EXECUTE_TOOL_NAME)).toBeUndefined()
     const session = loaded.sessions.create(SessionId('unwired'))
     expect(loaded.sessionProjections.snapshot(session).values.taoluLit).toBeUndefined()
   })
 
-  it('removes the tool and the projection when the tree is disposed', async () => {
+  it('removes every tool and the projection when the tree is disposed', async () => {
     const loaded = await loadComposition(true)
-    expect(loaded.tools.get(TAOLU_LIT_TOOL_NAME)).toBeDefined()
+    expect(loaded.tools.get(TAOLU_LIT_EXECUTE_TOOL_NAME)).toBeDefined()
     const session = loaded.sessions.create(SessionId('disposed'))
     const projections = loaded.sessionProjections
     const tools = loaded.tools
@@ -206,6 +221,8 @@ describe('real Loader composition', () => {
     // The registry service itself leaves with the tree; its key is what the
     // projection registration must have removed on the way out.
     expect(projections.snapshot(session).values.taoluLit).toBeUndefined()
-    expect(tools.get(TAOLU_LIT_TOOL_NAME)).toBeUndefined()
+    expect(tools.get(TAOLU_LIT_DECOMPOSE_TOOL_NAME)).toBeUndefined()
+    expect(tools.get(TAOLU_LIT_EXPAND_TOOL_NAME)).toBeUndefined()
+    expect(tools.get(TAOLU_LIT_EXECUTE_TOOL_NAME)).toBeUndefined()
   })
 })

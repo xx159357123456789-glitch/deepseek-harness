@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/taolu/tool-network-pharmacology/README.md
-README.md: 6875a78605246718447c4c6106eba61ffb969ddf
-README.zh.md: 0da97526eef1b9874dfef1815ce128ba6cfc7201
+README.md: 901db51ea7b23bf20bc5f96ccfa76bc7bf88a78f
+README.zh.md: 7232ee7d2011c4568c842c9b43987b1d80dc8df3

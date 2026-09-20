@@ -155,3 +155,93 @@ export interface NetworkPharmacologyMeta {
   /** When the sources were read, ISO-8601 to second precision. */
   retrievedAt: string
 }
+
+/**
+ * Status of one run as the durable record and the projection store it.
+ *
+ * This envelope carries no outcome discriminator: a run either settled with a
+ * reading or it did not, so `completed` and `failed` are the whole settled
+ * vocabulary beside cancellation.
+ */
+export type TaoluNetworkPharmacologyStatus = 'completed' | 'failed' | 'cancelled' | 'running'
+
+/**
+ * The status a reader presents for a run. `interrupted` is a reading of
+ * `running` for a Session that is no longer running, so it belongs to the
+ * presentation type rather than to the durable record.
+ */
+export type TaoluNetworkPharmacologyPresentedStatus = TaoluNetworkPharmacologyStatus | 'interrupted'
+
+/** A settled status; `running` exists only while a call awaits its result. */
+export type TaoluNetworkPharmacologySettledStatus = Exclude<TaoluNetworkPharmacologyStatus, 'running'>
+
+/** The request one run carries, as the durable `tool/call` arguments state it. */
+export interface TaoluNetworkPharmacologyRunInput {
+  /** The herb or compound name as supplied, or `''` when the arguments are not readable. */
+  query: string
+}
+
+/** One pre-check call as the durable record stores it. */
+export interface TaoluNetworkPharmacologyRun {
+  /** Run identity: the durable `tool/call` callId. */
+  callId: string
+  /** The call input, as parsed from the durable `tool/call` arguments. */
+  input: TaoluNetworkPharmacologyRunInput
+  /** Durable status; `running` until a result lands, never `interrupted`. */
+  status: TaoluNetworkPharmacologyStatus
+  /** Session time of the durable call event, ms since epoch. */
+  startedAt: number
+  /** Session time of the settling result event, ms since epoch. */
+  completedAt?: number | undefined
+  /** The settled envelope, absent while `running` or after a thrown failure. */
+  result?: NetworkPharmacologyMeta | undefined
+  /** The durable error identity of a thrown failure. */
+  error?: { name?: string | undefined; code: string; message: string } | undefined
+}
+
+/**
+ * The client value of one projected run: its durable record plus the presented
+ * status, which differs from `status` only for a pending call in a Session
+ * that is no longer running.
+ */
+export interface TaoluNetworkPharmacologyPresentedRun extends Omit<TaoluNetworkPharmacologyRun, 'status'> {
+  status: TaoluNetworkPharmacologyPresentedStatus
+}
+
+/** The wire value one client reads for the `taoluNetworkPharmacology` projection key. */
+export interface TaoluNetworkPharmacologyProjection {
+  /** Tool name this value folds; always {@link TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME}. */
+  tool: string
+  /** Envelope version of `latest`'s payload. */
+  metaVersion: number
+  /** Latest call's input and settlement, or `null` before any call. */
+  latest: TaoluNetworkPharmacologyPresentedRun | null
+  /** Calls that carry no result while this Session runs; presented as `interrupted` otherwise. */
+  pending: number
+  /** Settled calls the fold has observed, including superseded ones. */
+  settled: number
+}
+
+declare module '@deepseek-ai/dsh-session-projection/types' {
+  interface SessionProjectionStateMap {
+    taoluNetworkPharmacology: TaoluNetworkPharmacologyProjectionState
+  }
+
+  interface SessionProjectionMap {
+    taoluNetworkPharmacology: TaoluNetworkPharmacologyProjection
+  }
+}
+
+/**
+ * Fold state of the `taoluNetworkPharmacology` unit: the latest run plus the
+ * callIds still awaiting a result. Plain JSON per the unit contract, because
+ * the registry persists it as a checkpoint row.
+ */
+export interface TaoluNetworkPharmacologyProjectionState {
+  /** Latest folded call and its settlement, or `null` before any call. */
+  latest: TaoluNetworkPharmacologyRun | null
+  /** CallIds of calls whose result has not landed, oldest first. */
+  pendingCallIds: string[]
+  /** Settled calls observed so far. */
+  settled: number
+}

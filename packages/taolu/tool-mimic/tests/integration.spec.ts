@@ -177,7 +177,7 @@ interface RegisteredTool {
   isConcurrencySafe: (args: unknown) => boolean
 }
 
-/** Mounts the real plugin entry over a stub `tools` registry. */
+/** Mounts the real plugin entry over a stub `tools` registry and projection registry. */
 function applyToStub(config: TaoluMimicConfig): RegisteredTool {
   let captured: RegisteredTool | undefined
   const ctx = {
@@ -187,6 +187,9 @@ function applyToStub(config: TaoluMimicConfig): RegisteredTool {
         return () => {}
       },
     },
+    // The entry registers its projection on the same activation; this suite
+    // drives one call through the tool, so the registry only has to exist.
+    sessionProjections: { register: () => () => {} },
   }
   apply(ctx as unknown as Context, config)
   if (captured === undefined) throw new Error('the tool never registered')

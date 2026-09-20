@@ -30,6 +30,9 @@
     "packages/extensions/ui-cordis/src/css-modules.d.ts",
     "packages/client/tsdown.client.ts",
     "scripts/client-build-environment.ts",
+    // The scheme-manifest generator is imported by its client-face spec, so the
+    // client program must list it; same reason as the build-environment entry.
+    "scripts/gen-scheme-manifest.ts",
     "scripts/*.client.spec.ts",
     "scripts/client-bundle-css.spec.ts",
     "scripts/client-bundle-purity.spec.ts"
