@@ -96,4 +96,12 @@ export const TAOLU_THEME_TOKENS: ThemeTokenOverrides = {
   // The sage ink a group micro-label carries: quieter than the tertiary label
   // the design system ships, which is a cool grey on this warm ground.
   '--dsw-specific-taolu-label-micro': { light: 'rgb(139, 156, 145)', dark: 'rgb(150, 168, 157)' },
+
+  // The right column is this product's permanently-open workbench surface: the
+  // product's own module strip is the pane's navigation, so the kit's strip row
+  // and its end-seat controls (add tab, fullscreen, collapse) have nothing to
+  // do. ui-sidebar-right owns the rules that fold that chrome away behind this
+  // one token; a product that keeps the column's generic chrome sets nothing
+  // and every control draws as the design system ships it.
+  '--dsw-rightbar-chrome-display': { light: 'none', dark: 'none' },
 }

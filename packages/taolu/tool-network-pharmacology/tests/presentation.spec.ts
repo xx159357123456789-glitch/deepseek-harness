@@ -1,12 +1,13 @@
 /**
- * The pure projections of one settled result: the model-facing text names the
- * two evidence levels separately and prints the run's own limitations, the
- * cards stay factual, and the persisted metadata survives the structural
- * validator or fails it.
+ * The pure presentation projections of one settled result: the model-facing
+ * text names the two evidence levels separately and prints the run's own
+ * limitations, the cards stay factual, and the persisted metadata survives the
+ * structural validator or fails it.
  */
 
 import { describe, expect, it } from 'vitest'
-import { presentCall, presentResult, renderResult, summaryLine } from '../src/projection.ts'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import { presentCall, presentResult, renderResult, summaryLine } from '../src/presentation.ts'
 import { buildNetworkPharmacologyResult, metaFromValue } from '../src/result.ts'
 import { runNetworkPharmacologyScan } from '../src/sources.ts'
 import type { NetworkPharmacologyMeta, NetworkPharmacologyResult, TaoluNetworkPharmacologyConfig } from '../src/types.ts'
@@ -15,7 +16,11 @@ import { validateMeta } from '../src/wire.ts'
 import { FIXTURE_HERB, testConfig, writeDataRoot } from './fixtures/data-root.ts'
 
 /** One settled fixture result and its config, built against a fresh data root. */
-async function fixtureResult(options?: Parameters<typeof writeDataRoot>[0]): Promise<{ result: NetworkPharmacologyResult; config: TaoluNetworkPharmacologyConfig; cleanup: () => Promise<void> }> {
+async function fixtureResult(options?: Parameters<typeof writeDataRoot>[0]): Promise<{
+  result: NetworkPharmacologyResult
+  config: TaoluNetworkPharmacologyConfig
+  cleanup: () => Promise<void>
+}> {
   const fixture = await writeDataRoot(options)
   const config = testConfig(fixture.root)
   const result = buildNetworkPharmacologyResult(runNetworkPharmacologyScan(FIXTURE_HERB, config, new AbortController().signal), config)
@@ -62,7 +67,8 @@ describe('client cards', () => {
   it('titles a completed call with the two levels counted separately', async () => {
     const { result, cleanup } = await fixtureResult()
     try {
-      const meta = metaFromValue(result)
+      // ToolResult.meta is JsonValue: the meta crosses as its JSON data form.
+      const meta: JsonValue = JSON.parse(JSON.stringify(metaFromValue(result)))
       const view = presentResult({}, { content: [], isError: false, meta })
       expect(view?.title).toContain(`「${FIXTURE_HERB}」药名级命中`)
       expect(view?.title).toContain('靶点级：无来源靶点列证据')
@@ -75,7 +81,8 @@ describe('client cards', () => {
   it('leaves a failed or unreadable result untitled', async () => {
     const { result, cleanup } = await fixtureResult()
     try {
-      expect(presentResult({}, { content: [], isError: true, meta: metaFromValue(result) })).toBeUndefined()
+      const meta: JsonValue = JSON.parse(JSON.stringify(metaFromValue(result)))
+      expect(presentResult({}, { content: [], isError: true, meta })).toBeUndefined()
       expect(presentResult({}, { content: [], isError: false, meta: { foreign: true } })).toBeUndefined()
     } finally {
       await cleanup()

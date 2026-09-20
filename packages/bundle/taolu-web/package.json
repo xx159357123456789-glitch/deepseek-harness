@@ -34,15 +34,18 @@
   },
   "dependencies": {
     "@deepseek-ai/dsh-client-ui-taolu-research": "workspace:^",
+    "@deepseek-ai/dsh-taolu-module-selection": "workspace:^",
     "@deepseek-ai/dsh-tool-cohort-dictionary": "workspace:^",
     "@deepseek-ai/dsh-tool-faers": "workspace:^",
     "@deepseek-ai/dsh-tool-gbd": "workspace:^",
     "@deepseek-ai/dsh-tool-geo": "workspace:^",
+    "@deepseek-ai/dsh-tool-geo-datasets": "workspace:^",
     "@deepseek-ai/dsh-tool-literature": "workspace:^",
     "@deepseek-ai/dsh-tool-mimic": "workspace:^",
     "@deepseek-ai/dsh-tool-mr": "workspace:^",
     "@deepseek-ai/dsh-tool-network-pharmacology": "workspace:^",
-    "@deepseek-ai/dsh-tool-qa": "workspace:^"
+    "@deepseek-ai/dsh-tool-qa": "workspace:^",
+    "@deepseek-ai/dsh-tool-research-report": "workspace:^"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:^"

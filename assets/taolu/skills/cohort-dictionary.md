@@ -1,3 +1,8 @@
+---
+name: cohort-dictionary
+description: CHARLS/CLHLS 队列变量字典检索：判断某个变量/指标能否在队列中测量，先查字典取变量名与取值口径，再谈方案；含 CHARLS 许可声明与字典-only 边界。
+whenToUse: 需要判断某变量/指标能否在某队列（CHARLS/CLHLS）中测量、或要为研究问题挑选队列与变量时。
+---
 # 队列变量字典检索（CHARLS / CLHLS）
 
 技能文件：售前方案 agent 在需要判断「某个变量/指标能否在某队列中测量」时，先查变量字典，再谈方案。

@@ -243,7 +243,7 @@
   line-clamp: 2;
 }
 
-/* Toolbar: attach + Plan + Read-only on the left; model + send on the right
+/* Toolbar: attach + Plan on the left; model + send on the right
    (figma Input_Bottom chrome). */
 .row {
   display: flex;
@@ -256,10 +256,10 @@
      controls' own centering stays untouched. */
   padding: 2px 8px 6px;
   min-width: 0;
-  /* Size container so the chips inside can collapse to icon-only when the
-     card runs out of row width (PermissionSelect @container rule). Anonymous
-     on purpose: CSS modules hash container-name per module, so a name declared
-     here can never match a query in another module's sheet. */
+  /* Size container for the chips inside (ui-model-selection's ModelSelect
+     @container rule). Anonymous on purpose: CSS modules hash container-name per
+     module, so a name declared here can never match a query in another
+     module's sheet. */
   container-type: inline-size;
 }
 
@@ -317,41 +317,6 @@
   cursor: default;
 }
 
-/* Plan / Read-only / model — native <select>, chip-like closed chrome. Weakened
-   to the pixel-spec's 中栏 3 treatment: 12px on the tertiary ink, dimmed until
-   it is used. It is still the control that changes the model, so it stays
-   enabled and reachable. */
-.select {
-  max-width: 220px;
-  height: 28px;
-  padding: 0 20px 0 8px;
-  border: none;
-  border-radius: 8px;
-  outline: none;
-  background-color: transparent;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2381858C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 4px center;
-  background-size: 12px 12px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: var(--dsw-font-xxs-12-font-size);
-  opacity: 0.78;
-  line-height: 20px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  appearance: none;
-}
-
-.select:hover:not(:disabled) {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-.select:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 /* Primary send: the product's filled pill (pixel-spec 中栏 3) — the deep-teal
    brand fill under the design system's foreground ink, with the glyph beside the
    verb rather than a bare icon button. Its fill follows the active theme's
@@ -403,7 +368,7 @@
   flex: none;
   min-height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: 999px;
   corner-shape: round;
   background: transparent;

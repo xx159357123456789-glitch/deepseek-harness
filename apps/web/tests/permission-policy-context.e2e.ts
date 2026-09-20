@@ -28,8 +28,6 @@ const PROMPTS = [
   'Create the relative path policy-neutral.txt in the current workspace containing exactly POLICY_NEUTRAL_OK, verify its contents, then report completion.',
 ] as const
 
-const PRESET_LABELS = ['Read Only', 'Full access', 'Workspace Write'] as const
-
 function systemPrompts(events: readonly SessionEvent[]): string[] {
   return events.flatMap((event) => {
     if (event.type !== 'system/message') return []
@@ -95,12 +93,18 @@ describe('web e2e: current sandbox policy reaches the model before tools', () =>
     }
 
     const input = page.locator('[data-composer-input][contenteditable="true"]').first()
+    // The switch is observed through the session event stream: a fresh
+    // session stays on the hero view, which renders no command row to watch.
+    // Counting per preset keeps the final read-only switch from passing on the
+    // first iteration's event.
+    const presetSwitchCount = (preset: string): number =>
+      sessionEvents.filter(event => event.type === 'permission/preset' && event.data.preset === preset).length
     let sessionId: Awaited<ReturnType<WebScaffold['whenTurnSettled']>> | undefined
     for (const [index, preset] of ['read-only', 'danger-full-access', 'workspace-write'].entries()) {
+      const switchesBefore = presetSwitchCount(preset)
       await writeComposerDraft(page, input, `/permission ${preset}`)
       await input.press('Enter')
-      await page.getByRole('button', { name: `Access mode, current: ${PRESET_LABELS[index]}` })
-        .waitFor({ timeout: 10_000 })
+      await expect.poll(() => presetSwitchCount(preset), { timeout: 10_000 }).toBeGreaterThan(switchesBefore)
 
       const settled = scaffold.whenTurnSettled()
       await writeComposerDraft(page, input, PROMPTS[index] as string)
@@ -109,9 +113,10 @@ describe('web e2e: current sandbox policy reaches the model before tools', () =>
       await input.waitFor({ timeout: 10_000 })
     }
 
+    const readOnlySwitches = presetSwitchCount('read-only')
     await writeComposerDraft(page, input, '/permission read-only')
     await input.press('Enter')
-    await page.getByRole('button', { name: 'Access mode, current: Read Only' }).waitFor({ timeout: 10_000 })
+    await expect.poll(() => presetSwitchCount('read-only'), { timeout: 10_000 }).toBeGreaterThan(readOnlySwitches)
     const settled = scaffold.whenTurnSettled()
     await writeComposerDraft(page, input, PROMPTS[3])
     await input.press('Enter')

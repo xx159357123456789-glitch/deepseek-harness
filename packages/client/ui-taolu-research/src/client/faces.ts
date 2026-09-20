@@ -22,4 +22,28 @@ export interface TaoluNavigatorInjected {
   onOpenQa(): void
   /** Open the bibliometrics page in the right column. */
   onOpenLit(): void
+  /** Open the scheme-design page in the right column. */
+  onOpenScheme(): void
+  /** Open the GEO data page in the right column. */
+  onOpenGeo(): void
+  /** Open the cohort-dictionary page in the right column. */
+  onOpenCohortDictionary(): void
+  /** Open the MIMIC cohort-feasibility page in the right column. */
+  onOpenMimic(): void
+  /** Open the FAERS signal page in the right column. */
+  onOpenFaers(): void
+  /** Open the Mendelian-randomization page in the right column. */
+  onOpenMr(): void
+  /** Open the network-pharmacology page in the right column. */
+  onOpenNetworkPharmacology(): void
+  /**
+   * Replace this session's research-module selection by submitting one command line.
+   *
+   * The selection is logged state owned by the Host: the browser reaches it only
+   * through the owning Session's command path, which is why the palette's
+   * checkboxes are not a second local scope. The line is the whole-value
+   * `/modules <all|id,id,…>` form the Host parses.
+   * @param line - the complete command line, command name included.
+   */
+  setModules(line: string): void
 }

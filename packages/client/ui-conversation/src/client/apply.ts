@@ -19,7 +19,7 @@ import type {
 } from './contract/slots.ts'
 import type { InputNotice } from './contract/input.ts'
 import { createConversationStore, readConversationViewPreference } from './stores.ts'
-import { ConversationController, UnsupportedImageMediaTypeError } from './service.ts'
+import { ConversationController } from './service.ts'
 import type { IConversation } from './service.ts'
 import { ComposerBlockRegistry } from './input/blocks.ts'
 import type { ComposerBlock } from './contract/composer-blocks.ts'
@@ -120,6 +120,11 @@ function concreteConversation(ctx: Context): ConversationController {
   const conversation = ctx.get('conversation') as ConversationController | undefined
   if (conversation === undefined) throw new Error('ui-conversation: conversation service unavailable')
   return conversation
+}
+
+/** Resolve the same service where a composition may not have mounted it. */
+function concreteConversationOrUndefined(ctx: Context): ConversationController | undefined {
+  return ctx.get('conversation') as ConversationController | undefined
 }
 
 /**
@@ -223,7 +228,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   // Conversation assembly and input share the Session binding lifecycle. The
   // source roster is installed before any consuming Slot entry.
   ctx.uiSession.provide({
-    hooks: ['conversation', 'input'],
+    hooks: ['conversation', 'input', 'fileUploads'],
     props: ['inputActions'],
     resolve: (binding) => {
       const shell = inputHub.shellFor(binding)
@@ -233,6 +238,11 @@ export function apply(ctx: Context, config: Config = Config({})): void {
         hooks: {
           conversation: conversation.snapshot,
           input: shell.state,
+          // Resolved without requiring the controller: a Session binding may
+          // materialize in a composition that mounts the shell before (or
+          // without) the Conversation service, and that composition reports no
+          // staged files rather than failing every consumer of these props.
+          fileUploads: concreteConversationOrUndefined(ctx)?.fileUploads ?? ABSENT_FILE_UPLOADS,
         },
         props: { inputActions: shell.actions },
       }
@@ -354,16 +364,15 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       return {
         keyboard: shell,
         addFiles: (files) => {
-          if (sessions.binding(sessionId) === undefined) return t('file.sessionUnavailable')
-          try {
-            const drafts = conversation.createDrafts(sessionId, files)
-            if (!shell.addAttachments(drafts.map(draft => draft.id))) {
-              conversation.releaseDraftAttachments(drafts)
-            }
-            return null
-          } catch (error: unknown) {
-            if (error instanceof UnsupportedImageMediaTypeError) return t('image.unsupportedType')
-            return error instanceof Error ? error.message : String(error)
+          const admission = shell.addFiles(files)
+          switch (admission.status) {
+            case 'added': return null
+            case 'unavailable': return t('file.sessionUnavailable')
+            // A draft mid-submission drops the batch silently, as it always has:
+            // that rail's own refusal is the user-visible outcome.
+            case 'busy': return null
+            case 'refused':
+              return admission.reason === 'unsupported-image-type' ? t('image.unsupportedType') : admission.message
           }
         },
         removeAttachment: (id) => {

@@ -20,48 +20,62 @@ export type TaoluModuleId =
   | 'faers'
   | 'mr'
   | 'cohort-dictionary'
+  | 'scheme-design'
 
-/** Whether a module is connected to a Host capability in this increment. */
+/**
+ * Whether a module is connected to something this workbench can reach in this
+ * increment: a Host capability a session can call, or a standing page this
+ * workbench registers itself.
+ *
+ * A page-only module needs no deployment input to be in place, so
+ * `scheme-design` — which owns a page and calls nothing — is connected by the
+ * same rule as the modules that name a tool.
+ */
 export type TaoluModuleAvailability = 'connected' | 'not_connected'
 
 /**
- * The research direction a module is listed under in the command palette.
+ * The group a module is listed under in the command palette.
  *
- * A direction is a presentation axis over the registry rather than a second
+ * A group is a presentation axis over the registry rather than a second
  * capability vocabulary: it names what a reader is looking for, and it survives
- * a module being connected or pageless.
+ * a module being connected or pageless. The axis is not limited to research
+ * directions — `design` lists the one module that drafts a scheme rather than
+ * checking a research question.
  */
-export type TaoluModuleGroup = 'feasibility' | 'evidence' | 'real-world' | 'mechanism'
+export type TaoluModuleGroup = 'feasibility' | 'evidence' | 'real-world' | 'mechanism' | 'design'
 
-/** The directions the palette lists, in the order it renders their headings. */
+/** The groups the palette lists, in the order it renders their headings. */
 export const TAOLU_MODULE_GROUPS: readonly TaoluModuleGroup[] = [
   'feasibility',
   'evidence',
   'real-world',
   'mechanism',
+  'design',
 ]
 
 /** One module as the navigator and the panel's tab strip present it. */
 export interface TaoluModule {
   readonly id: TaoluModuleId
   readonly availability: TaoluModuleAvailability
-  /** The research direction this module is listed under. */
+  /** The group this module is listed under. */
   readonly group: TaoluModuleGroup
 }
 
 /**
- * Every module, in navigator order. Every entry here is connected: REQ-W3-005
- * shares the research modules with every entry, so each names a Host
- * capability a session can call. Only `gbd`, `qa`, and `bibliometrics` own a
- * workbench page of their own; the other six are session-callable without one,
- * and the navigator states that instead of offering a click it cannot honour.
- * A module that is not wired stays out of this list rather than masquerading
- * as connected: "not shipped yet" and "connected" are different facts.
+ * Every module, in navigator order. Every entry here is connected and owns a
+ * page: REQ-W3-005 shares the research modules with every entry, so each names
+ * a Host capability a session can call, and each has a `taolu*` Session
+ * projection whose key the workbench's own page folds. `scheme-design` is the
+ * one entry that names no capability: it is a page this workbench registers
+ * itself, and a standing page is in place without any deployment input. A
+ * module that is not wired stays out of this list rather than masquerading as
+ * connected: "not shipped yet" and "connected" are different facts.
  */
 export const TAOLU_MODULES: readonly TaoluModule[] = [
   { id: 'gbd', availability: 'connected', group: 'feasibility' },
   { id: 'qa', availability: 'connected', group: 'evidence' },
   { id: 'bibliometrics', availability: 'connected', group: 'evidence' },
+  { id: 'scheme-design', availability: 'connected', group: 'design' },
   { id: 'network-pharmacology', availability: 'connected', group: 'mechanism' },
   { id: 'geo', availability: 'connected', group: 'feasibility' },
   { id: 'mimic', availability: 'connected', group: 'feasibility' },
@@ -81,6 +95,7 @@ export const MODULE_LABEL_KEYS = {
   faers: 'module.faers',
   mr: 'module.mr',
   'cohort-dictionary': 'module.cohortDictionary',
+  'scheme-design': 'module.schemeDesign',
 } as const satisfies Record<TaoluModuleId, TaoluResearchKey>
 
 /** Localized key naming each availability state. */
@@ -89,12 +104,13 @@ export const AVAILABILITY_LABEL_KEYS = {
   not_connected: 'module.availability.notConnected',
 } as const satisfies Record<TaoluModuleAvailability, TaoluResearchKey>
 
-/** Localized key naming each research direction. */
+/** Localized key naming each palette group. */
 export const GROUP_LABEL_KEYS = {
   feasibility: 'navigator.group.feasibility',
   evidence: 'navigator.group.evidence',
   'real-world': 'navigator.group.realWorld',
   mechanism: 'navigator.group.mechanism',
+  design: 'navigator.group.design',
 } as const satisfies Record<TaoluModuleGroup, TaoluResearchKey>
 
 /**
@@ -113,39 +129,29 @@ export const MODULE_DESCRIPTION_KEYS = {
   faers: 'module.faers.desc',
   mr: 'module.mr.desc',
   'cohort-dictionary': 'module.cohortDictionary.desc',
+  'scheme-design': 'module.schemeDesign.desc',
 } as const satisfies Record<TaoluModuleId, TaoluResearchKey>
 
 /**
  * Whether one module's palette row refuses the click.
  *
- * The order is the navigator's existing one. A module the registry does not
- * mark connected refuses whatever else holds, so a future disconnect cannot
- * leave an openable row behind; a Session-less composition cannot open any
- * page, because a module page is Session-scoped; and a connected module with no
- * injected opener is the one the registry calls connected but pageless.
+ * A module the registry does not mark connected refuses whatever else holds, so
+ * a future disconnect cannot leave an openable row behind; a connected module
+ * with no injected opener is the one the registry calls connected but
+ * pageless. There is no Session-less rule to state: the palette renders only
+ * inside the composer's Session-scoped seat, so no row of it is ever rendered
+ * without one.
  * @param module - the registry row being rendered.
- * @param hasSession - whether a Session is current.
  * @param open - the module's injected opener, absent when this composition injects none.
  * @returns the row's disabled flag.
  */
 export function rowState(
   module: TaoluModule,
-  hasSession: boolean,
   open: (() => void) | undefined,
 ): { readonly disabled: boolean } {
   if (module.availability !== 'connected') return { disabled: true }
-  if (!hasSession) return { disabled: true }
   return { disabled: open === undefined }
 }
-
-/**
- * The module the right column opens on when nothing else is selected.
- *
- * A default page is a registry fact, not this run's scope: it says which page an
- * empty pane falls back to, and it stays true while the user views another
- * module's page. Nothing here tracks which page the column currently shows.
- */
-export const TAOLU_DEFAULT_MODULE: TaoluModuleId = 'gbd'
 
 /** This package's right-Sidebar page kind for the GBD module, and the value `openTab` names. */
 export const TAOLU_RESEARCH_KIND = 'taolu-research'
@@ -155,3 +161,24 @@ export const TAOLU_QA_KIND = 'taolu-qa'
 
 /** This package's right-Sidebar page kind for the bibliometrics module. */
 export const TAOLU_LIT_KIND = 'taolu-lit'
+
+/** This package's right-Sidebar page kind for the scheme-design module. */
+export const TAOLU_SCHEME_KIND = 'taolu-scheme'
+
+/** This package's right-Sidebar page kind for the GEO data module. */
+export const TAOLU_GEO_KIND = 'taolu-geo'
+
+/** This package's right-Sidebar page kind for the cohort-dictionary module. */
+export const TAOLU_COHORT_KIND = 'taolu-cohort-dictionary'
+
+/** This package's right-Sidebar page kind for the MIMIC feasibility module. */
+export const TAOLU_MIMIC_KIND = 'taolu-mimic'
+
+/** This package's right-Sidebar page kind for the FAERS signal module. */
+export const TAOLU_FAERS_KIND = 'taolu-faers'
+
+/** This package's right-Sidebar page kind for the Mendelian-randomization module. */
+export const TAOLU_MR_KIND = 'taolu-mr'
+
+/** This package's right-Sidebar page kind for the network-pharmacology module. */
+export const TAOLU_NETWORK_PHARMACOLOGY_KIND = 'taolu-network-pharmacology'

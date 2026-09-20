@@ -39,6 +39,23 @@
     provider: zai-coding-cn
     model: glm-5.3-flash
 
+# ── the product persona ─────────────────────────────────────────────────────
+
+# The deployment persona every entry of this product runs under. Per-entry
+# personas would say more, but the prompt registry refuses a second registration
+# of `deployment:persona-prefix`: the persona plugin registers through the
+# system-prompt service's own root scope, and web-app's row already occupies that
+# name, so a preset-level `persona` row throws "prompt section ... is already
+# registered" and the entry cannot mount at all. The four presets' persona rows
+# are therefore disabled until per-agent registration lands; until then this one
+# text covers every entry. The per-entry wording is preserved in each preset.
+- id: system-prompt
+  config:
+    personaPrefix: >-
+      You are the taolu presales solution agent for this deployment, powered by the {{model}} model.
+      You answer scheme questions from the deployment knowledge base and check research feasibility with the research-module tools, stating the evidence and its limits.
+    personaSuffix: Your working directory is {{cwd}}.
+
 # ── the taolu research surface ──────────────────────────────────────────────
 
 - insert:

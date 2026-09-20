@@ -14,6 +14,8 @@ It answered a research question with a registration fact. "Opens a workspace pag
 
 The owner reviewed that delivery and rejected its form, with an approved design for the replacement: a centered command palette with search, four research-direction headings, two columns, per-row descriptions and state badges, and a footer stating counts and key hints.
 
+The trigger that opens this palette has since changed shape and seat: the foot card became one compact chip in the composer tool row, recorded in [The module entry in the composer tool row](2026-09-15-module-entry-in-composer.md). The palette itself is unchanged; the card-form paragraphs below describe the trigger as this decision shipped it.
+
 ## Decision
 
 The foot renders one card, and that card opens a centered **command palette**.
@@ -22,7 +24,7 @@ The foot renders one card, and that card opens a centered **command palette**.
 
 The card states 工作页, the registry's default module's glyph, its name, its availability dot **and the word beside it**, the line `已接入 N / 共 M 个模块`, and the 更换模块 affordance. Icons and colour stay supplementary to text: the availability is a word, and the dot is the mark beside it.
 
-更换模块 is text inside the card's button, not a second control. A nested button is invalid HTML, and it would give one action two tab stops; the card's accessible name therefore extends to the affordance it performs (`navigator.trigger` reads `{module}（{availability}）。更换研究模块`). In rail form the card draws the glyph alone and keeps that accessible name, so both column widths state one fact.
+更换模块 is text inside the card's button, not a second control. A nested button is invalid HTML, and it would give one action two tab stops; the card's accessible name therefore extends to the affordance it performs (`navigator.trigger` reads `{module}（{availability}）。更换研究模块`). One name rides the control whatever shape carries it.
 
 ### The directions are a presentation axis over the registry
 
@@ -34,7 +36,7 @@ The card states 工作页, the registry's default module's glyph, its name, its 
 
 The palette is centered and portaled to `document.body` by the primitive, and the portal is a colour requirement before a placement one. The sidebar rebinds its label ink to literals for a dark ground while the theme's surfaces follow the color scheme, so a card rendered inside that subtree put one source's ink on the other's surface: the earlier entry measured 1.1:1 and the portaled card 1.73:1. Outside the subtree, one scheme supplies the dialog's surface and its ink together.
 
-The foot card's own surface is the alias the sidebar rebinds for its ground — `--dsw-alias-interactive-bg-hover`, a translucent white wash — so its fill and the ink it inherits come from one source rather than half from each. Its ink over the composited ground measures 10.37:1.
+The trigger's own surface follows the seat it sits on. As the foot card it took the alias the sidebar rebinds for its ground — `--dsw-alias-interactive-bg-hover`, a translucent white wash — so its fill and its ink came from one source rather than half from each, at 10.37:1. As the composer chip it names theme aliases over the composer's own card instead: 5.80:1 at rest and 9.04:1 with the palette open.
 
 The palette's supporting ink rides the theme's label aliases. The dots carry the state colours, but the state word beside a dot does not: `--dsw-alias-state-success-primary` measures 2.04:1 on the light dialog surface, and a word is what a reader reads.
 
@@ -44,7 +46,13 @@ The list is a `role="listbox"` of `role="option"` rows, and the search field dec
 
 ↑ and ↓ move the active row to the next **openable** row in that direction and wrap at both ends. Skipping the refused rows is what keeps the model consistent: a row that states `aria-disabled` is never the active one, so `aria-selected` always marks a row ↵ will act on, and ↵ on an openable row opens its page and dismisses the palette. The rows still render every registry module under its direction, so a refused module is visible and named rather than hidden from the keyboard.
 
-Escape and a mask click dismiss. Focus enters the search field on open and returns to the card on close, which the card's `ref` carries.
+Two rules meet at that point, and the palette keeps them apart deliberately. A refused row must not be the active row, because `aria-selected` on a row ↵ will not act on is the contradiction the active row exists to prevent; and every listed module stays reachable and named, which is why the refused rows keep their place under their direction with the badge stating the availability. The reading that loses is the one where ↑/↓ visit refused rows so a reader can reach the refusal itself: it buys a keyboard path to a sentence already on screen, and pays with an active row that ↵ refuses.
+
+### The focus return lands after the dialog is gone
+
+`Modal` portals the dialog into `document.body`, and React removes that subtree in the commit that closes the palette; a browser hands the focus of a removed element to the body. The removal therefore sits between the close and the restore, and the restore has to land after it.
+
+A restore written as the closing effect's own cleanup runs in the same commit as the removal, and the focus can be observed on the body in between: with that first implementation this palette measured the card on the keyboard path and the body on the mask path in the same run, because a mask click blurs the field before the handler runs. `ModulePicker` restores in a `useLayoutEffect` instead — that pass runs after the commit's mutations and before the browser paints, so no painted frame shows the focus on the body — and repeats the attempt on the next frame for an ordering where the removal lands later. `focusReturnTarget` decides whether the focus is the palette's to take: the body and no focused element at all are unclaimed, the card itself needs no second visit, and anything else is a focus the user has already moved, which the restore leaves alone.
 
 ### The focus trap lives in this package
 
@@ -74,7 +82,7 @@ This is a deliberate, temporary placement, not the intended ownership: a focus t
 
 The palette is one screen whatever the registry does: a tenth module adds a cell to a direction rather than a row to a growing column, and each row has room for the sentence that describes it.
 
-The card is taller than the previous trigger, so the foot occupies more of a 270px column. The registry's own count is stated on it, which is what the second line buys.
+The trigger's copy followed its shape: the foot card stated the registry's count on itself, and the composer chip drops that line — the palette's footer states the same count.
 
 Two copy entries are now unread: `navigator.unavailable` and `navigator.noPage` were the row-level refusal sentences the old grouping rendered, and the badge plus the direction now state a refusal in fewer words. `navigator.aria` and `navigator.defaultPage` were already unread. All four stay in the dictionary this change, because removing them means editing the copy spec that pins them; deleting a key is one dictionary edit plus one spec assertion.
 
@@ -82,12 +90,16 @@ The entry can still disagree with the page on screen: it names the default modul
 
 A hand-written focus trap is new in this repository, and a second copy would be duplication rather than reuse — the limitation records the condition for moving it.
 
-The registration is untouched: `sidebar.footer.action`'s id, order, and locale are byte-identical, so the generated client catalog does not move, and no new slot, store, session event, or injected verb was added. All palette state is component-local.
+No new slot, store, session event, or injected verb was added, and all palette state is component-local. At this decision's ship the registration was byte-identical and the generated catalog did not move; the trigger's seat has since moved to `conversation.input.left`, and the catalog moved with it.
 
 ## Testing
 
-`tests/module-picker.client.spec.tsx` covers the palette: that it renders outside the sidebar subtree (`dialog.parentElement.parentElement === document.body`), that four directions head two-column groups holding all nine modules in registry order, that each row carries its name, description, and availability badge, that the footer states the counts and both key hints, that a query filters on name and on description and reaches the empty state, that each opener opens its page and dismisses, that a refused row refuses the click, and the whole keyboard model — arrow movement and both wrap directions, ↵ on the active row, the Tab cycle in both directions, Escape from the field and from the document, the mask click, and the focus entering the field and returning to the card. `paletteGroups`, `firstEnabled`, `moveActive`, and `nextFocusIndex` are driven directly, including the registry states the shipped nine modules do not declare.
+These are the suites as this decision shipped them, while the trigger was still the foot card; [the composer note](2026-09-15-module-entry-in-composer.md) records the entry-side cases that replaced the card and rail ones.
+
+`tests/module-picker.client.spec.tsx` covers the palette: that it renders outside the sidebar subtree (`dialog.parentElement.parentElement === document.body`), that four directions head two-column groups holding all nine modules in registry order, that each row carries its name, description, and availability badge, that the footer states the counts and both key hints, that a query filters on name and on description and reaches the empty state, that each opener opens its page and dismisses, that a refused row refuses the click, and the whole keyboard model — arrow movement and both wrap directions, ↵ on the active row, the Tab cycle in both directions, Escape from the field and from the document, the mask click, and the focus entering the field and returning to the card. `paletteGroups`, `firstEnabled`, `moveActive`, `nextFocusIndex`, and `focusReturnTarget` are driven directly, including the registry states the shipped nine modules do not declare.
 
 `tests/taolu-research-panel.client.spec.tsx` covers the card: one button with no control inside it, the accessible name, the label, the module, the state word, the count, and the change affordance; the toggle and its `aria-expanded`; the rail drawing the glyph alone; and a Session-less composition refusing every row.
 
 `tests/navigator-styles.client.spec.ts` holds the declarations a browser would otherwise be the only evidence for: the card is its row, the name wraps inside it, the rail's glyph fits its 36px content box, the card names only sidebar-rebound aliases, and the palette adds no literal colour. It computes each pairing's WCAG ratio from the shipped values — the card's composited ground 10.37:1, the theme's dialog pair 16.91:1 light and 14.60:1 dark — and pins the two ratios that shipped as the defect.
+
+jsdom focuses an element deterministically, so those cases prove the effect's wiring and the gate, not a browser's focus behaviour around a removed portal. The browser evidence for the return is a CDP measurement of the running application with the cache disabled: `document.activeElement` before, after opening, and after each of the four dismissal paths — Escape from the field, Escape from the document, a mask click, and ↵ opening a module's page — which reads the card at every sample, including one taken immediately after the dismissal.

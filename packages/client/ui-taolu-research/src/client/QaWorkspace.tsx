@@ -13,10 +13,11 @@
  * HTTP endpoint, or qa-service of its own.
  */
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { clsx } from 'clsx'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { IconSearchOutline16 } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconCloseOutline16, IconPaperclipOutline16, IconSearchOutline16 } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { DraftAttachmentId, DraftFileUploads } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {
   TaoluQaAnswerItem, TaoluQaKnowledgeEntry, TaoluQaProjection,
 } from '@deepseek-ai/dsh-tool-qa/types'
@@ -24,7 +25,6 @@ import {
   OUTCOME_LABEL_KEYS, byTypeCounts, qaViewOf, type QaReading, type QaRunStatus, type QaView,
   type TaoluQaTriageItem,
 } from './qa-view.ts'
-import { composerIsFree } from './TaoluResearchPanel.tsx'
 import type { TaoluResearchKey } from './locales.ts'
 import css from './QaWorkspace.module.css'
 
@@ -35,9 +35,14 @@ import css from './QaWorkspace.module.css'
  * refuses locally what the adapter would refuse anyway. It is a copy, not a
  * mirror: a deployment may configure the adapter lower, and the Host still
  * rejects such a call — this panel cannot read that bound and does not claim to.
+ * The bound covers the composed text alone; the text a `qa_answer` call reads
+ * out of the attached files is measured at the Host, where those files are read.
  * `tests/qa-copy.client.spec.ts` pins the copy against the adapter's ceiling.
  */
 export const QA_REQUEST_LIMIT = 30_000
+
+/** File extensions the Host-side reader accepts; anything else is refused there. */
+export const QA_FILE_ACCEPT = '.docx,.txt,.md'
 
 /** Localized label key for each presented run state that names itself. */
 const STATE_KEYS = {
@@ -55,39 +60,77 @@ const ERROR_KEYS = {
   tooLong: 'qa.tooLong',
 } as const satisfies Record<'empty' | 'tooLong', TaoluResearchKey>
 
+/** Localized label key for each upload state a staged file can show. */
+const FILE_STATE_KEYS = {
+  uploading: 'qa.file.uploading',
+  ready: 'qa.file.ready',
+  error: 'qa.file.error',
+} as const satisfies Record<'uploading' | 'ready' | 'error', TaoluResearchKey>
+
+/** Localized message key for each refusal staging files can report. */
+const NOTICE_KEYS = {
+  busy: 'qa.upload.busy',
+  unavailable: 'qa.upload.unavailable',
+  refused: 'qa.upload.refused',
+} as const satisfies Record<'busy' | 'unavailable' | 'refused', TaoluResearchKey>
+
+/**
+ * This panel's reading of the composer's file admission: the ids it created,
+ * the two states that staged nothing, or a refusal the Host intake reported.
+ */
+export type QaFileAdmission =
+  | { readonly status: 'added'; readonly ids: readonly string[] }
+  | { readonly status: 'unavailable' | 'busy' }
+  | { readonly status: 'refused' }
+
+/** One file this panel staged, paired with the name the user picked it by. */
+interface StagedFile {
+  readonly id: string
+  readonly name: string
+}
+
 /** The workspace's translate thunk. */
 type QaT = PropsLocale<'taoluResearch'>['t']
 
 /**
- * The one request string a pair of inputs submits.
+ * The one request string the input submits.
  *
  * The panel composes the string once — the same value the counter reports, the
  * guard measures, and the composer receives — so the three can never disagree
- * about what is being submitted. A half the user left empty is omitted with its
- * label rather than submitted as an empty section; both halves empty composes
- * nothing at all, which is what the guard refuses.
- * @param scheme - the scheme text as typed.
- * @param question - the customer question as typed.
+ * about what is being submitted. Staged files are named so the model passes
+ * their saved paths to `qa_answer`; their text is read at the Host. With no
+ * pasted text and no files this composes nothing at all, which is what the
+ * guard refuses.
+ * @param scheme - the pasted scheme text as typed.
+ * @param fileNames - the names of the files this panel staged, in order.
  * @param t - the workspace's translate thunk.
- * @returns the composed request, or an empty string when both halves are blank.
+ * @returns the composed request, or an empty string when there is nothing to submit.
  */
-export function composeQaRequest(scheme: string, question: string, t: QaT): string {
+export function composeQaRequest(scheme: string, fileNames: readonly string[], t: QaT): string {
   const parts = [
+    fileNames.length === 0 ? undefined : t('qa.request.files', { names: fileNames.join(', ') }),
     scheme.trim() === '' ? undefined : t('qa.request.scheme', { text: scheme.trim() }),
-    question.trim() === '' ? undefined : t('qa.request.question', { text: question.trim() }),
   ].filter((part): part is string => part !== undefined)
   if (parts.length === 0) return ''
   return t('qa.request', { parts: parts.join('\n\n') })
 }
 
-/** Props of the scheme-answer workspace: liveness, the projection, composer availability, submit verb, copy. */
+/** Props of the scheme-answer workspace: liveness, the projection, the controls, copy. */
 export interface QaWorkspaceProps extends PropsLocale<'taoluResearch'> {
   /** Whether the owning Session is still running; what separates `running` from `interrupted`. */
   running: boolean
   /** The accepted `taoluQa` projection, or `undefined` while the capability is absent. */
   projection: TaoluQaProjection | undefined
-  /** Whether the Session composer holds nothing this panel would have to replace. */
-  composerFree: boolean
+  /** Whether the Session composer's own draft text is empty. */
+  draftEmpty: boolean
+  /** Every draft attachment id the session composer holds, in order. */
+  attachments: readonly string[]
+  /** Upload state per draft attachment id (files upload on pick, not on send). */
+  uploads: DraftFileUploads
+  /** Stage browser files as draft attachments through the composer's own intake. */
+  onAddFiles(files: readonly File[]): QaFileAdmission
+  /** Drop one staged file id from the composer draft. */
+  onRemoveAttachment(id: string): void
   /** Submit one scheme-answer request through the owning Session's composer input. */
   onSubmitRequest(request: string): void
 }
@@ -106,16 +149,23 @@ export type QaResearchPanelProps =
  * @param props - the Session standard kit and copy.
  * @returns the page element.
  */
-export function QaResearchPanel({ useSession, useProjection, useInput, inputActions, t }: QaResearchPanelProps) {
+export function QaResearchPanel({
+  useSession, useProjection, useInput, inputActions, useFileUploads, t,
+}: QaResearchPanelProps) {
   const running = useSession(state => state.running)
   const input = useInput(state => state)
+  const uploads = useFileUploads(state => state)
   const projection = useProjection('taoluQa')
   return (
     <section className={css.page} aria-label={t('qa.title')}>
       <QaWorkspace
         running={running}
         projection={projection as TaoluQaProjection | undefined}
-        composerFree={composerIsFree(input)}
+        draftEmpty={input === undefined || input.draft.trim() === ''}
+        attachments={input?.attachmentIds ?? []}
+        uploads={uploads}
+        onAddFiles={files => inputActions.addFiles(files)}
+        onRemoveAttachment={(id) => { inputActions.removeAttachment(id as DraftAttachmentId) }}
         onSubmitRequest={(request) => {
           inputActions.setDraft(request)
           inputActions.submit()
@@ -128,40 +178,84 @@ export function QaResearchPanel({ useSession, useProjection, useInput, inputActi
 
 /**
  * Render the scheme-answer workspace.
- * @param props - liveness, projection, composer availability, submit verb, and copy.
+ * @param props - liveness, projection, the controls' data and verbs, and copy.
  * @returns the workspace element.
  */
-export function QaWorkspace({ running, projection, composerFree, onSubmitRequest, t }: QaWorkspaceProps) {
+export function QaWorkspace({
+  running, projection, draftEmpty, attachments, uploads, onAddFiles, onRemoveAttachment, onSubmitRequest, t,
+}: QaWorkspaceProps) {
   const view = qaViewOf(projection, running)
   return (
     <>
-      <QaControls composerFree={composerFree} onSubmitRequest={onSubmitRequest} t={t} />
+      <QaControls
+        draftEmpty={draftEmpty}
+        attachments={attachments}
+        uploads={uploads}
+        onAddFiles={onAddFiles}
+        onRemoveAttachment={onRemoveAttachment}
+        onSubmitRequest={onSubmitRequest}
+        t={t}
+      />
       {view.kind === 'empty' ? <EmptyReading t={t} /> : <Reading view={view} t={t} />}
     </>
   )
 }
 
 /**
- * The request controls.
+ * The request controls: one input region for the scheme material.
  *
- * The two texts one request carries, then the one verb that submits them. The
- * request starts only while the Session composer is empty and idle: a composer
- * holding a draft, an attachment, or a submission in flight is the user's, and
- * this control refuses rather than replacing it.
+ * Files may be picked or dropped — several at once, each uploaded on pick — and
+ * pasted text may be added in the same region; the questions are extracted from
+ * that material by the service, not typed in separately. The one verb submits
+ * only while the Session composer is otherwise empty and idle, and only once
+ * every staged file has finished uploading: a composer holding the user's own
+ * draft or attachments is the user's, and this control refuses rather than
+ * replacing it.
  */
-function QaControls({ composerFree, onSubmitRequest, t }: {
-  composerFree: boolean
+function QaControls({
+  draftEmpty, attachments, uploads, onAddFiles, onRemoveAttachment, onSubmitRequest, t,
+}: {
+  draftEmpty: boolean
+  attachments: readonly string[]
+  uploads: DraftFileUploads
+  onAddFiles: (files: readonly File[]) => QaFileAdmission
+  onRemoveAttachment: (id: string) => void
   onSubmitRequest: (request: string) => void
   t: QaT
 }) {
   const [scheme, setScheme] = useState('')
-  const [question, setQuestion] = useState('')
+  const [staged, setStaged] = useState<readonly StagedFile[]>([])
   const [error, setError] = useState<'empty' | 'tooLong' | undefined>(undefined)
+  const [notice, setNotice] = useState<'busy' | 'unavailable' | 'refused' | undefined>(undefined)
+  const [dropping, setDropping] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
   // One composed string for the counter, the guard, and the submission: what the
   // count reports is exactly what is submitted, wrapper text included.
-  const request = composeQaRequest(scheme, question, t)
-  const submit = () => {
-    if (!composerFree) return
+  const request = composeQaRequest(scheme, staged.map(file => file.name), t)
+  const stagedIds = new Set(staged.map(file => file.id))
+  // Attachments this panel did not stage belong to the user's own draft, as does
+  // any text already there: both refuse the submission rather than being replaced.
+  const foreign = attachments.filter(id => !stagedIds.has(id))
+  const pending = staged.filter(file => uploads[file.id]?.status !== 'ready').length
+  const blocked = !draftEmpty || foreign.length > 0
+  const stage = (files: readonly File[]): void => {
+    if (files.length === 0) return
+    setError(undefined)
+    setNotice(undefined)
+    const admission = onAddFiles(files)
+    if (admission.status === 'added') {
+      setStaged(current => [
+        ...current,
+        ...admission.ids
+          .map((id, index) => ({ id, name: files[index]?.name ?? id }))
+          .filter(entry => !current.some(seen => seen.id === entry.id)),
+      ])
+      return
+    }
+    setNotice(admission.status)
+  }
+  const submit = (): void => {
+    if (blocked || pending > 0) return
     if (request === '') {
       setError('empty')
       return
@@ -177,49 +271,96 @@ function QaControls({ composerFree, onSubmitRequest, t }: {
     <div className={css.controls}>
       <p className={css.controlsTitle}>{t('qa.title')}</p>
       <p className={css.intro}>{t('qa.intro')}</p>
+      <div
+        className={clsx(css.dropZone, dropping ? css.dropZoneActive : undefined)}
+        data-qa-dropzone
+        onDragOver={(event) => {
+          event.preventDefault()
+          setDropping(true)
+        }}
+        onDragLeave={() => { setDropping(false) }}
+        onDrop={(event: DragEvent<HTMLDivElement>) => {
+          event.preventDefault()
+          setDropping(false)
+          stage([...event.dataTransfer.files])
+        }}
+      >
+        <p className={css.dropTitle}>{t('qa.upload.title')}</p>
+        <p className={css.detail}>{dropping ? t('qa.upload.drop') : t('qa.upload.hint')}</p>
+        <button type="button" className={css.pick} onClick={() => { picker.current?.click() }}>
+          <IconPaperclipOutline16 className={css.pickGlyph} size={14} />
+          {t('qa.upload.pick')}
+        </button>
+        <input
+          ref={picker}
+          className={css.fileInput}
+          type="file"
+          multiple
+          accept={QA_FILE_ACCEPT}
+          aria-label={t('qa.upload.pick')}
+          onChange={(event) => {
+            stage([...(event.target.files ?? [])])
+            // Clear the input so picking the same file again stages it again.
+            event.target.value = ''
+          }}
+        />
+      </div>
+      {staged.length > 0 && (
+        <ul className={css.files} data-qa-files>
+          {staged.map(file => (
+            <li key={file.id} className={css.file}>
+              <span className={css.fileName}>{file.name}</span>
+              <span className={css.fileState}>
+                {t(FILE_STATE_KEYS[uploads[file.id]?.status ?? 'uploading'])}
+              </span>
+              <button
+                type="button"
+                className={css.fileRemove}
+                aria-label={t('qa.file.remove', { name: file.name })}
+                onClick={() => {
+                  onRemoveAttachment(file.id)
+                  setStaged(current => current.filter(entry => entry.id !== file.id))
+                }}
+              >
+                <IconCloseOutline16 size={12} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <label className={css.field}>
-        <span className={css.fieldLabel}>{t('qa.scheme')}</span>
+        <span className={css.fieldLabel}>{t('qa.material')}</span>
         <textarea
           className={css.textarea}
           value={scheme}
-          rows={4}
-          placeholder={t('qa.scheme.placeholder')}
-          aria-label={t('qa.scheme.aria')}
+          rows={5}
+          placeholder={t('qa.material.placeholder')}
+          aria-label={t('qa.material.aria')}
           onChange={(event) => {
             setScheme(event.target.value)
             setError(undefined)
           }}
         />
       </label>
-      <label className={css.field}>
-        <span className={css.fieldLabel}>{t('qa.question')}</span>
-        <textarea
-          className={css.textarea}
-          value={question}
-          rows={3}
-          placeholder={t('qa.question.placeholder')}
-          aria-label={t('qa.question.aria')}
-          onChange={(event) => {
-            setQuestion(event.target.value)
-            setError(undefined)
-          }}
-        />
-      </label>
       {/* The count is the composed request's characters, so it reports the same
           number the guard and the submission use. The bound is the adapter's
-          ceiling; a deployment configured lower still rejects at the Host. */}
+          ceiling; a deployment configured lower still rejects at the Host, and
+          the text the files carry is measured where those files are read. */}
       <p
         className={clsx(css.counter, request.length > QA_REQUEST_LIMIT ? css.counterOver : undefined)}
         role="status"
       >
         {t('qa.counter', { used: String(request.length), limit: String(QA_REQUEST_LIMIT) })}
       </p>
-      {/* This panel keeps its two fields in local state alone, so the hint states
-          the draft's lifetime rather than leaving the user to discover it. */}
+      {/* This panel keeps its pasted text in local state alone, so the hint
+          states the draft's lifetime rather than leaving the user to discover it. */}
       <p className={css.detail}>{t('qa.draftLifetime')}</p>
+      {staged.length > 0 && <p className={css.detail}>{t('qa.files.note')}</p>}
       {error !== undefined && <p className={css.error} role="alert">{t(ERROR_KEYS[error])}</p>}
-      {!composerFree && <p className={css.attention} role="status">{t('qa.composerBusy')}</p>}
-      <button type="button" className={css.start} disabled={!composerFree} onClick={submit}>
+      {notice !== undefined && <p className={css.error} role="alert">{t(NOTICE_KEYS[notice])}</p>}
+      {pending > 0 && <p className={css.attention} role="status">{t('qa.upload.pending')}</p>}
+      {blocked && <p className={css.attention} role="status">{t('qa.composerBusy')}</p>}
+      <button type="button" className={css.start} disabled={blocked || pending > 0} onClick={submit}>
         <IconSearchOutline16 className={css.startGlyph} size={14} />
         {t('qa.start')}
       </button>

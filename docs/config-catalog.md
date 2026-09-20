@@ -2179,7 +2179,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/skill/skill/src/index.ts:278`](../packages/skill/skill/src/index.ts)
+Source: [`packages/skill/skill/src/index.ts:323`](../packages/skill/skill/src/index.ts)
 
 <a id="deepseek-aidsh-skill-filesystem"></a>
 
@@ -2744,6 +2744,73 @@ export interface Config {
 
 Source: [`packages/shell/tool-bash-persistent/src/index.ts:435`](../packages/shell/tool-bash-persistent/src/index.ts)
 
+<a id="deepseek-aidsh-tool-cohort-dictionary"></a>
+
+## `@deepseek-ai/dsh-tool-cohort-dictionary`
+
+Requires: `tools` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Every deployment-varying value this capability reads, validated at plugin
+ * activation. There is no machine or repository default for {@link dataDir}:
+ * a deployment that omits it fails to load rather than guessing a location.
+ * All five fields are required.
+ */
+export interface TaoluCohortConfig {
+  /**
+   * Directory that holds the two dictionary files, exactly as named by the
+   * package constants (`CHARLS.csv`, `CLHLS.xlsx`). The dictionaries are read
+   * in place and never copied; the directory stays on the Host, and results
+   * carry file names and SHA-256 digests only.
+   */
+  dataDir: string
+  /** Upper bound on the bytes read from one configured dictionary file. */
+  maxFileBytes: number
+  /** Upper bound on variable entries retained from one dictionary. */
+  maxRecords: number
+  /** Upper bound on the keyword text one call may carry, in characters. */
+  maxQueryChars: number
+  /** Upper bound on hits one call reports; the rest are counted and flagged. */
+  maxMatches: number
+}
+```
+
+Source: [`packages/taolu/tool-cohort-dictionary/src/types.ts:48`](../packages/taolu/tool-cohort-dictionary/src/types.ts)
+
+<a id="deepseek-aidsh-tool-faers"></a>
+
+## `@deepseek-ai/dsh-tool-faers`
+
+Requires: `tools` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Every deployment-varying value this capability reads, validated at plugin
+ * activation. Every field is required: a deployment states its own bounds and
+ * names its own credential prefix, rather than inheriting hidden defaults.
+ */
+export interface FaersConfig {
+  /**
+   * Prefix of the environment variables that carry the FAERS PostgreSQL
+   * credentials: `${connectionEnvPrefix}_HOST`, `_PORT`, `_USER`, `_PASSWORD`,
+   * and `_DATABASE`. Required, with no default — the shipped deployments inject
+   * `FAERS_PG_*`, and no other prefix is ever read, so a deployment that
+   * forgot its variables fails loudly instead of silently querying a
+   * neighboring database.
+   */
+  connectionEnvPrefix: string
+  /** Row bound one facet query may return; bound at the server by `LIMIT $n`. */
+  maxRows: number
+  /** Character bound on one search keyword. */
+  maxQueryChars: number
+  /** Cooperative timeout of one precheck call, covering connect, auth, and every query, in ms. */
+  requestTimeoutMs: number
+}
+```
+
+Source: [`packages/taolu/tool-faers/src/types.ts:24`](../packages/taolu/tool-faers/src/types.ts)
+
 <a id="deepseek-aidsh-tool-fs"></a>
 
 ## `@deepseek-ai/dsh-tool-fs`
@@ -2853,6 +2920,70 @@ export interface TaoluGbdConfig {
 
 Source: [`packages/taolu/tool-gbd/src/types.ts:58`](../packages/taolu/tool-gbd/src/types.ts)
 
+<a id="deepseek-aidsh-tool-geo"></a>
+
+## `@deepseek-ai/dsh-tool-geo`
+
+Requires: `tools` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Every deployment-varying value this capability reads, validated at plugin
+ * activation. No field carries a default: a deployment states its own limits
+ * rather than inheriting hidden ones.
+ */
+export interface TaoluGeoConfig {
+  /** Contact address sent with every request, as the source asks. */
+  ncbiEmail: string
+  /** Cooperative timeout of one outbound request, ms. */
+  requestTimeoutMs: number
+  /** Lifetime of one in-process cache entry, ms. */
+  cacheTtlMs: number
+  /** Upper bound on sample entries one run reads. */
+  maxSamples: number
+  /** Upper bound on bytes one response may transfer, compressed and inflated alike. */
+  maxMatrixBytes: number
+  /** User-agent token sent with every request. */
+  userAgent: string
+}
+```
+
+Source: [`packages/taolu/tool-geo/src/types.ts:47`](../packages/taolu/tool-geo/src/types.ts)
+
+<a id="deepseek-aidsh-tool-geo-datasets"></a>
+
+## `@deepseek-ai/dsh-tool-geo-datasets`
+
+Requires: `tools` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Validated deployment configuration of the Geo dataset search.
+ *
+ * Every field is required: a deployment states its own library path, its own
+ * bounds, and the lifetime of the retained index rather than inheriting a
+ * hidden default.
+ */
+export interface TaoluGeoDatasetConfig {
+  /** The built JSONL index to read, one `GeoDatasetRecord` per line. */
+  libraryPath: string
+  /** Upper bound on the index file's size in bytes. */
+  maxLibraryBytes: number
+  /** Upper bound on records read from the index. */
+  maxRecords: number
+  /** Upper bound on disease terms one request may carry. */
+  maxTerms: number
+  /** Upper bound on characters in one disease term. */
+  maxTermChars: number
+  /** Upper bound on datasets one result reports. */
+  maxMatches: number
+  /** How long the retained index may be served before it is rebuilt, in milliseconds. */
+  cacheTtlMs: number
+}
+```
+
+Source: [`packages/taolu/tool-geo-datasets/src/types.ts:89`](../packages/taolu/tool-geo-datasets/src/types.ts)
+
 <a id="deepseek-aidsh-tool-goal"></a>
 
 ## `@deepseek-ai/dsh-tool-goal`
@@ -2938,12 +3069,12 @@ export interface TaoluLitConfig {
   pubmedMaxSourceChars: number
   /** Upper bound on characters read from one PubMed response body. */
   pubmedMaxResponseChars: number
-  /** Upper bound on the disease or topic text one call may carry, in characters. */
+  /** Upper bound on the topic text one call may carry, in characters. */
   maxQueryChars: number
 }
 ```
 
-Source: [`packages/taolu/tool-literature/src/types.ts:67`](../packages/taolu/tool-literature/src/types.ts)
+Source: [`packages/taolu/tool-literature/src/types.ts:89`](../packages/taolu/tool-literature/src/types.ts)
 
 <a id="deepseek-aidsh-tool-lsp"></a>
 
@@ -2964,6 +3095,109 @@ export interface Config {
 ```
 
 Source: [`packages/lsp/tool-lsp/src/index.ts:57`](../packages/lsp/tool-lsp/src/index.ts)
+
+<a id="deepseek-aidsh-tool-mimic"></a>
+
+## `@deepseek-ai/dsh-tool-mimic`
+
+Requires: `tools` · `sessionProjections`
+
+```ts config-catalog
+/** Deployment configuration of the MIMIC feasibility capability; every field is required. */
+export interface TaoluMimicConfig {
+  /** Environment variable prefix the connection is read from, e.g. `MIMIC_PG`. */
+  connectionEnvPrefix: string
+  /** Stable identity of the configured MIMIC source. */
+  sourceId: string
+  /** Locator of the configured MIMIC source. */
+  sourceLocator: string
+  /** Declared version of the configured MIMIC source. */
+  sourceVersion: string
+  /** Path of the ICD code list, read in place. */
+  icdCodesPath: string
+  /** Directory of the SQL query templates, read in place. */
+  sqlTemplateDir: string
+  /** Connection encryption: `disable` or `require`. */
+  sslMode: 'disable' | 'require'
+  /** Cooperative timeout of one connection attempt, ms. */
+  connectTimeoutMs: number
+  /** Server-side statement timeout applied to every statement, ms. */
+  statementTimeoutMs: number
+  /** Concurrent runs one mounted plugin executes. */
+  maxConcurrentCalls: number
+  /** Upper bound on the configured ICD code list size in bytes. */
+  maxIcdCodesBytes: number
+  /** Upper bound on disease names retained from the ICD code list. */
+  maxIcdDiseaseNames: number
+  /** Upper bound on SQL templates one snapshot may hash. */
+  maxSqlTemplateFiles: number
+  /** Upper bound on one SQL template file size in bytes. */
+  maxSqlTemplateBytes: number
+}
+```
+
+Source: [`packages/taolu/tool-mimic/src/types.ts:23`](../packages/taolu/tool-mimic/src/types.ts)
+
+<a id="deepseek-aidsh-tool-mr"></a>
+
+## `@deepseek-ai/dsh-tool-mr`
+
+Requires: `tools` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Validated deployment configuration. Every field is required: a deployment
+ * states its own catalog directory and bounds rather than inheriting defaults.
+ */
+export interface TaoluMrConfig {
+  /** Directory holding the three catalog workbooks, read in place. */
+  catalogDir: string
+  /** Upper bound on one catalog file's size in bytes. */
+  maxFileBytes: number
+  /** Upper bound on data rows examined from one catalog's first worksheet. */
+  maxRows: number
+  /** Upper bound on characters one query may carry. */
+  maxQueryChars: number
+  /** Upper bound on matches one call reports. */
+  maxMatches: number
+}
+```
+
+Source: [`packages/taolu/tool-mr/src/types.ts:30`](../packages/taolu/tool-mr/src/types.ts)
+
+<a id="deepseek-aidsh-tool-network-pharmacology"></a>
+
+## `@deepseek-ai/dsh-tool-network-pharmacology`
+
+Requires: `tools` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Every deployment-varying value this capability reads, validated at plugin
+ * activation. Every field is required and none has a machine or repository
+ * default: a deployment that omits one fails to load rather than guessing.
+ */
+export interface TaoluNetworkPharmacologyConfig {
+  /**
+   * Absolute path of the read-only asset directory this deployment reads in
+   * place. Required. The path stays on the Host: results carry file names
+   * relative to this directory, never the configured path itself.
+   */
+  dataRoot: string
+  /** Upper bound on the bytes read from any one configured file. */
+  maxFileBytes: number
+  /** Upper bound on rows read per source scan — worksheet rows including the header row, and cache entries. */
+  maxRows: number
+  /** Upper bound on the query text one call may carry, in characters. */
+  maxQueryChars: number
+  /** Upper bound on matched rows retained per source scan. */
+  maxMatches: number
+  /** Cooperative timeout budget of one call, ms; enforced through `exec.signal`. */
+  requestTimeoutMs: number
+}
+```
+
+Source: [`packages/taolu/tool-network-pharmacology/src/types.ts:22`](../packages/taolu/tool-network-pharmacology/src/types.ts)
 
 <a id="deepseek-aidsh-tool-present"></a>
 
@@ -3045,6 +3279,12 @@ export interface TaoluQaConfig {
    * rejected.
    */
   maxTextChars: number
+  /**
+   * Byte bound on one scheme file the model hands to `qa_answer`. Checked per
+   * file before any content is read, so an oversized upload fails with
+   * `FILE_TOO_LARGE` instead of entering a request text.
+   */
+  maxAnswerFileBytes: number
   /** Items one `qa_answer` result retains before it reports `itemsTruncated`. */
   maxAnswerItems: number
   /** Entries one `qa_knowledge` result retains before it reports `entriesTruncated`. */
@@ -3201,6 +3441,30 @@ export interface Config {
 Depends on: [`AgentOptions`](subsystems/core.md)
 
 Source: [`packages/subagent/tool-subagent/src/index.ts:48`](../packages/subagent/tool-subagent/src/index.ts)
+
+<a id="deepseek-aidsh-tool-tcga"></a>
+
+## `@deepseek-ai/dsh-tool-tcga`
+
+Requires: `tools` · `sessionProjections`
+
+```ts config-catalog
+/**
+ * Every deployment-varying value this capability reads, validated at plugin
+ * activation. No field carries a default: a deployment declares its own
+ * clinical data root, and the workbooks under it are read in place at call
+ * time — no real TCGA file is ever copied into a deployment of this package.
+ */
+export interface TaoluTcgaConfig {
+  /**
+   * Directory whose first subdirectory holds the TCGA clinical `.xlsx`
+   * workbooks (the source's `<rootDir>/assets/GEO-TCGA`), read in place.
+   */
+  dataDir: string
+}
+```
+
+Source: [`packages/taolu/tool-tcga/src/types.ts:23`](../packages/taolu/tool-tcga/src/types.ts)
 
 <a id="deepseek-aidsh-tool-terminal"></a>
 
@@ -3651,10 +3915,12 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@deepseek-ai/dsh-storage` ([`packages/storage/storage/src/index.ts`](../packages/storage/storage/src/index.ts))
 - `@deepseek-ai/dsh-subagent` ([`packages/subagent/subagent/src/index.ts`](../packages/subagent/subagent/src/index.ts))
 - `@deepseek-ai/dsh-subprocess-local` ([`packages/subprocess/subprocess-local/src/index.ts`](../packages/subprocess/subprocess-local/src/index.ts))
+- `@deepseek-ai/dsh-taolu-module-selection` — requires `systemPrompt` · `sessionProjections` · `skills` ([`packages/taolu/module-selection/src/index.ts`](../packages/taolu/module-selection/src/index.ts))
 - `@deepseek-ai/dsh-terminal` ([`packages/terminal/terminal/src/index.ts`](../packages/terminal/terminal/src/index.ts))
 - `@deepseek-ai/dsh-tool-ask-user` — requires `tools` · `userQuestions` ([`packages/interaction/tool-ask-user/src/index.ts`](../packages/interaction/tool-ask-user/src/index.ts))
 - `@deepseek-ai/dsh-tool-call-timeout-policy` — requires `tools` ([`packages/guard/timeout-policy/src/index.ts`](../packages/guard/timeout-policy/src/index.ts))
 - `@deepseek-ai/dsh-tool-cordis` — requires `tools` · `systemPrompt` · `dynamicCordisRunner` · `cordisInspect` ([`packages/extensions/tool-cordis/src/index.ts`](../packages/extensions/tool-cordis/src/index.ts))
+- `@deepseek-ai/dsh-tool-research-report` — requires `tools` ([`packages/taolu/tool-research-report/src/index.ts`](../packages/taolu/tool-research-report/src/index.ts))
 - `@deepseek-ai/dsh-tool-subagent-control` — requires `tools` · `subagents` ([`packages/subagent/tool-subagent-control/src/index.ts`](../packages/subagent/tool-subagent-control/src/index.ts))
 - `@deepseek-ai/dsh-user-questions` ([`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts))
 - `@deepseek-ai/dsh-webhook` — requires `agents` · `agentDefaultModel` · `agentPresets` · `permissionPresets` · `sessionTitle` · `workspaceRegistry` ([`packages/webhook/webhook/src/index.ts`](../packages/webhook/webhook/src/index.ts))
@@ -3711,9 +3977,12 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@deepseek-ai/dsh-llm-mock-server` ([`packages/test-support/llm-mock-server/src/index.ts`](../packages/test-support/llm-mock-server/src/index.ts))
 - `@deepseek-ai/dsh-loader-smoke` ([`packages/test-support/loader-smoke/src/index.ts`](../packages/test-support/loader-smoke/src/index.ts))
 - `@deepseek-ai/dsh-native-command` ([`packages/util/native-command/src/index.ts`](../packages/util/native-command/src/index.ts))
+- `@deepseek-ai/dsh-nhanes-dictionary` ([`packages/taolu/nhanes-dictionary/src/index.ts`](../packages/taolu/nhanes-dictionary/src/index.ts))
 - `@deepseek-ai/dsh-output-retention` ([`packages/util/output-retention/src/index.ts`](../packages/util/output-retention/src/index.ts))
 - `@deepseek-ai/dsh-package-manifest` ([`packages/util/package-manifest/src/index.ts`](../packages/util/package-manifest/src/index.ts))
+- `@deepseek-ai/dsh-product-matching` ([`packages/taolu/product-matching/src/index.ts`](../packages/taolu/product-matching/src/index.ts))
 - `@deepseek-ai/dsh-remote-mock` ([`packages/test-support/remote-mock/src/index.ts`](../packages/test-support/remote-mock/src/index.ts))
+- `@deepseek-ai/dsh-research-rules` ([`packages/taolu/research-rules/src/index.ts`](../packages/taolu/research-rules/src/index.ts))
 - `@deepseek-ai/dsh-sandbox-windows-acl` ([`packages/sandbox/sandbox-windows-acl/src/index.ts`](../packages/sandbox/sandbox-windows-acl/src/index.ts))
 - `@deepseek-ai/dsh-scope` ([`packages/core/scope/src/index.ts`](../packages/core/scope/src/index.ts))
 - `@deepseek-ai/dsh-sdk-client` ([`packages/sdk/client/src/index.ts`](../packages/sdk/client/src/index.ts))
@@ -3728,8 +3997,10 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@deepseek-ai/dsh-session-telemetry` ([`packages/session/session-telemetry/src/index.ts`](../packages/session/session-telemetry/src/index.ts))
 - `@deepseek-ai/dsh-session-title-llm` ([`packages/session/session-title-llm/src/index.ts`](../packages/session/session-title-llm/src/index.ts))
 - `@deepseek-ai/dsh-subagent-in-process-driver` ([`packages/subagent/subagent-in-process-driver/src/index.ts`](../packages/subagent/subagent-in-process-driver/src/index.ts))
+- `@deepseek-ai/dsh-taolu-disease-taxonomy` ([`packages/taolu/disease-taxonomy/src/index.ts`](../packages/taolu/disease-taxonomy/src/index.ts))
 - `@deepseek-ai/dsh-taolu-web` ([`packages/bundle/taolu-web/src/index.ts`](../packages/bundle/taolu-web/src/index.ts))
 - `@deepseek-ai/dsh-timeout` ([`packages/util/timeout/src/index.ts`](../packages/util/timeout/src/index.ts))
+- `@deepseek-ai/dsh-topic-recommendation` ([`packages/taolu/topic-recommendation/src/index.ts`](../packages/taolu/topic-recommendation/src/index.ts))
 - `@deepseek-ai/dsh-typert-generator` ([`packages/typert/generator/src/index.ts`](../packages/typert/generator/src/index.ts))
 - `@deepseek-ai/dsh-typert-protocol` ([`packages/typert/protocol/src/index.ts`](../packages/typert/protocol/src/index.ts))
 - `@deepseek-ai/dsh-typert-registry` ([`packages/typert/registry/src/index.ts`](../packages/typert/registry/src/index.ts))

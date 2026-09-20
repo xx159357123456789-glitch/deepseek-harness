@@ -40,7 +40,7 @@ function luminance(color: string): number {
   if (channels === undefined || channels.length !== 3 || channels.some(Number.isNaN)) {
     throw new Error(`not an rgb() value: ${color}`)
   }
-  const [r, g, b] = channels.map(channel => {
+  const [r, g, b] = channels.map((channel) => {
     const value = Number(channel) / 255
     return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
   })

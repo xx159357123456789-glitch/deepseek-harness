@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The module command palette as a user sees it: where it renders, how the nine
+ * The module command palette as a user sees it: where it renders, how the ten
  * registry modules are grouped and described, which rows open a page, what the
  * search keeps, the empty state, and the keyboard and focus model.
  *
@@ -25,7 +25,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
 import { ModuleNavigator, type ModuleNavigatorProps } from '../src/client/ModuleNavigator.tsx'
-import { firstEnabled, moveActive, nextFocusIndex, paletteGroups } from '../src/client/ModulePicker.tsx'
+import { ModulePicker, firstEnabled, focusReturnTarget, moveActive, nextFocusIndex, paletteGroups } from '../src/client/ModulePicker.tsx'
 import {
   AVAILABILITY_LABEL_KEYS, GROUP_LABEL_KEYS, MODULE_DESCRIPTION_KEYS, MODULE_LABEL_KEYS,
   TAOLU_MODULE_GROUPS, TAOLU_MODULES, rowState,
@@ -60,15 +60,13 @@ const enSeat = seat(en)
 const zhSeat = seat(zh)
 
 /**
- * The foot entry's accessible name: the copy the trigger states, substituted
- * through the same dictionary it renders from.
+ * The foot entry's accessible name: the copy the trigger states, read through
+ * the same dictionary it renders from.
  * @param dict - the dictionary the entry renders under.
  * @returns the entry's accessible name.
  */
 function triggerName(dict: Record<string, string>): string {
-  return dict['navigator.trigger']!
-    .replace('{module}', dict['module.gbd']!)
-    .replace('{availability}', dict['module.availability.connected']!)
+  return dict['navigator.chip.aria']!
 }
 
 /**
@@ -102,6 +100,15 @@ function sessionList(current: SessionId | undefined): SessionListState {
 const sessionsHook = (state: SessionListState): ModuleNavigatorProps['useSessions'] =>
   ((selector: (value: SessionListState) => unknown) => selector(state)) as unknown as ModuleNavigatorProps['useSessions']
 
+/**
+ * The Session seats the composer tool row supplies to its occupants. The chip
+ * reads none of them — it is a neutral selector for the palette — so these
+ * stand in for the Session the seat renders under.
+ */
+const useSession = (() => undefined) as unknown as ModuleNavigatorProps['useSession']
+const sessionId = SESSION_ID
+const useProjection = (() => undefined) as unknown as ModuleNavigatorProps['useProjection']
+
 /** The global seats other UI plugins merge into every slot component. */
 const usePanelInfo: GlobalStandardProps['usePanelInfo'] = selector => selector({ activePanelId: null })
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
@@ -115,24 +122,33 @@ const useWorkspaces = ((selector: (value: unknown) => unknown) => selector({
 })) as unknown as GlobalStandardProps['useWorkspaces']
 
 /**
- * The foot entry's props: every opener injected, a current Session, and one seat.
+ * The composer chip's props: every opener injected, a current Session, and one seat.
  * @param overrides - the prop overrides one case needs.
- * @returns the composed entry props.
+ * @returns the composed chip props.
  */
 function navigatorProps(overrides: Partial<ModuleNavigatorProps> = {}): ModuleNavigatorProps {
   return {
-    wide: true,
     onOpenGbd: vi.fn(),
     onOpenQa: vi.fn(),
     onOpenLit: vi.fn(),
+    onOpenScheme: vi.fn(),
+    onOpenGeo: vi.fn(),
+    onOpenCohortDictionary: vi.fn(),
+    onOpenMimic: vi.fn(),
+    onOpenFaers: vi.fn(),
+    onOpenMr: vi.fn(),
+    onOpenNetworkPharmacology: vi.fn(),
     t: enSeat,
+    useSession,
+    sessionId,
+    useProjection,
     useSessions: sessionsHook(sessionList(SESSION_ID)),
     usePanelInfo,
     useResource,
     useSessionPendingInteraction,
     useWorkspaces,
     ...overrides,
-  }
+  } as ModuleNavigatorProps
 }
 
 /** The entry's one trigger. */
@@ -168,6 +184,20 @@ function activeDescendant(): string | null {
 function openPalette(props: Partial<ModuleNavigatorProps> = {}): void {
   render(<ModuleNavigator {...navigatorProps(props)} />)
   fireEvent.click(trigger())
+}
+
+/**
+ * Wait for the frame the focus return is repeated on.
+ *
+ * The restore's first pass runs in the layout phase of the commit that removes
+ * the dialog — a jsdom case therefore reads the focused element right after the
+ * event — and this waits for the second pass, which must leave an already
+ * restored focus alone. Both prove the effect's wiring, not a browser's focus
+ * behaviour; that is measured in the running application.
+ */
+async function settleFocus(): Promise<void> {
+  await new Promise<void>(resolve => { requestAnimationFrame(() => { resolve() }) })
+  await new Promise<void>(resolve => { requestAnimationFrame(() => { resolve() }) })
 }
 
 /** One element's text with runs of whitespace collapsed, the way it reads. */
@@ -207,35 +237,38 @@ describe('ModulePicker', () => {
     expect(pickerCss).toMatch(/width: min\(760px, 100%\);/)
   })
 
-  it('lists every registry module in two columns under four research directions', () => {
+  it('lists every registry module in two columns under the five registry groups', () => {
     openPalette()
 
     expect(screen.getByText(en['navigator.picker.subtitle'])).toBeTruthy()
     expect(screen.getByRole('listbox', { name: en['navigator.picker'] })).toBeTruthy()
-    // Nine modules, each listed exactly once.
+    // Ten modules, each listed exactly once.
     expect(screen.getAllByRole('option')).toHaveLength(TAOLU_MODULES.length)
-    // Four directions, in the registry's own order, each heading its own rows.
+    // Five groups, in the registry's own order, each heading its own rows.
     expect(groups().map(group => group[0])).toEqual(TAOLU_MODULE_GROUPS.map(group => en[GROUP_LABEL_KEYS[group]]))
     expect(groups()).toEqual([
-      ['Feasibility checks', 'GBD feasibility', 'GEO data', 'MIMIC feasibility'],
+      ['Feasibility checks', 'GBD Database', 'GEO data', 'MIMIC feasibility'],
       ['Evidence and literature', 'Scheme answers', 'Bibliometrics'],
       ['Real-world data', 'FAERS signals', 'Cohort dictionaries'],
       ['Mechanism and causality', 'Network pharmacology', 'Mendelian randomization'],
+      ['Scheme design', 'Scheme design'],
     ])
-    // Two columns per direction.
+    // Two columns per group.
     expect(pickerCss).toMatch(/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
   })
 
   it('states each row as a name, a one-line description, and a state badge', () => {
     openPalette()
 
-    const gbd = row('GBD feasibility')
+    const gbd = row('GBD Database')
     const lines = [...gbd.querySelectorAll('span')].map(node => textOf(node))
-    expect(lines).toContain('GBD feasibility')
+    expect(lines).toContain('GBD Database')
     expect(lines).toContain(en['module.gbd.desc'])
     // The badge carries the dot's word as well as the dot.
     expect(lines).toContain(en['module.availability.connected'])
     expect(gbd.querySelector('svg')).not.toBeNull()
+    // The scope box is the row's own decision, beside the row that opens a page.
+    expect(gbd.querySelector('input[type="checkbox"]')).not.toBeNull()
     // Every registry module names a description the dictionary holds.
     for (const module of TAOLU_MODULES) {
       expect(en[MODULE_DESCRIPTION_KEYS[module.id]]).toBeTruthy()
@@ -282,13 +315,19 @@ describe('ModulePicker', () => {
     const onOpenGbd = vi.fn()
     const onOpenQa = vi.fn()
     const onOpenLit = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({ onOpenGbd, onOpenQa, onOpenLit })} />)
+    const onOpenScheme = vi.fn()
+    const onOpenGeo = vi.fn()
+    const onOpenCohortDictionary = vi.fn()
+    render(<ModuleNavigator {...navigatorProps({
+      onOpenGbd, onOpenQa, onOpenLit, onOpenScheme, onOpenGeo, onOpenCohortDictionary,
+    })} />)
 
     fireEvent.click(trigger())
-    fireEvent.click(row('GBD feasibility'))
+    fireEvent.click(row('GBD Database'))
     expect(onOpenGbd).toHaveBeenCalledExactlyOnceWith()
     expect(onOpenQa).not.toHaveBeenCalled()
     expect(onOpenLit).not.toHaveBeenCalled()
+    expect(onOpenScheme).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(trigger().getAttribute('aria-expanded')).toBe('false')
 
@@ -307,47 +346,92 @@ describe('ModulePicker', () => {
     expect(onOpenLit).toHaveBeenCalledExactlyOnceWith()
     expect(onOpenGbd).toHaveBeenCalledOnce()
     expect(onOpenQa).toHaveBeenCalledOnce()
+
+    // The scheme-design page is this workbench's own, so its row opens it
+    // through the verb injected for it rather than through a Host capability.
+    fireEvent.click(trigger())
+    fireEvent.click(row('Scheme design'))
+    expect(onOpenScheme).toHaveBeenCalledExactlyOnceWith()
+    expect(onOpenGbd).toHaveBeenCalledOnce()
+    expect(onOpenQa).toHaveBeenCalledOnce()
+    expect(onOpenLit).toHaveBeenCalledOnce()
+
+    // The GEO data and cohort-dictionary pages read their tools' projections,
+    // so their rows open them through the same injected verbs.
+    fireEvent.click(trigger())
+    fireEvent.click(row('GEO data'))
+    expect(onOpenGeo).toHaveBeenCalledExactlyOnceWith()
+    expect(onOpenScheme).toHaveBeenCalledOnce()
+
+    fireEvent.click(trigger())
+    fireEvent.click(row('Cohort dictionaries'))
+    expect(onOpenCohortDictionary).toHaveBeenCalledExactlyOnceWith()
+    expect(onOpenGeo).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('disables the rows that have no page and never opens them', () => {
-    const onOpenGbd = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({ onOpenGbd })} />)
+  it('opens every module, because every one of them owns a page', () => {
+    const onOpenGeo = vi.fn()
+    const onOpenCohortDictionary = vi.fn()
+    render(<ModuleNavigator {...navigatorProps({ onOpenGeo, onOpenCohortDictionary })} />)
     fireEvent.click(trigger())
 
-    // REQ-W3-005 shares the research modules with every entry, so all six name a
-    // Host capability; without a page of their own they still refuse the click.
-    for (const name of ['Network pharmacology', 'GEO data', 'MIMIC feasibility', 'FAERS signals', 'Mendelian randomization', 'Cohort dictionaries']) {
-      expect(row(name).getAttribute('aria-disabled')).toBe('true')
-      fireEvent.click(row(name))
+    // REQ-W3-005 shares the research modules with every entry, and the shipped
+    // composition injects one verb per page, so no registry row refuses the click.
+    for (const name of ['Network pharmacology', 'MIMIC feasibility', 'FAERS signals', 'Mendelian randomization']) {
+      expect(row(name).getAttribute('aria-disabled')).toBe('false')
     }
-    expect(onOpenGbd).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    // The three with a page stay openable.
-    for (const name of ['GBD feasibility', 'Scheme answers', 'Bibliometrics']) {
+    fireEvent.click(row('MIMIC feasibility'))
+    // The chosen page opens through its own verb, so the two verbs this case
+    // spies on stay untouched, and the palette dismisses.
+    expect(onOpenGeo).not.toHaveBeenCalled()
+    expect(onOpenCohortDictionary).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    fireEvent.click(trigger())
+    for (const name of ['GBD Database', 'Scheme answers', 'Bibliometrics', 'Scheme design', 'GEO data', 'Cohort dictionaries']) {
       expect(row(name).getAttribute('aria-disabled')).toBe('false')
     }
   })
 
-  it('refuses every module while no Session is current', () => {
-    const onOpenGbd = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({
-      onOpenGbd,
-      useSessions: sessionsHook(sessionList(undefined)),
-    })} />)
-    fireEvent.click(trigger())
+  it('lists every module and refuses only a row this composition injects no opener for', () => {
+    // The chip renders only inside a Session-scoped seat, so a row's refusal is
+    // the opener map's fact alone; what this suite holds is that a refused row
+    // stays listed and states its refusal.
+    render(
+      <ModulePicker
+        open
+        openers={{
+          gbd: () => {},
+          qa: () => {},
+          bibliometrics: () => {},
+          'scheme-design': () => {},
+          geo: () => {},
+          'cohort-dictionary': () => {},
+        }}
+        checked={TAOLU_MODULES.map(module => module.id)}
+        disabled={false}
+        pending={false}
+        onToggle={() => {}}
+        triggerRef={{ current: null }}
+        onClose={() => {}}
+        onOpen={() => {}}
+        t={enSeat}
+      />,
+    )
 
-    // The palette still lists every module — it is the rows that refuse, so the
-    // refusal is legible instead of silent.
     expect(screen.getAllByRole('option')).toHaveLength(TAOLU_MODULES.length)
-    for (const name of ['GBD feasibility', 'Scheme answers', 'Bibliometrics', 'MIMIC feasibility']) {
+    for (const name of ['GBD Database', 'Scheme answers', 'Bibliometrics', 'Scheme design', 'GEO data', 'Cohort dictionaries']) {
+      expect(row(name).getAttribute('aria-disabled')).toBe('false')
+    }
+    for (const name of ['MIMIC feasibility', 'Network pharmacology', 'FAERS signals', 'Mendelian randomization']) {
       expect(row(name).getAttribute('aria-disabled')).toBe('true')
     }
-    fireEvent.click(row('GBD feasibility'))
-    expect(onOpenGbd).not.toHaveBeenCalled()
+    fireEvent.click(row('MIMIC feasibility'))
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
-  it('dismisses on Escape and on a mask click, returning focus to the trigger', () => {
+  it('dismisses on Escape and on a mask click, returning focus to the trigger', async () => {
     render(<ModuleNavigator {...navigatorProps()} />)
 
     trigger().focus()
@@ -361,13 +445,17 @@ describe('ModulePicker', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(trigger().getAttribute('aria-expanded')).toBe('false')
     // The entry is where the user was: the palette never strands focus on a node
-    // it unmounted.
+    // it unmounted, and the layout pass has already returned it.
+    expect(document.activeElement).toBe(trigger())
+    await settleFocus()
     expect(document.activeElement).toBe(trigger())
 
     fireEvent.click(trigger())
     expect(document.activeElement).toBe(search())
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger())
+    await settleFocus()
     expect(document.activeElement).toBe(trigger())
 
     fireEvent.click(trigger())
@@ -376,6 +464,26 @@ describe('ModulePicker', () => {
     fireEvent.click(dialog().parentElement?.firstElementChild as Element)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(trigger())
+    await settleFocus()
+    expect(document.activeElement).toBe(trigger())
+  })
+
+  it('leaves a focus the user already moved alone when the palette closes', async () => {
+    // The restore takes an unclaimed focus only, so a user who moved on between
+    // the close and the frame keeps what they chose.
+    const outside = document.createElement('button')
+    outside.textContent = 'outside'
+    document.body.append(outside)
+
+    render(<ModuleNavigator {...navigatorProps()} />)
+    fireEvent.click(trigger())
+    fireEvent.keyDown(search(), { key: 'Escape' })
+    outside.focus()
+    await settleFocus()
+
+    expect(document.activeElement).toBe(outside)
+    expect(focusReturnTarget(outside, trigger())).toBeNull()
+    outside.remove()
   })
 
   it('moves the active row with the arrow keys, wrapping at both ends', () => {
@@ -383,27 +491,34 @@ describe('ModulePicker', () => {
 
     // The palette opens on the first openable row.
     expect(activeDescendant()).toBe('taolu-module-option-gbd')
-    expect(row('GBD feasibility').getAttribute('aria-selected')).toBe('true')
+    expect(row('GBD Database').getAttribute('aria-selected')).toBe('true')
 
-    // `GEO data` and `MIMIC feasibility` have no page, so ↓ passes over both and
-    // lands on the next module that opens one.
+    // ↓ from the default module lands on the next openable row of its own
+    // direction; every registry row is openable, so the walk visits each in turn.
     fireEvent.keyDown(search(), { key: 'ArrowDown' })
-    expect(activeDescendant()).toBe('taolu-module-option-qa')
-    expect(row('Scheme answers').getAttribute('aria-selected')).toBe('true')
-    expect(row('GEO data').getAttribute('aria-disabled')).toBe('true')
+    expect(activeDescendant()).toBe('taolu-module-option-geo')
+    expect(row('GEO data').getAttribute('aria-selected')).toBe('true')
+    expect(row('MIMIC feasibility').getAttribute('aria-disabled')).toBe('false')
+    // The palette's own group is last, so ↑ wraps onto the scheme-design row the
+    // page-only module owns.
+    expect(row('Scheme design').getAttribute('aria-disabled')).toBe('false')
     // Exactly one row is active at a time.
     expect(screen.getAllByRole('option').filter(option => option.getAttribute('aria-selected') === 'true'))
       .toHaveLength(1)
 
     fireEvent.keyDown(search(), { key: 'ArrowDown' })
-    expect(activeDescendant()).toBe('taolu-module-option-bibliometrics')
-    fireEvent.keyDown(search(), { key: 'ArrowUp' })
+    expect(activeDescendant()).toBe('taolu-module-option-mimic')
+    fireEvent.keyDown(search(), { key: 'ArrowDown' })
     expect(activeDescendant()).toBe('taolu-module-option-qa')
+    fireEvent.keyDown(search(), { key: 'ArrowUp' })
+    expect(activeDescendant()).toBe('taolu-module-option-mimic')
+    fireEvent.keyDown(search(), { key: 'ArrowUp' })
+    expect(activeDescendant()).toBe('taolu-module-option-geo')
     // ↑ from the first openable row wraps to the last one, and back again.
     fireEvent.keyDown(search(), { key: 'ArrowUp' })
     expect(activeDescendant()).toBe('taolu-module-option-gbd')
     fireEvent.keyDown(search(), { key: 'ArrowUp' })
-    expect(activeDescendant()).toBe('taolu-module-option-bibliometrics')
+    expect(activeDescendant()).toBe('taolu-module-option-scheme-design')
     fireEvent.keyDown(search(), { key: 'ArrowDown' })
     expect(activeDescendant()).toBe('taolu-module-option-gbd')
     // Any other key is typing, not moving.
@@ -420,65 +535,90 @@ describe('ModulePicker', () => {
       walked.push(activeDescendant())
     }
 
-    // Every openable module is reachable, in registry order, and no other row
-    // ever becomes the active one.
+    // Every module is reachable, in palette row order, and no other row ever
+    // becomes the active one.
     expect(walked).toEqual([
+      'taolu-module-option-geo',
+      'taolu-module-option-mimic',
       'taolu-module-option-qa',
       'taolu-module-option-bibliometrics',
-      'taolu-module-option-gbd',
-      'taolu-module-option-qa',
-      'taolu-module-option-bibliometrics',
-      'taolu-module-option-gbd',
-      'taolu-module-option-qa',
-      'taolu-module-option-bibliometrics',
+      'taolu-module-option-faers',
+      'taolu-module-option-cohort-dictionary',
+      'taolu-module-option-network-pharmacology',
+      'taolu-module-option-mr',
+      'taolu-module-option-scheme-design',
       'taolu-module-option-gbd',
     ])
   })
 
   it('opens the active row on Enter and leaves a refused one alone', () => {
-    const onOpenGbd = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({ onOpenGbd })} />)
-    fireEvent.click(trigger())
+    // A composition that injects one verb: only its row opens, and every other
+    // row keeps its refusal, which is the state this case drives.
+    const onOpen = vi.fn()
+    render(
+      <ModulePicker
+        open
+        openers={{ gbd: () => onOpen('gbd') }}
+        checked={TAOLU_MODULES.map(module => module.id)}
+        disabled={false}
+        pending={false}
+        onToggle={() => {}}
+        triggerRef={{ current: null }}
+        onClose={() => {}}
+        onOpen={onOpen}
+        t={enSeat}
+      />,
+    )
 
     fireEvent.keyDown(search(), { key: 'Enter' })
-    expect(onOpenGbd).toHaveBeenCalledExactlyOnceWith()
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith('gbd')
 
     // A pointer resting on a refused row takes the highlight off the openable
-    // one, so ↵ has nothing to open and the palette stays open.
-    fireEvent.click(trigger())
+    // one, so ↵ has nothing to open.
     fireEvent.mouseMove(row('MIMIC feasibility'))
     expect(activeDescendant()).toBeNull()
     expect(row('MIMIC feasibility').getAttribute('aria-selected')).toBe('false')
     fireEvent.keyDown(search(), { key: 'Enter' })
-    expect(onOpenGbd).toHaveBeenCalledOnce()
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(onOpen).toHaveBeenCalledOnce()
 
     // ↵ on a row that does open a page opens it, whatever the pointer did.
-    fireEvent.mouseMove(row('GBD feasibility'))
+    fireEvent.mouseMove(row('GBD Database'))
     expect(activeDescendant()).toBe('taolu-module-option-gbd')
     fireEvent.keyDown(search(), { key: 'Enter' })
-    expect(onOpenGbd).toHaveBeenCalledTimes(2)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onOpen).toHaveBeenCalledTimes(2)
   })
 
   it('keeps Tab inside the dialog, in both directions', () => {
-    openPalette()
+    // The scope boxes are focusable while the projection carries a scope, which
+    // is the state this case walks.
+    openPalette({
+      useProjection: ((key: string, selector?: (value: unknown) => unknown) => {
+        const value = key === 'taoluModules' ? { modules: TAOLU_MODULES.map(module => module.id), pending: false } : undefined
+        return selector === undefined ? value : selector(value)
+      }) as unknown as ModuleNavigatorProps['useProjection'],
+    })
 
-    // The card is headless, so the search field is the dialog's only focusable
-    // element: both wrap directions land back on it.
+    // The card is headless, so the search field and the ten scope boxes are its
+    // focusable elements: both wrap directions walk them and never leave.
     const items = [...dialog().querySelectorAll<HTMLElement>('button, input')]
-    const only = items[0] as HTMLElement
-    expect(items).toHaveLength(1)
-    expect(document.activeElement).toBe(only)
+    const searchField = items[0] as HTMLElement
+    const lastBox = items[items.length - 1] as HTMLElement
+    expect(items).toHaveLength(1 + TAOLU_MODULES.length)
+    expect(document.activeElement).toBe(searchField)
 
-    fireEvent.keyDown(only, { key: 'Tab', shiftKey: true })
-    expect(document.activeElement).toBe(only)
-    fireEvent.keyDown(only, { key: 'Tab' })
-    expect(document.activeElement).toBe(only)
+    // Forwards walks into the boxes, and backwards off the field enters them at
+    // the far end.
+    fireEvent.keyDown(searchField, { key: 'Tab' })
+    expect(document.activeElement).toBe(items[1])
+    fireEvent.keyDown(items[1] as HTMLElement, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(searchField)
+    fireEvent.keyDown(searchField, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(lastBox)
+    fireEvent.keyDown(lastBox, { key: 'Tab' })
+    expect(document.activeElement).toBe(searchField)
     // Only Tab is trapped.
-    fireEvent.keyDown(only, { key: 'a' })
-    expect(document.activeElement).toBe(only)
+    fireEvent.keyDown(searchField, { key: 'a' })
+    expect(document.activeElement).toBe(searchField)
   })
 
   it('renders the palette in the Chinese dictionary', () => {
@@ -491,7 +631,10 @@ describe('ModulePicker', () => {
     expect(screen.getByText('证据与文献')).toBeTruthy()
     expect(screen.getByText('真实世界数据')).toBeTruthy()
     expect(screen.getByText('机制与因果')).toBeTruthy()
-    expect(row('MIMIC 可行性').getAttribute('aria-disabled')).toBe('true')
+    // The fifth group heads the page-only module, whose own name is the same word.
+    expect(screen.getByRole('group', { name: '方案设计' })).toBeTruthy()
+    expect(row('方案设计').getAttribute('aria-disabled')).toBe('false')
+    expect(row('MIMIC 可行性').getAttribute('aria-disabled')).toBe('false')
     expect(row('文献计量').getAttribute('aria-disabled')).toBe('false')
     expect(screen.getByText(zh['navigator.picker.keys'])).toBeTruthy()
   })
@@ -541,23 +684,52 @@ describe('the keyboard model', () => {
   })
 })
 
+describe('focusReturnTarget', () => {
+  /** The card a restore would hand the focus back to. */
+  const card = () => {
+    const button = document.createElement('button')
+    button.textContent = 'card'
+    document.body.append(button)
+    return button
+  }
+
+  it('takes a focus the dialog left unclaimed', () => {
+    const trigger = card()
+    // A removed dialog reports the body, and a window without one reports
+    // nothing at all: both are unclaimed.
+    expect(focusReturnTarget(document.body, trigger)).toBe(trigger)
+    expect(focusReturnTarget(null, trigger)).toBe(trigger)
+    trigger.remove()
+  })
+
+  it('leaves a claimed focus alone, including its own second visit', () => {
+    const trigger = card()
+    const other = card()
+    expect(focusReturnTarget(other, trigger)).toBeNull()
+    // The restore runs once; the card already holding the focus needs no work.
+    expect(focusReturnTarget(trigger, trigger)).toBeNull()
+    // A card that is gone with the palette has nowhere to put the focus.
+    expect(focusReturnTarget(document.body, null)).toBeNull()
+    trigger.remove()
+    other.remove()
+  })
+})
+
 describe('rowState', () => {
   /** A registry row the shipped registry does not carry: connected, with no page. */
   const unconnected: TaoluModule = { id: 'mimic', availability: 'not_connected', group: 'feasibility' }
 
   it('refuses an unconnected module whatever else holds', () => {
     // A module the registry does not mark connected cannot be opened even where
-    // an opener is injected for its id and a Session is current.
-    expect(rowState(unconnected, true, () => {})).toEqual({ disabled: true })
+    // an opener is injected for its id.
+    expect(rowState(unconnected, () => {})).toEqual({ disabled: true })
   })
 
-  it('names the reason that actually decides the row', () => {
+  it('opens a connected module exactly when an opener is injected', () => {
     const gbd = TAOLU_MODULES.filter(module => module.id === 'gbd')[0] as TaoluModule
 
-    // No Session outranks the missing page: nothing can open without one.
-    expect(rowState(gbd, false, undefined)).toEqual({ disabled: true })
-    expect(rowState(gbd, true, undefined)).toEqual({ disabled: true })
-    expect(rowState(gbd, true, () => {})).toEqual({ disabled: false })
+    expect(rowState(gbd, undefined)).toEqual({ disabled: true })
+    expect(rowState(gbd, () => {})).toEqual({ disabled: false })
   })
 })
 
@@ -572,7 +744,7 @@ describe('the registry the foot reads', () => {
     // Every shipped module is connected, so this registry state is reachable
     // only by presenting one that is not: the palette reads refusal from the
     // registry rather than from the opener map.
-    const groups = paletteGroups(WITH_UNCONNECTED, '', true, { gbd: () => {} }, enSeat)
+    const groups = paletteGroups(WITH_UNCONNECTED, '', { gbd: () => {} }, enSeat)
 
     expect(groups).toHaveLength(1)
     expect(groups[0]?.group).toBe('feasibility')
@@ -585,16 +757,23 @@ describe('the registry the foot reads', () => {
   })
 
   it('drops a direction once no module of it matches the query', () => {
-    expect(paletteGroups(WITH_UNCONNECTED, 'gbd', true, { gbd: () => {} }, enSeat))
+    expect(paletteGroups(WITH_UNCONNECTED, 'gbd', { gbd: () => {} }, enSeat))
       .toEqual([{ group: 'feasibility', rows: [{ id: 'gbd', disabled: false }] }])
-    expect(paletteGroups(WITH_UNCONNECTED, 'nothing matches this', true, {}, enSeat)).toEqual([])
+    expect(paletteGroups(WITH_UNCONNECTED, 'nothing matches this', {}, enSeat)).toEqual([])
   })
 
-  it('lists the shipped registry in four headed directions of two or three rows', () => {
-    const groups = paletteGroups(TAOLU_MODULES, '', true, { gbd: () => {}, qa: () => {}, bibliometrics: () => {} }, enSeat)
+  it('lists the shipped registry in five headed groups of one to three rows', () => {
+    const groups = paletteGroups(TAOLU_MODULES, '', {
+      gbd: () => {},
+      qa: () => {},
+      bibliometrics: () => {},
+      'scheme-design': () => {},
+      geo: () => {},
+      'cohort-dictionary': () => {},
+    }, enSeat)
 
     expect(groups.map(entry => [entry.group, entry.rows.length]))
-      .toEqual([['feasibility', 3], ['evidence', 2], ['real-world', 2], ['mechanism', 2]])
+      .toEqual([['feasibility', 3], ['evidence', 2], ['real-world', 2], ['mechanism', 2], ['design', 1]])
     expect(groups.flatMap(entry => entry.rows)).toHaveLength(TAOLU_MODULES.length)
   })
 
@@ -610,7 +789,10 @@ describe('the registry the foot reads', () => {
         <Picker
           open
           openers={{ gbd: () => {} }}
-          hasSession
+          checked={['gbd']}
+          disabled={false}
+          pending={false}
+          onToggle={() => {}}
           triggerRef={{ current: null }}
           onClose={() => {}}
           onOpen={() => {}}
@@ -622,49 +804,28 @@ describe('the registry the foot reads', () => {
       // itself in the same availability vocabulary wherever it is listed.
       expect(row('MIMIC feasibility').getAttribute('aria-disabled')).toBe('true')
       expect(textOf(row('MIMIC feasibility'))).toContain(en['module.availability.notConnected'])
-      expect(textOf(row('GBD feasibility'))).toContain(en['module.availability.connected'])
+      expect(textOf(row('GBD Database'))).toContain(en['module.availability.connected'])
     } finally {
-      cleanup()
-    }
-  })
-
-  it('refuses to render an entry when the registry declares no default module', async () => {
-    vi.resetModules()
-    vi.doMock('../src/client/modules.ts', async () => ({
-      ...await vi.importActual<typeof import('../src/client/modules.ts')>('../src/client/modules.ts'),
-      TAOLU_MODULES: WITH_UNCONNECTED.filter(module => module.id !== 'gbd'),
-    }))
-    const { ModuleNavigator: Navigator } = await import('../src/client/ModuleNavigator.tsx')
-
-    // React reports a render error through console.error on its way to the
-    // caller; the assertion below reads the throw, so the report is swallowed
-    // for exactly this case rather than left to noise the suite's output.
-    const reported = vi.spyOn(console, 'error').mockImplementation(() => {})
-    try {
-      // A registry the foot cannot read a default page from is a broken
-      // composition, not something to render as an entry naming nothing.
-      expect(() => render(<Navigator {...navigatorProps()} />))
-        .toThrow('ui-taolu-research: the module registry declares no gbd module')
-    } finally {
-      reported.mockRestore()
       cleanup()
     }
   })
 })
 
 describe('the palette copy', () => {
-  it('names the four research directions and the entry card in both dictionaries', () => {
-    expect(TAOLU_MODULE_GROUPS).toEqual(['feasibility', 'evidence', 'real-world', 'mechanism'])
+  it('names the five registry groups and the entry card in both dictionaries', () => {
+    expect(TAOLU_MODULE_GROUPS).toEqual(['feasibility', 'evidence', 'real-world', 'mechanism', 'design'])
     expect(GROUP_LABEL_KEYS).toEqual({
       feasibility: 'navigator.group.feasibility',
       evidence: 'navigator.group.evidence',
       'real-world': 'navigator.group.realWorld',
       mechanism: 'navigator.group.mechanism',
+      design: 'navigator.group.design',
     })
     expect(zh['navigator.group.feasibility']).toBe('可行性核验')
     expect(zh['navigator.group.evidence']).toBe('证据与文献')
     expect(zh['navigator.group.realWorld']).toBe('真实世界数据')
     expect(zh['navigator.group.mechanism']).toBe('机制与因果')
+    expect(zh['navigator.group.design']).toBe('方案设计')
     expect(zh['navigator.page']).toBe('工作页')
     expect(zh['navigator.change']).toBe('更换模块')
     // The removed grouping axis is gone from the dictionary, not left unread:

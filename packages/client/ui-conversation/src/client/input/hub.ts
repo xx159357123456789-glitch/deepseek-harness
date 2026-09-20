@@ -15,10 +15,12 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
 import { queueReadFaceOf } from './queue-store.ts'
 import type {
-  ComposerKeyboard, DraftAttachmentId, DraftAttachmentSerializationResult, InputTriggerController,
-  SessionInputResolver, SessionInput, SubmitOutcome,
+  ComposerKeyboard, DraftAttachmentId, DraftAttachmentSerializationResult, InputFileAdmission,
+  InputTriggerController, SessionInputResolver, SessionInput, SubmitOutcome,
 } from '../contract/input.ts'
+import type { ComposerAttachment } from '../contract/slots.ts'
 import type { InputSubmitMode } from '../contract/composer-submission.ts'
+import { UnsupportedImageMediaTypeError } from '../service.ts'
 import type { PopupDismissFace } from './facade.ts'
 import { SessionInputShell } from './facade.ts'
 
@@ -44,6 +46,10 @@ interface ConversationAttachmentFace {
   ): Promise<SubmitOutcome>
   serializeDraftAttachments(attachmentIds: readonly DraftAttachmentId[]): Promise<DraftAttachmentSerializationResult>
   releaseDraftAttachment(id: DraftAttachmentId): void
+  /** Create runtime-only drafts for picked files (each file uploads on pick). */
+  createDrafts(sessionId: SessionId, files: readonly File[]): readonly ComposerAttachment[]
+  /** Free drafts this hub refused admission for. */
+  releaseDraftAttachments(attachments: readonly ComposerAttachment[]): void
 }
 
 /** Session-addressed input facade registry (SessionInputResolver face + composer-layer extras). */
@@ -83,13 +89,16 @@ export class InputHub implements SessionInputResolver {
     const existing = this.shells.get(binding.sessionId)
     if (existing !== undefined) return existing
     const { sessionId: id, session, ctx: actx } = binding
-    const shell = new SessionInputShell({
+    // Explicit type: two deps below close over this shell (steering and file
+    // staging), so inference would chase its own initializer.
+    const shell: SessionInputShell = new SessionInputShell({
       actx,
       inputTriggers: () => this.controller(actx),
       popup: () => this.popup(actx),
       queue: queueReadFaceOf(session),
       defaultSink: (text, attachmentIds, mode, signal) => this.sink(session, text, attachmentIds, mode, signal),
       steerQueue: () => { void this.steerQueue(session, shell) },
+      stageFiles: files => this.stageFiles(id, shell, files),
       commandAttachments: {
         serialize: async (ids) => {
           const result = await this.conversation().serializeDraftAttachments(ids)
@@ -225,6 +234,36 @@ export class InputHub implements SessionInputResolver {
       shell.notify('error', this.t('queue.steerFailed'))
       return
     }
+  }
+
+  /**
+   * Stage browser files into one Session's draft. The conversation service
+   * creates the drafts — each file uploads on pick, not on send — and the
+   * resident shell admits them only while its admission phase is open; a draft
+   * that refused them has its drafts released here, so no upload runs on behalf
+   * of a draft that never took it.
+   * @param id - target Session.
+   * @param shell - that Session's resident shell (draft admission).
+   * @param files - browser files to stage.
+   * @returns the staged ids, or why nothing was staged.
+   */
+  private stageFiles(id: SessionId, shell: SessionInputShell, files: readonly File[]): InputFileAdmission {
+    if (this.sessions().binding(id) === undefined) return { status: 'unavailable' }
+    let drafts: readonly ComposerAttachment[]
+    try {
+      drafts = this.conversation().createDrafts(id, files)
+    } catch (error: unknown) {
+      if (error instanceof UnsupportedImageMediaTypeError) {
+        return { status: 'refused', reason: 'unsupported-image-type' }
+      }
+      return { status: 'refused', reason: 'failed', message: error instanceof Error ? error.message : String(error) }
+    }
+    const ids = drafts.map(draft => draft.id)
+    if (!shell.addAttachments(ids)) {
+      this.conversation().releaseDraftAttachments(drafts)
+      return { status: 'busy' }
+    }
+    return { status: 'added', ids }
   }
 
   private controller(actx: Context): InputTriggerController | undefined {

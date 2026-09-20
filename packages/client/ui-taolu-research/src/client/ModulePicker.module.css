@@ -6,7 +6,7 @@
 
 .palette {
   /* The primitive ships `width: min(380px, 100%)` for its own dialog: a palette
-     with two columns, a search field, and four headed groups needs the room, and
+     with two columns, a search field, and five headed groups needs the room, and
      this class is how the caller overrides it. It carries no surface or ink of
      its own — both stay the theme's `.dialog` pair. */
   width: min(760px, 100%);
@@ -78,7 +78,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  /* The height cap is a design decision, not a measurement: nine modules in two
+  /* The height cap is a design decision, not a measurement: ten modules in two
      columns exceed it, so the list scrolls inside the card. */
   max-height: min(52vh, 460px);
   overflow-y: auto;
@@ -100,8 +100,8 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-/* Two columns: the registry's nine modules read as four directions of two or
-   three rows instead of one column nine rows long. */
+/* Two columns: the registry's ten modules read as five directions of one to
+   three rows instead of one column ten rows long. */
 .groupRows {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -109,8 +109,12 @@
 }
 
 .option {
-  display: flex;
-  align-items: flex-start;
+  /* Three columns: the scope checkbox, the module's own mark, and the text
+     block; the state badge is the text column's trailing edge, so a row whose
+     description wraps keeps its badge top-aligned. */
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
   gap: 8px;
   box-sizing: border-box;
   min-width: 0;
@@ -140,11 +144,33 @@
   color: inherit;
 }
 
+/* The scope checkbox: the row's own decision, drawn in the same control the
+   rest of the client uses. Its fill is the primary action's, which is the pair
+   the theme resolves for a checked box in both schemes. */
+.optionCheck {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0;
+  accent-color: var(--dsw-alias-button-primary-fill);
+  cursor: pointer;
+}
+
+.optionCheck:focus-visible {
+  outline: 2px solid var(--dsw-alias-border-l4);
+  outline-offset: 2px;
+}
+
+/* A box that refuses a click states why in its own tooltip and in the count
+   line; the pointer says so too, rather than claiming a click it will not take. */
+.optionCheck:disabled {
+  cursor: default;
+}
+
 .optionText {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1;
   min-width: 0;
 }
 
@@ -208,7 +234,14 @@
 }
 
 .count,
+.selected,
 .keys {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* The scope line: the same tertiary ink as the counts beside it, so it reads as
+   one footer rather than as a second notice. */
+.selected {
+  color: var(--dsw-alias-label-tertiary);
 }

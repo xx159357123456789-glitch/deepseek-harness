@@ -2,13 +2,12 @@
  * Browser half: the Taolu research workbench.
  *
  * These registrations, and the reason each exists:
- * - the footer entry is the module navigator — it selects which module the right
- *   panel shows and never starts anything;
+ * - the composer tool row's chip is the module navigator — it selects which
+ *   module the right panel shows and never starts anything;
  * - each page type's body is the right column's module workspace. The types are
  *   pages, not viewers, so they claim no address and `openTab` is the only way
  *   in; the GBD type alone declares `defaultPage`, so the column keeps opening on
- *   the GBD workbench;
- * - the sidebar's brand mark and name, and the blank-session hero's mark, carry
+ *   the GBD workbench; * - the sidebar's brand mark and name, and the blank-session hero's mark, carry
  *   the product identity over the shell's fallbacks and the official occupants;
  * - the `theme` service, when one is mounted, carries the product palette as an
  *   alias-token override layer (see `theme.ts`).
@@ -17,16 +16,24 @@
  * into `ctx.sidebarRightTabs`, the body into the keyed `sidebar.right.pane.tab`
  * seat under the type definition's own `id`. The GBD type declares `defaultPage`,
  * so an emptied pane falls back to the workbench; no guide entry is contributed
- * for either type, because the guide is the column's second route into a page
- * and the navigator is the first. The submit paths are not wired here at all:
- * both pages use the Session standard kit's composer input, so this plugin needs
- * no Remote, provider, or HTTP edge.
+ * for any type, because the guide is the column's second route into a page
+ * and the navigator is the first. The five pages that run something submit
+ * through the Session standard kit's composer input, so this plugin needs no
+ * Remote, provider, or HTTP edge for them; the scheme-design page submits
+ * nothing at all and states its own reason.
  *
  * The sidebar foot's `sidebar.settings` seat carries the product's entry step:
  * the blocking four-entry surface until this application lifetime has been
  * through it, and the 更换模式 trigger afterwards.
+ *
+ * Two more contributions carry one research round's result. Each page body is
+ * wrapped so the session's research history sits at the column's bottom, and the
+ * keyed `conversation.chat.node` seat renders the aggregate card one Turn's own
+ * research calls and the report it filed add up to. The history is derived from
+ * the Chat target's own nodes, so the card and its history row are one value.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 // Type-only: pull the locale plugin's, the conversation service's, and the
 // sidebar shell's Context and SlotMap merges into this program.
@@ -44,6 +51,9 @@ import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { UiWorkspace } from '@deepseek-ai/dsh-client-ui-workspace/client'
 // Type-only: the atomic Tool view contract this package's tool rows register into.
 import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
+// Type-only: pulls the `taoluModules` SessionProjectionMap merge the navigator's
+// key-addressed projection read resolves against.
+import type {} from '@deepseek-ai/dsh-taolu-module-selection'
 import { BRAND_PRIORITY, TaoluBrandMark, TaoluBrandName } from './Brand.tsx'
 import type { EntryRootInjected } from './entry/contract.ts'
 import { EntryRoot } from './entry/EntryRoot.tsx'
@@ -51,13 +61,27 @@ import { createEntryChoiceStore } from './entry/store.ts'
 import { resolveEntryWorkspace } from './entry/workspace.ts'
 import type { TaoluNavigatorInjected } from './faces.ts'
 import { GBD_TOOL_NAME, GbdToolRow } from './GbdToolRow.tsx'
-import { LIT_TOOL_NAME, LitToolRow } from './LitToolRow.tsx'
+import { CohortResearchPanel } from './CohortWorkspace.tsx'
+import { FaersResearchPanel } from './FaersWorkspace.tsx'
+import { GeoResearchPanel } from './GeoWorkspace.tsx'
+import { LIT_TOOL_ROW_NAMES, LitToolRow } from './LitToolRow.tsx'
 import { LitResearchPanel } from './LitWorkspace.tsx'
+import { MimicResearchPanel } from './MimicWorkspace.tsx'
 import { ModuleNavigator } from './ModuleNavigator.tsx'
+import { stripPane } from './ModuleStrip.tsx'
+import { MrResearchPanel } from './MrWorkspace.tsx'
+import { NetworkPharmacologyResearchPanel } from './NetworkPharmacologyWorkspace.tsx'
 import { QA_TOOL_NAMES, QaToolRow } from './QaToolRow.tsx'
 import { QaResearchPanel } from './QaWorkspace.tsx'
+import { RESEARCH_CARD_KIND, researchCardDefinition } from './research-card.ts'
+import { ResearchCardNodeView } from './ResearchCardNodeView.tsx'
+import { withResearchHistory } from './ResearchHistoryView.tsx'
+import { SchemeWorkspace } from './SchemeWorkspace.tsx'
 import { TaoluResearchPanel } from './TaoluResearchPanel.tsx'
-import { TAOLU_LIT_KIND, TAOLU_QA_KIND, TAOLU_RESEARCH_KIND } from './modules.ts'
+import {
+  TAOLU_COHORT_KIND, TAOLU_FAERS_KIND, TAOLU_GEO_KIND, TAOLU_LIT_KIND, TAOLU_MIMIC_KIND, TAOLU_MR_KIND,
+  TAOLU_NETWORK_PHARMACOLOGY_KIND, TAOLU_QA_KIND, TAOLU_RESEARCH_KIND, TAOLU_SCHEME_KIND,
+} from './modules.ts'
 import { TAOLU_THEME_TOKENS, THEME_SOURCE } from './theme.ts'
 import { en, zh } from './locales.ts'
 import type {} from './locales.ts'
@@ -65,6 +89,10 @@ import type {} from './locales.ts'
 export type { TaoluModule, TaoluModuleAvailability, TaoluModuleId } from './modules.ts'
 export type { TaoluResearchKey } from './locales.ts'
 export type { TaoluStatusDetailKey } from './gbd-view.ts'
+export type { ResearchCardChatData, ResearchCardRow, TaoluResearchLibrary } from './research-card.ts'
+export type { ResearchHistoryEntry } from './research-history.ts'
+export type { ResearchCardNodeViewProps } from './ResearchCardNodeView.tsx'
+export type { ResearchHistoryViewProps, TaoluPaneBodyProps } from './ResearchHistoryView.tsx'
 export type { QaReading, QaRunStatus, QaTypeCount, QaView } from './qa-view.ts'
 export type { TaoluBrandMarkProps, TaoluBrandNameProps } from './Brand.tsx'
 export type { ModuleNavigatorProps } from './ModuleNavigator.tsx'
@@ -73,6 +101,7 @@ export type { QaWorkspaceProps } from './QaWorkspace.tsx'
 export type { QaResearchPanelProps } from './QaWorkspace.tsx'
 export type { LitView } from './lit-view.ts'
 export type { LitWorkspaceProps, LitResearchPanelProps } from './LitWorkspace.tsx'
+export type { SchemeGroup, SchemeWorkspaceProps } from './SchemeWorkspace.tsx'
 export type { TaoluNavigatorInjected } from './faces.ts'
 
 /** This package's copy namespace. */
@@ -93,7 +122,7 @@ export const inject = [
 ]
 
 /**
- * Client plugin body: register the dictionaries, the two page types, the
+ * Client plugin body: register the dictionaries, the ten page types, the
  * navigator, the page bodies, the tool rows, the brand, the palette, and the
  * entry step.
  * @param ctx - client root context carrying the registries and copy.
@@ -105,9 +134,57 @@ export function apply(ctx: ClientContext): void {
   const workspaces = ctx.get('workspaces') as IWorkspaces
   const uiWorkspace = ctx.get('uiWorkspace') as UiWorkspace
 
-  // Three page types of one navigator: the GBD workbench, which is the column's
-  // default page, and the scheme-answer and bibliometrics workbenches beside it.
-  // Each id is both the type's identity and the key of that type's body below.
+  /**
+   * The navigator's injected face for one owning Session: one opener per page
+   * kind, plus the module-scope command path.
+   * @param sessionId - the Session the seat renders under.
+   * @returns the verbs the chip and the pane strip read.
+   */
+  const navigatorInject = (sessionId: SessionId): TaoluNavigatorInjected => ({
+    onOpenGbd: () => {
+      ctx.sidebarRight.openTab(TAOLU_RESEARCH_KIND)
+    },
+    onOpenQa: () => {
+      ctx.sidebarRight.openTab(TAOLU_QA_KIND)
+    },
+    onOpenLit: () => {
+      ctx.sidebarRight.openTab(TAOLU_LIT_KIND)
+    },
+    onOpenScheme: () => {
+      ctx.sidebarRight.openTab(TAOLU_SCHEME_KIND)
+    },
+    onOpenGeo: () => {
+      ctx.sidebarRight.openTab(TAOLU_GEO_KIND)
+    },
+    onOpenCohortDictionary: () => {
+      ctx.sidebarRight.openTab(TAOLU_COHORT_KIND)
+    },
+    onOpenMimic: () => {
+      ctx.sidebarRight.openTab(TAOLU_MIMIC_KIND)
+    },
+    onOpenFaers: () => {
+      ctx.sidebarRight.openTab(TAOLU_FAERS_KIND)
+    },
+    onOpenMr: () => {
+      ctx.sidebarRight.openTab(TAOLU_MR_KIND)
+    },
+    onOpenNetworkPharmacology: () => {
+      ctx.sidebarRight.openTab(TAOLU_NETWORK_PHARMACOLOGY_KIND)
+    },
+    // The command path is the only client channel into the selection, and the
+    // owning Session is resolved per call rather than captured: a binding the
+    // Session list has not addressed yet (or has dropped) takes no command, and
+    // the projection then stays as it was, so a refused submission is visible as
+    // an unchanged selection rather than as a silent local echo.
+    setModules: (line) => {
+      void sessions.binding(sessionId)?.session.command(line)
+    },
+  })
+
+  // Six page types of one navigator: the GBD workbench, which is the column's
+  // default page, and the scheme-answer, bibliometrics, scheme-design, GEO
+  // data, and cohort-dictionary workbenches beside it. Each id is both the
+  // type's identity and the key of that type's body below.
   const definition: SidebarRightTabDefinition = {
     id: '@deepseek-ai/dsh-client-ui-taolu-research',
     kind: TAOLU_RESEARCH_KIND,
@@ -134,27 +211,75 @@ export function apply(ctx: ClientContext): void {
     defaultPage: false,
     title: () => t('lit.title'),
   }
+  const schemeDefinition: SidebarRightTabDefinition = {
+    id: '@deepseek-ai/dsh-client-ui-taolu-research-scheme',
+    kind: TAOLU_SCHEME_KIND,
+    priority: 'builtin',
+    // A page this workbench registers itself: it needs no Host capability, so a
+    // reader reaches it through the navigator's `openTab` alone.
+    defaultPage: false,
+    title: () => t('scheme.title'),
+  }
+  const geoDefinition: SidebarRightTabDefinition = {
+    id: '@deepseek-ai/dsh-client-ui-taolu-research-geo',
+    kind: TAOLU_GEO_KIND,
+    priority: 'builtin',
+    defaultPage: false,
+    title: () => t('geo.title'),
+  }
+  const cohortDefinition: SidebarRightTabDefinition = {
+    id: '@deepseek-ai/dsh-client-ui-taolu-research-cohort-dictionary',
+    kind: TAOLU_COHORT_KIND,
+    priority: 'builtin',
+    defaultPage: false,
+    title: () => t('cohort.title'),
+  }
+  const mimicDefinition: SidebarRightTabDefinition = {
+    id: '@deepseek-ai/dsh-client-ui-taolu-research-mimic',
+    kind: TAOLU_MIMIC_KIND,
+    priority: 'builtin',
+    defaultPage: false,
+    title: () => t('mimic.title'),
+  }
+  const faersDefinition: SidebarRightTabDefinition = {
+    id: '@deepseek-ai/dsh-client-ui-taolu-research-faers',
+    kind: TAOLU_FAERS_KIND,
+    priority: 'builtin',
+    defaultPage: false,
+    title: () => t('faers.title'),
+  }
+  const mrDefinition: SidebarRightTabDefinition = {
+    id: '@deepseek-ai/dsh-client-ui-taolu-research-mr',
+    kind: TAOLU_MR_KIND,
+    priority: 'builtin',
+    defaultPage: false,
+    title: () => t('mr.title'),
+  }
+  const netpharmDefinition: SidebarRightTabDefinition = {
+    id: '@deepseek-ai/dsh-client-ui-taolu-research-network-pharmacology',
+    kind: TAOLU_NETWORK_PHARMACOLOGY_KIND,
+    priority: 'builtin',
+    defaultPage: false,
+    title: () => t('netpharm.title'),
+  }
   ctx.effect(() => ctx.sidebarRightTabs.register(definition), 'ui-taolu-research: page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(qaDefinition), 'ui-taolu-research: qa page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(litDefinition), 'ui-taolu-research: lit page type')
+  ctx.effect(() => ctx.sidebarRightTabs.register(schemeDefinition), 'ui-taolu-research: scheme page type')
+  ctx.effect(() => ctx.sidebarRightTabs.register(geoDefinition), 'ui-taolu-research: geo page type')
+  ctx.effect(() => ctx.sidebarRightTabs.register(cohortDefinition), 'ui-taolu-research: cohort page type')
+  ctx.effect(() => ctx.sidebarRightTabs.register(mimicDefinition), 'ui-taolu-research: mimic page type')
+  ctx.effect(() => ctx.sidebarRightTabs.register(faersDefinition), 'ui-taolu-research: faers page type')
+  ctx.effect(() => ctx.sidebarRightTabs.register(mrDefinition), 'ui-taolu-research: mr page type')
+  ctx.effect(() => ctx.sidebarRightTabs.register(netpharmDefinition), 'ui-taolu-research: network-pharmacology page type')
 
-  ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
-    name: 'sidebar.footer.action',
+  ctx.effect(() => ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+    name: 'conversation.input.left',
     id: TAOLU_RESEARCH_KIND,
     order: 20,
     locale: NS,
-    inject: (): TaoluNavigatorInjected => ({
-      onOpenGbd: () => {
-        ctx.sidebarRight.openTab(TAOLU_RESEARCH_KIND)
-      },
-      onOpenQa: () => {
-        ctx.sidebarRight.openTab(TAOLU_QA_KIND)
-      },
-      onOpenLit: () => {
-        ctx.sidebarRight.openTab(TAOLU_LIT_KIND)
-      },
-    }),
-  }, ModuleNavigator)), 'ui-taolu-research: module navigator')
+    inject: navigatorInject,
+  }, ModuleNavigator)), 'ui-taolu-research: module chip')
 
   // The Workspace an entry selection connects, ranked as the shell ranks its own
   // cold-start pick, so the entry step never lands somewhere else than the shell
@@ -212,37 +337,89 @@ export function apply(ctx: ClientContext): void {
   }), 'ui-taolu-research: entry surface')
 
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', function* () {
+    // The strip and the chip share one openTab face: the pane's strip is the
+    // same persistent module entry, one verb per page, and the same module-scope
+    // command path the chip's checkboxes submit through.
+    const paneInject = navigatorInject
     yield ctx.slots.register({
       name: 'sidebar.right.pane.tab',
       key: definition.id,
       locale: NS,
-    }, TaoluResearchPanel)
+      inject: paneInject,
+    }, stripPane('gbd', withResearchHistory(TaoluResearchPanel)))
     yield ctx.slots.register({
       name: 'sidebar.right.pane.tab',
       key: qaDefinition.id,
       locale: NS,
-    }, QaResearchPanel)
+      inject: paneInject,
+    }, stripPane('qa', withResearchHistory(QaResearchPanel)))
     yield ctx.slots.register({
       name: 'sidebar.right.pane.tab',
       key: litDefinition.id,
       locale: NS,
-    }, LitResearchPanel)
+      inject: paneInject,
+    }, stripPane('bibliometrics', withResearchHistory(LitResearchPanel)))
+    yield ctx.slots.register({
+      name: 'sidebar.right.pane.tab',
+      key: schemeDefinition.id,
+      locale: NS,
+      inject: paneInject,
+    }, stripPane('scheme-design', withResearchHistory(SchemeWorkspace)))
+    yield ctx.slots.register({
+      name: 'sidebar.right.pane.tab',
+      key: geoDefinition.id,
+      locale: NS,
+      inject: paneInject,
+    }, stripPane('geo', withResearchHistory(GeoResearchPanel)))
+    yield ctx.slots.register({
+      name: 'sidebar.right.pane.tab',
+      key: cohortDefinition.id,
+      locale: NS,
+      inject: paneInject,
+    }, stripPane('cohort-dictionary', withResearchHistory(CohortResearchPanel)))
+    yield ctx.slots.register({
+      name: 'sidebar.right.pane.tab',
+      key: mimicDefinition.id,
+      locale: NS,
+      inject: paneInject,
+    }, stripPane('mimic', withResearchHistory(MimicResearchPanel)))
+    yield ctx.slots.register({
+      name: 'sidebar.right.pane.tab',
+      key: faersDefinition.id,
+      locale: NS,
+      inject: paneInject,
+    }, stripPane('faers', withResearchHistory(FaersResearchPanel)))
+    yield ctx.slots.register({
+      name: 'sidebar.right.pane.tab',
+      key: mrDefinition.id,
+      locale: NS,
+      inject: paneInject,
+    }, stripPane('mr', withResearchHistory(MrResearchPanel)))
+    yield ctx.slots.register({
+      name: 'sidebar.right.pane.tab',
+      key: netpharmDefinition.id,
+      locale: NS,
+      inject: paneInject,
+    }, stripPane('network-pharmacology', withResearchHistory(NetworkPharmacologyResearchPanel)))
   }), 'ui-taolu-research: page bodies')
 
   // Each call's own transcript row: the wire Tool names are this package's to
   // present, and the runs' detail lives in the right column, so each row is one
-  // thin progress line rather than the generic card.
+  // thin progress line rather than the generic card. The three literature names
+  // are the three steps of one request, and each states its own step.
   ctx.effect(() => ctx.slots.inject('tool.call.toolview', function* () {
     yield ctx.slots.register({
       name: 'tool.call.toolview',
       key: GBD_TOOL_NAME,
       locale: NS,
     }, GbdToolRow)
-    yield ctx.slots.register({
-      name: 'tool.call.toolview',
-      key: LIT_TOOL_NAME,
-      locale: NS,
-    }, LitToolRow)
+    for (const name of LIT_TOOL_ROW_NAMES) {
+      yield ctx.slots.register({
+        name: 'tool.call.toolview',
+        key: name,
+        locale: NS,
+      }, LitToolRow)
+    }
     for (const name of QA_TOOL_NAMES) {
       yield ctx.slots.register({
         name: 'tool.call.toolview',
@@ -251,6 +428,24 @@ export function apply(ctx: ClientContext): void {
       }, QaToolRow)
     }
   }), 'ui-taolu-research: tool rows')
+
+  // The aggregate research card: one node per Turn, derived from that Turn's own
+  // research calls beside the report envelope it filed. The Conversation service
+  // is a dependent contribution rather than a declared injection, for the same
+  // reason the theme is: a composition without the Conversation shell loses the
+  // card, not the workbench, and the plugin body's own reads stay exactly the
+  // declared ones.
+  ctx.inject(['uiConversation'], (conversationCtx) => {
+    conversationCtx.effect(
+      () => conversationCtx.uiConversation.events.register(researchCardDefinition),
+      'ui-taolu-research: research card definition',
+    )
+    conversationCtx.effect(() => conversationCtx.slots.inject('conversation.chat.node', () => conversationCtx.slots.register({
+      name: 'conversation.chat.node',
+      key: RESEARCH_CARD_KIND,
+      locale: NS,
+    }, ResearchCardNodeView)), 'ui-taolu-research: research card row')
+  })
 
   // The sidebar pair installs as one declaration-aware set: both seats are
   // declared by ui-sidebar, so nesting the waits keeps the mark and the name

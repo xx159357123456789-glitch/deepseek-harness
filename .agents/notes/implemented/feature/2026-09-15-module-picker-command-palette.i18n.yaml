@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-09-15-module-picker-command-palette.md
-2026-09-15-module-picker-command-palette.md: 0776808f5ba2b11bbe18d2585d9316949f769f1c
-2026-09-15-module-picker-command-palette.zh.md: 83ec151822de1cf046b3ad4a76db817293838202
+2026-09-15-module-picker-command-palette.md: 4496bf402b293b8bc5ae95edf4c3502a41aadf4b
+2026-09-15-module-picker-command-palette.zh.md: d06525b68c6173dc6116f0c174704a05fe484743

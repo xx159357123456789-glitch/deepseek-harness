@@ -22,7 +22,7 @@ import { createEmptyHistoryState, registerHistory } from '@lexical/history'
 import { mergeRegister } from '@lexical/utils'
 import type {
   ArbitrateKey, ArbitrateOutcome, CommandClaim, ComposerKeyboard, ConsumeTokenRequest, DraftAttachmentId,
-  InputActions, InputEffect, InputNotice, InputState, InputTriggerController, PickOutcome,
+  InputActions, InputEffect, InputFileAdmission, InputNotice, InputState, InputTriggerController, PickOutcome,
   Occurrence, QueuedMessage, ReferenceInsert, SessionInput, SubmitAttempt, SubmitAttachment,
   SubmitOutcome, TokenSpan,
 } from '../contract/input.ts'
@@ -77,6 +77,11 @@ export interface SessionInputDeps {
     /** Localized composer notice for a claimed command that does not accept attachments. */
     unsupportedNotice(token: string): string
   }
+  /**
+   * Stage browser files into this draft (the hub owns the conversation face and
+   * the refusal vocabulary); absent = this shell accepts no files.
+   */
+  stageFiles?: ((files: readonly File[]) => InputFileAdmission) | undefined
 }
 
 /** Guard tier from the machine phase. */
@@ -137,6 +142,7 @@ export class SessionInputShell implements SessionInput {
   readonly actions: InputActions = {
     setDraft: (text) => { this.setDraft(text) },
     addAttachments: ids => this.addAttachments(ids),
+    addFiles: files => this.addFiles(files),
     removeAttachment: (id) => { this.removeAttachment(id) },
     pruneAttachments: (ids) => { this.pruneAttachments(ids) },
     submit: () => { this.submit('queue') },
@@ -293,6 +299,18 @@ export class SessionInputShell implements SessionInput {
     this.attachmentIds = [...this.attachmentIds, ...ids]
     this.publish()
     return true
+  }
+
+  /**
+   * Stage browser files into this draft through the hub's intake (draft
+   * creation and refusal vocabulary stay with the service and the hub; this
+   * shell reports what they decided). A shell built without an intake has no
+   * way to stage files, which is what `unavailable` states.
+   * @param files - browser files to stage.
+   * @returns the staged ids, or why nothing was staged.
+   */
+  addFiles(files: readonly File[]): InputFileAdmission {
+    return this.deps.stageFiles?.(files) ?? { status: 'unavailable' }
   }
 
   /**

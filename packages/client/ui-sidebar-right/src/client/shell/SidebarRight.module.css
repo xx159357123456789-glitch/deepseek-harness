@@ -83,6 +83,17 @@
   height: 15px;
 }
 
+/* Strip-chrome escape hatch: a deployment whose right column is permanently
+   open (the workbench surface) sets --dsw-rightbar-chrome-display to `none` in
+   its theme token layer, and the panel's fullscreen and collapse buttons fold
+   away. Unset, every control draws as before. The kit's add-tab control is
+   part of the same end-seat chrome, so it folds with them. */
+:global([data-dockkit-add-tab]),
+.iconButton[data-sidebar-right-mode],
+.iconButton[data-sidebar-right-toggle] {
+  display: var(--dsw-rightbar-chrome-display, inline-flex);
+}
+
 .iconButton:hover {
   background: var(--dsw-alias-interactive-bg-hover);
 }
@@ -96,6 +107,14 @@
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+/* The same escape hatch also folds the kit's tab strip row away: a product whose
+   own module strip is the pane's navigation has no use for a second row of tabs
+   above the workspace, whether the dock holds one tab or several. Unset, the row
+   draws exactly as the kit ships it (`.tabStrip`'s own flex). */
+.panelBody [data-dockkit-strip] {
+  display: var(--dsw-rightbar-chrome-display, flex);
 }
 
 /*

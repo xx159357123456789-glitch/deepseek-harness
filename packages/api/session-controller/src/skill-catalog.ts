@@ -74,7 +74,10 @@ export class SessionSkillCatalog extends TypertRemoteService {
 
     const scope = await this.scopeFor(sessionId, agentPreset)
     try {
-      const skills = (await skillRegistry.list({ cwd, scope })).filter(isUserInvocable)
+      // A live session's agent carries the caller identity visibility
+      // contributions read; a cold session has none, so the contribution
+      // decides what that absence means (the taolu product admits it).
+      const skills = (await skillRegistry.list({ cwd, scope, agent: live })).filter(isUserInvocable)
       return {
         skills: skills.map(skill => ({
           name: skill.name,

@@ -1,0 +1,228 @@
+/* The scheme-design workspace: the template library beside the picked
+   template's variables. Thin dividers, semantic tokens only, and the amber
+   caution alias reserved for the one line that states why nothing is
+   generated. Geometry and type sizes are the same literals every sibling
+   workspace of the column shares, so the six pages match. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.controlsTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xs-strong-13-font-size);
+  font-weight: var(--dsw-font-xs-strong-13-font-weight);
+  color: var(--dsw-alias-label-primary);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* The library and the picked template share one row while the column has the
+   width for it; the detail pane is the scroll region, so the headings stay. */
+.library {
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 0 0 46%;
+  min-width: 0;
+  padding: 12px;
+  overflow-y: auto;
+  border-right: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.markerGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.groupHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.groupName {
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.groupCount {
+  flex: none;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.template {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0.5px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.template:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.templateSelected {
+  border-color: var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-interactive-bg-active);
+}
+
+.templateName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.templateLevel2 {
+  flex: none;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* The picked template's variables: the scroll region of the page. */
+.detailPane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.detailTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xs-strong-13-font-size);
+  font-weight: var(--dsw-font-xs-strong-13-font-weight);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+.sectionTitle {
+  padding: 0;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* One marker an AI pass would draft: stated, with no control to type into. */
+.aiMarker {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.attention {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xs-strong-13-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+.generate {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}

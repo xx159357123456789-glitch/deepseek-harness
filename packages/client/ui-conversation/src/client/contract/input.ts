@@ -229,17 +229,41 @@ export interface SessionInputResolver {
   for(actx: Context): SessionInput
 }
 
+/** Outcome of staging browser files into the draft: the staged ids, or the refusal. */
+export type InputFileAdmission =
+  /** Every file staged; the ids are the caller's own draft attachments, in the order staged. */
+  | { readonly status: 'added'; readonly ids: readonly DraftAttachmentId[] }
+  /** No draft accepts files for this call: the session resolved no binding. Nothing was staged. */
+  | { readonly status: 'unavailable' }
+  /** The draft refused admission while a submission phase was in flight. Nothing was staged. */
+  | { readonly status: 'busy' }
+  /** A picked image's media type is outside the set this deployment accepts. Nothing was staged. */
+  | { readonly status: 'refused'; readonly reason: 'unsupported-image-type' }
+  /** Staging failed; `message` is the failure to surface. Nothing was staged. */
+  | { readonly status: 'refused'; readonly reason: 'failed'; readonly message: string }
+
 /**
  * The public input action face provided to every session-scope slot
- * component: stable-identity void callbacks, mirroring the
- * useStore+actions convention. Command-style handles (arbitrate/space/
- * paste/…) stay InputBar-private and never ride this face.
+ * component: stable-identity callbacks, mirroring the
+ * useStore+actions convention. A member reports its own outcome where the
+ * caller needs one — `addAttachments` admission, `addFiles` the staged ids or
+ * the refusal — and returns void otherwise. Command-style handles
+ * (arbitrate/space/paste/…) stay InputBar-private and never ride this face.
  */
 export interface InputActions {
   /** Replace the whole draft (persisted-draft seed and programmatic writes). */
   setDraft(text: string): void
   /** Append ordered browser-owned attachment ids; busy admission phases refuse. */
   addAttachments(ids: readonly DraftAttachmentId[]): boolean
+  /**
+   * Stage browser files as draft attachments through the same intake the
+   * composer's own file picker uses: files upload on pick, not on send, and the
+   * ids this returns are the caller's own staged attachments. A caller that
+   * stages files owns their removal; nothing here is persisted.
+   * @param files - browser files to stage.
+   * @returns the staged attachment ids, or why nothing was staged.
+   */
+  addFiles(files: readonly File[]): InputFileAdmission
   /** Remove one browser-owned attachment id; busy admission phases refuse. */
   removeAttachment(id: DraftAttachmentId): void
   /** Drop ids whose browser-owned objects no longer exist. */

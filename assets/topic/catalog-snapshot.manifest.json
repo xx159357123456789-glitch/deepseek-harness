@@ -1,0 +1,25 @@
+{
+  "format": "dsh-taolu/catalog-snapshot@1",
+  "exportedAt": "2026-09-15T07:41:29.404Z",
+  "source": {
+    "kind": "sqlite",
+    "file": "C:/Users/xiaozhan/AppData/Local/BioTopicRecommender/topic-recommender.sqlite3",
+    "catalogSource": "feishu",
+    "catalogUpdatedAt": "2026-09-04T01:44:08+00:00",
+    "note": "Read-only export. Source repo D:/claude/yunying untouched (copy, not move)."
+  },
+  "counts": {
+    "catalog_routes": 142,
+    "department_diseases": 1167,
+    "disease_evidence": 7888
+  },
+  "excludedTables": {
+    "access_keys": "credentials",
+    "consultation_logs": "customer PII",
+    "recommendation_audit": "may embed customer messages",
+    "sync_runs": "ops metadata",
+    "audit_settings": "ops metadata"
+  },
+  "snapshotFile": "catalog-snapshot.json",
+  "snapshotSha256": "93f1634b54594243c93d3365b7115585bc761db023b5545c69073373a3eee167"
+}

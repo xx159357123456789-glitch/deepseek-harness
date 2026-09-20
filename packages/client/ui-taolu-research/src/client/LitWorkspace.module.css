@@ -1,8 +1,8 @@
 /* The bibliometrics workspace: the topic control over the run record. Thin
    dividers, semantic tokens only, and the amber caution alias reserved for the
    states that actually need attention. Geometry and type sizes are the same
-   literals the GBD and scheme-answer workspaces use, so the three pages of one
-   column match. */
+   literals every sibling workspace of the column shares, so the six pages
+   match. */
 
 .page {
   display: flex;

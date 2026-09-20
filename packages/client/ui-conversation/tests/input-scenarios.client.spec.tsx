@@ -28,6 +28,9 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import type { DraftAttachmentId } from '../src/client/contract/input.ts'
 import { SessionInputShell } from '../src/client/input/facade.ts'
+import { InputHub } from '../src/client/input/hub.ts'
+import { ComposerBlockRegistry } from '../src/client/input/blocks.ts'
+import { ConversationController, UnsupportedImageMediaTypeError } from '../src/client/service.ts'
 import { $replaceDetectSpanWithText } from '../src/client/input/editor/span-map.ts'
 import { InputBar } from '../src/client/skeleton/InputBar.tsx'
 import type { InputBarProps } from '../src/client/skeleton/InputBar.tsx'
@@ -404,5 +407,76 @@ describe('scenario I: unknown /xyz + enter', () => {
     // Never a silent downgrade: draft retained, sink untouched.
     expect(b.shell.snapshot.draft).toBe('/plan 上线')
     expect(b.sink).not.toHaveBeenCalled()
+  })
+})
+
+describe('addFiles: staging picked files into the draft', () => {
+  const PDF = (): File => new File([Uint8Array.of(1)], 'scheme.pdf', { type: 'application/pdf' })
+
+  /** The real hub over one Session whose draft creator the case controls. */
+  async function intakeBench() {
+    const runtime = await SlotTestRuntime.create()
+    onTestFinished(() => runtime.dispose())
+    const sessionId = 'intake-s1' as SessionId
+    await runtime.sessions.add({ id: sessionId, summary: { cwd: '/w/a' } })
+    const hub = new InputHub(runtime.ctx, makeTranslate(zh, {}))
+    const fiber = runtime.ctx.plugin(ConversationController, {
+      input: hub,
+      blocks: new ComposerBlockRegistry(),
+      maxConcurrentFileUploads: 2,
+    })
+    await fiber.await()
+    const controller = runtime.ctx.get('conversation') as ConversationController
+    const shell = hub.shellFor(runtime.sessions.binding(sessionId)!)
+    return { runtime, controller, shell, sessionId }
+  }
+
+  it('stages every picked file through the conversation intake and reports the ids', async () => {
+    const b = await intakeBench()
+    const drafts = [{ kind: 'file', id: 'draft-1' }, { kind: 'file', id: 'draft-2' }]
+    const create = vi.spyOn(b.controller, 'createDrafts').mockReturnValue(drafts as never)
+    expect(b.shell.addFiles([PDF(), PDF()])).toEqual({ status: 'added', ids: ['draft-1', 'draft-2'] })
+    expect(create).toHaveBeenCalledWith(b.sessionId, expect.any(Array))
+    expect(b.shell.snapshot.attachmentIds).toEqual(['draft-1', 'draft-2'])
+  })
+
+  it('releases the drafts it created when the draft refuses admission', async () => {
+    const b = await intakeBench()
+    const drafts = [{ kind: 'file', id: 'draft-1' }]
+    vi.spyOn(b.controller, 'createDrafts').mockReturnValue(drafts as never)
+    const release = vi.spyOn(b.controller, 'releaseDraftAttachments')
+    vi.spyOn(b.shell, 'addAttachments').mockReturnValue(false)
+    expect(b.shell.addFiles([PDF()])).toEqual({ status: 'busy' })
+    // No upload outlives a draft that never took it.
+    expect(release).toHaveBeenCalledWith(drafts)
+    expect(b.shell.snapshot.attachmentIds).toEqual([])
+  })
+
+  it('refuses an unsupported image type by reason, not by prose', async () => {
+    const b = await intakeBench()
+    vi.spyOn(b.controller, 'createDrafts').mockImplementation(() => {
+      throw new UnsupportedImageMediaTypeError('image/tiff')
+    })
+    expect(b.shell.addFiles([PDF()])).toEqual({ status: 'refused', reason: 'unsupported-image-type' })
+    expect(b.shell.snapshot.attachmentIds).toEqual([])
+  })
+
+  it('reports a staging failure with its own message and stages nothing', async () => {
+    const b = await intakeBench()
+    vi.spyOn(b.controller, 'createDrafts').mockImplementation(() => { throw new Error('intake closed') })
+    expect(b.shell.addFiles([PDF()]))
+      .toEqual({ status: 'refused', reason: 'failed', message: 'intake closed' })
+    expect(b.shell.snapshot.attachmentIds).toEqual([])
+  })
+
+  it('refuses once the addressed Session resolves no binding', async () => {
+    const b = await intakeBench()
+    await b.runtime.sessions.remove(b.sessionId)
+    expect(b.shell.addFiles([PDF()])).toEqual({ status: 'unavailable' })
+  })
+
+  it('a shell built without an intake stages nothing', async () => {
+    const b = await scopedBench()
+    expect(b.shell.addFiles([PDF()])).toEqual({ status: 'unavailable' })
   })
 })

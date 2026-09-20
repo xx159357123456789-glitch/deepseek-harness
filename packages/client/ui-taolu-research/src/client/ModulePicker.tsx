@@ -1,6 +1,6 @@
 /**
  * The module palette: a centered command palette listing every registry module
- * under the four research directions.
+ * under the five research directions.
  *
  * The palette is the shipped `Modal` primitive, used headless so this package
  * draws the whole card: the primitive portals to `document.body`, which is a
@@ -16,9 +16,18 @@
  * active row is what ↵ opens. `Modal` ships no focus trap while it asserts
  * `aria-modal="true"`, so the Tab cycle is written here; the correct home for
  * it is `ui-primitives`.
+ *
+ * A row carries two decisions that must not be confused with each other: its
+ * checkbox selects the module for this session's scope, and the row itself
+ * opens the module's work page. The checkbox is a real `<input type="checkbox">`
+ * — the control a reader already knows, with the keyboard behavior the browser
+ * gives it — while the row keeps the combobox model above, so the two never
+ * compete for the same key. The selection itself is Host state: this component
+ * receives the set to draw and the callback that submits the replacement, and
+ * writes nothing of its own.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from 'react'
 import { clsx } from 'clsx'
 import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -38,8 +47,14 @@ export type ModulePickerProps = PropsLocale<'taoluResearch'> & {
   open: boolean
   /** The injected openers by module id: a module is openable exactly when it has one here. */
   openers: Partial<Record<TaoluModuleId, (() => void) | undefined>>
-  /** Whether a Session is current; no module page opens without one. */
-  hasSession: boolean
+  /** The modules the session's scope covers, in navigator order. */
+  checked: readonly TaoluModuleId[]
+  /** Whether every scope box refuses a click; the reason is `pending` or an absent scope. */
+  disabled: boolean
+  /** Whether a submitted selection has not been recorded yet. */
+  pending: boolean
+  /** Submit the replacement scope one checkbox click asks for. */
+  onToggle: (id: TaoluModuleId) => void
   /** The card that opens the palette, and where focus returns on close. */
   triggerRef: RefObject<HTMLButtonElement | null>
   /** Dismiss the palette. */
@@ -94,18 +109,16 @@ function availabilityOf(id: TaoluModuleId): TaoluModuleAvailability {
 /**
  * The palette rows of one module list.
  * @param modules - the registry rows to present, in order.
- * @param hasSession - whether a Session is current.
  * @param openers - the injected openers by module id.
  * @returns one row per module, in the order given.
  */
 export function toRows(
   modules: readonly TaoluModule[],
-  hasSession: boolean,
   openers: ModulePickerProps['openers'],
 ): readonly PickerRow[] {
   return modules.map(module => ({
     id: module.id,
-    disabled: rowState(module, hasSession, openers[module.id]).disabled,
+    disabled: rowState(module, openers[module.id]).disabled,
   }))
 }
 
@@ -136,10 +149,9 @@ function filterModules(
  *
  * The registry is a parameter rather than a module constant so the palette's
  * presentation of a registry can be read on its own, including the registry
- * states the shipped nine modules do not currently declare.
+ * states the shipped ten modules do not currently declare.
  * @param modules - the registry to present.
  * @param query - the raw search text.
- * @param hasSession - whether a Session is current.
  * @param openers - the injected openers by module id.
  * @param t - the namespace-bound translate seat.
  * @returns one entry per rendered direction, in the palette's order.
@@ -147,7 +159,6 @@ function filterModules(
 export function paletteGroups(
   modules: readonly TaoluModule[],
   query: string,
-  hasSession: boolean,
   openers: ModulePickerProps['openers'],
   t: ModulePickerProps['t'],
 ): readonly { readonly group: TaoluModuleGroup; readonly rows: readonly PickerRow[] }[] {
@@ -158,7 +169,6 @@ export function paletteGroups(
       group,
       rows: toRows(
         filterModules(modules.filter(module => module.group === group), query, nameOf, descriptionOf),
-        hasSession,
         openers,
       ),
     }))
@@ -222,22 +232,69 @@ export function nextFocusIndex(count: number, current: number, backwards: boolea
 }
 
 /**
+ * The element the palette hands the focus back to, or null when the focus is not
+ * the palette's to take.
+ *
+ * A removed dialog leaves the browser reporting no focused element or the body,
+ * and both mean the focus is unclaimed; anything else is a focus the user has
+ * already moved, including the card itself, which needs no second visit.
+ * @param active - `document.activeElement` at the moment of the restore.
+ * @param trigger - the card that opened the palette, or null when it is gone.
+ * @returns the element to focus, or null when the focus should be left alone.
+ */
+export function focusReturnTarget(active: Element | null, trigger: HTMLElement | null): HTMLElement | null {
+  if (trigger === null || trigger === active) return null
+  return active === null || active === document.body ? trigger : null
+}
+
+/**
+ * The element Tab moves the focus to inside the card.
+ *
+ * The listener runs on the card, so a key that started outside it is not this
+ * trap's to answer; every other key passes through untouched.
+ * @param dialog - the card that holds the focusable elements.
+ * @param active - the document's focused element.
+ * @param backwards - whether this is a Shift+Tab.
+ * @returns the element to focus, or null when the key is not the trap's.
+ */
+function trappedFocus(dialog: HTMLElement, active: Element | null, backwards: boolean): HTMLElement | null {
+  if (!dialog.contains(active)) return null
+  const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  const target = items[nextFocusIndex(items.length, items.indexOf(active as HTMLElement), backwards)]
+  // The card always holds the search field, and the index is taken modulo the
+  // list, so this always resolves to a focusable element.
+  /* v8 ignore next -- a cyclic index into a non-empty list is never undefined */
+  return target ?? null
+}
+
+/**
  * Render the module palette over the module registry.
- * @param props - the open state, the injected openers, Session presence, the trigger, and copy.
+ * @param props - the open state, the injected openers, the scope, the trigger, and copy.
  * @returns the modal element, or null while the palette is closed.
  */
-export function ModulePicker({ open, openers, hasSession, triggerRef, onClose, onOpen, t }: ModulePickerProps) {
+export function ModulePicker({
+  open, openers, checked, disabled, pending, onToggle, triggerRef, onClose, onOpen, t,
+}: ModulePickerProps) {
   const [query, setQuery] = useState('')
   const [activeId, setActiveId] = useState<TaoluModuleId | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
 
   const nameOf = (id: TaoluModuleId): string => t(MODULE_LABEL_KEYS[id])
   const descriptionOf = (id: TaoluModuleId): string => t(MODULE_DESCRIPTION_KEYS[id])
-  // Four directions, each in registry order; a direction with no matching module
+  // Five directions, each in registry order; a direction with no matching module
   // is omitted rather than headed with nothing under it.
-  const groups = paletteGroups(TAOLU_MODULES, query, hasSession, openers, t)
+  const groups = paletteGroups(TAOLU_MODULES, query, openers, t)
   const rows = groups.flatMap(entry => entry.rows)
   const connected = TAOLU_MODULES.filter(module => module.availability === 'connected').length
+  const selected = TAOLU_MODULES.filter(module => checked.includes(module.id)).length
+  // A box refuses a click for one of two reasons, and they read differently: a
+  // submission is in flight, or this deployment provides no scope at all. Both
+  // are stated where the boxes are, so an inert control is never left
+  // unexplained.
+  const absent = disabled && !pending
+  const disabledReason = pending
+    ? t('navigator.picker.select.pending')
+    : t('navigator.picker.select.absent')
 
   // Focus enters the palette on the search field: the field is where the
   // keyboard is, and the open flag alone is the trigger, so typing a query
@@ -253,16 +310,17 @@ export function ModulePicker({ open, openers, hasSession, triggerRef, onClose, o
     setActiveId(firstEnabled(rows))
   }, [open])
 
-  // Focus returns to the card that opened the palette — after the removal, not
-  // before it. `Modal` renders its dialog into a portal that React takes out of
-  // `document.body` in the commit that flips the flag, and a browser hands the
-  // focus of a removed element to the body. A restore made before that removal
-  // is therefore undone by it, so this runs once immediately (the ordering a
-  // jsdom test sees) and once on the next frame, which is after the portal is
-  // gone in a browser. `restoreFocus` also refuses to take a focus the user has
-  // already moved somewhere else.
+  // Focus returns to the card that opened the palette, twice over, because the
+  // two passes cover different orderings. `Modal` renders the dialog into a
+  // portal that React takes out of `document.body` in the commit that flips the
+  // flag, and a browser hands the focus of a removed element to the body. That
+  // removal is in this commit's mutation phase, so the layout pass already runs
+  // after it and before the browser paints: the focus never reaches a painted
+  // frame on the body. The next frame repeats the attempt for an ordering where
+  // the removal lands later than the layout pass, and `focusReturnTarget`
+  // refuses a focus the user has already moved somewhere else.
   const everOpened = useRef(false)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open) {
       everOpened.current = true
       return
@@ -270,12 +328,8 @@ export function ModulePicker({ open, openers, hasSession, triggerRef, onClose, o
     if (!everOpened.current) return
     everOpened.current = false
     const restore = (): void => {
-      const trigger = triggerRef.current
-      if (trigger === null || document.activeElement === trigger) return
-      // A removal leaves `document.body` focused; anything else is the user's.
-      const active = document.activeElement
-      if (active !== null && active !== document.body) return
-      trigger.focus()
+      const target = focusReturnTarget(document.activeElement, triggerRef.current)
+      if (target !== null) target.focus()
     }
     restore()
     const frame = requestAnimationFrame(restore)
@@ -283,26 +337,7 @@ export function ModulePicker({ open, openers, hasSession, triggerRef, onClose, o
   }, [open])
 
   // `Modal` ships no focus trap while it asserts `aria-modal="true"`, so Tab
-  // cycles here. The listener is bound to the dialog, and both wrap directions
-  // are asserted.
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!open || dialog === null) return
-    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
-      if (event.key !== 'Tab') return
-      const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)]
-      const target = items[nextFocusIndex(items.length, items.indexOf(document.activeElement as HTMLElement), event.shiftKey)]
-      // The dialog always holds the search field, and the index is taken modulo
-      // the list, so this always resolves to a focusable element.
-      /* v8 ignore next -- a cyclic index into a non-empty list is never undefined */
-      if (target !== undefined) {
-        event.preventDefault()
-        target.focus()
-      }
-    }
-    dialog.addEventListener('keydown', onKeyDown)
-    return () => { dialog.removeEventListener('keydown', onKeyDown) }
-  }, [open, groups.length])
+  // cycles here — see the card's own key handler below.
 
   const openRow = (id: TaoluModuleId): void => {
     const row = rows.find(candidate => candidate.id === id)
@@ -328,23 +363,44 @@ export function ModulePicker({ open, openers, hasSession, triggerRef, onClose, o
   }
 
   const row = (entry: PickerRow): ReactNode => {
-    const { id, disabled } = entry
+    const { id, disabled: rowDisabled } = entry
     const availability = availabilityOf(id)
-    const active = id === activeId && !disabled
+    const active = id === activeId && !rowDisabled
+    const isChecked = checked.includes(id)
     return (
       <div
         key={id}
         id={optionId(id)}
         role="option"
         aria-selected={active}
-        aria-disabled={disabled}
-        className={clsx(css.option, disabled && css.optionDisabled, active && css.optionActive)}
+        aria-disabled={rowDisabled}
+        className={clsx(css.option, rowDisabled && css.optionDisabled, active && css.optionActive)}
         // The search field keeps the focus (combobox model), so a row picks up
         // the pointer without taking it.
         onMouseDown={(event) => { event.preventDefault() }}
-        onClick={() => { openRow(id) }}
-        onMouseMove={active ? undefined : () => { setActiveId(disabled ? null : id) }}
+        // A dispatched click on a refused box still reaches this row: the box is
+        // not a pick, so the row must not answer for it.
+        onClick={(event) => {
+          if (event.target instanceof HTMLInputElement) return
+          openRow(id)
+        }}
+        onMouseMove={active ? undefined : () => { setActiveId(rowDisabled ? null : id) }}
       >
+        {/* The scope decision, kept apart from the row's own: the press is
+            stopped so the click cannot also open the page, and the box is the
+            browser's own checkbox, so ↵ and ↑/↓ stay the row's keys. */}
+        <input
+          type="checkbox"
+          className={css.optionCheck}
+          checked={isChecked}
+          disabled={disabled}
+          aria-label={t('navigator.picker.select.aria', { module: nameOf(id) })}
+          title={disabled ? disabledReason : undefined}
+          onClick={(event) => { event.stopPropagation() }}
+          // A refused box submits nothing: a disabled control still receives a
+          // dispatched event, and a click on one must not reach the Host.
+          onChange={() => { if (!disabled) onToggle(id) }}
+        />
         <span className={css.optionGlyph} aria-hidden><ModuleGlyph id={id} size={16} /></span>
         <span className={css.optionText}>
           <span className={css.optionName}>{nameOf(id)}</span>
@@ -369,7 +425,26 @@ export function ModulePicker({ open, openers, hasSession, triggerRef, onClose, o
       /* v8 ignore next -- a local class is always emitted, so the empty-string arm is type-level only */
       className={css.palette ?? ''}
     >
-      <div ref={dialogRef} className={css.panel}>
+      <div
+        ref={dialogRef}
+        className={css.panel}
+        // The card now holds focusable rows as well as the search field, so
+        // Escape is answered where the keypress lands rather than only by the
+        // field; the primitive's own document listener dismisses the same way.
+        onKeyDown={(event) => {
+          if (event.key === 'Tab') {
+            const target = trappedFocus(event.currentTarget, document.activeElement, event.shiftKey)
+            if (target !== null) {
+              event.preventDefault()
+              target.focus()
+            }
+            return
+          }
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          onClose()
+        }}
+      >
         <div className={css.header}>
           <span className={css.title}>{t('navigator.picker')}</span>
           <span className={css.subtitle}>{t('navigator.picker.subtitle')}</span>
@@ -391,7 +466,7 @@ export function ModulePicker({ open, openers, hasSession, triggerRef, onClose, o
               // The highlight follows the query: the first row still on screen is
               // the one ↵ would open, and a query that matches nothing leaves none.
               setActiveId(firstEnabled(
-                paletteGroups(TAOLU_MODULES, next, hasSession, openers, t).flatMap(entry => entry.rows),
+                paletteGroups(TAOLU_MODULES, next, openers, t).flatMap(entry => entry.rows),
               ))
             }}
             onKeyDown={onSearchKeyDown}
@@ -425,6 +500,16 @@ export function ModulePicker({ open, openers, hasSession, triggerRef, onClose, o
             {t('navigator.picker.count', {
               connected: String(connected), total: String(TAOLU_MODULES.length),
             })}
+          </span>
+          {/* The scope as the checkboxes state it, so the boxes and the line
+              beside them are one value. It speaks without taking the empty
+              state's own `status` role, which belongs to the query result. */}
+          <span className={css.selected} aria-live="polite">
+            {absent
+              ? t('navigator.picker.select.absent')
+              : t('navigator.picker.selected', {
+                selected: String(selected), total: String(TAOLU_MODULES.length),
+              })}
           </span>
           <span className={css.keys}>{t('navigator.picker.keys')}</span>
           <kbd className={css.hint} aria-hidden>{t('navigator.picker.search.hint')}</kbd>

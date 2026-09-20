@@ -32,8 +32,17 @@
 | `@deepseek-ai/dsh-tool-fs` | `edit`、`read`、`read_image`、`write` | `ctx.tools`、`ctx.fs`、`ctx.systemPrompt`、`ctx.attachments (image-tool registration)`、`ctx.llm + an image-capable route (image-tool execution)` | `tool/call`、`fs/write-intent or fs/edit-intent for mutations`、`fs/observed after read presence/absence or successful file operation`、`durable attachment (read_image)`、`tool/result` | - | 先读后写／编辑策略由 `@deepseek-ai/dsh-fs-observation-policy` 添加；它是一个 `fs/*` 事件门禁插件，不会改变 schema。加载这些工具的部署按预期也应加载该插件。没有 `ctx.attachments` 时图片工具不会注册；其 schema 与路由无关，执行时除非确切路由的模型声明图片输入，否则拒绝。 |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`、`grep` | `ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
 | `@deepseek-ai/dsh-tool-gbd` | `taolu_gbd_feasibility` | `ctx.tools`、`ctx.web`、`ctx.sessionProjections`、`配置的 dataPath 处可读的工作簿（activation 时）` | `tool/call`、`tool/result` | - | 工作簿路径为必填且无默认值，属于部署配置；因此目录引导时在 OS 临时目录下放一个空白扫描源——activation 只对其 stat——并采用 `dsh-taolu-web` 发布的 bound 集；采集到的参数描述中声明的唯一 bound 是 `maxQueryChars`。采集不读取工作簿内容，也不发起 PubMed 请求；部署需提供自己的路径与 bound。 |
-| `@deepseek-ai/dsh-tool-literature` | `taolu_literature_feasibility` | `ctx.tools`、`ctx.web`、`ctx.sessionProjections`、`执行时用于提高请求速率的可选 NCBI_API_KEY` | `tool/call`、`tool/result` | - | PubMed 端点不需要部署输入；采集到的参数描述中声明的唯一 bound 是 `maxQueryChars`，它也是工具实际执行的请求上限。`pubmedApiKey` 为可选，只提高请求速率上限——它永不落库，面向模型的结果会说明本次运行所用的速率模式。 |
+| `@deepseek-ai/dsh-tool-literature` | `taolu_literature_decompose_topic`、`taolu_literature_execute_query`、`taolu_literature_expand_plan` | `ctx.tools`、`ctx.web`、`ctx.sessionProjections`、`执行时用于提高请求速率的可选 NCBI_API_KEY` | `tool/call`、`tool/result` | - | PubMed 端点不需要部署输入；采集到的参数描述中声明的唯一 bound 是 `maxQueryChars`，它也是工具实际执行的请求上限。`pubmedApiKey` 为可选，只提高请求速率上限——它永不落库，面向模型的结果会说明本次运行所用的速率模式。 |
 | `@deepseek-ai/dsh-tool-qa` | `qa_answer`、`qa_knowledge`、`qa_phenotype_source`、`qa_triage` | `ctx.tools`、`ctx.sessionProjections`、`配置的 qaServiceRoot 处可读的 qa-service 检出目录（activation 时）` | `tool/call`、`tool/result` | - | qa-service 检出目录属于部署：`qaServiceRoot` 为必填且无默认值；本目录在环境设置了 `TAOLU_QA_SERVICE_ROOT` 时使用该变量，否则使用 `src` 下五个模块均为空的临时检出。activation 只检查这些文件是否存在、不导入任何模块，因此采集不读取任何检出目录的知识、规则或数据，也不调用任何服务函数。这四个工具各自对应一个端点函数；本适配层不自行做分类、检索、门控或答复组装。 |
+| `@deepseek-ai/dsh-tool-mimic` | `taolu_mimic_cohort_feasibility` | `ctx.tools`、`the configured ICD code list, SQL template directory, and MIMIC_PG_* variables (call time)` | `tool/call`、`tool/result` | - | 凭据随 MIMIC_PG_* 传递并在调用时读取；ICD 列表与 SQL 模板每次调用就地读取，并哈希进结果的来源信息。漏斗计数语句是一条参数化聚合 CTE，各步骤计数单调不增；只有每一步都已执行才报告计数，且所报告的计数永远不是合格样本量。 |
+| `@deepseek-ai/dsh-tool-faers` | `taolu_faers_signal_precheck` | `ctx.tools`、`FAERS_PG_* connection variables at call time` | `tool/call`、`tool/result` | - | 凭据随 FAERS_PG_* 传递并在调用时读取，不回退到其他前缀；语句是携带绑定值的编译期常量，数据库不可达时该调用失败，而不是以空成功作答。报告计数不是发病率，也不支持任何因果或信号主张。 |
+| `@deepseek-ai/dsh-tool-geo` | `taolu_geo_feasibility` | `ctx.tools`、`ctx.sessionProjections`、`network access to the two allowlisted NCBI origins at call time` | `tool/call`、`tool/result` | - | 两个 NCBI 域名都在包内对每一次请求做白名单校验；联系邮箱按 NCBI 的要求随 user-agent 令牌一并发送，由部署方声明自己的地址。每次调用核验一个 series，样本结构答案随其来源 URL 一并报告。 |
+| `@deepseek-ai/dsh-tool-geo-datasets` | `taolu_geo_dataset_search` | `ctx.tools`、`ctx.sessionProjections`、`a built JSONL index readable at the configured libraryPath (call time)` | `tool/call`、`tool/result` | - | JSONL 索引属于部署方：`libraryPath` 为必填且没有默认值，本目录给出的路径位于操作系统临时目录之下、没有任何文件支撑——激活只校验各上限以及该路径非空白，索引在首次调用时读取，并在 `cacheTtlMs` 内保留。这些上限是 `dsh-taolu-web` 随包发布的一组；`maxTerms` 与 `maxTermChars` 是采集到的参数描述中声明的两个。 |
+| `@deepseek-ai/dsh-tool-mr` | `taolu_mr_catalog_search` | `ctx.tools`、`three outcome-catalog workbooks readable under the configured catalogDir (call time)` | `tool/call`、`tool/result` | - | 三个结局目录（UKB/EBI/Finngen）属于部署方，每次调用在其各自上限内就地读取；这里只做目录检索——暴露侧查找、工具变量提取、harmonization 与效应估计都在其之外。逐目录的许可存在情况会随结果报告，而这些目录本身并不携带许可。 |
+| `@deepseek-ai/dsh-tool-network-pharmacology` | `taolu_network_pharmacology_feasibility` | `ctx.tools`、`the configured read-only network-pharmacology asset directory (call time)` | `tool/call`、`tool/result` | - | 两个证据层级分开报告：名称级命中只说明该名称出现在某来源的某一行中，靶点级证据只来自实测表头行含靶点列的来源——实测不到靶点列的来源绝不会被降格成「没有靶点」。资产根目录属于部署方，每次调用就地读取。 |
+| `@deepseek-ai/dsh-tool-cohort-dictionary` | `taolu_cohort_variable_search` | `ctx.tools`、`ctx.sessionProjections`、`the configured CHARLS/CLHLS dictionary directory (call time)` | `tool/call`、`tool/result` | - | CHARLS 许可在本平台处于售前阶段时禁止商业用途与再分发（REQ-W3-002，数据所有方已接受风险），CLHLS 没有已登记的许可证据；每条结果都连同范围限制一并陈述这两项事实，字典每次调用就地读取。 |
+| `@deepseek-ai/dsh-tool-tcga` | `taolu_tcga_availability` | `ctx.tools`、`ctx.sessionProjections`、`the configured TCGA clinical data root (call time)` | `tool/call`、`tool/result` | - | TCGA 临床语料的准入已获用户授权（REQ-W3-001），而隐私分级尚未登记（REQ-PRESALES-006）；因此该工具只报告文件级元数据——文件名、工作表标签、临床记录行数与匹配依据——绝不返回患者级行，且这两条声明随每条结果一并给出。 |
+| `@deepseek-ai/dsh-tool-research-report` | `taolu_research_report` | `ctx.tools` | `tool/call`、`tool/result.meta with the report envelope the client card renders` | - | 一次多库调研的终态步骤，在逐库调研工具全部结束后提交一次：按闭合名册（gbd、bibliometrics、geo、nhanes、mr、mimic、faers、tcga）逐库给出状态、证据条数与摘要，并为每个失败或未执行的库给出理由。本包是纯校验器——不读取任何外部来源、不持有状态，且全部上界（名册、字段上界与 64 KiB 序列化信封）都是协议常量而非部署选择——因此没有可记录的配置。校验通过的报文持久化在结果元数据上，由客户端会话卡片渲染。 |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`、`terminal_list`、`terminal_open`、`terminal_read`、`terminal_send`、`terminal_signal` | `ctx.tools`、`ctx.terminals`、`ctx.systemPrompt`、`ctx.jobs at call time for run_in_background` | `tool/call`、`tool/result` | - | 这 6 个终端工具需要选择启用，用于补充一次性 bash／文件系统工具。`terminal_send(run_in_background: true)` 会注册到 `ctx.jobs`；schema 不包含 TUI、具名按键序列、BEL、调整尺寸、自动启动和跨 agent 共享。 |
 | `@deepseek-ai/dsh-tool-goal` | `create_goal`、`get_goal`、`update_goal` | `ctx.tools`、`ctx.agents`、`ctx.goals`、`ctx.systemPrompt`、`a calling Agent in an authorized open turn` | `tool/call`、`goal/change for mutations`、`tool/result` | - | create、edit、pause 和 resume 要求直接来自人类的根权限；complete 和 blocked 也接受确切的当前 Goal Round。blocked 的默认下限是 3 个获准的 Round。 |
 | `@deepseek-ai/dsh-schedule` | `schedule_create`、`schedule_delete`、`schedule_list` | `ctx.tools`、`ctx.sessions`、Session 持久化、未来创建的 live 根 Agent | `tool/call`、`schedule/change create or delete`、`tool/result` | - | 仅在选择启用的 Schedule 插件加载后创建的 live 根 Agent scope 内注册。版本 1 接受 after_seconds、显式绝对 at 和有界固定速率 every_seconds，并披露 session-local 交付；管理读取与变更必须通过共享的 Session 持久化 barrier。 |
@@ -921,21 +930,149 @@ glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn �
 
 ## `@deepseek-ai/dsh-tool-literature`
 
-### `taolu_literature_feasibility`
+### `taolu_literature_decompose_topic`
 
-评估某个疾病或研究主题能否支撑一项文献计量学研究：报告该主题在 PubMed 中的记录数、其中匹配文献计量学检索式的记录数、最相关的候选文献，以及这些文献提示的相邻选题。它不返回全文与引用次数，且文献量大或数量接近都不构成该主题已被重复研究的充分证据。
+根据用户给出的题目或简述，起草一次文献请求的词槽，以及每两个相邻词槽之间的 AND/OR/NOT 关系。本工具只起草：不检索 PubMed、不从措辞推断关系，也不对主题作任何判断。一个概念一个词槽——即用户想要组合的那些词——运算符恰好比词槽少一个。词槽与运算符随后由用户在面板上确认或修改；布尔结构归用户所有，既不归本工具，也不归你。关系是用户的业务语言，因此绝不要为了凑数组长度而合并词槽，也绝不要猜测某个短语意味着 AND 还是 OR。用户确认后，把他们的结构原样 relay 给 taolu_literature_expand_plan。
 
 ```json
 {
   "type": "object",
   "properties": {
-    "diseaseOrTopic": {
+    "topic": {
       "type": "string",
-      "description": "Disease or research topic to assess, at most 300 characters. A Chinese topic must have a curated English term; otherwise the tool reports TRANSLATION_UNAVAILABLE without searching."
+      "description": "The title or short description the request is about, at most 300 characters."
+    },
+    "terms": {
+      "type": "array",
+      "description": "One entry per term slot, 1 to 8 entries, each at most 128 characters, in the left-to-right order of the expression. Draft the slots the user asked for; do not merge or split them to fit a relation count.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "description": "Exactly one operator fewer than terms: relations[i] joins terms[i] and terms[i + 1]. A single slot carries an empty array. The operators are the user's decision, not a derivation from the words.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "AND",
+          "OR",
+          "NOT"
+        ]
+      }
     }
   },
   "required": [
-    "diseaseOrTopic"
+    "topic",
+    "terms",
+    "relations"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-literature/src/tool.ts`](../packages/taolu/tool-literature/src/tool.ts)
+
+### `taolu_literature_execute_query`
+
+对某个主题度量 PubMed：报告确认过的检索式返回多少条记录、其中有多少条匹配文献计量学检索式、最相关的候选文献，以及这些文献提示的相邻选题。只在用户在面板上确认结构之后调用它：该确认就是动用真实请求的授权。布尔结构归用户所有：绝不要在用户于面板上确认结构之前调用执行工具。把确认过的检索式原文传给 query，包括用户在 Query box 中所做的任何手改——手写的检索式才是权威版本，本工具只度量交给它的原文，绝不重新规划或改写它。展开步骤无法构造 A OR (B AND C) 这类右嵌分组；用户需要时会在 Query box 中手写，你把这串文本原样传入。primaryTerm 把相邻选题的检索限定在本次运行所涉的英文主题词上。它不返回全文与引用次数，且文献量大或数量接近都不构成该主题已被重复研究的充分证据。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "The topic this run is about, at most 300 characters."
+    },
+    "query": {
+      "type": "string",
+      "description": "The confirmed PubMed expression, at most 4096 characters, passed unchanged. Do not rewrite, tidy, or re-plan it."
+    },
+    "primaryTerm": {
+      "type": "string",
+      "description": "The English term the neighbouring-topic searches scope, at most 128 characters. Omit it only when the topic is already English; a Han topic with no curated English term is then reported as an unresolved seed scope rather than guessed."
+    }
+  },
+  "required": [
+    "topic",
+    "query"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-literature/src/tool.ts`](../packages/taolu/tool-literature/src/tool.ts)
+
+### `taolu_literature_expand_plan`
+
+把每个确认过的词槽扩展成 PubMed 检索可用的英文主题词，并把确认过的结构拼成一条检索式。用户确认过的结构要原样 relay：绝不改写词槽、增删词槽、改关系，也不「优化」运算符；绝不要在用户确认结构之前调用本工具。本工具不检索 PubMed。某个词槽自身的文本命中策展英文词条时，该词条取代为该词槽提议的译名、同义词与 MeSH 词。英文主题词无法解析的词槽报告为 unresolved，且绝不会以汉字文本检索；遇到这种情况向用户报告，不要自行翻译。`omit` 禁用个别的扩展词，按 trim 后的文本精确、区分大小写匹配；匹配不到任何内容的条目会在 unmatchedOmit 中回报。返回的检索式是左结合且完全括号化的：它无法表达 A OR (B AND C) 这类右嵌分组，这样的请求必须在 Query box 中手写，并原样传给 taolu_literature_execute_query。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "The topic the user confirmed, unchanged."
+    },
+    "terms": {
+      "type": "array",
+      "description": "The confirmed term slots, in the confirmed order, 1 to 8 entries.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The term slot exactly as the user confirmed it."
+          },
+          "translated": {
+            "type": "string",
+            "description": "English term proposed for this slot, when the slot text is not English."
+          },
+          "synonyms": {
+            "type": "array",
+            "description": "Up to 8 English synonyms proposed for this slot.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "meshTerms": {
+            "type": "array",
+            "description": "Up to 8 MeSH terms proposed for this slot.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    "relations": {
+      "type": "array",
+      "description": "The confirmed operators, exactly one fewer than terms, in the confirmed order. Relay them unchanged.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "AND",
+          "OR",
+          "NOT"
+        ]
+      }
+    },
+    "omit": {
+      "type": "array",
+      "description": "Expansion terms the user disabled, matched exactly and case-sensitively after trimming. Removing a term never removes its slot or changes a relation; a slot that loses every term is refused.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "topic",
+    "terms",
+    "relations"
   ]
 }
 ```
@@ -958,12 +1095,16 @@ PubMed 端点不需要部署输入；采集到的参数描述中声明的唯一 
   "properties": {
     "text": {
       "type": "string",
-      "description": "Scheme document, question list, or single question, at most 30000 characters."
+      "description": "Pasted scheme text, question list, or single question, at most 30000 characters. Omit when the material is all in files."
+    },
+    "files": {
+      "type": "array",
+      "description": "Saved paths of uploaded scheme files (.docx, .txt, .md), at most 16, merged in order into one request. Take each path from the attachment handle text in the user's message.",
+      "items": {
+        "type": "string"
+      }
     }
-  },
-  "required": [
-    "text"
-  ]
+  }
 }
 ```
 
@@ -1025,6 +1166,469 @@ PubMed 端点不需要部署输入；采集到的参数描述中声明的唯一 
 来源：[`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
 
 qa-service 检出目录属于部署：`qaServiceRoot` 为必填且无默认值；本目录在环境设置了 `TAOLU_QA_SERVICE_ROOT` 时使用该变量，否则使用 `src` 下五个模块均为空的临时检出。activation 只检查这些文件是否存在、不导入任何模块，因此采集不读取任何检出目录的知识、规则或数据，也不调用任何服务函数。这四个工具各自对应一个端点函数；本适配层不自行做分类、检索、门控或答复组装。
+
+<a id="deepseek-aidsh-tool-mimic"></a>
+
+## `@deepseek-ai/dsh-tool-mimic`
+
+### `taolu_mimic_cohort_feasibility`
+
+对一份人群定义做 MIMIC 队列可行性只读预检：在只读事务中逐步骤漏斗计数（每步单调不增、带 executed 语义）、报告定义所需字段的可用性，并附知识库文件的 SHA-256 来源快照。结果只含聚合计数与可用性，绝不含患者级数据行；筛选步骤失败会显式失败或显式降级，绝不静默跳过。报告计数不等于合格样本量。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cohortId": {
+      "type": "string",
+      "description": "人群定义标识，1..128 个字符，仅用于结果溯源。"
+    },
+    "basePopulation": {
+      "type": "string",
+      "description": "基线人群：icu（首次 ICU 基线用 icustays）或 hospital（住院基线用 admissions）。",
+      "enum": [
+        "icu",
+        "hospital"
+      ]
+    },
+    "criteria": {
+      "type": "array",
+      "description": "筛选判据列表，至多 32 条；每条按 kind 携带各自字段，顺序即漏斗顺序。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "diagnosis",
+              "procedure",
+              "comorbidity",
+              "age",
+              "first_admission",
+              "min_admission_hours"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "判据标识，1..128 个字符。"
+          },
+          "mode": {
+            "type": "string",
+            "description": "coded 判据必填：include 或 exclude。"
+          },
+          "label": {
+            "type": "string",
+            "description": "coded 判据必填：展示标签，1..500 个字符。"
+          },
+          "codes": {
+            "type": "array",
+            "description": "coded 判据必填：1..128 个 ICD 编码。",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "system": {
+                  "type": "string",
+                  "enum": [
+                    "icd9",
+                    "icd10"
+                  ]
+                },
+                "code": {
+                  "type": "string",
+                  "description": "ICD 编码，仅字母、数字与点。"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "编码展示标签。"
+                },
+                "version": {
+                  "type": "string",
+                  "description": "编码体系版本说明。"
+                }
+              },
+              "required": [
+                "system",
+                "code",
+                "label",
+                "version"
+              ]
+            }
+          },
+          "min": {
+            "type": "integer",
+            "description": "age 判据必填：最小年龄 0..120。"
+          },
+          "max": {
+            "type": "integer",
+            "description": "age 判据必填：最大年龄 0..120，不小于 min。"
+          },
+          "value": {
+            "type": "boolean",
+            "description": "first_admission 判据必填：true 表示仅首次入院。"
+          },
+          "hours": {
+            "type": "number",
+            "description": "min_admission_hours 判据必填：最短住院时长 0..8760 小时。"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      }
+    }
+  },
+  "required": [
+    "cohortId",
+    "basePopulation",
+    "criteria"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-mimic/src/tool.ts`](../packages/taolu/tool-mimic/src/tool.ts)
+
+凭据随 `MIMIC_PG_*` 传递并在调用时读取；ICD 列表与 SQL 模板每次调用就地读取，并哈希进结果的来源信息。漏斗计数语句是一条参数化聚合 CTE，各步骤计数单调不增；只有每一步都已执行才报告计数，且所报告的计数永远不是合格样本量。
+
+<a id="deepseek-aidsh-tool-faers"></a>
+
+## `@deepseek-ai/dsh-tool-faers`
+
+### `taolu_faers_signal_precheck`
+
+把药物、适应证或首选术语关键词向部署方的 FAERS PostgreSQL 来源做预检，并报告不良事件报告数：药物名匹配到的去重报告数，以及反应（按首选术语与系统器官分类）、适应证或药物中报告数居前者。它只返回自发报告计数——绝不是发病率，也绝不是因果证据——无法连上数据库的调用会失败，而不是报告零。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "description": "What the keyword names: `drug` matches faers_raw.drug.drugname, `disease` matches faers_raw.indi.indi_pt, `reaction` matches faers_raw.reac.meddra_pt.",
+      "enum": [
+        "drug",
+        "disease",
+        "reaction"
+      ]
+    },
+    "query": {
+      "type": "string",
+      "description": "Keyword to precheck, at most 500 characters."
+    }
+  },
+  "required": [
+    "mode",
+    "query"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-faers/src/tool.ts`](../packages/taolu/tool-faers/src/tool.ts)
+
+凭据随 `FAERS_PG_*` 传递并在调用时读取，不回退到其他前缀；语句是携带绑定值的编译期常量，数据库不可达时该调用失败，而不是以空成功作答。报告计数不是发病率，也不支持任何因果或信号主张。
+
+<a id="deepseek-aidsh-tool-geo"></a>
+
+## `@deepseek-ai/dsh-tool-geo`
+
+### `taolu_geo_feasibility`
+
+评估一个 GEO series（GSE）的研究可行性：它有多少样本、哪个 characteristics 字段区分实验分组、每组各有多少样本，全部读自 NCBI 的 series-matrix 元数据。结果区分 notFound（GEO 在所查询地址没有 matrix）、networkError（请求未完成，可重试）、parseError（内容已到达但不可读）与 limitExceeded（被配置的上限拒绝）——这些状态都不表示该数据集不存在。它不读表达值、不读 supplementary 文件，也不读原始逐样本 characteristics。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "gseId": {
+      "type": "string",
+      "description": "GEO series accession, matching GSE plus digits, for example GSE31210."
+    },
+    "gplId": {
+      "type": "string",
+      "description": "Optional GEO platform accession (GPL plus digits) for a multi-platform series."
+    }
+  },
+  "required": [
+    "gseId"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-geo/src/tool.ts`](../packages/taolu/tool-geo/src/tool.ts)
+
+两个 NCBI 域名都在包内对每一次请求做白名单校验；联系邮箱按 NCBI 的要求随 user-agent 令牌一并发送，由部署方声明自己的地址。每次调用核验一个 series，样本结构答案随其来源 URL 一并报告。
+
+<a id="deepseek-aidsh-tool-geo-datasets"></a>
+
+## `@deepseek-ai/dsh-tool-geo-datasets`
+
+### `taolu_geo_dataset_search`
+
+调研 GEO 公开数据集：按疾病词条与物种、组织、测序类型、临床信息、预后信息等条件检索部署的 GEO 数据集索引，返回可支撑方案设计的数据集清单。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "diseaseTerms": {
+      "type": "array",
+      "description": "疾病词条，1 到 8 个，每个不超过 64 个字符。",
+      "items": {
+        "type": "string"
+      }
+    },
+    "species": {
+      "type": "string",
+      "description": "物种，取值：人、小鼠、大鼠。省略表示不限物种。",
+      "enum": [
+        "人",
+        "小鼠",
+        "大鼠"
+      ]
+    },
+    "tissueKeyword": {
+      "type": "string",
+      "description": "组织来源关键词，按子串匹配（不区分大小写）。省略表示不限组织。"
+    },
+    "seqType": {
+      "type": "string",
+      "description": "测序类型，按完整分段精确匹配。省略表示不限测序类型。",
+      "enum": [
+        "转录组",
+        "单细胞转录组",
+        "空间转录组"
+      ]
+    },
+    "seqTech": {
+      "type": "string",
+      "description": "测序技术，按登记值精确匹配。省略表示不限测序技术。"
+    },
+    "tumorType": {
+      "type": "string",
+      "description": "肿瘤或非肿瘤，按登记值精确匹配。省略表示不限。",
+      "enum": [
+        "肿瘤",
+        "非肿瘤"
+      ]
+    },
+    "hasClinical": {
+      "type": "boolean",
+      "description": "是否要求登记了临床信息。省略表示不限。"
+    },
+    "hasPrognosis": {
+      "type": "boolean",
+      "description": "是否要求登记了预后信息。省略表示不限。"
+    }
+  },
+  "required": [
+    "diseaseTerms"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-geo-datasets/src/tool.ts`](../packages/taolu/tool-geo-datasets/src/tool.ts)
+
+JSONL 索引属于部署方：`libraryPath` 为必填且没有默认值，本目录给出的路径位于操作系统临时目录之下、没有任何文件支撑——激活只校验各上限以及该路径非空白，索引在首次调用时读取，并在 `cacheTtlMs` 内保留。这些上限是 `dsh-taolu-web` 随包发布的一组；`maxTerms` 与 `maxTermChars` 是采集到的参数描述中声明的两个。
+
+<a id="deepseek-aidsh-tool-mr"></a>
+
+## `@deepseek-ai/dsh-tool-mr`
+
+### `taolu_mr_catalog_search`
+
+按英文疾病或表型关键词，在三个已配置的 MR 结局目录（UKB 表型、EBI GWAS Catalog 条目、Finngen R12 表型）中检索候选结局 GWAS 条目；不给关键词时改为报告各目录的行数。每条命中携带其 accession、目录所持有的表型、人群与样本量、按原样存储的 CC0 许可状态，以及文件/工作表/行级来源；每条结果都携带各来源文件的 SHA-256、修改时间与检索时间。该工具绝不运行 MR 分析、绝不核验工具变量、绝不返回因果估计；中文查询会返回一条索取英文名称的提示，而不是执行扫描。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "English disease or phenotype keyword, at most 512 characters. Omit to get the catalog summary. Text containing Chinese characters is not scanned; the result asks for the English name."
+    }
+  }
+}
+```
+
+来源：[`packages/taolu/tool-mr/src/tool.ts`](../packages/taolu/tool-mr/src/tool.ts)
+
+三个结局目录（UKB/EBI/Finngen）属于部署方，每次调用在其各自上限内就地读取；这里只做目录检索——暴露侧查找、工具变量提取、harmonization 与效应估计都在其之外。逐目录的许可存在情况会随结果报告，而这些目录本身并不携带许可。
+
+<a id="deepseek-aidsh-tool-network-pharmacology"></a>
+
+## `@deepseek-ai/dsh-tool-network-pharmacology`
+
+### `taolu_network_pharmacology_feasibility`
+
+把一个药材或化合物名称向部署方配置的、只读且就地读取的网络药理学资产目录做预检。返回逐药材来源的名称级命中及其从各文件实测到的成分/靶点列事实、只来自实测携带靶点列的来源的靶点证据加上 CTD 化合物-靶点缓存命中、带 SHA-256 指纹的已查阅文件，以及本次阅读的限度；它绝不返回可行性结论，也绝不返回编造的靶点。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "Herb or compound name to pre-check, 1 to 200 characters."
+    }
+  },
+  "required": [
+    "query"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-network-pharmacology/src/tool.ts`](../packages/taolu/tool-network-pharmacology/src/tool.ts)
+
+两个证据层级分开报告：名称级命中只说明该名称出现在某来源的某一行中，靶点级证据只来自实测表头行含靶点列的来源——实测不到靶点列的来源绝不会被降格成「没有靶点」。资产根目录属于部署方，每次调用就地读取。
+
+<a id="deepseek-aidsh-tool-cohort-dictionary"></a>
+
+## `@deepseek-ai/dsh-tool-cohort-dictionary`
+
+### `taolu_cohort_variable_search`
+
+在 CHARLS 与 CLHLS 两个队列的变量字典中按关键词检索变量，返回命中变量的名称、含义、所在队列、来源行号与字典文件 SHA-256，以及两份字典的读取报告（条数、编码、SHA-256）。每次结果都携带许可与证据声明：CHARLS 许可明文禁止商业用途与再分发（数据所有方自担风险，REQ-W3-002），CLHLS 暂无已核验证据、仅有变量字典。本工具只检索变量字典，不返回个体数据、微观数据或任何效应估计；未命中仅说明字典无命中，不构成该变量不存在的结论。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "keyword": {
+      "type": "string",
+      "description": "检索关键词，最多 200 字符；命中变量名或含义即返回。"
+    }
+  },
+  "required": [
+    "keyword"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-cohort-dictionary/src/tool.ts`](../packages/taolu/tool-cohort-dictionary/src/tool.ts)
+
+CHARLS 许可在本平台处于售前阶段时禁止商业用途与再分发（REQ-W3-002，数据所有方已接受风险），CLHLS 没有已登记的许可证据；每条结果都连同范围限制一并陈述这两项事实，字典每次调用就地读取。
+
+<a id="deepseek-aidsh-tool-tcga"></a>
+
+## `@deepseek-ai/dsh-tool-tcga`
+
+### `taolu_tcga_availability`
+
+针对一个疾病主题，在部署方声明的临床目录上评估 TCGA 临床数据可用性：哪些临床工作簿文件名与该主题匹配（按 TCGA 疾病代码或主题词）、每个匹配文件携带多少条临床记录行，以及命中的是哪个代码。结果只报告文件级元数据，绝不返回任何患者级行。结果落定为 `matched` 或 `no_match`；声明的目录无法读取时抛出 `SOURCE_MISSING`，目录中没有可用的工作簿或匹配到的文件不可读时抛出 `SOURCE_INVALID`，主题为空时抛出 `INVALID_INPUT`。匹配文件数永远不是可行的样本量。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "Disease topic, such as 乳腺癌 or breast cancer; resolved through the disease alias table into file-name query terms."
+    }
+  },
+  "required": [
+    "topic"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-tcga/src/tool.ts`](../packages/taolu/tool-tcga/src/tool.ts)
+
+TCGA 临床语料的准入已获用户授权（REQ-W3-001），而隐私分级尚未登记（REQ-PRESALES-006）；因此该工具只报告文件级元数据——文件名、工作表标签、临床记录行数与匹配依据——绝不返回患者级行，且这两条声明随每条结果一并给出。
+
+<a id="deepseek-aidsh-tool-research-report"></a>
+
+## `@deepseek-ai/dsh-tool-research-report`
+
+### `taolu_research_report`
+
+提交一次多库调研的终态结构化报告。在逐库调研工具全部结束后调用一次：按所受检的库逐条给出状态（完成 | 部分完成 | 失败 | 未执行）、证据条数与摘要；为每个失败或未执行的库给出理由；并给出跨库结论与限制。校验通过的报文持久化为结构化结果，供客户端会话卡片渲染。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "The research topic this report covers, 1..200 characters."
+    },
+    "libraries": {
+      "type": "array",
+      "description": "One entry per examined library, 1..8 entries; each library of the closed roster (gbd, bibliometrics, geo, nhanes, mr, mimic, faers, tcga) appears at most once.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "library": {
+            "type": "string",
+            "description": "The library this entry reports.",
+            "enum": [
+              "gbd",
+              "bibliometrics",
+              "geo",
+              "nhanes",
+              "mr",
+              "mimic",
+              "faers",
+              "tcga"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "How far this round got: 完成 | 部分完成 | 失败 | 未执行.",
+            "enum": [
+              "完成",
+              "部分完成",
+              "失败",
+              "未执行"
+            ]
+          },
+          "evidenceCount": {
+            "type": "integer",
+            "description": "Evidence items this library contributed, 0..9999."
+          },
+          "summary": {
+            "type": "string",
+            "description": "What this library's research established, 1..500 characters."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the library failed or was not executed; required for 失败 and 未执行, at most 300 characters."
+          }
+        },
+        "required": [
+          "library",
+          "status",
+          "evidenceCount",
+          "summary"
+        ]
+      }
+    },
+    "conclusion": {
+      "type": "string",
+      "description": "The cross-library conclusion of the whole research round, 1..1000 characters."
+    },
+    "limitations": {
+      "type": "array",
+      "description": "What this round could not establish, 0..8 lines of at most 300 characters each; pass an empty array when the round left nothing unestablished.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "topic",
+    "libraries",
+    "conclusion",
+    "limitations"
+  ]
+}
+```
+
+来源：[`packages/taolu/tool-research-report/src/tool.ts`](../packages/taolu/tool-research-report/src/tool.ts)
+
+一次多库调研的终态步骤，在逐库调研工具全部结束后提交一次：按闭合名册（gbd、bibliometrics、geo、nhanes、mr、mimic、faers、tcga）逐库给出状态、证据条数与摘要，并为每个失败或未执行的库给出理由。本包是纯校验器——不读取任何外部来源、不持有状态，且全部上界（名册、字段上界与 64 KiB 序列化信封）都是协议常量而非部署选择——因此没有可记录的配置。校验通过的报文持久化在结果元数据上，由客户端会话卡片渲染。
 
 <a id="deepseek-aidsh-tool-terminal"></a>
 

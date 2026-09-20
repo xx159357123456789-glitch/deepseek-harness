@@ -196,6 +196,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     useConversation: UseConversation
     /** Selector hook over the Session input machine. */
     useInput: SnapshotSelectorHook<InputState>
+    /**
+     * Selector hook over the staged files' upload states, keyed by draft
+     * attachment id. A consumer that stages its own files through
+     * `inputActions.addFiles` reads their progress here; ids it did not stage
+     * belong to the user's own draft.
+     */
+    useFileUploads: SnapshotSelectorHook<DraftFileUploads>
     /** Stable public input actions for this Session. */
     inputActions: InputActions
   }

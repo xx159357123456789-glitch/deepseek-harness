@@ -4,7 +4,7 @@
  * onto a real Session, and the resolved tool set is read from that Session's own
  * catalog.
  *
- * This is the evidence for the REQ-W3-005 capability set: the six research
+ * This is the evidence for the REQ-W3-005 capability set: the seven research
  * modules are shared by every entry through the same preset rows, the
  * preset-scoped taolu tools stay with the entries that name them, and no
  * product tool leaks onto the Host plane. The cordis configuration gates anchor
@@ -20,7 +20,7 @@
  * compositions, and the module fallback a profile launch heals.
  */
 
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -34,11 +34,13 @@ import { TAOLU_COHORT_TOOL_NAME } from '@deepseek-ai/dsh-tool-cohort-dictionary'
 import { FAERS_TOOL_NAME } from '@deepseek-ai/dsh-tool-faers'
 import { TAOLU_GBD_TOOL_NAME } from '@deepseek-ai/dsh-tool-gbd'
 import { TAOLU_GEO_TOOL_NAME } from '@deepseek-ai/dsh-tool-geo'
-import { TAOLU_LIT_TOOL_NAME } from '@deepseek-ai/dsh-tool-literature'
+import { TAOLU_GEO_DATASET_TOOL_NAME } from '@deepseek-ai/dsh-tool-geo-datasets'
+import { TAOLU_LIT_TOOL_NAMES } from '@deepseek-ai/dsh-tool-literature'
 import { TAOLU_MIMIC_TOOL_NAME } from '@deepseek-ai/dsh-tool-mimic'
 import { TAOLU_MR_TOOL_NAME } from '@deepseek-ai/dsh-tool-mr'
 import { TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME } from '@deepseek-ai/dsh-tool-network-pharmacology'
 import { TAOLU_QA_TOOL_NAMES } from '@deepseek-ai/dsh-tool-qa'
+import { TAOLU_RESEARCH_REPORT_TOOL_NAME } from '@deepseek-ai/dsh-tool-research-report'
 import type AgentPresets from '@deepseek-ai/dsh-agent-presets'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -57,31 +59,35 @@ const PRODUCT_PACKAGES = [
   '@deepseek-ai/dsh-tool-faers',
   '@deepseek-ai/dsh-tool-gbd',
   '@deepseek-ai/dsh-tool-geo',
+  '@deepseek-ai/dsh-tool-geo-datasets',
   '@deepseek-ai/dsh-tool-literature',
   '@deepseek-ai/dsh-tool-mimic',
   '@deepseek-ai/dsh-tool-mr',
   '@deepseek-ai/dsh-tool-network-pharmacology',
   '@deepseek-ai/dsh-tool-qa',
+  '@deepseek-ai/dsh-tool-research-report',
 ]
 
 /** The research tools REQ-W3-005 shares with every entry. */
 const RESEARCH_TOOL_NAMES: readonly string[] = [
   TAOLU_COHORT_TOOL_NAME,
   FAERS_TOOL_NAME,
+  TAOLU_GEO_DATASET_TOOL_NAME,
   TAOLU_GEO_TOOL_NAME,
   TAOLU_MIMIC_TOOL_NAME,
   TAOLU_MR_TOOL_NAME,
   TAOLU_NETWORK_PHARMACOLOGY_TOOL_NAME,
+  TAOLU_RESEARCH_REPORT_TOOL_NAME,
 ]
 
 /** The preset-scoped taolu tools: only the entries whose compositions name them carry them. */
 const ENTRY_TOOL_NAMES: readonly string[] = [
   TAOLU_GBD_TOOL_NAME,
-  TAOLU_LIT_TOOL_NAME,
+  ...TAOLU_LIT_TOOL_NAMES,
   ...TAOLU_QA_TOOL_NAMES,
 ]
 
-/** Every model-facing tool the nine taolu packages register. */
+/** Every model-facing tool the eleven taolu packages register. */
 const PRODUCT_TOOL_NAMES: readonly string[] = [...ENTRY_TOOL_NAMES, ...RESEARCH_TOOL_NAMES]
 
 /** The general stack every entry composes: files, shell, search, skills, plan. */
@@ -93,6 +99,35 @@ const GENERAL_STACK: readonly string[] = [
 
 /** Cordis fiber state for an entry whose injections resolved. */
 const FIBER_ACTIVE = 2
+
+/**
+ * One record of the Geo dataset index fixture, in the built JSONL form.
+ *
+ * Every field the index reader requires for a line is present with an empty
+ * value, so the fixture is a record the reader accepts rather than placeholder
+ * text a later tool call would have to be kept away from.
+ * @returns the fixture record.
+ */
+function geoDatasetRecord(): Record<string, unknown> {
+  return {
+    gse: 'GSE000000',
+    disease: '',
+    diseaseKeywords: [],
+    terms: [],
+    species: [],
+    tissue: '',
+    tumorType: '',
+    seqTech: '',
+    seqType: [],
+    hasClinical: false,
+    hasPrognosis: false,
+    groups: '',
+    groupsTruncated: false,
+    geoLink: '',
+    geo2rLink: '',
+    pubmedLink: '',
+  }
+}
 
 /** Session ids are durable identities; each attempt needs its own. */
 let attempts = 0
@@ -109,6 +144,7 @@ const saved: Record<
   | 'NCBI_CONTACT_EMAIL'
   | 'TAOLU_COHORT_DICT_DIR'
   | 'TAOLU_GBD_DATA_PATH'
+  | 'TAOLU_GEO_LIBRARY_PATH'
   | 'TAOLU_MIMIC_ICD_CODES_PATH'
   | 'TAOLU_MIMIC_SQL_TEMPLATE_DIR'
   | 'TAOLU_MR_CATALOG_DIR'
@@ -121,6 +157,7 @@ const saved: Record<
   NCBI_CONTACT_EMAIL: undefined,
   TAOLU_COHORT_DICT_DIR: undefined,
   TAOLU_GBD_DATA_PATH: undefined,
+  TAOLU_GEO_LIBRARY_PATH: undefined,
   TAOLU_MIMIC_ICD_CODES_PATH: undefined,
   TAOLU_MIMIC_SQL_TEMPLATE_DIR: undefined,
   TAOLU_MR_CATALOG_DIR: undefined,
@@ -184,6 +221,7 @@ beforeAll(async () => {
   saved.DSH_HOME = process.env.DSH_HOME
   saved.TAOLU_PRESET_ROOT = process.env.TAOLU_PRESET_ROOT
   saved.TAOLU_GBD_DATA_PATH = process.env.TAOLU_GBD_DATA_PATH
+  saved.TAOLU_GEO_LIBRARY_PATH = process.env.TAOLU_GEO_LIBRARY_PATH
   saved.TAOLU_QA_SERVICE_ROOT = process.env.TAOLU_QA_SERVICE_ROOT
   saved.NCBI_CONTACT_EMAIL = process.env.NCBI_CONTACT_EMAIL
   saved.TAOLU_NETPHARM_DATA_ROOT = process.env.TAOLU_NETPHARM_DATA_ROOT
@@ -203,19 +241,21 @@ beforeAll(async () => {
   home = product.home
 
   // Fixtures shaped like a deployment's: plugin activation stats these paths,
-  // so they only have to be readable. Their contents are never parsed — no
-  // tool call runs against a real source in this spec.
+  // so they only have to be readable. No tool call runs against a real source in
+  // this spec, so their contents are never read; the Geo dataset index fixture
+  // is still written in the built JSONL form, which is what the row's reader
+  // accepts.
   workbookPath = join(home, 'fixture', 'gbd-classification.xlsx')
   serviceRoot = join(home, 'fixture', 'qa-service')
   incompleteServiceRoot = join(home, 'fixture', 'qa-service-incomplete')
   await mkdir(incompleteServiceRoot, { recursive: true })
   await mkdir(join(serviceRoot, 'src'), { recursive: true })
   await writeFile(workbookPath, 'GBD classification workbook fixture; activation stats this path only.\n')
-  for (const module of ['answer', 'triage', 'phenotype', 'server', 'store']) {
+  for (const module of ['answer', 'docx', 'triage', 'phenotype', 'server', 'store']) {
     await writeFile(join(serviceRoot, 'src', `${module}.ts`), '// qa-service fixture module; activation stats this path only.\n')
   }
 
-  // The six research modules' inputs: every activation check on these paths is
+  // The research modules' inputs: every activation check on these paths is
   // an existence and size bound, so plain readable files serve.
   const netpharmRoot = join(home, 'fixture', 'network-pharmacology')
   await mkdir(join(netpharmRoot, 'cache'), { recursive: true })
@@ -236,9 +276,13 @@ beforeAll(async () => {
   const sqlTemplateDir = join(mimicDir, 'sql')
   await mkdir(sqlTemplateDir, { recursive: true })
   await writeFile(join(mimicDir, 'icd_codes.json'), '[]\n')
+  const geoLibraryPath = join(home, 'fixture', 'geo', 'geo-datasets.jsonl')
+  await mkdir(join(home, 'fixture', 'geo'), { recursive: true })
+  await writeFile(geoLibraryPath, `${JSON.stringify(geoDatasetRecord())}\n`)
 
   process.env.NCBI_CONTACT_EMAIL = 'research@example.com'
   process.env.TAOLU_NETPHARM_DATA_ROOT = netpharmRoot
+  process.env.TAOLU_GEO_LIBRARY_PATH = geoLibraryPath
   process.env.TAOLU_MIMIC_ICD_CODES_PATH = join(mimicDir, 'icd_codes.json')
   process.env.TAOLU_MIMIC_SQL_TEMPLATE_DIR = sqlTemplateDir
   process.env.TAOLU_MR_CATALOG_DIR = mrRoot
@@ -249,11 +293,11 @@ afterAll(async () => {
   await ctx?.fiber.dispose()
   const restored: (keyof typeof saved)[] = [
     'DSH_HOME', 'NCBI_CONTACT_EMAIL', 'TAOLU_COHORT_DICT_DIR', 'TAOLU_GBD_DATA_PATH',
-    'TAOLU_MIMIC_ICD_CODES_PATH', 'TAOLU_MIMIC_SQL_TEMPLATE_DIR', 'TAOLU_MR_CATALOG_DIR',
+    'TAOLU_GEO_LIBRARY_PATH', 'TAOLU_MIMIC_ICD_CODES_PATH', 'TAOLU_MIMIC_SQL_TEMPLATE_DIR', 'TAOLU_MR_CATALOG_DIR',
     'TAOLU_NETPHARM_DATA_ROOT', 'TAOLU_PRESET_ROOT', 'TAOLU_QA_SERVICE_ROOT',
   ]
   for (const name of restored) {
-    if (saved[name] === undefined) delete process.env[name]
+    if (saved[name] === undefined) Reflect.deleteProperty(process.env, name)
     else process.env[name] = saved[name]
   }
   if (home !== undefined) await rm(home, { recursive: true, force: true })
@@ -378,6 +422,38 @@ describe('the entry roster the product ships', () => {
   })
 })
 
+/** The four entry compositions this bundle ships, in roster order. */
+const ENTRY_IDS = ['yunying', 'shouqian', 'fangan', 'shouhou'] as const
+
+describe('the module-scope row every entry carries', () => {
+  it('mounts taolu-module-selection in all four entry compositions', async () => {
+    // Read from the compositions themselves rather than from a booted tree:
+    // what an entry composition must prove here is that it names the row at
+    // all, and the row's effect on a running session is the package's own REAL
+    // composition spec. The row publishes no service, so it carries nothing
+    // beyond its id and plugin name — no realm, no config.
+    for (const entry of ENTRY_IDS) {
+      const composition = await readFile(join(PRESET_ROOT, entry, 'agent.cordis.yml'), 'utf8')
+      const row = composition.split('\n- id: ').find(block => block.startsWith('taolu-module-selection'))
+
+      expect(row?.split('\n').slice(0, 2).join('\n'), entry).toBe(
+        "taolu-module-selection\n  name: '@deepseek-ai/dsh-taolu-module-selection'",
+      )
+    }
+  })
+
+  it('declares the row\'s package in this bundle\'s own dependencies', async () => {
+    // `verify-cordis-config` resolves every bare plugin name through the
+    // resolver manifest's dependencies, so a row without this entry fails the
+    // profile mount rather than the preset.
+    const manifest = JSON.parse(
+      await readFile(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
+    ) as { dependencies: Record<string, string> }
+
+    expect(manifest.dependencies['@deepseek-ai/dsh-taolu-module-selection']).toBe('workspace:^')
+  })
+})
+
 describe('the shipped layers', () => {
   it('registers no taolu Host-tool row and no global product tool', () => {
     // A surviving Host row is the capability leak the plane split exists to
@@ -407,7 +483,7 @@ describe('the shipped layers', () => {
 
 describe('the entry capability matrix', () => {
   it('mounts exactly the shared research set for the two entries that name no preset-scoped taolu tool', async () => {
-    // REQ-W3-005: the six research modules are shared by every entry, and
+    // REQ-W3-005: the seven research modules are shared by every entry, and
     // these two compositions name no other taolu row.
     expect((await mountEntry('yunying')).productTools).toEqual([...RESEARCH_TOOL_NAMES].sort())
     expect((await mountEntry('shouhou')).productTools).toEqual([...RESEARCH_TOOL_NAMES].sort())
@@ -443,7 +519,7 @@ describe('the entry capability matrix', () => {
 
     const { productTools } = await mountEntry('shouqian')
 
-    expect(productTools).toEqual([...RESEARCH_TOOL_NAMES, TAOLU_GBD_TOOL_NAME, TAOLU_LIT_TOOL_NAME].sort())
+    expect(productTools).toEqual([...RESEARCH_TOOL_NAMES, TAOLU_GBD_TOOL_NAME, ...TAOLU_LIT_TOOL_NAMES].sort())
     // The scheme-answer tools stay out of an entry that must not answer from
     // the knowledge base, with the qa-service checkout still unconfigured.
     await expect(mountEntry('fangan')).rejects.toThrow(/taolu-qa[\s\S]*qaServiceRoot must not be blank/u)

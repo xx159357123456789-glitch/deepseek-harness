@@ -14,7 +14,7 @@ import {
   assertFinalWorkspaceSnapshot, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/approval-composer', import.meta.url))
 const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
@@ -67,12 +67,19 @@ describe('web e2e: approval takeover keeps its actions reachable', () => {
     expect(composerCap).toBeGreaterThan(0)
     await input.fill('')
 
-    await page.locator('[aria-label^="Access mode"]').click()
-    await page.getByRole('menuitem', { name: 'Read Only' }).click()
-    await expect.poll(
-      () => page.locator('[aria-label="Access mode, current: Read Only"]').count(),
-      { timeout: 15_000 },
-    ).toBe(1)
+    // Switch to read-only through the composer command path (the shipped
+    // /permission command is the only permission surface left), then assert
+    // the switch landed before sending the escalated prompt. The submitted
+    // line is the draft, not a user message: the recorded command row is
+    // unchanged. The switch is observed through the session event stream: a
+    // fresh session stays on the hero view, which renders no command row.
+    // Counting first keeps the wait from passing on a replayed switch event.
+    const readOnlySwitches = (): number =>
+      sessionEvents.filter(event => event.type === 'permission/preset' && event.data.preset === 'read-only').length
+    const switchesBefore = readOnlySwitches()
+    await writeComposerDraft(page, input, '/permission read-only')
+    await input.press('Enter')
+    await expect.poll(() => readOnlySwitches(), { timeout: 15_000 }).toBeGreaterThan(switchesBefore)
 
     const settled = scaffold.whenTurnSettled(MODE === 'record' ? 240_000 : 60_000)
     await input.fill(PROMPT)

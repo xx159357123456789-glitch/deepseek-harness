@@ -8,39 +8,61 @@
  * Props are fed directly, so each case is one piece of real behavior. Copy is
  * asserted through the shipped dictionary, bound through the real locale runtime.
  */
-import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { QaWorkspace, QA_REQUEST_LIMIT, type QaWorkspaceProps } from '../src/client/QaWorkspace.tsx'
+import type { DraftFileUploads } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import {
+  QaWorkspace, QA_REQUEST_LIMIT, type QaFileAdmission, type QaWorkspaceProps,
+} from '../src/client/QaWorkspace.tsx'
 import { enSeat, zhSeat, answerItem, answerRecord, knowledgeRecord, phenotypeRecord, projection, run, triageRecord } from './qa-fixtures.client.ts'
 import { en, zh } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 
 const START = 'Start the scheme answers'
-const SCHEME_FIELD = 'Scheme text for the next scheme-answer call'
-const QUESTION_FIELD = 'Customer question for the next scheme-answer call'
+const MATERIAL_FIELD = 'Pasted scheme text for the next scheme-answer call'
+const PICK_FILES = 'Choose files'
+
+/** One staged file as the composer reports it: ready unless the case says otherwise. */
+function uploadsFor(entries: readonly (readonly [string, 'uploading' | 'ready' | 'error'])[]): DraftFileUploads {
+  return Object.fromEntries(entries.map(([id, status]) => [id, status === 'ready'
+    ? { status, receiptId: `receipt-${id}`, file: { attachmentId: `att-${id}`, name: `${id}.docx`, bytes: 1 } }
+    : { status }])) as DraftFileUploads
+}
 
 /**
  * Render the workspace over one projection.
  * @param props - the workspace props to override.
- * @returns the submit spy the case may assert on.
+ * @returns the submit spy, the staging spy, and the rendered container.
  */
-function mount(props: Partial<QaWorkspaceProps> = {}): Mock<(request: string) => void> {
-  const onSubmitRequest = vi.fn()
-  render(
+function mount(props: Partial<QaWorkspaceProps> = {}) {
+  const onSubmitRequest = props.onSubmitRequest ?? vi.fn()
+  const onAddFiles = props.onAddFiles
+    ?? vi.fn<(files: readonly File[]) => QaFileAdmission>(() => ({ status: 'added', ids: ['staged-1'] }))
+  const onRemoveAttachment = props.onRemoveAttachment ?? vi.fn()
+  const view = render(
     <QaWorkspace
       running
       projection={undefined}
-      composerFree
-      onSubmitRequest={onSubmitRequest}
+      draftEmpty
+      attachments={[]}
+      uploads={{}}
       t={enSeat}
       {...props}
+      onAddFiles={onAddFiles}
+      onRemoveAttachment={onRemoveAttachment}
+      onSubmitRequest={onSubmitRequest}
     />,
   )
-  return onSubmitRequest
+  return { submit: onSubmitRequest, addFiles: onAddFiles, remove: onRemoveAttachment, container: view.container }
 }
 
-/** Type into one request field. */
+/** One picked file, named as the user named it. */
+function pickedFile(name: string): File {
+  return new File([Uint8Array.of(1)], name, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+}
+
+/** Type into the pasted-text field. */
 function typeInto(name: string, value: string): void {
   fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } })
 }
@@ -65,95 +87,207 @@ describe('QaWorkspace empty state', () => {
     expect(screen.getByText('No downloadable artifact yet')).toBeTruthy()
   })
 
-  it('states the request controls, the bound, and the draft hint', () => {
-    mount()
+  it('states one input region: a drop target, a file picker, and the pasted text', () => {
+    const b = mount()
 
     expect(screen.getByText('Scheme answers')).toBeTruthy()
-    expect(screen.getByRole('textbox', { name: SCHEME_FIELD })).toBeTruthy()
-    expect(screen.getByRole('textbox', { name: QUESTION_FIELD })).toBeTruthy()
-    expect(counter()).toBe(`0 / ${String(QA_REQUEST_LIMIT)} characters`)
-    // The panel keeps its own fields in local state, so it says so where the
-    // user types rather than leaving the draft's lifetime to be discovered.
+    expect(b.container.querySelector('[data-qa-dropzone]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: PICK_FILES })).toBeTruthy()
+    expect(b.container.querySelector('input[type="file"]')?.getAttribute('accept')).toBe('.docx,.txt,.md')
+    expect(b.container.querySelector('input[type="file"]')?.hasAttribute('multiple')).toBe(true)
+    expect(screen.getByRole('textbox', { name: MATERIAL_FIELD })).toBeTruthy()
+    // The customer-question field is gone: the material is the only input.
+    expect(screen.queryByRole('textbox', { name: /Customer question/ })).toBeNull()
+    expect(counter()).toBe(`0 / ${String(QA_REQUEST_LIMIT)} characters (the pasted text; text read out of the files is bounded at the Host)`)
+    // The panel keeps its own text in local state, so it says so where the user types.
     expect(screen.getByText(/Unsubmitted text is kept in this panel only/)).toBeTruthy()
-    // The primary verb is the deep-teal product action, so it carries the
-    // primary fill token rather than a literal colour.
     expect(screen.getByRole('button', { name: START }).querySelector('svg')).not.toBeNull()
   })
 
-  it('counts the composed request, wrapper text included, as the two fields are typed', () => {
-    mount()
+  it('counts the composed request, wrapper text included, as text and files are added', () => {
+    const b = mount()
 
-    typeInto(SCHEME_FIELD, 'abc')
-    const questionOnly = counter()
+    typeInto(MATERIAL_FIELD, 'abc')
+    const textOnly = counter()
 
-    typeInto(QUESTION_FIELD, 'de')
-    const both = counter()
+    fireEvent.drop(b.container.querySelector('[data-qa-dropzone]')!, { dataTransfer: { files: [pickedFile('方案.docx')] } })
 
-    // The count is the string that will be submitted, so it moves by the label
-    // and separator the second half adds as well as by its two characters.
-    expect(questionOnly).not.toBe(`3 / ${String(QA_REQUEST_LIMIT)} characters`)
-    expect(both).not.toBe(questionOnly)
-    expect(Number.parseInt(both, 10)).toBeGreaterThan(Number.parseInt(questionOnly, 10) + 2)
+    // The count is the string that will be submitted, so naming a file moves it
+    // by the label, the separator, and the instruction as well.
+    expect(counter()).not.toBe(textOnly)
+    expect(Number.parseInt(counter(), 10)).toBeGreaterThan(Number.parseInt(textOnly, 10))
+  })
+})
+
+describe('QaWorkspace staging files', () => {
+  it('stages a dropped batch through the composer intake and shows one row per file', () => {
+    const b = mount({
+      onAddFiles: vi.fn(() => ({ status: 'added', ids: ['staged-1', 'staged-2'] })),
+      uploads: uploadsFor([['staged-1', 'ready'], ['staged-2', 'uploading']]),
+      attachments: ['staged-1', 'staged-2'],
+    })
+
+    fireEvent.drop(b.container.querySelector('[data-qa-dropzone]')!, {
+      dataTransfer: { files: [pickedFile('方案A.docx'), pickedFile('方案B.docx')] },
+    })
+
+    expect(b.addFiles).toHaveBeenCalledOnce()
+    expect(b.addFiles.mock.calls[0]?.[0].map(file => file.name)).toEqual(['方案A.docx', '方案B.docx'])
+    const rows = within(b.container.querySelector('[data-qa-files]') as HTMLElement)
+    expect(rows.getByText('方案A.docx')).toBeTruthy()
+    expect(rows.getByText('方案B.docx')).toBeTruthy()
+    expect(rows.getByText('Ready')).toBeTruthy()
+    expect(rows.getByText('Uploading')).toBeTruthy()
+  })
+
+  it('stages a picked batch through the file input', () => {
+    const b = mount({ onAddFiles: vi.fn(() => ({ status: 'added', ids: ['staged-1'] })) })
+
+    fireEvent.change(b.container.querySelector('input[type="file"]')!, {
+      target: { files: [pickedFile('方案.docx')] },
+    })
+
+    expect(b.addFiles).toHaveBeenCalledOnce()
+    expect(within(b.container.querySelector('[data-qa-files]') as HTMLElement).getByText('方案.docx')).toBeTruthy()
+  })
+
+  it('drops one staged file from the draft when its row is removed', () => {
+    const b = mount({
+      onAddFiles: vi.fn(() => ({ status: 'added', ids: ['staged-1'] })),
+      uploads: uploadsFor([['staged-1', 'ready']]),
+      attachments: ['staged-1'],
+    })
+    fireEvent.change(b.container.querySelector('input[type="file"]')!, {
+      target: { files: [pickedFile('方案.docx')] },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove 方案.docx' }))
+
+    expect(b.remove).toHaveBeenCalledExactlyOnceWith('staged-1')
+    expect(b.container.querySelector('[data-qa-files]')).toBeNull()
+  })
+
+  it('holds the submission while a staged file is not ready, and releases it once it is', () => {
+    const staged = { onAddFiles: vi.fn(() => ({ status: 'added' as const, ids: ['staged-1'] })) }
+    const b = mount({
+      ...staged,
+      uploads: uploadsFor([['staged-1', 'uploading']]),
+      attachments: ['staged-1'],
+    })
+    fireEvent.change(b.container.querySelector('input[type="file"]')!, {
+      target: { files: [pickedFile('方案.docx')] },
+    })
+
+    const start = screen.getByRole('button', { name: START }) as HTMLButtonElement
+    expect(start.disabled).toBe(true)
+    expect(screen.getAllByRole('status').map(node => node.textContent))
+      .toContain('Files are still uploading; every one must be ready before you submit.')
+
+    cleanup()
+    const ready = mount({ ...staged, uploads: uploadsFor([['staged-1', 'ready']]), attachments: ['staged-1'] })
+    fireEvent.change(ready.container.querySelector('input[type="file"]')!, {
+      target: { files: [pickedFile('方案.docx')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: START }))
+    expect(ready.submit).toHaveBeenCalledOnce()
+  })
+
+  it('reports a refused staging rather than leaving the user to guess', () => {
+    const b = mount({ onAddFiles: vi.fn(() => ({ status: 'refused' as const })) })
+
+    fireEvent.drop(b.container.querySelector('[data-qa-dropzone]')!, {
+      dataTransfer: { files: [pickedFile('方案.pdf')] },
+    })
+
+    expect(screen.getByRole('alert').textContent)
+      .toBe('These files did not join this submission; use .docx, .txt, or .md.')
+    expect(b.container.querySelector('[data-qa-files]')).toBeNull()
+  })
+
+  it('reports a composer that cannot take files yet', () => {
+    const b = mount({ onAddFiles: vi.fn(() => ({ status: 'busy' as const })) })
+
+    fireEvent.drop(b.container.querySelector('[data-qa-dropzone]')!, {
+      dataTransfer: { files: [pickedFile('方案.docx')] },
+    })
+
+    expect(screen.getByRole('alert').textContent)
+      .toBe('The conversation composer is submitting; add files once that settles.')
   })
 })
 
 describe('QaWorkspace submission', () => {
-  it('submits a scheme alone, composing one request the counter already reported', () => {
-    const onSubmitRequest = mount()
+  it('submits pasted text alone, composing one request the counter already reported', () => {
+    const b = mount()
 
-    typeInto(SCHEME_FIELD, '  方案正文  ')
+    typeInto(MATERIAL_FIELD, '  方案正文  ')
     const reported = counter()
 
     pressStart()
 
-    const submitted = onSubmitRequest.mock.calls[0]?.[0] as string
-    expect(submitted).toBe('Please answer the following through the scheme-answer knowledge base (call qa_answer):\n\nScheme text: 方案正文')
+    const submitted = b.submit.mock.calls[0]?.[0] as string
+    expect(submitted).toBe('Please answer the following through the scheme-answer knowledge base (call qa_answer, extracting the customer questions from the material):\n\nScheme text: 方案正文')
     // Counting and submission measure the same string, so the count the user saw
     // is the length of what was submitted.
-    expect(reported).toBe(`${String(submitted.length)} / ${String(QA_REQUEST_LIMIT)} characters`)
+    expect(reported).toBe(en['qa.counter'].replace('{used}', String(submitted.length)).replace('{limit}', String(QA_REQUEST_LIMIT)))
   })
 
-  it('submits a question alone, with no empty scheme section', () => {
-    const onSubmitRequest = mount()
+  it('submits files alone, naming them and the parameter that reads them', () => {
+    const b = mount({
+      onAddFiles: vi.fn(() => ({ status: 'added' as const, ids: ['staged-1'] })),
+      uploads: uploadsFor([['staged-1', 'ready']]),
+      attachments: ['staged-1'],
+    })
+    fireEvent.change(b.container.querySelector('input[type="file"]')!, {
+      target: { files: [pickedFile('方案.docx')] },
+    })
 
-    typeInto(QUESTION_FIELD, '能覆盖吗？')
     pressStart()
 
-    const submitted = onSubmitRequest.mock.calls[0]?.[0] as string
-    expect(submitted).toBe('Please answer the following through the scheme-answer knowledge base (call qa_answer):\n\nCustomer question: 能覆盖吗？')
+    const submitted = b.submit.mock.calls[0]?.[0] as string
+    expect(submitted).toContain('Scheme files: 方案.docx')
+    expect(submitted).toContain('qa_answer')
+    expect(submitted).toContain('files')
+    // No pasted half means no empty label for it.
     expect(submitted).not.toContain('Scheme text:')
   })
 
-  it('submits both halves when both are given', () => {
-    const onSubmitRequest = mount()
+  it('submits both the pasted text and the staged files as one request', () => {
+    const b = mount({
+      onAddFiles: vi.fn(() => ({ status: 'added' as const, ids: ['staged-1'] })),
+      uploads: uploadsFor([['staged-1', 'ready']]),
+      attachments: ['staged-1'],
+    })
+    fireEvent.change(b.container.querySelector('input[type="file"]')!, {
+      target: { files: [pickedFile('方案.docx')] },
+    })
+    typeInto(MATERIAL_FIELD, '方案正文')
 
-    typeInto(SCHEME_FIELD, '方案正文')
-    typeInto(QUESTION_FIELD, '能覆盖吗？')
     pressStart()
 
-    expect(onSubmitRequest).toHaveBeenCalledExactlyOnceWith(
-      'Please answer the following through the scheme-answer knowledge base (call qa_answer):\n\nScheme text: 方案正文\n\nCustomer question: 能覆盖吗？',
-    )
+    expect(b.submit).toHaveBeenCalledOnce()
+    const submitted = b.submit.mock.calls[0]?.[0] as string
+    expect(submitted).toContain('Scheme files: 方案.docx')
+    expect(submitted).toContain('Scheme text: 方案正文')
   })
 
-  it('refuses a request with neither half, without touching the composer', () => {
-    const onSubmitRequest = mount()
+  it('refuses an input region with neither text nor files, without touching the composer', () => {
+    const b = mount()
 
     pressStart()
 
-    expect(onSubmitRequest).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert').textContent).toBe('Enter the scheme text, the customer question, or both.')
+    expect(b.submit).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe('Upload scheme files, or paste the scheme text.')
   })
 
-  it('refuses whitespace-only halves as the same empty request', () => {
-    const onSubmitRequest = mount()
+  it('refuses whitespace-only text as the same empty request', () => {
+    const b = mount()
 
-    typeInto(SCHEME_FIELD, '   ')
-    typeInto(QUESTION_FIELD, '\n\t')
+    typeInto(MATERIAL_FIELD, '   ')
     pressStart()
 
-    expect(onSubmitRequest).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert').textContent).toBe('Enter the scheme text, the customer question, or both.')
+    expect(b.submit).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe('Upload scheme files, or paste the scheme text.')
   })
 
   it.each([
@@ -168,13 +302,13 @@ describe('QaWorkspace submission', () => {
       const counterText = (used: number) => dict['qa.counter']
         .replace('{used}', String(used))
         .replace('{limit}', String(QA_REQUEST_LIMIT))
-      const onSubmitRequest = mount({ t: seat })
+      const b = mount({ t: seat })
 
-      typeInto(dict['qa.scheme.aria'], '中'.repeat(QA_REQUEST_LIMIT - prompt.length))
+      typeInto(dict['qa.material.aria'], '中'.repeat(QA_REQUEST_LIMIT - prompt.length))
       expect(counter()).toBe(counterText(QA_REQUEST_LIMIT))
       pressStart(dict['qa.start'])
-      expect(onSubmitRequest).toHaveBeenCalledOnce()
-      const submitted = onSubmitRequest.mock.calls[0]?.[0] as string
+      expect(b.submit).toHaveBeenCalledOnce()
+      const submitted = b.submit.mock.calls[0]?.[0] as string
       expect(submitted.length).toBe(QA_REQUEST_LIMIT)
       // The count the user watched is the length of what was submitted: the
       // end-to-end check that one string serves the counter, the guard, and the
@@ -183,26 +317,52 @@ describe('QaWorkspace submission', () => {
 
       cleanup()
       const refused = mount({ t: seat })
-      typeInto(dict['qa.scheme.aria'], '中'.repeat(QA_REQUEST_LIMIT - prompt.length + 1))
+      typeInto(dict['qa.material.aria'], '中'.repeat(QA_REQUEST_LIMIT - prompt.length + 1))
       expect(counter()).toBe(counterText(QA_REQUEST_LIMIT + 1))
       pressStart(dict['qa.start'])
-      expect(refused).not.toHaveBeenCalled()
+      expect(refused.submit).not.toHaveBeenCalled()
       expect(screen.getByRole('alert').textContent).toBe(dict['qa.tooLong'])
     },
   )
 
-  it('never overwrites a draft, an attachment, or a submission in flight', () => {
-    const onSubmitRequest = mount({ composerFree: false })
+  it('never overwrites the user\'s own draft', () => {
+    const b = mount({ draftEmpty: false })
 
-    typeInto(SCHEME_FIELD, '方案正文')
-    typeInto(QUESTION_FIELD, '能覆盖吗？')
+    typeInto(MATERIAL_FIELD, '方案正文')
     const start = screen.getByRole('button', { name: START }) as HTMLButtonElement
     expect(start.disabled).toBe(true)
     fireEvent.click(start)
 
-    expect(onSubmitRequest).not.toHaveBeenCalled()
+    expect(b.submit).not.toHaveBeenCalled()
     expect(screen.getAllByRole('status').map(node => node.textContent))
       .toContain('The conversation composer already holds a draft or attachments, and this panel will not overwrite it. Clear the composer first, or send from there.')
+  })
+
+  it('refuses while the composer holds an attachment this panel did not stage', () => {
+    const b = mount({ attachments: ['someone-elses-file'] })
+
+    typeInto(MATERIAL_FIELD, '方案正文')
+    const start = screen.getByRole('button', { name: START }) as HTMLButtonElement
+    expect(start.disabled).toBe(true)
+    fireEvent.click(start)
+
+    expect(b.submit).not.toHaveBeenCalled()
+  })
+
+  it('submits while the only attachment is the one this panel staged', () => {
+    const b = mount({
+      onAddFiles: vi.fn(() => ({ status: 'added' as const, ids: ['staged-1'] })),
+      uploads: uploadsFor([['staged-1', 'ready']]),
+      attachments: ['staged-1'],
+    })
+    fireEvent.change(b.container.querySelector('input[type="file"]')!, {
+      target: { files: [pickedFile('方案.docx')] },
+    })
+
+    const start = screen.getByRole('button', { name: START }) as HTMLButtonElement
+    expect(start.disabled).toBe(false)
+    fireEvent.click(start)
+    expect(b.submit).toHaveBeenCalledOnce()
   })
 })
 
@@ -531,8 +691,12 @@ describe('QaWorkspace copy', () => {
     expect(screen.getByText('方案答疑')).toBeTruthy()
     expect(screen.getByText('尚无方案答疑记录')).toBeTruthy()
     expect(screen.getByText('产出物')).toBeTruthy()
+    expect(screen.getByText('方案文件')).toBeTruthy()
     expect(screen.getByRole('button', { name: '开始方案答疑' })).toBeTruthy()
-    expect(screen.getByRole('textbox', { name: '本次方案答疑的方案正文' })).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toBe(`0 / ${String(QA_REQUEST_LIMIT)} 字符`)
+    expect(screen.getByRole('button', { name: '选择文件' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: '本次方案答疑粘贴的方案正文' })).toBeTruthy()
+    // The customer-question field no longer exists in either dictionary.
+    expect(screen.queryByRole('textbox', { name: '本次方案答疑的客户提问' })).toBeNull()
+    expect(screen.getByRole('status').textContent).toBe(`0 / ${String(QA_REQUEST_LIMIT)} 字符（粘贴文字部分；文件解析出的文本由 Host 侧按同一上限校验）`)
   })
 })

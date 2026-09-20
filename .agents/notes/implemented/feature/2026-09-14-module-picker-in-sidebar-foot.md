@@ -6,7 +6,7 @@ English | [中文](2026-09-14-module-picker-in-sidebar-foot.zh.md)
 
 ## Problem
 
-The foot entry's shape changed after this decision shipped: the anchored `Menu` dropdown and its two opener-derived groups were replaced by a centered command palette, recorded in [The module picker as a centered command palette](2026-09-15-module-picker-command-palette.md). The reasons below that are not about the dropdown still hold — the trigger names the registry's default module rather than the current page, the registration's id, order, and locale stay untouched, the card takes the ink and fill bound for the sidebar's ground instead of claiming a scheme-following surface, and every row's refusal stays legible copy rather than colour alone. The dropdown mechanics, the two groups, and the `Menu` row shapes are not current.
+The foot entry has left the foot since this decision shipped. The anchored `Menu` dropdown and its two opener-derived groups first became a centered command palette, recorded in [The module picker as a centered command palette](2026-09-15-module-picker-command-palette.md); the whole entry then moved out of the foot into the composer tool row as one compact chip, recorded in [The module entry in the composer tool row](2026-09-15-module-entry-in-composer.md). The reasons below that are not about the foot still hold — the trigger names the registry's default module rather than the current page, and every row's refusal stays legible copy rather than colour alone. The foot placement, the card and rail forms, the sidebar-bound ink pairing, and the untouched-registration claim are not current.
 
 The sidebar foot had carried the research-module navigator as a two-column grid of buttons over the module registry. The registry grew to nine modules, all connected, while only GBD feasibility, scheme answers, and bibliometrics had an injected opener that opens a right-panel page. The foot therefore rendered nine buttons six of which could only answer with a "connected, no dedicated page" tooltip, and the grid had already reached five rows in a 270px column: every further module pushed the column's own content up.
 
@@ -18,7 +18,7 @@ The foot renders one trigger over a picker. The trigger names the registry's **d
 
 ### The trigger names the default module, never the current one
 
-The footer entry is registered into the root-scoped `sidebar.footer.action` seat, which receives the sidebar's column state and its own injected verbs and nothing else. No fact available at that seat says which page the right column is showing: the right column's tab registry is owned by `ui-sidebar-right` and publishes no current-type reading to this seat. A trigger labelled "the current module" would therefore be a claim the component cannot support, and would go stale the moment the user opened a page from the guide or closed one. It names `TAOLU_DEFAULT_MODULE`, which is a registry fact that stays true while the user views another module's page.
+The entry is registered into a seat that carries no page facts: `sidebar.footer.action` when this decision shipped, `conversation.input.left` — which receives no owner props at all — since the entry moved to the composer. Neither seat says which page the right column is showing: the right column's tab registry is owned by `ui-sidebar-right` and publishes no current-type reading to either. A trigger labelled "the current module" would therefore be a claim the component cannot support, and would go stale the moment the user opened a page from the guide or closed one. It names `TAOLU_DEFAULT_MODULE`, which is a registry fact that stays true while the user views another module's page.
 
 ### The two groups are derived from opener presence
 
@@ -36,7 +36,7 @@ Measured in the running app on this form: the entry 14.07:1, the card and every 
 
 `Menu` carries no per-row title prop and renders the list element itself without taking an accessible name, so the row's refusal sentence rode the row's label — the one part of the row this package rendered — and the list was named by the wrapper around the trigger. The palette owns its own listbox and search field, so each row states its availability in a badge instead.
 
-All state is component-local `useState`. No slot, store, session event, or injected verb was added, and the registration's id, order, and locale are untouched, so the generated client catalog is unchanged.
+All state is component-local `useState`. No slot, store, session event, or injected verb was added. At this decision's ship the registration was untouched and the generated client catalog unchanged; the registration's seat has since moved to `conversation.input.left`, and the catalog moved with it.
 
 ## Alternatives considered
 
@@ -70,7 +70,7 @@ The colour boundary is recorded as a fact about the composition, not about this 
 
 ## Testing
 
-These are the suites as this decision shipped them; the palette's note lists what replaced the list-specific cases.
+These are the suites as this decision shipped them; the successor notes list what replaced them — [the palette's note](2026-09-15-module-picker-command-palette.md) the list-specific cases, [the composer note](2026-09-15-module-entry-in-composer.md) the entry- and rail-specific ones.
 
 `tests/taolu-research-panel.client.spec.tsx` covers the entry: that one control renders instead of nine, that its accessible name carries the default module and its availability, that it opens and closes the palette and reports `aria-expanded`, that the rail draws the glyph without the words, and that a Session-less composition refuses every row.
 

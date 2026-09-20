@@ -19,15 +19,21 @@
 
 # ── identity ────────────────────────────────────────────────────────────────
 
-# The preset's own persona, shadowing the deployment default for this agent.
-# `{{model}}` and `{{cwd}}` resolve from the agent's own route and workspace.
-- id: persona
-  name: '@deepseek-ai/dsh-persona'
-  config:
-    suffix: Your working directory is {{cwd}}.
-    prefix: >-
-      You are the scheme assistant for this deployment, powered by the {{model}} model.
-      You answer scheme questions from the deployment knowledge base - what is stored, its boundaries, and the evidence - and use the GBD and literature tools to check the material behind an answer.
+# DISABLED (architect, 2026-09-16) — the product's `system-prompt` row already
+# registers `deployment:persona-prefix`/`-suffix` in the service's root scope,
+# and the persona plugin registers the same names there (verified: restoring
+# this row turns the composition suite red), so mounting it throws "prompt
+# section ... is already registered" and the entry cannot mount. Re-enable once
+# per-agent persona registration lands (through the agent's own ctx). This
+# entry's intended wording is preserved below; the taolu layer's own persona
+# covers every entry meanwhile.
+# - id: persona
+#   name: '@deepseek-ai/dsh-persona'
+#   config:
+#     suffix: Your working directory is {{cwd}}.
+#     prefix: >-
+#       You are the scheme assistant for this deployment, powered by the {{model}} model.
+#       You answer scheme questions from the deployment knowledge base - what is stored, its boundaries, and the evidence - and use the GBD and literature tools to check the material behind an answer.
 
 - id: agent-instructions
   name: '@deepseek-ai/dsh-agent-instructions'
@@ -125,12 +131,13 @@
   config:
     qaServiceRoot: !!js process.env.TAOLU_QA_SERVICE_ROOT ?? ''
     maxTextChars: 30000
+    maxAnswerFileBytes: 4194304
     maxAnswerItems: 64
     maxKnowledgeEntries: 256
     maxPmids: 128
     maxFieldChars: 4096
 
-# The six research modules REQ-W3-005 shares with every entry: each preset
+# The seven research modules REQ-W3-005 shares with every entry: each preset
 # mounts the same rows, so an entry changes the persona, not the reachable
 # capability set. Like the rows above, each publishes no service and needs no
 # realm, and every deployment input arrives from the environment at load.
@@ -213,6 +220,26 @@
     maxQueryChars: 200
     maxMatches: 20
 
+# GEO dataset-index search over the deployment's built JSONL index
+# (`TAOLU_GEO_LIBRARY_PATH`), read in place once per `cacheTtlMs`.
+- id: taolu-geo-datasets
+  name: '@deepseek-ai/dsh-tool-geo-datasets'
+  config:
+    libraryPath: !!js process.env.TAOLU_GEO_LIBRARY_PATH ?? ''
+    maxLibraryBytes: 201326592
+    maxRecords: 200000
+    maxTerms: 8
+    maxTermChars: 64
+    maxMatches: 50
+    cacheTtlMs: 3600000
+
+# Terminal structured report of one multi-library research round: the model
+# submits the whole report here once, after the per-library rows have settled.
+# The row configures nothing — every bound is a protocol constant — and
+# registers the tool alone.
+- id: taolu-research-report
+  name: '@deepseek-ai/dsh-tool-research-report'
+
 # ── skills ──────────────────────────────────────────────────────────────────
 
 # The skill REGISTRY lives in the host composition and is layered per scope:
@@ -222,9 +249,19 @@
 # carries whatever the deployment registered globally (repository plugins).
 - id: skill-filesystem
   name: '@deepseek-ai/dsh-skill-filesystem'
+  config:
+    customSkillDirs: !!js "process.env.TAOLU_SKILL_ROOT ? [process.env.TAOLU_SKILL_ROOT] : []"
 
 - id: tool-skill
   name: '@deepseek-ai/dsh-tool-skill'
+
+# The session's module scope: one logged selection, its projection, the
+# `/modules` command, the `taolu:modules` prompt section, and the visibility
+# contribution that narrows this preset's skill catalog to the selected
+# modules. Every contribution goes into the host registries above and no
+# service is published, so this row needs no realm.
+- id: taolu-module-selection
+  name: '@deepseek-ai/dsh-taolu-module-selection'
 
 # ── goals ───────────────────────────────────────────────────────────────────
 

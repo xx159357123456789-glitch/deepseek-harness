@@ -28,8 +28,17 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-fs` | `edit`, `read`, `read_image`, `write` | `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent or fs/edit-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@deepseek-ai/dsh-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); a deployment that loads these tools is expected to also load it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`, `grep` | `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
 | `@deepseek-ai/dsh-tool-gbd` | `taolu_gbd_feasibility` | `ctx.tools`, `ctx.web`, `ctx.sessionProjections`, `a workbook readable at the configured dataPath (activation)` | `tool/call`, `tool/result` | - | The workbook path is required with no default and belongs to the deployment, so the catalog boots a scratch source file under the OS temp directory — activation only stats it — with the bounds `dsh-taolu-web` ships; `maxQueryChars` is the one bound the harvested parameter description states. The harvest reads no workbook content and issues no PubMed request; a deployment supplies its own path and bounds. |
-| `@deepseek-ai/dsh-tool-literature` | `taolu_literature_feasibility` | `ctx.tools`, `ctx.web`, `ctx.sessionProjections`, `the optional NCBI_API_KEY at execution time for a higher request rate` | `tool/call`, `tool/result` | - | The PubMed endpoint needs no deployment input; `maxQueryChars` is the one bound the harvested parameter description states, and it is the request bound the tool enforces. `pubmedApiKey` is optional and only raises the request rate limit — it is never persisted, and the model-facing result states which rate mode the run used. |
-| `@deepseek-ai/dsh-tool-qa` | `qa_answer`, `qa_knowledge`, `qa_phenotype_source`, `qa_triage` | `ctx.tools`, `ctx.sessionProjections`, `a qa-service checkout readable at the configured qaServiceRoot (activation)` | `tool/call`, `tool/result` | - | The qa-service checkout belongs to the deployment: `qaServiceRoot` is required with no default and this catalog uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it, otherwise a scratch checkout whose five `src` modules are empty. Activation only checks that those files exist and imports nothing, so the harvest reads no checkout's knowledge, rules, or data, and calls no service function. The four tools are one endpoint function each; this adapter adds no classification, retrieval, gating, or answer assembly of its own. |
+| `@deepseek-ai/dsh-tool-literature` | `taolu_literature_decompose_topic`, `taolu_literature_execute_query`, `taolu_literature_expand_plan` | `ctx.tools`, `ctx.web`, `ctx.sessionProjections`, `the optional NCBI_API_KEY at execution time for a higher request rate` | `tool/call`, `tool/result` | - | The PubMed endpoint needs no deployment input; `maxQueryChars` is the one bound the harvested parameter description states, and it is the request bound the tool enforces. `pubmedApiKey` is optional and only raises the request rate limit — it is never persisted, and the model-facing result states which rate mode the run used. |
+| `@deepseek-ai/dsh-tool-qa` | `qa_answer`, `qa_knowledge`, `qa_phenotype_source`, `qa_triage` | `ctx.tools`, `ctx.sessionProjections`, `a qa-service checkout readable at the configured qaServiceRoot (activation)` | `tool/call`, `tool/result` | - | The qa-service checkout belongs to the deployment: `qaServiceRoot` is required with no default and this catalog uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it, otherwise a scratch checkout whose six `src` modules are empty. Activation only checks that those files exist and imports nothing, so the harvest reads no checkout's knowledge, rules, or data, and calls no service function. The four tools are one endpoint function each; this adapter adds no classification, retrieval, gating, or answer assembly of its own. |
+| `@deepseek-ai/dsh-tool-mimic` | `taolu_mimic_cohort_feasibility` | `ctx.tools`, `the configured ICD code list, SQL template directory, and MIMIC_PG_* variables (call time)` | `tool/call`, `tool/result` | - | Credentials travel under MIMIC_PG_* and are read at call time; the ICD list and SQL templates are read in place per call and hashed into the result provenance. The funnel count statement is one parameterized aggregate CTE whose step counts are monotonically non-increasing; a count is reported only when every step executed, and the reported count is never a qualified sample size. |
+| `@deepseek-ai/dsh-tool-faers` | `taolu_faers_signal_precheck` | `ctx.tools`, `FAERS_PG_* connection variables at call time` | `tool/call`, `tool/result` | - | Credentials travel under FAERS_PG_* and are read at call time with no fallback to other prefixes; the statements are compile-time constants with bound values, and an unreachable database fails the call instead of answering with an empty success. Report counts are not incidence rates and support no causal or signal claims. |
+| `@deepseek-ai/dsh-tool-geo` | `taolu_geo_feasibility` | `ctx.tools`, `ctx.sessionProjections`, `network access to the two allowlisted NCBI origins at call time` | `tool/call`, `tool/result` | - | Both NCBI origins are allowlist-checked on every request inside the package; the contact email travels with the user-agent token as NCBI asks, and a deployment states its own address. One series is checked per call and the sample-structure answer is reported with its source URL. |
+| `@deepseek-ai/dsh-tool-geo-datasets` | `taolu_geo_dataset_search` | `ctx.tools`, `ctx.sessionProjections`, `a built JSONL index readable at the configured libraryPath (call time)` | `tool/call`, `tool/result` | - | The JSONL index belongs to the deployment: `libraryPath` is required with no default, and this catalog names a path under the OS temp directory that no file backs — activation only validates the bounds and that the path is non-blank, and the index is read on the first call and retained for `cacheTtlMs`. The bounds are the set `dsh-taolu-web` ships; `maxTerms` and `maxTermChars` are the two the harvested parameter description states. |
+| `@deepseek-ai/dsh-tool-mr` | `taolu_mr_catalog_search` | `ctx.tools`, `three outcome-catalog workbooks readable under the configured catalogDir (call time)` | `tool/call`, `tool/result` | - | The three outcome catalogs (UKB/EBI/Finngen) belong to the deployment and are read in place per call under per-call bounds; this is catalog retrieval only — exposure-side lookup, instrument extraction, harmonization, and effect estimation stay outside. Per-catalog license presence is reported and is absent in the catalogs themselves. |
+| `@deepseek-ai/dsh-tool-network-pharmacology` | `taolu_network_pharmacology_feasibility` | `ctx.tools`, `the configured read-only network-pharmacology asset directory (call time)` | `tool/call`, `tool/result` | - | Two evidence levels are reported separately: a name-level hit only states that the name appears in a source row, and target-level evidence comes only from sources whose measured header row contains target columns — a source without one is never degraded into "no targets". The asset root belongs to the deployment and is read in place per call. |
+| `@deepseek-ai/dsh-tool-cohort-dictionary` | `taolu_cohort_variable_search` | `ctx.tools`, `ctx.sessionProjections`, `the configured CHARLS/CLHLS dictionary directory (call time)` | `tool/call`, `tool/result` | - | CHARLS licensing forbids commercial use and redistribution while this platform is presales (REQ-W3-002, owner-accepted risk), and CLHLS carries no registered evidence; every result states both facts alongside the scope limitation, and the dictionaries are read in place per call. |
+| `@deepseek-ai/dsh-tool-tcga` | `taolu_tcga_availability` | `ctx.tools`, `ctx.sessionProjections`, `the configured TCGA clinical data root (call time)` | `tool/call`, `tool/result` | - | Admission to the TCGA clinical corpus is user-authorized (REQ-W3-001) while privacy classification is still pending (REQ-PRESALES-006); the tool therefore reports file-level metadata only — file name, sheet label, clinical record rows, and the match basis — never patient-level rows, and both statements travel with every result. |
+| `@deepseek-ai/dsh-tool-research-report` | `taolu_research_report` | `ctx.tools` | `tool/call`, `tool/result.meta with the report envelope the client card renders` | - | The terminal step of one multi-library research round, submitted once after the per-library research tools settle: one entry per examined library of the closed roster (gbd, bibliometrics, geo, nhanes, mr, mimic, faers, tcga) with its status, evidence count, and summary, and a reason for every failed or not-executed library. The package is a pure validator — it reads no external source, holds no state, and every bound (roster, field bounds, and the 64 KiB serialized envelope) is a protocol constant rather than a deployment choice — so the package has no config to record. The validated report is persisted on the result metadata the client session card renders. |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`, `terminal_list`, `terminal_open`, `terminal_read`, `terminal_send`, `terminal_signal` | `ctx.tools`, `ctx.terminals`, `ctx.systemPrompt`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema. |
 | `@deepseek-ai/dsh-tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
 | `@deepseek-ai/dsh-schedule` | `schedule_create`, `schedule_delete`, `schedule_list` | `ctx.tools`, `ctx.sessions`, `Session persistence`, `a future live root Agent` | `tool/call`, `schedule/change create or delete`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in Schedule plugin loads. Version 1 accepts after_seconds, explicit absolute at, and bounded fixed-rate every_seconds, and discloses session-local delivery; management reads and mutations require the shared Session persistence barrier. |
@@ -915,21 +924,149 @@ The workbook path is required with no default and belongs to the deployment, so 
 
 ## `@deepseek-ai/dsh-tool-literature`
 
-### `taolu_literature_feasibility`
+### `taolu_literature_decompose_topic`
 
-Assess whether a disease or research topic can carry a bibliometric study: report how many PubMed records the topic has, how many of those match a bibliometric query, the most relevant candidate articles, and the neighbouring topics those articles suggest. It returns no full text and no citation counts, and neither a large volume nor a close count is sufficient evidence that the topic is already duplicated.
+Draft the term slots of one literature request and the AND/OR/NOT relation between each neighbouring pair, from the title or short description the user gave. This tool drafts only: it runs no PubMed search, infers no relation from the wording, and decides nothing about the topic. Pass one term per concept — the words the user wants combined — and exactly one operator fewer than the slots. The user confirms or edits the slots and operators on the panel afterwards; the user, not this tool and not you, owns the boolean structure. Relations are the user's business language, so never merge slots to make the array fit, and never guess that a phrase means AND or OR. After the user confirms, relay their structure verbatim to taolu_literature_expand_plan.
 
 ```json
 {
   "type": "object",
   "properties": {
-    "diseaseOrTopic": {
+    "topic": {
       "type": "string",
-      "description": "Disease or research topic to assess, at most 300 characters. A Chinese topic must have a curated English term; otherwise the tool reports TRANSLATION_UNAVAILABLE without searching."
+      "description": "The title or short description the request is about, at most 300 characters."
+    },
+    "terms": {
+      "type": "array",
+      "description": "One entry per term slot, 1 to 8 entries, each at most 128 characters, in the left-to-right order of the expression. Draft the slots the user asked for; do not merge or split them to fit a relation count.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "description": "Exactly one operator fewer than terms: relations[i] joins terms[i] and terms[i + 1]. A single slot carries an empty array. The operators are the user's decision, not a derivation from the words.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "AND",
+          "OR",
+          "NOT"
+        ]
+      }
     }
   },
   "required": [
-    "diseaseOrTopic"
+    "topic",
+    "terms",
+    "relations"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-literature/src/tool.ts`](../packages/taolu/tool-literature/src/tool.ts)
+
+### `taolu_literature_execute_query`
+
+Measure PubMed for a topic: report how many records the confirmed expression returns, how many of those match a bibliometric query, the most relevant candidate articles, and the neighbouring topics those articles suggest. Call it only after the user has confirmed the structure on the panel: the confirmation is the authorisation to spend real requests. The user owns the boolean structure: never call the execution tool before the user has confirmed the structure on the panel. Pass the confirmed expression verbatim in query, including any hand edit the user made in the Query box — a hand-written expression is the authoritative one, and this tool measures exactly what it is handed and never re-plans or rewrites it. A right-nested group such as A OR (B AND C) cannot be built by the expansion step; when the user needs one, they write it in the Query box and you pass that text unchanged. primaryTerm scopes the neighbouring-topic searches to the English term this run is about. It returns no full text and no citation counts, and neither a large volume nor a close count is sufficient evidence that the topic is already duplicated.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "The topic this run is about, at most 300 characters."
+    },
+    "query": {
+      "type": "string",
+      "description": "The confirmed PubMed expression, at most 4096 characters, passed unchanged. Do not rewrite, tidy, or re-plan it."
+    },
+    "primaryTerm": {
+      "type": "string",
+      "description": "The English term the neighbouring-topic searches scope, at most 128 characters. Omit it only when the topic is already English; a Han topic with no curated English term is then reported as an unresolved seed scope rather than guessed."
+    }
+  },
+  "required": [
+    "topic",
+    "query"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-literature/src/tool.ts`](../packages/taolu/tool-literature/src/tool.ts)
+
+### `taolu_literature_expand_plan`
+
+Expand each confirmed term slot into the English terms a PubMed search can use, and assemble the confirmed structure into one expression. Relay the structure the user confirmed on the panel exactly: never rewrite a slot, add or drop a slot, change a relation, or "improve" an operator, and never call this tool before the user has confirmed the structure. This tool runs no PubMed search. A curated English entry for a slot's own text replaces the translation, synonyms, and MeSH terms proposed for that slot. A slot whose English terms cannot be resolved is reported as unresolved and is never searched as Han text; report that to the user instead of translating it yourself. `omit` disables individual expansion terms, matched exactly and case-sensitively after trimming; an entry that matches nothing is reported back in unmatchedOmit. The returned expression is left-associative and fully parenthesized: it cannot express a right-nested group such as A OR (B AND C), and such a request must be hand-written in the Query box and passed verbatim to taolu_literature_execute_query.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "The topic the user confirmed, unchanged."
+    },
+    "terms": {
+      "type": "array",
+      "description": "The confirmed term slots, in the confirmed order, 1 to 8 entries.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The term slot exactly as the user confirmed it."
+          },
+          "translated": {
+            "type": "string",
+            "description": "English term proposed for this slot, when the slot text is not English."
+          },
+          "synonyms": {
+            "type": "array",
+            "description": "Up to 8 English synonyms proposed for this slot.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "meshTerms": {
+            "type": "array",
+            "description": "Up to 8 MeSH terms proposed for this slot.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    "relations": {
+      "type": "array",
+      "description": "The confirmed operators, exactly one fewer than terms, in the confirmed order. Relay them unchanged.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "AND",
+          "OR",
+          "NOT"
+        ]
+      }
+    },
+    "omit": {
+      "type": "array",
+      "description": "Expansion terms the user disabled, matched exactly and case-sensitively after trimming. Removing a term never removes its slot or changes a relation; a slot that loses every term is refused.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "topic",
+    "terms",
+    "relations"
   ]
 }
 ```
@@ -944,7 +1081,7 @@ The PubMed endpoint needs no deployment input; `maxQueryChars` is the one bound 
 
 ### `qa_answer`
 
-Extract and answer the questions in one scheme document or customer message through the deployment's scheme-answer knowledge service: a question an approved knowledge entry covers is answered, and every other question is routed to the person or step that owns it. Returns one item per question with its outcome, the answer draft or the routing target and reason, the boundary text that applies to it, and the entry ids the draft came from. Answers are drafts for an internal scheme reviewer, not customer-facing text.
+Extract and answer the questions in one scheme document or customer message through the deployment's scheme-answer knowledge service: a question an approved knowledge entry covers is answered, and every other question is routed to the person or step that owns it. Returns one item per question with its outcome, the answer draft or the routing target and reason, the boundary text that applies to it, and the entry ids the draft came from. Answers are drafts for an internal scheme reviewer, not customer-facing text. The questions are extracted from the material itself — pasted text, uploaded files, or both — so no separate question argument exists; a document's question lists and docx comments are extracted with the body text. When the user's message carries scheme-file attachments, pass each one's saved copy path — the path in its attachment handle text after "saved at" — in files.
 
 ```json
 {
@@ -952,12 +1089,16 @@ Extract and answer the questions in one scheme document or customer message thro
   "properties": {
     "text": {
       "type": "string",
-      "description": "Scheme document, question list, or single question, at most 30000 characters."
+      "description": "Pasted scheme text, question list, or single question, at most 30000 characters. Omit when the material is all in files."
+    },
+    "files": {
+      "type": "array",
+      "description": "Saved paths of uploaded scheme files (.docx, .txt, .md), at most 16, merged in order into one request. Take each path from the attachment handle text in the user's message.",
+      "items": {
+        "type": "string"
+      }
     }
-  },
-  "required": [
-    "text"
-  ]
+  }
 }
 ```
 
@@ -1018,7 +1159,470 @@ Classify one scheme question or message into the seven scheme-answer types (A kn
 
 Source: [`packages/taolu/tool-qa/src/tool.ts`](../packages/taolu/tool-qa/src/tool.ts)
 
-The qa-service checkout belongs to the deployment: `qaServiceRoot` is required with no default and this catalog uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it, otherwise a scratch checkout whose five `src` modules are empty. Activation only checks that those files exist and imports nothing, so the harvest reads no checkout's knowledge, rules, or data, and calls no service function. The four tools are one endpoint function each; this adapter adds no classification, retrieval, gating, or answer assembly of its own.
+The qa-service checkout belongs to the deployment: `qaServiceRoot` is required with no default and this catalog uses `TAOLU_QA_SERVICE_ROOT` when the environment sets it, otherwise a scratch checkout whose six `src` modules are empty. Activation only checks that those files exist and imports nothing, so the harvest reads no checkout's knowledge, rules, or data, and calls no service function. The four tools are one endpoint function each; this adapter adds no classification, retrieval, gating, or answer assembly of its own.
+
+<a id="deepseek-aidsh-tool-mimic"></a>
+
+## `@deepseek-ai/dsh-tool-mimic`
+
+### `taolu_mimic_cohort_feasibility`
+
+对一份人群定义做 MIMIC 队列可行性只读预检：在只读事务中逐步骤漏斗计数（每步单调不增、带 executed 语义）、报告定义所需字段的可用性，并附知识库文件的 SHA-256 来源快照。结果只含聚合计数与可用性，绝不含患者级数据行；筛选步骤失败会显式失败或显式降级，绝不静默跳过。报告计数不等于合格样本量。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cohortId": {
+      "type": "string",
+      "description": "人群定义标识，1..128 个字符，仅用于结果溯源。"
+    },
+    "basePopulation": {
+      "type": "string",
+      "description": "基线人群：icu（首次 ICU 基线用 icustays）或 hospital（住院基线用 admissions）。",
+      "enum": [
+        "icu",
+        "hospital"
+      ]
+    },
+    "criteria": {
+      "type": "array",
+      "description": "筛选判据列表，至多 32 条；每条按 kind 携带各自字段，顺序即漏斗顺序。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "diagnosis",
+              "procedure",
+              "comorbidity",
+              "age",
+              "first_admission",
+              "min_admission_hours"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "判据标识，1..128 个字符。"
+          },
+          "mode": {
+            "type": "string",
+            "description": "coded 判据必填：include 或 exclude。"
+          },
+          "label": {
+            "type": "string",
+            "description": "coded 判据必填：展示标签，1..500 个字符。"
+          },
+          "codes": {
+            "type": "array",
+            "description": "coded 判据必填：1..128 个 ICD 编码。",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "system": {
+                  "type": "string",
+                  "enum": [
+                    "icd9",
+                    "icd10"
+                  ]
+                },
+                "code": {
+                  "type": "string",
+                  "description": "ICD 编码，仅字母、数字与点。"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "编码展示标签。"
+                },
+                "version": {
+                  "type": "string",
+                  "description": "编码体系版本说明。"
+                }
+              },
+              "required": [
+                "system",
+                "code",
+                "label",
+                "version"
+              ]
+            }
+          },
+          "min": {
+            "type": "integer",
+            "description": "age 判据必填：最小年龄 0..120。"
+          },
+          "max": {
+            "type": "integer",
+            "description": "age 判据必填：最大年龄 0..120，不小于 min。"
+          },
+          "value": {
+            "type": "boolean",
+            "description": "first_admission 判据必填：true 表示仅首次入院。"
+          },
+          "hours": {
+            "type": "number",
+            "description": "min_admission_hours 判据必填：最短住院时长 0..8760 小时。"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      }
+    }
+  },
+  "required": [
+    "cohortId",
+    "basePopulation",
+    "criteria"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-mimic/src/tool.ts`](../packages/taolu/tool-mimic/src/tool.ts)
+
+Credentials travel under MIMIC_PG_* and are read at call time; the ICD list and SQL templates are read in place per call and hashed into the result provenance. The funnel count statement is one parameterized aggregate CTE whose step counts are monotonically non-increasing; a count is reported only when every step executed, and the reported count is never a qualified sample size.
+
+<a id="deepseek-aidsh-tool-faers"></a>
+
+## `@deepseek-ai/dsh-tool-faers`
+
+### `taolu_faers_signal_precheck`
+
+Precheck a drug, indication, or preferred-term keyword against the deployment's FAERS PostgreSQL source and report adverse-event report counts: the distinct reports a drug name matches, and the report-count leaders among reactions (by preferred term and system organ class), indications, or drugs. It returns counts of spontaneous reports only — never incidence rates, never evidence of causation — and a call that cannot reach the database fails instead of reporting zero.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "description": "What the keyword names: `drug` matches faers_raw.drug.drugname, `disease` matches faers_raw.indi.indi_pt, `reaction` matches faers_raw.reac.meddra_pt.",
+      "enum": [
+        "drug",
+        "disease",
+        "reaction"
+      ]
+    },
+    "query": {
+      "type": "string",
+      "description": "Keyword to precheck, at most 500 characters."
+    }
+  },
+  "required": [
+    "mode",
+    "query"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-faers/src/tool.ts`](../packages/taolu/tool-faers/src/tool.ts)
+
+Credentials travel under FAERS_PG_* and are read at call time with no fallback to other prefixes; the statements are compile-time constants with bound values, and an unreachable database fails the call instead of answering with an empty success. Report counts are not incidence rates and support no causal or signal claims.
+
+<a id="deepseek-aidsh-tool-geo"></a>
+
+## `@deepseek-ai/dsh-tool-geo`
+
+### `taolu_geo_feasibility`
+
+Assess one GEO series (GSE) for study feasibility: how many samples it has, which characteristics field separates the experimental groups, and how many samples each group holds, read from the NCBI series-matrix metadata. The result distinguishes notFound (GEO has no matrix at the queried address), networkError (the request did not complete; retryable), parseError (content arrived but was unreadable), and limitExceeded (the configured bounds refused it) — none of these states that the dataset does not exist. It reads no expression values, no supplementary files, and no raw per-sample characteristics.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "gseId": {
+      "type": "string",
+      "description": "GEO series accession, matching GSE plus digits, for example GSE31210."
+    },
+    "gplId": {
+      "type": "string",
+      "description": "Optional GEO platform accession (GPL plus digits) for a multi-platform series."
+    }
+  },
+  "required": [
+    "gseId"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-geo/src/tool.ts`](../packages/taolu/tool-geo/src/tool.ts)
+
+Both NCBI origins are allowlist-checked on every request inside the package; the contact email travels with the user-agent token as NCBI asks, and a deployment states its own address. One series is checked per call and the sample-structure answer is reported with its source URL.
+
+<a id="deepseek-aidsh-tool-geo-datasets"></a>
+
+## `@deepseek-ai/dsh-tool-geo-datasets`
+
+### `taolu_geo_dataset_search`
+
+调研 GEO 公开数据集：按疾病词条与物种、组织、测序类型、临床信息、预后信息等条件检索部署的 GEO 数据集索引，返回可支撑方案设计的数据集清单。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "diseaseTerms": {
+      "type": "array",
+      "description": "疾病词条，1 到 8 个，每个不超过 64 个字符。",
+      "items": {
+        "type": "string"
+      }
+    },
+    "species": {
+      "type": "string",
+      "description": "物种，取值：人、小鼠、大鼠。省略表示不限物种。",
+      "enum": [
+        "人",
+        "小鼠",
+        "大鼠"
+      ]
+    },
+    "tissueKeyword": {
+      "type": "string",
+      "description": "组织来源关键词，按子串匹配（不区分大小写）。省略表示不限组织。"
+    },
+    "seqType": {
+      "type": "string",
+      "description": "测序类型，按完整分段精确匹配。省略表示不限测序类型。",
+      "enum": [
+        "转录组",
+        "单细胞转录组",
+        "空间转录组"
+      ]
+    },
+    "seqTech": {
+      "type": "string",
+      "description": "测序技术，按登记值精确匹配。省略表示不限测序技术。"
+    },
+    "tumorType": {
+      "type": "string",
+      "description": "肿瘤或非肿瘤，按登记值精确匹配。省略表示不限。",
+      "enum": [
+        "肿瘤",
+        "非肿瘤"
+      ]
+    },
+    "hasClinical": {
+      "type": "boolean",
+      "description": "是否要求登记了临床信息。省略表示不限。"
+    },
+    "hasPrognosis": {
+      "type": "boolean",
+      "description": "是否要求登记了预后信息。省略表示不限。"
+    }
+  },
+  "required": [
+    "diseaseTerms"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-geo-datasets/src/tool.ts`](../packages/taolu/tool-geo-datasets/src/tool.ts)
+
+The JSONL index belongs to the deployment: `libraryPath` is required with no default, and this catalog names a path under the OS temp directory that no file backs — activation only validates the bounds and that the path is non-blank, and the index is read on the first call and retained for `cacheTtlMs`. The bounds are the set `dsh-taolu-web` ships; `maxTerms` and `maxTermChars` are the two the harvested parameter description states.
+
+<a id="deepseek-aidsh-tool-mr"></a>
+
+## `@deepseek-ai/dsh-tool-mr`
+
+### `taolu_mr_catalog_search`
+
+Search three configured MR outcome catalogs (UKB phenotypes, EBI GWAS Catalog entries, Finngen R12 phenotypes) for candidate outcome GWAS entries by English disease or phenotype keyword, or report the catalogs' row counts when no keyword is given. Each match carries its accession, phenotype, population and sample size where the catalog holds them, its stored CC0 licensing status, and its file/sheet/row provenance; every result carries each source file's SHA-256 and modification time and the search time. The tool never runs an MR analysis, never validates instrumental variables, and never returns causal estimates; a Chinese query returns a request for the English name rather than a scan.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "English disease or phenotype keyword, at most 512 characters. Omit to get the catalog summary. Text containing Chinese characters is not scanned; the result asks for the English name."
+    }
+  }
+}
+```
+
+Source: [`packages/taolu/tool-mr/src/tool.ts`](../packages/taolu/tool-mr/src/tool.ts)
+
+The three outcome catalogs (UKB/EBI/Finngen) belong to the deployment and are read in place per call under per-call bounds; this is catalog retrieval only — exposure-side lookup, instrument extraction, harmonization, and effect estimation stay outside. Per-catalog license presence is reported and is absent in the catalogs themselves.
+
+<a id="deepseek-aidsh-tool-network-pharmacology"></a>
+
+## `@deepseek-ai/dsh-tool-network-pharmacology`
+
+### `taolu_network_pharmacology_feasibility`
+
+Pre-check one herb or compound name against a deployment-configured, read-only network-pharmacology asset directory read in place. Returns the name-level hits per herb source with the ingredient/target column facts measured from each file, target evidence only from sources that measurably carry a target column plus the CTD compound-target cache hit, the consulted files with SHA-256 fingerprints, and the limits of the reading; it never returns a feasibility verdict or invented targets.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "Herb or compound name to pre-check, 1 to 200 characters."
+    }
+  },
+  "required": [
+    "query"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-network-pharmacology/src/tool.ts`](../packages/taolu/tool-network-pharmacology/src/tool.ts)
+
+Two evidence levels are reported separately: a name-level hit only states that the name appears in a source row, and target-level evidence comes only from sources whose measured header row contains target columns — a source without one is never degraded into "no targets". The asset root belongs to the deployment and is read in place per call.
+
+<a id="deepseek-aidsh-tool-cohort-dictionary"></a>
+
+## `@deepseek-ai/dsh-tool-cohort-dictionary`
+
+### `taolu_cohort_variable_search`
+
+在 CHARLS 与 CLHLS 两个队列的变量字典中按关键词检索变量，返回命中变量的名称、含义、所在队列、来源行号与字典文件 SHA-256，以及两份字典的读取报告（条数、编码、SHA-256）。每次结果都携带许可与证据声明：CHARLS 许可明文禁止商业用途与再分发（数据所有方自担风险，REQ-W3-002），CLHLS 暂无已核验证据、仅有变量字典。本工具只检索变量字典，不返回个体数据、微观数据或任何效应估计；未命中仅说明字典无命中，不构成该变量不存在的结论。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "keyword": {
+      "type": "string",
+      "description": "检索关键词，最多 200 字符；命中变量名或含义即返回。"
+    }
+  },
+  "required": [
+    "keyword"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-cohort-dictionary/src/tool.ts`](../packages/taolu/tool-cohort-dictionary/src/tool.ts)
+
+CHARLS licensing forbids commercial use and redistribution while this platform is presales (REQ-W3-002, owner-accepted risk), and CLHLS carries no registered evidence; every result states both facts alongside the scope limitation, and the dictionaries are read in place per call.
+
+<a id="deepseek-aidsh-tool-tcga"></a>
+
+## `@deepseek-ai/dsh-tool-tcga`
+
+### `taolu_tcga_availability`
+
+Assess TCGA clinical-data availability for one disease topic against the deployment-declared clinical directory: which clinical workbook file names match the topic (by TCGA disease code or topic term), how many clinical record rows each matched file carries, and which code matched. The result reports file-level metadata only and never any patient-level row. It settles as matched or no_match; a declared directory that cannot be read throws SOURCE_MISSING, a directory without usable workbooks or an unreadable matched file throws SOURCE_INVALID, and an empty topic throws INVALID_INPUT. A matched-file count is never a feasible sample size.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "Disease topic, such as 乳腺癌 or breast cancer; resolved through the disease alias table into file-name query terms."
+    }
+  },
+  "required": [
+    "topic"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-tcga/src/tool.ts`](../packages/taolu/tool-tcga/src/tool.ts)
+
+Admission to the TCGA clinical corpus is user-authorized (REQ-W3-001) while privacy classification is still pending (REQ-PRESALES-006); the tool therefore reports file-level metadata only — file name, sheet label, clinical record rows, and the match basis — never patient-level rows, and both statements travel with every result.
+
+<a id="deepseek-aidsh-tool-research-report"></a>
+
+## `@deepseek-ai/dsh-tool-research-report`
+
+### `taolu_research_report`
+
+Submit the terminal structured research report of one multi-library research round. Call it once, after the per-library research tools have settled: report one entry per examined library with its status (完成 | 部分完成 | 失败 | 未执行), the evidence count, and a summary; state a reason for every failed or not-executed library; and give the cross-library conclusion and the limitations. The validated report is persisted as the structured result the client session card renders.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "The research topic this report covers, 1..200 characters."
+    },
+    "libraries": {
+      "type": "array",
+      "description": "One entry per examined library, 1..8 entries; each library of the closed roster (gbd, bibliometrics, geo, nhanes, mr, mimic, faers, tcga) appears at most once.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "library": {
+            "type": "string",
+            "description": "The library this entry reports.",
+            "enum": [
+              "gbd",
+              "bibliometrics",
+              "geo",
+              "nhanes",
+              "mr",
+              "mimic",
+              "faers",
+              "tcga"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "How far this round got: 完成 | 部分完成 | 失败 | 未执行.",
+            "enum": [
+              "完成",
+              "部分完成",
+              "失败",
+              "未执行"
+            ]
+          },
+          "evidenceCount": {
+            "type": "integer",
+            "description": "Evidence items this library contributed, 0..9999."
+          },
+          "summary": {
+            "type": "string",
+            "description": "What this library's research established, 1..500 characters."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the library failed or was not executed; required for 失败 and 未执行, at most 300 characters."
+          }
+        },
+        "required": [
+          "library",
+          "status",
+          "evidenceCount",
+          "summary"
+        ]
+      }
+    },
+    "conclusion": {
+      "type": "string",
+      "description": "The cross-library conclusion of the whole research round, 1..1000 characters."
+    },
+    "limitations": {
+      "type": "array",
+      "description": "What this round could not establish, 0..8 lines of at most 300 characters each; pass an empty array when the round left nothing unestablished.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "topic",
+    "libraries",
+    "conclusion",
+    "limitations"
+  ]
+}
+```
+
+Source: [`packages/taolu/tool-research-report/src/tool.ts`](../packages/taolu/tool-research-report/src/tool.ts)
+
+The terminal step of one multi-library research round, submitted once after the per-library research tools settle: one entry per examined library of the closed roster (gbd, bibliometrics, geo, nhanes, mr, mimic, faers, tcga) with its status, evidence count, and summary, and a reason for every failed or not-executed library. The package is a pure validator — it reads no external source, holds no state, and every bound (roster, field bounds, and the 64 KiB serialized envelope) is a protocol constant rather than a deployment choice — so the package has no config to record. The validated report is persisted on the result metadata the client session card renders.
 
 <a id="deepseek-aidsh-tool-terminal"></a>
 

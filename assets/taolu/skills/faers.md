@@ -1,3 +1,8 @@
+---
+name: faers
+description: FAERS 药物信号预检：按药品/适应症/不良反应检索自发报告计数与 PT/SOC 分布，作为数据可得性与信号线索；不把报告数当成发生率。
+whenToUse: 客户提到具体药品/适应症/不良反应，要在写方案前确认 FAERS 有没有相关报告、大概什么量级时。
+---
 # FAERS 药物信号预检（taolu_faers_signal_precheck）使用纪律
 
 ## 何时用

@@ -51,7 +51,7 @@ const MIN_OVERLAY_CONTRAST = 0.02
 function luminance(color: string): number {
   const channels = color.match(/[\d.]+/g)
   if (channels === null || channels.length !== 3) throw new Error(`not an rgb() token value: ${color}`)
-  const [r, g, b] = channels.map(channel => {
+  const [r, g, b] = channels.map((channel) => {
     const value = Number(channel) / 255
     return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
   })

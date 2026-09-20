@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-taolu-web` is the product layer behind `dsh --profile taolu`: the [taolu research workbench](../../client/ui-taolu-research/README.md), the four entry presets whose compositions carry the taolu tools, and the Zhipu GLM route this product defaults to. Applied after `@deepseek-ai/dsh-web-app`, it restates the profile's default model and inserts the browser roster row; the tool rows live in the shipped presets — the preset-scoped GBD, literature, and scheme-answer rows beside the six research modules REQ-W3-005 shares with every entry. Deployment inputs arrive from the environment, because no machine or repository default exists; `ZHIPU_API_KEY` carries the model credential. An unset or unreadable input fails its row at session creation rather than reading something else.
+`dsh-taolu-web` is the product layer behind `dsh --profile taolu`: the [taolu research workbench](../../client/ui-taolu-research/README.md), the four entry presets whose compositions carry the taolu tools, and the product's default Zhipu GLM route. Applied after `@deepseek-ai/dsh-web-app`, it restates the profile's default model and inserts the browser roster row; the tool rows live in the shipped presets — the preset-scoped GBD, literature, and scheme-answer rows beside the six research modules REQ-W3-005 shares with every entry. Deployment inputs arrive from the environment; no machine or repository default exists, and `ZHIPU_API_KEY` carries the model credential. An unset or unreadable input fails its row at session creation.
 
 ## Table of Contents
 

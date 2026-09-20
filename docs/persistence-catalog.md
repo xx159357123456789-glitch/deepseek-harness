@@ -850,6 +850,30 @@ Source: [`packages/subagent/tool-subagent/src/model-selection-state.ts:17`](../p
 
 Source: [`packages/core/session/src/types.ts:310`](../packages/core/session/src/types.ts)
 
+### `taolu/*`
+
+<a id="taolumodules--log-only"></a>
+
+#### `taolu/modules` — log-only
+
+```ts persistence-catalog
+/**
+ * The whole selected module set from this point on: log-only, non-surface,
+ * whole-value replace. The last `taolu/modules` wins, and a log with none
+ * folds to every module selected through the projection unit's `init`.
+ *
+ * Adding this member is a vocabulary addition rather than a structural
+ * format change, so `SESSION_FORMAT_VERSION` does not move. The event
+ * carries no `ignorable` marker: a build that does not know this type
+ * refuses the log instead of reconstructing a session under the wrong
+ * scope, which is the correct failure for a fact that decides what the
+ * model may answer from.
+ */
+'taolu/modules': { modules: string[] }
+```
+
+Source: [`packages/taolu/module-selection/src/index.ts:81`](../packages/taolu/module-selection/src/index.ts)
+
 ### `team/*`
 
 <a id="teammember--log-only"></a>

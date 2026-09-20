@@ -187,7 +187,7 @@ type SkillRegistration = Omit<SkillDefinition, 'invocation' | 'provider'> & {
 
 ## Lookup and configuration
 
-Skill lookup is cwd-sensitive because providers may expose workspace-local skills, and its optional signal cancels provider work for the caller. Registry reads additionally take the viewing scope — consumers pass the calling agent, which is its own scope key — through `SkillViewOptions`; the registry consumes `scope` for layer selection, and providers read only their `SkillLookupOptions` contract from the same borrowed options object. Cancellation is checked before and after catalog selection, including cache hits, and races both discovery and full-definition loading. If no git root is found, the local provider treats the supplied cwd itself as the project root.
+Skill lookup is cwd-sensitive because providers may expose workspace-local skills, and its optional signal cancels provider work for the caller. Registry reads additionally take the viewing scope — consumers pass the calling agent, which is its own scope key — through `SkillViewOptions`; the registry consumes `scope` and `agent` for layer selection and visibility evaluation, and providers read only their `SkillLookupOptions` contract from the same borrowed options object. Cancellation is checked before and after catalog selection, including cache hits, and races both discovery and full-definition loading. If no git root is found, the local provider treats the supplied cwd itself as the project root.
 
 Full definitions are not cached by the registry. Each `get()` calls the winning provider with the selected candidate, so the local provider rereads the current body. A definition whose name no longer matches that candidate is rejected and invalidates the exact provider for rediscovery.
 
@@ -203,14 +203,29 @@ interface SkillLookupOptions {
 
 ```ts type-equiv
 /**
- * Registry read options: provider lookup context plus the viewing scope.
- * The registry consumes `scope` to select layers; providers receive the same
- * borrowed options object and read only their {@link SkillLookupOptions}
- * contract from it.
+ * Registry read options: provider lookup context plus the viewing scope and
+ * the calling agent.
+ *
+ * Visibility is a caller-perspective filter evaluated on every read: `list`,
+ * `snapshot`, and `get` return a skill only when every contribution registered
+ * through {@link SkillRegistry.registerVisibility} in the global layer and in
+ * the viewing scope's chain permits it. The same options drive the model-facing
+ * catalog and the `skill` loader, so those two surfaces cannot diverge. The
+ * registry consumes `scope` and `agent` to select layers and to evaluate
+ * contributions; providers receive the same borrowed options object and read
+ * only their {@link SkillLookupOptions} contract from it — `scope` and `agent`
+ * are registry inputs, not provider inputs.
  */
 interface SkillViewOptions extends SkillLookupOptions {
   /** Viewing scope (the calling agent); omitted reads the global layer alone. */
   readonly scope?: ScopeKey | undefined
+  /**
+   * Calling agent for a view that has one. A caller without an agent — a
+   * cold-session catalog read — passes `undefined`, and each contribution
+   * decides that case itself; the taolu product admits such callers so a
+   * dormant session still lists its full catalog.
+   */
+  readonly agent?: Agent | undefined
 }
 ```
 
@@ -221,6 +236,47 @@ The registry owns only its discovery-cache bound. The local provider owns filesy
 interface Config {
   /** Maximum number of completed cwd/provider catalogs kept in memory. */
   readonly collectCacheMaxEntries?: number
+}
+```
+
+## Caller-perspective visibility
+
+`ctx.skills.registerVisibility()` adds a caller-perspective filter to the calling context's layer: a scoped context (an agent preset's standing mount) filters for that scope alone, while an unscoped context filters every caller. A read merges the same layers as discovery and requires every contribution to permit the skill, so contributions combine with AND and a nearer layer narrows a farther one instead of replacing it. Duplicate contribution names within one layer throw. Registration and disposal change no completed catalog, because visibility is evaluated on every read — outside the collect cache, whose key holds cwd, scope chain, and revision only — and the registration effect carries no change notification; disposal removes the contribution from the next read onward.
+
+`list()`, `snapshot()`, and `get()` apply the filter to the merged winners, so `get()` returns `undefined` for a skill the caller may not see. The model-facing session catalog and the `skill` loader pass the same view options, so those two surfaces cannot disagree about which skills are visible.
+
+A contribution reads the caller's own `SkillViewOptions`, including an absent `agent`, and the registry does not interpret that view first. A caller without an agent — a cold-session catalog read — passes `undefined` and each contribution decides that case; the taolu product admits such callers so a dormant session still lists its full catalog. Providers never read `agent`: they receive the same borrowed options object and read only their `SkillLookupOptions` contract from it.
+
+```ts type-equiv
+/** Registration-scoped lifecycle capability borrowed by one visibility contribution. */
+interface SkillVisibilityControl {
+  /** Aborts if registration fails or when the exact visibility registration is disposed. */
+  readonly signal: AbortSignal
+}
+```
+
+```ts type-equiv
+/**
+ * One layer's caller-perspective filter over the merged catalog.
+ *
+ * Unlike a provider, a contribution neither lists nor loads anything: it
+ * answers, for a skill the registry already resolved as the winner, whether
+ * this caller may see and load it. Contributions combine with AND across every
+ * layer in the view, so a nearer layer narrows a farther one instead of
+ * replacing it, and a contribution sees the caller's own
+ * {@link SkillViewOptions} — including an absent `agent` — without the registry
+ * interpreting that view first.
+ */
+interface SkillVisibility {
+  /** Unique contribution name within its layer. */
+  readonly name: string
+  /**
+   * Decide whether one winning skill may be advertised to and loaded by this caller.
+   * @param skill - the winning summary this read would otherwise return.
+   * @param view - the view options of the current read; `agent` is absent for callers without one.
+   * @returns whether this contribution permits the skill.
+   */
+  readonly visible: (skill: SkillSummary, view: SkillViewOptions) => boolean
 }
 ```
 
@@ -267,7 +323,7 @@ Source: [`packages/api/session-controller/src/skill-catalog.ts`](../../packages/
 
 ### `ctx.skills` — `SkillRegistry`
 
-Layered registry of skill providers, the host+per-scope shape the tools registry established. A registration files into the layer of its calling context's scope (scopeOf): host rows and repository plugins land in the global layer, while a plugin mounted by an agent preset's standing composition lands in that preset's layer. A read merges the global layer with the viewing scope's chain — the nearest layer's entry wins a duplicate name outright, and the rank order decides duplicates only within one layer. It exposes sorted invocation-neutral summaries and loads full skill bodies on demand.
+Layered registry of skill providers, the host+per-scope shape the tools registry established. A registration files into the layer of its calling context's scope (scopeOf): host rows and repository plugins land in the global layer, while a plugin mounted by an agent preset's standing composition lands in that preset's layer. A read merges the global layer with the viewing scope's chain — the nearest layer's entry wins a duplicate name outright, and the rank order decides duplicates only within one layer. Visibility contributions registered in those same layers then filter the merged result for the caller, combined with AND and applied after merging rather than through the collect cache. It exposes sorted invocation-neutral summaries and loads full skill bodies on demand.
 
 ```ts cordis-catalog
 /**
@@ -284,6 +340,23 @@ Layered registry of skill providers, the host+per-scope shape the tools registry
 registerProvider(create: (control: SkillProviderControl) => SkillProvider): () => void
 
 /**
+ * Register a caller-perspective catalog filter into the calling context's
+ * layer: a scoped context (an agent preset's standing mount) filters for
+ * that scope alone, an unscoped context filters for every caller. Every
+ * contribution registered in the global layer or the viewing scope's chain
+ * must permit a skill ({@link SkillViewOptions}); a nearer layer narrows a
+ * farther one rather than replacing it, so the visibility registered next to
+ * a provider cannot be undone by an outer layer's admission. Duplicate names
+ * within one layer throw. Registration and disposal change no completed
+ * catalog — visibility is evaluated on every read — and fiber disposal
+ * removes the contribution from the next read onward.
+ * @param create - synchronous factory receiving this registration's lifecycle control.
+ * @returns the exact Cordis effect disposer that unregisters this contribution;
+ *   composite effects may yield it directly to preserve teardown ordering.
+ */
+registerVisibility(create: (control: SkillVisibilityControl) => SkillVisibility): () => void
+
+/**
  * Register a borrowed readonly runtime skill into the calling context's
  * layer. Project entries outrank runtime entries, which outrank user
  * entries, within one layer. Same-name runtime entries in one layer are
@@ -295,12 +368,13 @@ registerProvider(create: (control: SkillProviderControl) => SkillProvider): () =
 register(skill: SkillRegistration): () => void
 
 /**
- * List invocation-neutral skill summaries for a workspace. Consumers apply
+ * List invocation-neutral skill summaries for a workspace, restricted to the
+ * skills every visibility contribution in this view permits. Consumers apply
  * model or user invocation policy at their operational boundary. Lookup
  * options and provider candidates are readonly same-process values borrowed
  * throughout discovery.
  * @param options - view options; `scope` selects the viewing agent's layers, `cwd` selects project roots, and `signal` cancels discovery.
- * @returns all sorted winning summaries.
+ * @returns all sorted winning summaries this caller may see.
  */
 async list(options: SkillViewOptions = {}): Promise<SkillSummary[]>
 
@@ -309,14 +383,16 @@ async list(options: SkillViewOptions = {}): Promise<SkillSummary[]>
  * Incomplete observations are never cached, allowing consumers to retain last-good state and
  * retry on their next request boundary.
  * @param options - view options; `scope` selects the viewing agent's layers, `cwd` selects project roots, and `signal` cancels discovery.
- * @returns sorted summaries plus discovery-completeness state.
+ * @returns sorted visible summaries plus discovery-completeness state.
  */
 async snapshot(options: SkillViewOptions = {}): Promise<SkillCatalogSnapshot>
 
 /**
  * Load and validate the winning candidate, passing its opaque discovery locator back to the
- * provider. Cancellation is rechecked after selection, including cache hits, and raced against
- * loading so an uncooperative provider cannot hang the caller.
+ * provider. A skill no visibility contribution in this view permits is reported exactly like an
+ * unknown name, so a filtered skill is never loaded. Cancellation is rechecked after selection,
+ * including cache hits, and raced against loading so an uncooperative provider cannot hang the
+ * caller.
  * @param name - kebab-case skill name.
  * @param options - view options; `scope` selects the viewing agent's layers,
  *   `cwd` selects workspace-sensitive skills, and `signal` cancels work.

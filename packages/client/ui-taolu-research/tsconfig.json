@@ -63,10 +63,34 @@
       "path": "../../session/session-projection"
     },
     {
+      "path": "../../taolu/module-selection"
+    },
+    {
+      "path": "../../taolu/tool-cohort-dictionary"
+    },
+    {
+      "path": "../../taolu/tool-faers"
+    },
+    {
       "path": "../../taolu/tool-gbd"
     },
     {
+      "path": "../../taolu/tool-geo"
+    },
+    {
+      "path": "../../taolu/tool-geo-datasets"
+    },
+    {
       "path": "../../taolu/tool-literature"
+    },
+    {
+      "path": "../../taolu/tool-mimic"
+    },
+    {
+      "path": "../../taolu/tool-mr"
+    },
+    {
+      "path": "../../taolu/tool-network-pharmacology"
     },
     {
       "path": "../../taolu/tool-qa"

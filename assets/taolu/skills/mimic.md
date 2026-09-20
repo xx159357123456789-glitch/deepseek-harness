@@ -1,3 +1,8 @@
+---
+name: mimic
+description: MIMIC 队列可行性预检：把人群定义（基线人群+筛选判据）在配置的 MIMIC-IV 来源上跑成逐步漏斗计数，判断样本量是否达标；只回聚合计数，绝不触患者级行。
+whenToUse: 售前阶段客户问"基于 MIMIC 能不能做这个队列""这组筛选条件大概能剩多少人"时。
+---
 # mimic —— MIMIC 队列可行性预检（售前方案）
 
 对应工具：`taolu_mimic_cohort_feasibility`（包 `@deepseek-ai/dsh-tool-mimic`）。

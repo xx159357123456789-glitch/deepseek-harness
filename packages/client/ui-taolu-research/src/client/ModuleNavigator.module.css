@@ -1,44 +1,35 @@
-/* The sidebar-foot module entry: one card naming the default module, over the
-   command palette it opens. Every colour rides a semantic alias the sidebar
-   rebinds for its own ground, and the card's fill is translucent so the ink
-   bound for that ground stays the ink drawn on it. */
+/* The composer's module chip: one compact control in the tool row, over the
+   command palette it opens. It draws on the composer card's own light ground,
+   so every colour rides a semantic alias the theme pairs with that surface —
+   never the sidebar's scheme-independent ink, which is bound for a dark column. */
 
 .navigator {
   display: flex;
-  flex-direction: column;
-  padding: 8px;
-  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  align-items: center;
+  min-width: 0;
 }
 
-/* The card is the entry's own surface, one step lifted off the column's ground.
-   It does not hide what is under it: the fill is a translucent wash the sidebar
-   already binds for its own ground, so the ink the card inherits and the surface
-   it draws come from one source (`ui-sidebar/forest.module.css`). Declaring an
-   opaque scheme-following surface here instead is the defect this replaces: the
-   sidebar's ink is a literal for a dark ground, so a light scheme surface put
-   the entry at 1.1:1 and a portaled card at 1.73:1. */
+/* The chip is the row's peer, not a card: 28px tall like the composer's other
+   controls, and its fill is the selector surface they share. */
 .trigger {
   display: flex;
-  /* The change affordance sits on the card's baseline row, beside the count. */
-  align-items: flex-end;
-  gap: 10px;
+  align-items: center;
+  gap: 6px;
   box-sizing: border-box;
-  /* The card is the row, not an inline box inside it: a name wider than the
-     270px sidebar must wrap inside the button instead of pushing it out. */
-  width: 100%;
+  max-width: 100%;
   min-width: 0;
-  padding: 10px;
+  height: 28px;
+  padding: 0 8px;
   border: none;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 100%, transparent);
-  color: inherit;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
   font: inherit;
-  text-align: left;
   cursor: pointer;
 }
 
 .trigger:hover {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .trigger:focus-visible {
@@ -46,44 +37,9 @@
   outline-offset: 2px;
 }
 
-.body {
-  display: grid;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-/* `工作页`: the smallest reading on the card, and the quietest. */
-.label {
-  font-size: var(--dsw-font-xxxs-11-font-size);
-  color: var(--dsw-alias-label-tertiary);
-}
-
-/* Glyph + gap + body + change affordance: the body block is the only member
-   that shrinks, so a name longer than the card wraps there instead of being
-   clipped to a fragment. */
-.name {
-  overflow-wrap: anywhere;
-}
-
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--dsw-font-xxxs-11-font-size);
-}
-
-.stateLabel {
-  /* The availability is a two-word phrase at 11px beside an 8px dot, so it
-     wraps within the card rather than pushing the name out of it. */
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  font-size: var(--dsw-font-xxxs-11-font-size);
-  color: var(--dsw-alias-label-tertiary);
-  overflow-wrap: anywhere;
+.trigger[aria-expanded='true'] {
+  background: var(--dsw-alias-interactive-bg-active);
+  color: var(--dsw-alias-label-primary);
 }
 
 .glyph {
@@ -92,37 +48,20 @@
   color: inherit;
 }
 
-/* Text inside the card's own button: the palette opens from this one control,
-   so a nested button here would be both invalid and a second tab stop for one
-   action. */
-.change {
-  flex: none;
-  align-self: flex-end;
+/* The one drawn word: a module name longer than the row wraps nothing, it
+   ellipsizes, so the chip keeps its place beside the composer's other
+   controls. */
+.name {
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--dsw-font-xxxs-11-font-size);
-  color: var(--dsw-alias-label-secondary);
+  color: inherit;
 }
 
-.trigger:hover .change {
-  color: var(--dsw-alias-label-primary);
-}
-
-/* The rail has room for the glyph alone: 36px of content box, which is the
-   14px glyph plus the card's own padding. The words stay in the button's
-   accessible name, so the rail entry states the same fact. */
-.rail {
-  align-items: center;
-  padding: 8px 0;
-}
-
-.rail .trigger {
-  justify-content: center;
-  gap: 0;
-  width: 36px;
-  min-height: 36px;
-  padding: 0;
-}
-
-.wide {
-  align-items: stretch;
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: inherit;
 }

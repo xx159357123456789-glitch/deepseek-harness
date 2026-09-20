@@ -1,0 +1,203 @@
+/* The expression builder: the term-slot rows, the operators between them, and
+   the Query box. Semantic tokens only, no literal colours, and the same type
+   sizes and radii the sibling workspaces of the column use. */
+
+.builder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One slot and, where it has a right neighbour, the operator joining the two:
+   the row reads left to right in the order of the expression. */
+.slotRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.slotField,
+.relationField,
+.queryField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.slotField {
+  flex: 1 1 auto;
+}
+
+.relationField {
+  flex: none;
+  width: 72px;
+}
+
+.slotLabel {
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.slotInput,
+.relationSelect,
+.queryBox {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xs-13-font-size);
+}
+
+.queryBox {
+  min-height: 64px;
+  padding: 6px 8px;
+  line-height: var(--dsw-font-xs-13-line-height);
+  resize: vertical;
+}
+
+.removeSlot {
+  flex: none;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.removeSlot:disabled,
+.addSlot:disabled {
+  color: var(--dsw-alias-label-tertiary);
+  cursor: not-allowed;
+}
+
+.slotActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.addSlot,
+.resetQuery {
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.slotCount {
+  margin: 0;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* A hand-edited expression is authoritative, so the fact rides the caution ink
+   rather than the muted one: the box no longer shows the assembled query. */
+.attention {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* The classes below dress the workspace's step blocks and the expansion detail,
+   which the same flow renders: `LitWorkspace.tsx` imports this module beside its
+   own so the four steps share one type and spacing scale. */
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stepState {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* One step's verb: the sentence saying what it does, then the button, then any
+   refusal it reported. */
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+/* The expansion terms of one slot. Each is a toggle, and a disabled one reads as
+   struck through as well as labelled. */
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.term {
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.term:disabled {
+  color: var(--dsw-alias-label-tertiary);
+  cursor: not-allowed;
+}
+
+.termOff {
+  border-style: dashed;
+  color: var(--dsw-alias-label-tertiary);
+  text-decoration: line-through;
+}

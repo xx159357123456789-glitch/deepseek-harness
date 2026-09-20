@@ -1,3 +1,8 @@
+---
+name: network-pharmacology
+description: 网络药理学预检：按药名/中药/化合物检索 TCMSP、HERB、SymMap、BATMAN-TCM 与 CTD 成分—靶点索引，回答"有没有靶点、资料是否收录"；约束结果的解读与转述。
+whenToUse: 用户给出药名/中药/化合物名，问能否做网络药理学、有没有靶点、资料里收没收录时。
+---
 # Skill：网络药理学预检（taolu_network_pharmacology_feasibility）
 
 本 skill 约束对 `taolu_network_pharmacology_feasibility` 工具结果的解读与转述。工具读的是部署配置的只读资料目录（原位读取）：四个药名工作簿（TCMSP、HERB、SymMap、BATMAN-TCM）与 CTD 成分—靶点缓存索引。

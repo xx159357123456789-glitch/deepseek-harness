@@ -10,18 +10,39 @@
 import { describe, expect, it } from 'vitest'
 import { CONFIG_CEILINGS } from '@deepseek-ai/dsh-tool-qa/src/config.ts'
 import { QA_ANSWER_TOOL_NAME, TAOLU_QA_TOOL_NAMES } from '@deepseek-ai/dsh-tool-qa/src/constants.ts'
-import { QA_REQUEST_LIMIT } from '../src/client/QaWorkspace.tsx'
+import { QA_FILE_ACCEPT, QA_REQUEST_LIMIT } from '../src/client/QaWorkspace.tsx'
 import { QA_TOOL_NAMES } from '../src/client/qa-tools.ts'
 import { en, zh } from '../src/client/locales.ts'
 
 describe('taolu scheme-answer copy', () => {
-  it('names the module and its two request fields', () => {
+  it('names the module and its one input region', () => {
     expect(zh['module.qa']).toBe('方案答疑')
     expect(zh['qa.title']).toBe('方案答疑')
-    expect(zh['qa.scheme']).toBe('方案正文')
-    expect(zh['qa.question']).toBe('客户提问')
+    expect(zh['qa.upload.title']).toBe('方案文件')
+    expect(zh['qa.material']).toBe('方案正文（可只上传文件）')
     expect(zh['qa.start']).toBe('开始方案答疑')
     expect(en['module.qa']).toBe('Scheme answers')
+  })
+
+  it('accepts the file types the Host reader parses, and states that set', () => {
+    expect(QA_FILE_ACCEPT).toBe('.docx,.txt,.md')
+    // The zone says what may be dropped; a silent widening would promise a
+    // reading the Host refuses.
+    expect(zh['qa.upload.hint']).toContain('.docx')
+    expect(zh['qa.upload.hint']).toContain('.txt')
+    expect(zh['qa.upload.hint']).toContain('.md')
+    expect(en['qa.upload.hint']).toContain('.docx')
+    expect(zh['qa.upload.refused']).toContain('.docx')
+    expect(en['qa.upload.refused']).toContain('.docx')
+  })
+
+  it('names the upload states a staged file shows', () => {
+    expect(zh['qa.file.uploading']).toBe('上传中')
+    expect(zh['qa.file.ready']).toBe('已就绪')
+    expect(zh['qa.file.error']).toBe('上传失败')
+    expect(zh['qa.file.remove']).toContain('{name}')
+    expect(zh['qa.upload.pending']).toContain('上传')
+    expect(en['qa.file.ready']).toBe('Ready')
   })
 
   it('names the answer tool by its exact wire token, in the copy and in the registry table', () => {
@@ -35,20 +56,38 @@ describe('taolu scheme-answer copy', () => {
     for (const copy of [zh['qa.request'], en['qa.request']]) expect(copy).not.toContain('taolu_qa_answer')
   })
 
-  it('composes the request from a labelled part per half, so one half alone is a whole request', () => {
-    expect(zh['qa.request']).toContain('{parts}')
-    expect(zh['qa.request.scheme']).toContain('{text}')
-    expect(zh['qa.request.question']).toContain('{text}')
-    // No half is baked into the wrapper, so an omitted half leaves no empty label.
-    expect(zh['qa.request']).not.toContain('{scheme}')
-    expect(zh['qa.request']).not.toContain('{question}')
+  it('asks for the questions to be extracted, and names the staged files\' saved paths', () => {
+    // The panel no longer carries a customer-question field: the material is the
+    // only input, so the request must ask for the extraction rather than for an
+    // answer to text the user typed.
+    expect(zh['qa.request']).toContain('提取')
+    expect(en['qa.request']).toContain('extracting')
+    // The model only reaches the files by the paths the attachment handle states;
+    // the request has to point at them and at the parameter that takes them.
+    expect(zh['qa.request.files']).toContain('{names}')
+    expect(zh['qa.request.files']).toContain('files')
+    expect(en['qa.request.files']).toContain('{names}')
+    expect(en['qa.request.files']).toContain('files')
   })
 
-  it('names the two fields the panel states a draft is not kept across', () => {
+  it('composes the request from a labelled part per input, so either input alone is a whole request', () => {
+    expect(zh['qa.request']).toContain('{parts}')
+    expect(zh['qa.request.scheme']).toContain('{text}')
+    expect(zh['qa.request.files']).toContain('{names}')
+    // No input is baked into the wrapper, so an omitted one leaves no empty label.
+    expect(zh['qa.request']).not.toContain('{text}')
+    expect(zh['qa.request']).not.toContain('{names}')
+  })
+
+  it('names the input the panel states a draft is not kept across', () => {
     expect(zh['qa.draftLifetime']).toContain('仅保留在当前面板')
     expect(en['qa.draftLifetime']).toContain('this panel only')
-    expect(zh['qa.needInput']).toBe('请至少填写方案正文或客户提问之一。')
-    expect(en['qa.needInput']).toBe('Enter the scheme text, the customer question, or both.')
+    expect(zh['qa.needInput']).toBe('请上传方案文件，或粘贴方案正文。')
+    expect(en['qa.needInput']).toBe('Upload scheme files, or paste the scheme text.')
+    // Files ride the composer as attachments, so the panel says so rather than
+    // leaving the reader to wonder where their bytes went.
+    expect(zh['qa.files.note']).toContain('附件')
+    expect(en['qa.files.note']).toContain('attachments')
   })
 
   it('titles the sections in the order the panel presents them', () => {

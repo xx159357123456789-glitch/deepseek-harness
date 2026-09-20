@@ -1,16 +1,17 @@
 /**
- * The module card's layout and contrast contract, asserted against the CSS text
+ * The module chip's layout and contrast contract, asserted against the CSS text
  * on disk. jsdom performs no layout and resolves no custom properties, so the
  * declarations that decide both are what a spec can hold.
  *
- * The contrast block exists because the card's colours cannot be read off one
- * sheet. The sidebar pins its label ink as literals for a dark ground
- * (`ui-sidebar/forest.module.css`, which this package does not own) and rebinds
- * the interactive fill tokens inside its subtree. A card that claims a
- * scheme-following surface instead renders the sidebar's own light ink on a
- * light fill: the entry measured 1.1:1 and the portaled card 1.73:1 that way.
- * The declarations below are the pairing, and the ratios are computed from the
- * shipped values rather than assumed.
+ * The contrast block exists because the chip's colours cannot be read off one
+ * sheet. The chip now shares the composer card's scheme-following ground, so
+ * every ink it names is an alias the theme pairs with that surface; the sidebar
+ * pins its own label ink as literals for a dark column
+ * (`ui-sidebar/forest.module.css`, which this package does not own), and a chip
+ * carrying those literals onto the composer card would render near-white ink on
+ * a light fill — the entry measured 1.1:1 that way. The declarations below are
+ * what keeps the chip on the theme's pairing, and the ratios are computed from
+ * the shipped values rather than assumed.
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -22,21 +23,17 @@ const css = readFileSync(
 )
 
 /**
- * The ink the sidebar binds for the entry that lives on its ground.
+ * The ink the sidebar binds for its own column.
  *
  * `ui-sidebar/forest.module.css` declares `--dsw-alias-label-primary:
- * rgb(240, 245, 241)` across its whole subtree, and `SidebarRoot.module.css`
- * declares the ground the card sits on as `rgb(20, 40, 31)`. Both are literals
- * because that column is deliberately scheme-independent, so this card inherits
- * the pair instead of naming one of its own.
+ * rgb(240, 245, 241)` across its whole subtree, as a literal, because that
+ * column is deliberately scheme-independent. The chip lives on the composer
+ * card instead, so this value is one it must never draw with there.
  */
 const SIDEBAR_INK = [240, 245, 241] as const
 
-/** The ground the sidebar paints under the card (`SidebarRoot.module.css`). */
-const SIDEBAR_GROUND = [20, 40, 31] as const
-
-/** The fill the sidebar binds for a hovered row: white at 10%. */
-const CARD_FILL_ALPHA = 0.1
+/** The light composer-card fill the chip sits on: `--dsw-alias-bg-layer-1`. */
+const CARD_GROUND = [255, 255, 255] as const
 
 /** The dialog the theme ships a scheme's surface and ink for, and both values. */
 const DIALOG_SURFACE = { light: [246, 242, 233], dark: [40, 37, 33] } as const
@@ -86,17 +83,6 @@ function contrast(a: readonly number[], b: readonly number[]): number {
 }
 
 /**
- * A translucent fill composited over the opaque ground under it.
- * @param ground - the opaque surface.
- * @param overlay - the overlay color's channels.
- * @param alpha - the overlay's alpha.
- * @returns the resulting opaque color.
- */
-function composite(ground: readonly number[], overlay: readonly number[], alpha: number): number[] {
-  return ground.map((channel, index) => (overlay[index] ?? 0) * alpha + channel * (1 - alpha))
-}
-
-/**
  * Declarations of one selector rule, keyed by property with whitespace collapsed.
  * @param selector - one exact selector, including a leading dot for local classes.
  * @returns the rule's declarations, or undefined when no such rule exists.
@@ -116,84 +102,74 @@ function declarations(selector: string): Map<string, string> | undefined {
 }
 
 describe('ModuleNavigator.module.css containment', () => {
-  it('makes the card the width of its row', () => {
+  it('draws the chip as a peer of the composer tool row', () => {
     const trigger = declarations('.trigger')
-    expect(trigger?.get('width')).toBe('100%')
+    // 28px matches the row's other controls, and the chip never stretches: the
+    // composer card owns the width.
+    expect(trigger?.get('height')).toBe('28px')
+    expect(trigger?.get('max-width')).toBe('100%')
     expect(trigger?.get('min-width')).toBe('0')
     expect(trigger?.get('box-sizing')).toBe('border-box')
+    expect(declarations('.navigator')?.get('min-width')).toBe('0')
   })
 
-  it('lets the module name wrap inside the card instead of overflowing it', () => {
-    // The name breaks inside the card: a 270px sidebar has no room for a long
-    // module name's single-line width, so the break is the card's.
-    expect(declarations('.name')?.get('overflow-wrap')).toBe('anywhere')
-    expect(declarations('.stateLabel')?.get('overflow-wrap')).toBe('anywhere')
-    expect(declarations('.meta')?.get('overflow-wrap')).toBe('anywhere')
+  it('lets a long module name ellipsize inside the chip instead of overflowing it', () => {
+    // The tool row has no width to give a name: the name truncates with an
+    // ellipsis, and the glyph and the chevron keep their size around it.
+    const name = declarations('.name')
+    expect(name?.get('overflow')).toBe('hidden')
+    expect(name?.get('white-space')).toBe('nowrap')
+    expect(name?.get('text-overflow')).toBe('ellipsis')
+    expect(name?.get('min-width')).toBe('0')
     expect(declarations('.glyph')?.get('flex')).toBe('none')
-    expect(declarations('.change')?.get('flex')).toBe('none')
-    // Only the body block shrinks, so the glyph and the change affordance keep
-    // their size.
-    expect(declarations('.body')?.get('flex')).toBe('1')
-    expect(declarations('.body')?.get('min-width')).toBe('0')
+    expect(declarations('.chevron')?.get('flex')).toBe('none')
   })
 
-  it('gives the rail the full content box the glyph needs', () => {
-    // The rail's content box is 36px: the column is 56px wide over 10px side
-    // paddings, and the card is the 14px glyph alone. Dropping the wide padding
-    // is what makes that fit.
-    expect(declarations('.rail')?.get('padding')).toBe('8px 0')
-    const rail = declarations('.rail .trigger')
-    expect(rail?.get('width')).toBe('36px')
-    expect(rail?.get('min-height')).toBe('36px')
-    expect(rail?.get('justify-content')).toBe('center')
+  it('carries no rail form', () => {
+    // The seat is the composer tool row only: one drawn form, so no rule keys
+    // off a column width.
+    expect(declarations('.rail')).toBeUndefined()
+    expect(declarations('.wide')).toBeUndefined()
+    expect(css).not.toContain('.rail')
+    expect(css).not.toContain('.wide')
   })
 })
 
 describe('ModuleNavigator.module.css contrast', () => {
-  it('draws the card from the sidebar-bound ink and fill, not a scheme surface', () => {
+  it('draws the chip from the theme aliases the composer card pairs with its ground', () => {
     const trigger = declarations('.trigger')
-    // The card owns a surface, and it is the alias the sidebar rebinds for its
-    // own ground: a `bg-layer-*` or `bg-base` token here follows the color
-    // scheme while the sidebar's ink does not, which is the defect this replaces.
-    expect(trigger?.get('background')).toBe('color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 100%, transparent)')
-    expect(trigger?.has('background-color')).toBe(false)
-    expect(trigger?.get('color')).toBe('inherit')
+    // The chip owns no surface at rest: it is transparent over the card, and
+    // takes the fill token only under the pointer. A literal color here would be
+    // scheme-blind, and the sidebar's own ink is bound for a different ground.
+    expect(trigger?.get('background')).toBe('transparent')
+    expect(trigger?.get('color')).toBe('var(--dsw-alias-label-secondary)')
     expect(trigger?.get('border')).toBe('none')
-    expect(trigger?.get('border-radius')).toBe('10px')
-    expect(trigger?.get('background')).not.toContain('--dsw-alias-bg-')
-    // The words inside the card ride the same family: every ink it names is a
-    // label alias the sidebar rebinds, and none is a literal color.
-    for (const selector of ['.label', '.meta', '.change']) {
-      expect(declarations(selector)?.get('color')).toContain('var(--dsw-alias-label-')
+    expect(trigger?.get('border-radius')).toBe('8px')
+    for (const declaration of ['.name', '.glyph', '.chevron']) {
+      expect(declarations(declaration)?.get('color')).toBe('inherit')
     }
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
     expect(css).not.toMatch(/rgba?\(/)
   })
 
-  it('clears WCAG AA between the ink the card inherits and its composited ground', () => {
-    // The fill is a translucent wash over the column's ground, so the ratio is
-    // the ink against the composited pair — not against the fill alone.
-    const drawn = composite(SIDEBAR_GROUND, [255, 255, 255], CARD_FILL_ALPHA)
-    expect(contrast(SIDEBAR_INK, drawn)).toBeGreaterThanOrEqual(AA)
-    expect(contrast(SIDEBAR_INK, drawn)).toBeCloseTo(10.37, 1)
+  it('leaves the sidebar literal ink behind with the column that binds it', () => {
+    // The chip no longer lives in the sidebar subtree, so the ink that column
+    // pins for its dark ground would be near-white on the card. That pair is
+    // kept here as the ratio it measured, so a later edit cannot reintroduce it.
+    expect(contrast(SIDEBAR_INK, CARD_GROUND)).toBeCloseTo(1.1, 1)
+    expect(contrast(SIDEBAR_INK, CARD_GROUND)).toBeLessThan(AA)
+    expect(css).not.toContain('--dsw-alias-sidebar')
   })
 
-  it('pins each pairing the fix keeps apart, and the two ratios that shipped as the defect', () => {
-    // The pairings after the fix: the card inherits the sidebar's ink over the
-    // fill that ink was bound for, and the portaled dialog takes one scheme's
-    // ink over that scheme's surface in both preferences.
-    expect(contrast(SIDEBAR_INK, SIDEBAR_GROUND)).toBeCloseTo(14.07, 1)
+  it('pins each pairing the palette keeps apart, and the ratio that shipped as the defect', () => {
+    // The palette takes one scheme's ink over that scheme's surface in both
+    // preferences, and the defect ratio stays pinned as what it measured.
     expect(contrast(DIALOG_INK.light.primary, DIALOG_SURFACE.light)).toBeGreaterThanOrEqual(AA)
     expect(contrast(DIALOG_INK.dark.primary, DIALOG_SURFACE.dark)).toBeGreaterThanOrEqual(AA)
     expect(contrast(DIALOG_INK.light.primary, DIALOG_SURFACE.light)).toBeCloseTo(16.91, 1)
     expect(contrast(DIALOG_INK.dark.primary, DIALOG_SURFACE.dark)).toBeCloseTo(14.6, 1)
-    // The pairings that shipped as the defect, kept as the ratios they were: the
-    // sidebar's tertiary ink on the menu surface the list inherited, and the
-    // sidebar's primary ink on the layer token the entry used to claim.
     expect(contrast([166, 184, 172], DEFECT_LIST_SURFACE)).toBeCloseTo(1.73, 1)
     expect(contrast([166, 184, 172], DEFECT_LIST_SURFACE)).toBeLessThan(AA)
-    expect(contrast(SIDEBAR_INK, [255, 255, 255])).toBeCloseTo(1.1, 1)
-    expect(contrast(SIDEBAR_INK, [255, 255, 255])).toBeLessThan(AA)
   })
 
   it('leaves the state word on the ink a label alias supplies, not the dot colour', () => {
@@ -231,4 +207,41 @@ describe('ModulePicker.module.css contrast', () => {
       }
     }
   })
+
+  it('draws the scope box from the theme tokens the client uses for a checked box', () => {
+    // jsdom resolves no custom properties, so the declarations are what a spec
+    // can hold. The box is a real checkbox: its checked fill is the token the
+    // theme pairs with the ground the dialog draws, never a literal.
+    const box = declarationsFor(pickerCss, '.optionCheck')
+    expect(box?.get('flex')).toBe('none')
+    expect(box?.get('width')).toBe('14px')
+    expect(box?.get('height')).toBe('14px')
+    expect(box?.get('margin')).toBe('2px 0 0')
+    expect(box?.get('accent-color')).toBe('var(--dsw-alias-button-primary-fill)')
+    expect(box?.get('cursor')).toBe('pointer')
+    // The three columns of a row, the box among them.
+    expect(declarationsFor(pickerCss, '.option')?.get('grid-template-columns')).toBe('auto auto minmax(0, 1fr)')
+    expect(pickerCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    expect(pickerCss).not.toMatch(/rgba?\(/)
+  })
 })
+
+/**
+ * Declarations of one selector rule in a sheet, keyed by property.
+ * @param sheet - the stylesheet text.
+ * @param selector - the exact selector, including its leading dot.
+ * @returns the rule's declarations, or undefined when the sheet has no such rule.
+ */
+function declarationsFor(sheet: string, selector: string): Map<string, string> | undefined {
+  const withoutComments = sheet.replace(/\/\*[\s\S]*?\*\//g, ' ')
+  const found = new Map<string, string>()
+  for (const [, selectorList = '', body = ''] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!selectorList.split(',').map(value => value.trim()).includes(selector)) continue
+    for (const part of body.split(';')) {
+      const colon = part.indexOf(':')
+      if (colon === -1) continue
+      found.set(part.slice(0, colon).trim(), part.slice(colon + 1).trim().replace(/\s+/g, ' '))
+    }
+  }
+  return found.size === 0 ? undefined : found
+}

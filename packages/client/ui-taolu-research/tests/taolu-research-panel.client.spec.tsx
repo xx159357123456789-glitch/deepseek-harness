@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 /**
- * The two workbench contributions as a user sees them: the sidebar-foot module
- * entry and the right panel's GBD page.
+ * The two workbench contributions as a user sees them: the composer's module
+ * chip and the right panel's GBD page.
  *
  * Props are fed directly — no render machinery — so each case is one piece of
- * real behavior. The foot's own cases cover the entry card: what it names, what
- * it exposes to assistive technology, and the rail form. The palette it opens,
- * its grouping, search, empty state, and keyboard model are
- * `module-picker.client.spec.tsx`. The panel's cases cover the input surface and
- * the run block. Copy is asserted through the shipped dictionary, bound through
- * the real locale runtime.
+ * real behavior. The chip's own cases cover the entry control: what it names and
+ * what it exposes to assistive technology. The palette it opens, its grouping,
+ * search, empty state, and keyboard model are `module-picker.client.spec.tsx`.
+ * The panel's cases cover the input surface and the run block. Copy is asserted
+ * through the shipped dictionary, bound through the real locale runtime.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -20,7 +19,10 @@ import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-ses
 import type { InputState } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
 import type { TaoluGbdPresentedRun, TaoluGbdProjection } from '@deepseek-ai/dsh-tool-gbd/types'
+import type { TaoluModulesProjection } from '@deepseek-ai/dsh-taolu-module-selection'
 import { ModuleNavigator, type ModuleNavigatorProps } from '../src/client/ModuleNavigator.tsx'
+import { paletteGroups } from '../src/client/ModulePicker.tsx'
+import { MODULE_LABEL_KEYS, TAOLU_MODULES } from '../src/client/modules.ts'
 import { TaoluResearchPanel, composerIsFree, type TaoluResearchPanelProps } from '../src/client/TaoluResearchPanel.tsx'
 import { en, zh } from '../src/client/locales.ts'
 
@@ -45,18 +47,14 @@ const enSeat = seat(en)
 const zhSeat = seat(zh)
 
 /**
- * The foot entry's accessible name: the copy the trigger states, substituted
- * through the same dictionary it renders from.
+ * The chip's accessible name: the copy the trigger states, read through the
+ * same dictionary it renders from.
  * @param dict - the dictionary the entry renders under.
  * @returns the entry's accessible name.
  */
 function triggerName(dict: Record<string, string>): string {
-  return dict['navigator.trigger']!
-    .replace('{module}', dict['module.gbd']!)
-    .replace('{availability}', dict['module.availability.connected']!)
+  return dict['navigator.chip.aria']!
 }
-
-const ZH_TRIGGER = triggerName(zh)
 
 /** A Session list state with or without a current Session. */
 function sessionList(current: SessionId | undefined): SessionListState {
@@ -93,6 +91,29 @@ function inputHook(input: InputState): TaoluResearchPanelProps['useInput'] {
   return ((selector: (value: InputState) => unknown) => selector(input)) as unknown as TaoluResearchPanelProps['useInput']
 }
 
+/**
+ * The `useProjection` seats the chip reads: the `taoluGbd` page projection and
+ * the `taoluModules` scope it draws its checkboxes from.
+ * @param latest - the projected GBD run, or null before any call.
+ * @param modules - the session's module scope, or undefined while the capability is absent.
+ * @param pending - whether a submitted scope has not been recorded yet.
+ * @returns the selector hook the props share declares.
+ */
+function navigatorProjections(
+  latest: TaoluGbdPresentedRun | null,
+  modules?: readonly string[],
+  pending = false,
+): ModuleNavigatorProps['useProjection'] {
+  return ((key: string, selector?: (value: unknown) => unknown) => {
+    const value = key === 'taoluGbd'
+      ? projection(latest)
+      : key === 'taoluModules' && modules !== undefined
+        ? { modules: [...modules], pending } satisfies TaoluModulesProjection
+        : undefined
+    return selector === undefined ? value : selector(value)
+  }) as unknown as ModuleNavigatorProps['useProjection']
+}
+
 /** The `useProjection` seat over the `taoluGbd` key. */
 function projectionHook(latest: TaoluGbdPresentedRun | null): TaoluResearchPanelProps['useProjection'] {
   return ((key: string, selector?: (value: unknown) => unknown) => {
@@ -123,20 +144,64 @@ const useTrajectory = ((selector: (value: unknown) => unknown) => selector({ ste
 /** The tab-information hook a tab body receives; this page no longer reads it. */
 const useTabInfo = (() => ({})) as unknown as TaoluResearchPanelProps['useTabInfo']
 
+/**
+ * The Session snapshot the chip's seat stands on: open, idle, and empty.
+ *
+ * The chip reads none of it; the seat it renders in is Session-bound, so a
+ * plausible snapshot is what makes the composed props the row's own.
+ */
+const IDLE_SESSION = {
+  sessionId: SESSION_ID,
+  queue: [],
+  pendingSubmissions: [],
+  running: false,
+  subagent: null,
+  removed: false,
+  openState: 'open',
+  openError: null,
+  hasMore: false,
+  loadingOlder: false,
+  promptError: null,
+  blank: false,
+  lastAgentError: null,
+  promptAttempted: false,
+  awaitingFirstTurn: false,
+} satisfies SessionSnapshot
+
+/**
+ * The chip's props: every opener injected, a current Session, and one seat.
+ *
+ * The chip reads no Session state — it is a neutral selector and its verbs
+ * come from inject — so the Session seats stand in for the row the
+ * seat renders under, and the cast carries the global seats the framework also
+ * hands every component.
+ * @param overrides - the prop overrides one case needs.
+ * @returns the composed chip props.
+ */
 function navigatorProps(overrides: Partial<ModuleNavigatorProps> = {}): ModuleNavigatorProps {
   return {
-    wide: true,
     onOpenGbd: vi.fn(),
     onOpenQa: vi.fn(),
     onOpenLit: vi.fn(),
+    onOpenScheme: vi.fn(),
+    onOpenGeo: vi.fn(),
+    onOpenCohortDictionary: vi.fn(),
+    onOpenMimic: vi.fn(),
+    onOpenFaers: vi.fn(),
+    onOpenMr: vi.fn(),
+    onOpenNetworkPharmacology: vi.fn(),
+    setModules: vi.fn(),
     t: enSeat,
+    useSession: sessionHook(IDLE_SESSION),
+    sessionId: SESSION_ID,
+    useProjection: projectionHook(null),
     useSessions: sessionsHook(sessionList(SESSION_ID)),
     usePanelInfo,
     useResource,
     useSessionPendingInteraction,
     useWorkspaces,
     ...overrides,
-  }
+  } as ModuleNavigatorProps
 }
 
 /** The `disabled` state of one button, read off the element itself. */
@@ -144,7 +209,7 @@ function disabled(name: string): boolean {
   return (screen.getByRole('button', { name }) as HTMLButtonElement).disabled
 }
 
-/** The foot's one trigger. */
+/** The chip's one trigger. */
 function trigger(dict: Record<string, string> = en): HTMLButtonElement {
   return screen.getByRole('button', { name: triggerName(dict) }) as HTMLButtonElement
 }
@@ -153,8 +218,8 @@ describe('ModuleNavigator', () => {
   it('renders one card, not a button per registry module', () => {
     render(<ModuleNavigator {...navigatorProps()} />)
 
-    // One control for nine modules: no grid, and no second control inside the
-    // card — the palette opens from this button alone.
+    // One control for ten modules: no grid, and no second control inside the
+    // chip — the palette opens from this button alone.
     expect(screen.getAllByRole('button')).toHaveLength(1)
     const entry = trigger()
     expect(entry.getAttribute('aria-haspopup')).toBe('dialog')
@@ -165,108 +230,150 @@ describe('ModuleNavigator', () => {
     expect(screen.queryByRole('list')).toBeNull()
   })
 
-  it('names the default module with its availability and the module count', () => {
+  it('renders one neutral module selector in a single compact chip', () => {
     render(<ModuleNavigator {...navigatorProps()} />)
 
     const entry = trigger()
-    // The default module is a registry fact; the foot cannot read which page the
-    // right column shows, so the entry never says "current".
-    expect(entry.getAttribute('aria-label')).toBe('GBD feasibility (Connected). Change the research module')
-    expect(entry.getAttribute('title')).toBe('Open GBD feasibility in the right panel')
-    // The card states the label, the module, its state in a word, the count, and
-    // the change affordance — all inside the one button.
-    const text = entry.textContent ?? ''
-    expect(text).toContain('Work page')
-    expect(text).toContain('GBD feasibility')
-    expect(text).toContain('Connected')
-    expect(text).toContain('9 of 9 modules connected')
-    expect(text).toContain('Change module')
+    // The chip is the way into a palette that lists every module: it names no
+    // module — not the default, not the shown page — and never claims a run
+    // scope. The instruction rides the accessible name rather than widening a
+    // control that shares the composer's tool row.
+    expect(entry.getAttribute('aria-label')).toBe('Choose a research module to open in the right panel')
+    expect(entry.getAttribute('title')).toBe('Choose a research module to open in the right panel')
+    expect(entry.textContent).toBe('Module')
+    expect(entry.querySelectorAll('svg')).toHaveLength(2)
   })
 
-  it('opens the palette from the card and reports it as expanded', () => {
+  it('opens the palette from the chip and reports it as expanded', () => {
     render(<ModuleNavigator {...navigatorProps()} />)
 
     fireEvent.click(trigger())
 
     expect(trigger().getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('dialog')).toBeTruthy()
-    // Clicking again closes it: the card is a toggle, not an opener only.
+    // Clicking again closes it: the chip is a toggle, not an opener only.
     fireEvent.click(trigger())
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(trigger().getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('refuses every module while no Session is current', () => {
-    const onOpenGbd = vi.fn()
-    const onOpenQa = vi.fn()
-    const onOpenLit = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({
-      onOpenGbd,
-      onOpenQa,
-      onOpenLit,
-      useSessions: sessionsHook(sessionList(undefined)),
-    })} />)
+  it('offers the scheme-design page as a row the chip can open', () => {
+    const onOpenScheme = vi.fn()
+    render(<ModuleNavigator {...navigatorProps({ onOpenScheme })} />)
+    fireEvent.click(trigger())
 
-    const entry = trigger()
-    expect(entry.getAttribute('title')).toBe('Select a session before opening a research module')
-    fireEvent.click(entry)
-    // The palette still shows every module — it is the rows that refuse, so the
-    // refusal is legible instead of silent.
-    for (const name of ['GBD feasibility', 'Scheme answers', 'Bibliometrics', 'MIMIC feasibility']) {
-      expect(screen.getByRole('option', { name: new RegExp(`^${name}`) }).getAttribute('aria-disabled')).toBe('true')
-    }
-    fireEvent.click(screen.getByRole('option', { name: /^GBD feasibility/ }))
-    expect(onOpenGbd).not.toHaveBeenCalled()
-    expect(onOpenQa).not.toHaveBeenCalled()
-    expect(onOpenLit).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    // The page-only module's page is this workbench's own: its row is openable,
+    // and the verb the chip injects opens it without any Host capability.
+    const scheme = screen.getByRole('option', { name: /^Scheme design/ })
+    expect(scheme.getAttribute('aria-disabled')).toBe('false')
+    fireEvent.click(scheme)
+    expect(onOpenScheme).toHaveBeenCalledExactlyOnceWith()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('draws the wide card with the default module name and state in full', () => {
+  it('opens every module in the registry, because every one of them owns a page', () => {
+    // The composer tool row is Session-scoped, so the chip never renders without
+    // a Session and the palette carries no Session-less refusal; the opener map
+    // alone decides a row. The shipped composition injects one verb per page, so
+    // every registry row is openable and none is left disabled.
+    const groups = paletteGroups(TAOLU_MODULES, '', {
+      gbd: () => {},
+      qa: () => {},
+      bibliometrics: () => {},
+      'scheme-design': () => {},
+      geo: () => {},
+      'cohort-dictionary': () => {},
+      mimic: () => {},
+      faers: () => {},
+      mr: () => {},
+      'network-pharmacology': () => {},
+    }, enSeat)
+
+    const openable = new Set(TAOLU_MODULES.map(module => module.id))
+    const rows = groups.flatMap(entry => entry.rows)
+    expect(rows).toHaveLength(TAOLU_MODULES.length)
+    expect(openable.size).toBe(TAOLU_MODULES.length)
+    for (const row of rows) expect(row.disabled).toBe(false)
+  })
+
+  it('draws the neutral selector in the Chinese dictionary', () => {
     render(<ModuleNavigator {...navigatorProps({ t: zhSeat })} />)
 
     const entry = trigger(zh)
-    // The 270px sidebar has room for the default module's name, its state, the
-    // count, and the change affordance; the other eight names belong to the
-    // palette behind it.
-    expect(entry.textContent).toContain('GBD 可行性')
-    expect(entry.textContent).toContain('已接入')
-    expect(entry.textContent).toContain('工作页')
-    expect(entry.textContent).toContain('更换模块')
-    expect(entry.getAttribute('aria-label')).toBe(ZH_TRIGGER)
+    // The drawn word is the neutral selector; every module's own name belongs
+    // to the palette behind the chip.
+    expect(entry.textContent).toBe('模块')
+    expect(entry.getAttribute('aria-label')).toBe(triggerName(zh))
     expect(screen.queryByText('文献计量')).toBeNull()
+    expect(screen.queryByText('GBD 可行性')).toBeNull()
   })
 
-  it('draws the rail card as the glyph alone, with the same accessible name', () => {
-    render(<ModuleNavigator {...navigatorProps({ wide: false, t: zhSeat })} />)
-
-    const entry = trigger(zh)
-    // The rail keeps the glyph and nothing else: no name, no state word, no
-    // count, no change affordance, no dot.
-    expect(entry.querySelectorAll('svg')).toHaveLength(1)
-    expect(entry.textContent).toBe('')
-    expect(entry.getAttribute('aria-label')).toBe(ZH_TRIGGER)
-    fireEvent.click(entry)
-    expect(screen.getByRole('dialog')).toBeTruthy()
-  })
-
-  it('states the default module as a default and offers no control over a run scope', () => {
+  it('states the default page as a default and offers no control over a run scope', () => {
     render(<ModuleNavigator {...navigatorProps({ t: zhSeat })} />)
 
-    // The entry names the default module; it never labels itself as this run's
-    // scope, and nothing here can change a run's scope.
+    // The chip opens pages; it never labels itself as this run's scope, and
+    // nothing here can change a run's scope.
     expect(screen.queryByText(/本轮/)).toBeNull()
     expect(screen.queryByRole('button', { name: '调整范围' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Adjust scope' })).toBeNull()
   })
 
-  it('renders localized copy and states a connected availability in text', () => {
+  it('carries no per-module claim in the accessible name', () => {
     render(<ModuleNavigator {...navigatorProps({ t: zhSeat })} />)
 
-    // Every module is connected in this increment, and the card states it in a
-    // word beside the dot rather than in colour alone.
-    expect(screen.getByText('已接入')).toBeTruthy()
-    expect(screen.queryByText('未接入')).toBeNull()
+    // The chip is a neutral selector: no module name, no availability word, and
+    // nothing that can be read as this run's scope.
+    const entry = trigger(zh)
+    expect(entry.getAttribute('aria-label')).not.toContain('GBD')
+    expect(entry.getAttribute('aria-label')).not.toContain('已接入')
+    expect(entry.getAttribute('aria-label')).not.toContain('未接入')
+    expect(screen.queryByText(/本轮/)).toBeNull()
+  })
+
+  it('draws the scope the projection reports, and submits the replacement set it builds', () => {
+    const setModules = vi.fn()
+    const onOpenGbd = vi.fn()
+    render(<ModuleNavigator {...navigatorProps({
+      useProjection: navigatorProjections(null, ['gbd', 'geo']),
+      setModules,
+      onOpenGbd,
+    })} />)
+    fireEvent.click(trigger())
+
+    // The projection is the one source of the drawn scope: the two modules it
+    // names are the two boxes that start checked.
+    const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[]
+    expect(boxes).toHaveLength(TAOLU_MODULES.length)
+    expect(boxes.filter(box => box.checked)).toHaveLength(2)
+    for (const id of ['gbd', 'geo'] as const) {
+      const box = screen.getByRole('checkbox', {
+        name: new RegExp(`^${en[MODULE_LABEL_KEYS[id]]}:`),
+      }) as HTMLInputElement
+      expect(box.checked).toBe(true)
+    }
+
+    // One click hands the Host the whole set, in navigator order, and takes the
+    // page-opening verb out of it: the box is not the row.
+    fireEvent.click(screen.getByRole('checkbox', {
+      name: new RegExp(`^${en[MODULE_LABEL_KEYS.mimic]}:`),
+    }))
+    expect(setModules).toHaveBeenCalledExactlyOnceWith('/modules gbd,geo,mimic')
+    expect(onOpenGbd).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('leaves every box inert, and unchecked by nothing, until a scope projection arrives', () => {
+    const setModules = vi.fn()
+    render(<ModuleNavigator {...navigatorProps({ setModules })} />)
+    fireEvent.click(trigger())
+
+    // An absent projection is the capability being absent: every module is
+    // listed checked, and no click can move a scope the Host does not hold.
+    const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[]
+    expect(boxes.every(box => box.checked)).toBe(true)
+    expect(boxes.every(box => box.disabled)).toBe(true)
+    fireEvent.click(boxes[0] as HTMLInputElement)
+    expect(setModules).not.toHaveBeenCalled()
   })
 })
 
@@ -373,7 +480,7 @@ describe('TaoluResearchPanel', () => {
     render(<TaoluResearchPanel {...panelProps()} />)
 
     expect(screen.getByRole('region', { name: 'Research module workspace' })).toBeTruthy()
-    expect(screen.getByText('GBD feasibility check')).toBeTruthy()
+    expect(screen.getByText('GBD database check')).toBeTruthy()
     // The module tag row is gone: which page the column shows is the
     // navigator's decision, and the tags were state that took no click.
     expect(screen.queryByRole('tablist')).toBeNull()
@@ -383,7 +490,7 @@ describe('TaoluResearchPanel', () => {
   it('states every read-only control of the check with its configured value', () => {
     render(<TaoluResearchPanel {...panelProps()} />)
 
-    expect(screen.getByText('GBD feasibility check')).toBeTruthy()
+    expect(screen.getByText('GBD database check')).toBeTruthy()
     expect(screen.getByText(/Check research feasibility quickly/)).toBeTruthy()
     // Search language: an inert control stating the deployment's detection.
     const language = screen.getByRole('combobox', { name: 'Search language' }) as HTMLSelectElement

@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-`dsh-taolu-web` 是 `dsh --profile taolu` 背后的产品层：[taolu 研究工作台](../../client/ui-taolu-research/README.zh.md)、其组合携带 taolu 工具的四个入口预设，以及本产品默认的智谱 GLM 路由。它在 `@deepseek-ai/dsh-web-app` 之后应用，重述 profile 的默认模型并插入浏览器名录行；工具行随附在预设里——预设私有的 GBD、文献与方案答疑行，加上 REQ-W3-005 对全部入口共享的六个研究模块行。部署输入全部来自环境，因为不存在机器级或仓库级默认值；`ZHIPU_API_KEY` 携带模型凭据。未设置或不可读取的输入会让其所在行在会话创建时失败，而不会转去读取别的东西。
+`dsh-taolu-web` 是 `dsh --profile taolu` 背后的产品层：[taolu 研究工作台](../../client/ui-taolu-research/README.zh.md)、其组合携带 taolu 工具的四个入口预设，以及本产品默认的智谱 GLM 路由。它在 `@deepseek-ai/dsh-web-app` 之后应用，重述 profile 的默认模型并插入浏览器名录行；工具行随附在预设里——预设私有的 GBD、文献与方案答疑行，加上 REQ-W3-005 对全部入口共享的六个研究模块行。部署输入全部来自环境，不存在机器级或仓库级默认值，`ZHIPU_API_KEY` 携带模型凭据。未设置或不可读取的输入会让其所在行在会话创建时失败。
 
 ## 目录
 

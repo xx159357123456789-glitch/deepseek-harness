@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The workbench's browser registration on the real slot registry: what `apply`
- * contributes, how the footer entry reaches the right column, and that disposal
- * leaves nothing behind.
+ * contributes, how the composer's module chip reaches the right column, and that
+ * disposal leaves nothing behind.
  *
  * The bench mounts this package through the shared client test runtime, with the
  * right column's two services stubbed — this package owns no part of that column,
@@ -12,20 +12,30 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { TAOLU_LIT_TOOL_NAME } from '@deepseek-ai/dsh-tool-literature/src/constants.ts'
 import type { SidebarRightTabDefinition, SidebarRightTabInjected } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import { apply, inject } from '../src/client/index.ts'
 import { provideEntryDependencies } from './entry-dependencies.client.ts'
 import { GBD_TOOL_NAME, GbdToolRow } from '../src/client/GbdToolRow.tsx'
-import { LIT_TOOL_NAME, LitToolRow } from '../src/client/LitToolRow.tsx'
-import { LitResearchPanel } from '../src/client/LitWorkspace.tsx'
+import { GEO_DATASET_TOOL_NAME } from '../src/client/geo-view.ts'
+import { LIT_TOOL_ROW_NAMES, LitToolRow } from '../src/client/LitToolRow.tsx'
+import { ModuleNavigator } from '../src/client/ModuleNavigator.tsx'
 import { QA_TOOL_NAMES, QaToolRow } from '../src/client/QaToolRow.tsx'
-import { QaResearchPanel } from '../src/client/QaWorkspace.tsx'
-import { TaoluResearchPanel } from '../src/client/TaoluResearchPanel.tsx'
-import { TAOLU_LIT_KIND, TAOLU_QA_KIND, TAOLU_RESEARCH_KIND } from '../src/client/modules.ts'
+import {
+  TAOLU_COHORT_KIND, TAOLU_FAERS_KIND, TAOLU_GEO_KIND, TAOLU_LIT_KIND, TAOLU_MIMIC_KIND, TAOLU_MR_KIND,
+  TAOLU_NETWORK_PHARMACOLOGY_KIND, TAOLU_QA_KIND, TAOLU_RESEARCH_KIND, TAOLU_SCHEME_KIND,
+} from '../src/client/modules.ts'
 
 const PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research'
 const QA_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-qa'
 const LIT_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-lit'
+const SCHEME_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-scheme'
+const GEO_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-geo'
+const COHORT_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-cohort-dictionary'
+const MIMIC_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-mimic'
+const FAERS_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-faers'
+const MR_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-mr'
+const NETPHARM_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-network-pharmacology'
 const runtimes = new Set<SlotTestRuntime>()
 
 /**
@@ -80,6 +90,8 @@ async function bench() {
   await runtime.declare({
     'sidebar.settings': { kind: 'single', scope: 'root' },
     'sidebar.footer.action': { kind: 'list', scope: 'root' },
+    // The Conversation shell's composer tool row, where the module chip lives.
+    'conversation.input.left': { kind: 'list', scope: 'session' },
     'sidebar.right.pane.tab': {
       kind: 'keyed',
       scope: 'session',
@@ -109,8 +121,16 @@ describe('apply', () => {
   it('registers every page type as a builtin page without a guide entry, and only one default', async () => {
     const b = await bench()
 
-    expect(b.definitions.map(definition => definition.id)).toEqual([PACKAGE_ID, QA_PACKAGE_ID, LIT_PACKAGE_ID])
-    const [gbd, qa, lit] = b.definitions as [SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition]
+    expect(b.definitions.map(definition => definition.id))
+      .toEqual([
+        PACKAGE_ID, QA_PACKAGE_ID, LIT_PACKAGE_ID, SCHEME_PACKAGE_ID, GEO_PACKAGE_ID, COHORT_PACKAGE_ID,
+        MIMIC_PACKAGE_ID, FAERS_PACKAGE_ID, MR_PACKAGE_ID, NETPHARM_PACKAGE_ID,
+      ])
+    const [gbd, qa, lit, scheme, geo, cohort, mimic, faers, mr, netpharm] = b.definitions as [
+      SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition,
+      SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition,
+      SidebarRightTabDefinition, SidebarRightTabDefinition,
+    ]
     expect(gbd.id).toBe(PACKAGE_ID)
     expect(gbd.kind).toBe(TAOLU_RESEARCH_KIND)
     expect(gbd.priority).toBe('builtin')
@@ -138,46 +158,131 @@ describe('apply', () => {
     expect(lit.defaultPage).toBe(false)
     expect(lit.title('sidebar://page/taolu-lit')).toBe('Bibliometrics')
 
+    expect(scheme.id).toBe(SCHEME_PACKAGE_ID)
+    expect(scheme.kind).toBe(TAOLU_SCHEME_KIND)
+    expect(scheme.priority).toBe('builtin')
+    expect(scheme.patterns).toBeUndefined()
+    expect(scheme.guide).toBeUndefined()
+    expect(scheme.defaultPage).toBe(false)
+    expect(scheme.title('sidebar://page/taolu-scheme')).toBe('Scheme design')
+
+    expect(geo.id).toBe(GEO_PACKAGE_ID)
+    expect(geo.kind).toBe(TAOLU_GEO_KIND)
+    expect(geo.priority).toBe('builtin')
+    expect(geo.patterns).toBeUndefined()
+    expect(geo.guide).toBeUndefined()
+    expect(geo.defaultPage).toBe(false)
+    expect(geo.title('sidebar://page/taolu-geo')).toBe('GEO data check')
+
+    expect(cohort.id).toBe(COHORT_PACKAGE_ID)
+    expect(cohort.kind).toBe(TAOLU_COHORT_KIND)
+    expect(cohort.priority).toBe('builtin')
+    expect(cohort.patterns).toBeUndefined()
+    expect(cohort.guide).toBeUndefined()
+    expect(cohort.defaultPage).toBe(false)
+    expect(cohort.title('sidebar://page/taolu-cohort')).toBe('Cohort dictionaries')
+
+    expect(mimic.id).toBe(MIMIC_PACKAGE_ID)
+    expect(mimic.kind).toBe(TAOLU_MIMIC_KIND)
+    expect(mimic.priority).toBe('builtin')
+    expect(mimic.patterns).toBeUndefined()
+    expect(mimic.guide).toBeUndefined()
+    expect(mimic.defaultPage).toBe(false)
+    expect(mimic.title('sidebar://page/taolu-mimic')).toBe('MIMIC feasibility')
+
+    expect(faers.id).toBe(FAERS_PACKAGE_ID)
+    expect(faers.kind).toBe(TAOLU_FAERS_KIND)
+    expect(faers.priority).toBe('builtin')
+    expect(faers.patterns).toBeUndefined()
+    expect(faers.guide).toBeUndefined()
+    expect(faers.defaultPage).toBe(false)
+    expect(faers.title('sidebar://page/taolu-faers')).toBe('FAERS signal precheck')
+
+    expect(mr.id).toBe(MR_PACKAGE_ID)
+    expect(mr.kind).toBe(TAOLU_MR_KIND)
+    expect(mr.priority).toBe('builtin')
+    expect(mr.patterns).toBeUndefined()
+    expect(mr.guide).toBeUndefined()
+    expect(mr.defaultPage).toBe(false)
+    expect(mr.title('sidebar://page/taolu-mr')).toBe('Mendelian randomization')
+
+    expect(netpharm.id).toBe(NETPHARM_PACKAGE_ID)
+    expect(netpharm.kind).toBe(TAOLU_NETWORK_PHARMACOLOGY_KIND)
+    expect(netpharm.priority).toBe('builtin')
+    expect(netpharm.patterns).toBeUndefined()
+    expect(netpharm.guide).toBeUndefined()
+    expect(netpharm.defaultPage).toBe(false)
+    expect(netpharm.title('sidebar://page/taolu-network-pharmacology')).toBe('Network-pharmacology precheck')
+
     await b.fiber.dispose()
     // Disposal unwinds the effects in reverse registration order.
-    expect(b.disposed).toEqual([LIT_PACKAGE_ID, QA_PACKAGE_ID, PACKAGE_ID])
+    expect(b.disposed)
+      .toEqual([
+        NETPHARM_PACKAGE_ID, MR_PACKAGE_ID, FAERS_PACKAGE_ID, MIMIC_PACKAGE_ID, COHORT_PACKAGE_ID, GEO_PACKAGE_ID,
+        SCHEME_PACKAGE_ID, LIT_PACKAGE_ID, QA_PACKAGE_ID, PACKAGE_ID,
+      ])
     b.definitions.length = 0
   })
 
-  it('contributes the navigator, every page body, and every tool row', async () => {
+  it('contributes the module chip, every page body, and every tool row', async () => {
     const b = await bench()
 
-    const footer = b.runtime.slots.entries('sidebar.footer.action')
-    expect(footer).toHaveLength(1)
-    expect(footer[0]!.options.id).toBe(TAOLU_RESEARCH_KIND)
-    expect(footer[0]!.locale).toBe('taoluResearch')
-
     const body = b.runtime.slots.entries('sidebar.right.pane.tab')
-    expect(body).toHaveLength(3)
-    const gbdBody = body.find(entry => entry.options.key === PACKAGE_ID)
-    const qaBody = body.find(entry => entry.options.key === QA_PACKAGE_ID)
-    const litBody = body.find(entry => entry.options.key === LIT_PACKAGE_ID)
-    expect(gbdBody?.component).toBe(TaoluResearchPanel)
-    expect(qaBody?.component).toBe(QaResearchPanel)
-    expect(litBody?.component).toBe(LitResearchPanel)
-    expect(body.map(entry => entry.locale)).toEqual(['taoluResearch', 'taoluResearch', 'taoluResearch'])
+    expect(body).toHaveLength(10)
+    // Each body is the strip wrapper around that page's own workspace: the
+    // strip is the pane's persistent module entry, and the wrapped component
+    // names the page it presents in its registration order. The slot stores the
+    // component opaquely, so the function's own name is read through a narrow
+    // local view rather than the slot's structural type.
+    for (const entry of body) {
+      const component = entry.component as { name?: string } | undefined
+      expect(component?.name).toBe('StripPane')
+    }
+    expect(body.map(entry => entry.options.key)).toEqual([
+      PACKAGE_ID, QA_PACKAGE_ID, LIT_PACKAGE_ID, SCHEME_PACKAGE_ID, GEO_PACKAGE_ID, COHORT_PACKAGE_ID,
+      MIMIC_PACKAGE_ID, FAERS_PACKAGE_ID, MR_PACKAGE_ID, NETPHARM_PACKAGE_ID,
+    ])
+    expect(body.map(entry => entry.locale)).toEqual([
+      'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch',
+      'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch',
+    ])
 
     await b.fiber.dispose()
     await b.runtime.flush()
     expect(b.runtime.slots.entries('sidebar.footer.action')).toHaveLength(0)
+    expect(b.runtime.slots.entries('conversation.input.left')).toHaveLength(0)
     expect(b.runtime.slots.entries('sidebar.right.pane.tab')).toHaveLength(0)
   })
 
-  it('owns the GBD wire name, the literature wire name, and every scheme-answer wire name', async () => {
+  it('occupies the composer tool row, not the sidebar foot', async () => {
+    const b = await bench()
+
+    // The sidebar foot keeps no module entry: the seat this package fills is the
+    // compact control row at the left of the composer.
+    expect(b.runtime.slots.entries('sidebar.footer.action')).toHaveLength(0)
+    const chip = b.runtime.slots.entries('conversation.input.left')
+    expect(chip).toHaveLength(1)
+    expect(chip[0]!.component).toBe(ModuleNavigator)
+    expect(chip[0]!.locale).toBe('taoluResearch')
+
+    await b.fiber.dispose()
+  })
+
+  it('owns the GBD wire name, the three literature wire names, and every scheme-answer wire name', async () => {
     const b = await bench()
 
     const rows = b.runtime.slots.entries('tool.call.toolview')
-    expect(rows).toHaveLength(2 + QA_TOOL_NAMES.length)
+    expect(rows).toHaveLength(1 + LIT_TOOL_ROW_NAMES.length + QA_TOOL_NAMES.length)
     const gbd = rows.find(entry => entry.options.key === GBD_TOOL_NAME)
     expect(gbd?.component).toBe(GbdToolRow)
-    const lit = rows.find(entry => entry.options.key === LIT_TOOL_NAME)
-    expect(lit?.component).toBe(LitToolRow)
-    expect(lit?.locale).toBe('taoluResearch')
+    for (const name of LIT_TOOL_ROW_NAMES) {
+      const lit = rows.find(entry => entry.options.key === name)
+      expect(lit?.component).toBe(LitToolRow)
+      expect(lit?.locale).toBe('taoluResearch')
+    }
+    // The single-tool name this package registered before the three-step flow
+    // occupies no row: its calls render as the generic card.
+    expect(rows.find(entry => entry.options.key === TAOLU_LIT_TOOL_NAME)).toBeUndefined()
     for (const name of QA_TOOL_NAMES) {
       const row = rows.find(entry => entry.options.key === name)
       expect(row?.component).toBe(QaToolRow)
@@ -189,11 +294,40 @@ describe('apply', () => {
     expect(b.runtime.slots.entries('tool.call.toolview')).toHaveLength(0)
   })
 
+  it('registers no page and no row for the GEO dataset search', async () => {
+    // The dataset search lives inside the existing GEO page: its tool row is
+    // drawn by no seat, and the page and body tallies above are the whole
+    // registration. This case is the place a second GEO page would fail.
+    const b = await bench()
+
+    expect(b.definitions.map(definition => definition.id)).toHaveLength(10)
+    expect(b.definitions.filter(definition => definition.id === GEO_PACKAGE_ID)).toHaveLength(1)
+    expect(b.definitions.some(definition => definition.id.includes('geo-dataset'))).toBe(false)
+    expect(b.runtime.slots.entries('sidebar.right.pane.tab')).toHaveLength(10)
+    expect(
+      b.runtime.slots.entries('tool.call.toolview')
+        .some(entry => entry.options.key === GEO_DATASET_TOOL_NAME),
+    ).toBe(false)
+
+    await b.fiber.dispose()
+  })
+
   it('opens the page kind each navigator verb names', async () => {
     const b = await bench()
 
-    const factory = b.runtime.slots.entries('sidebar.footer.action')[0]!.inject as (
-      () => { onOpenGbd: () => void; onOpenQa: () => void; onOpenLit: () => void }
+    const factory = b.runtime.slots.entries('conversation.input.left')[0]!.inject as (
+      () => {
+        onOpenGbd: () => void
+        onOpenQa: () => void
+        onOpenLit: () => void
+        onOpenScheme: () => void
+        onOpenGeo: () => void
+        onOpenCohortDictionary: () => void
+        onOpenMimic: () => void
+        onOpenFaers: () => void
+        onOpenMr: () => void
+        onOpenNetworkPharmacology: () => void
+      }
     )
     const verbs = factory()
     verbs.onOpenGbd()
@@ -202,6 +336,20 @@ describe('apply', () => {
     expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_QA_KIND)
     verbs.onOpenLit()
     expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_LIT_KIND)
+    verbs.onOpenScheme()
+    expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_SCHEME_KIND)
+    verbs.onOpenGeo()
+    expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_GEO_KIND)
+    verbs.onOpenCohortDictionary()
+    expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_COHORT_KIND)
+    verbs.onOpenMimic()
+    expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_MIMIC_KIND)
+    verbs.onOpenFaers()
+    expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_FAERS_KIND)
+    verbs.onOpenMr()
+    expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_MR_KIND)
+    verbs.onOpenNetworkPharmacology()
+    expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_NETWORK_PHARMACOLOGY_KIND)
 
     await b.fiber.dispose()
   })
@@ -212,6 +360,13 @@ describe('apply', () => {
     expect(b.runtime.ctx.locale.bind('taoluResearch')('page.aria')).toBe('Research module workspace')
     expect(b.runtime.ctx.locale.bind('taoluResearch')('qa.title')).toBe('Scheme answers')
     expect(b.runtime.ctx.locale.bind('taoluResearch')('lit.title')).toBe('Bibliometrics')
+    expect(b.runtime.ctx.locale.bind('taoluResearch')('scheme.title')).toBe('Scheme design')
+    expect(b.runtime.ctx.locale.bind('taoluResearch')('geo.title')).toBe('GEO data check')
+    expect(b.runtime.ctx.locale.bind('taoluResearch')('cohort.title')).toBe('Cohort dictionaries')
+    expect(b.runtime.ctx.locale.bind('taoluResearch')('mimic.title')).toBe('MIMIC feasibility')
+    expect(b.runtime.ctx.locale.bind('taoluResearch')('faers.title')).toBe('FAERS signal precheck')
+    expect(b.runtime.ctx.locale.bind('taoluResearch')('mr.title')).toBe('Mendelian randomization')
+    expect(b.runtime.ctx.locale.bind('taoluResearch')('netpharm.title')).toBe('Network-pharmacology precheck')
 
     await b.fiber.dispose()
   })

@@ -11,7 +11,7 @@ import type { ComponentType } from 'react'
 import { clsx } from 'clsx'
 import {
   IconBranchOutline16, IconBrowseOutline16, IconDataOutline16, IconDatabaseOutline16, IconGlobeOutline14,
-  IconGoalOutline16, IconQueueOutline14, IconQuestionOutline14, IconShieldOutline16,
+  IconGoalOutline16, IconListPenOutline16, IconQueueOutline14, IconQuestionOutline14, IconShieldOutline16,
   StateDot, type IconProps, type StateDotState,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TaoluGbdPresentedStatus } from '@deepseek-ai/dsh-tool-gbd/types'
@@ -52,6 +52,7 @@ const MODULE_GLYPHS = {
   faers: IconShieldOutline16,
   mr: IconBranchOutline16,
   'cohort-dictionary': IconQueueOutline14,
+  'scheme-design': IconListPenOutline16,
 } as const satisfies Record<TaoluModuleId, ComponentType<IconProps>>
 
 /**
