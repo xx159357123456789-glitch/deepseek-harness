@@ -62,13 +62,38 @@ describe('desktop auto-update environment', () => {
     }, 'win32', 'x64')).toThrow(/DOWNLOAD_PROD_COS_BUCKET/u)
   })
 
-  it('rejects a test download URL that is not an HTTPS origin', () => {
+  it('accepts a plain-HTTP LAN origin for the test deployment', () => {
+    expect(resolveDesktopAutoUpdateConfig({
+      DOWNLOAD_TEST_ORIGIN: 'http://192.168.90.77:3181',
+    }, 'win32', 'x64')).toEqual({
+      environment: 'test',
+      target: 'win-x64',
+      origin: 'http://192.168.90.77:3181',
+      publicUrl: 'http://192.168.90.77:3181/_/harness/desktop/stable/win-x64/',
+      keyPrefix: '_/harness/desktop/stable/win-x64',
+    })
+  })
+
+  it('rejects a test origin that carries a path, credentials, query, fragment, or unsupported protocol', () => {
     expect(() => resolveDesktopAutoUpdateConfig({
       DOWNLOAD_TEST_ORIGIN: 'https://desktop-updates.example.com/releases',
-    }, 'darwin', 'arm64')).toThrow(/HTTPS origin without a path/u)
+    }, 'darwin', 'arm64')).toThrow(/without a path/u)
     expect(() => resolveDesktopAutoUpdateConfig({
-      DOWNLOAD_TEST_ORIGIN: 'http://desktop-updates.example.com',
-    }, 'darwin', 'arm64')).toThrow(/HTTPS origin/u)
+      DOWNLOAD_TEST_ORIGIN: 'http://user:secret@192.168.90.77:3181',
+    }, 'win32', 'x64')).toThrow(/without a path/u)
+    expect(() => resolveDesktopAutoUpdateConfig({
+      DOWNLOAD_TEST_ORIGIN: 'http://192.168.90.77:3181/?channel=beta',
+    }, 'win32', 'x64')).toThrow(/without a path/u)
+    expect(() => resolveDesktopAutoUpdateConfig({
+      DOWNLOAD_TEST_ORIGIN: 'ftp://192.168.90.77:3181',
+    }, 'win32', 'x64')).toThrow(/HTTP or HTTPS origin/u)
+  })
+
+  it('keeps the production deployment on its fixed HTTPS origin even with a test-style HTTP origin present', () => {
+    expect(resolveDesktopAutoUpdateConfig({
+      DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+      DOWNLOAD_TEST_ORIGIN: 'http://192.168.90.77:3181',
+    }, 'win32', 'x64').publicUrl).toBe('https://download.deepseek.com/_/harness/desktop/stable/win-x64/')
   })
 
   it('rejects unknown deployments and targets', () => {

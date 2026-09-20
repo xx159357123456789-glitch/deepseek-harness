@@ -61,6 +61,29 @@ describe('desktop package-set selection', () => {
     ]))).toThrow(/omit @deepseek-ai\/dsh-desktop-host/u)
   })
 
+  it('rides a private bundle through the closure once its local distribution tarball is an input', () => {
+    const available = new Map<string, PackedDesktopPackage>([
+      ['@deepseek-ai/dsh', packed('@deepseek-ai/dsh', {
+        dependencies: { '@deepseek-ai/dsh-taolu-web': '^0.1.0' },
+      })],
+      ['@deepseek-ai/dsh-desktop-host', packed('@deepseek-ai/dsh-desktop-host', {
+        dependencies: { '@deepseek-ai/dsh': '^1.0.0' },
+      })],
+      ['@deepseek-ai/dsh-taolu-web', packed('@deepseek-ai/dsh-taolu-web', {
+        private: true,
+        dsh: { bundle: { patch: './cordis.patch.yml' } },
+        dependencies: { '@deepseek-ai/dsh-base': '^1.0.0' },
+      })],
+      ['@deepseek-ai/dsh-base', packed('@deepseek-ai/dsh-base')],
+    ])
+    expect(selectDesktopPackageClosure(available).map(entry => entry.manifest.name)).toEqual([
+      '@deepseek-ai/dsh',
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-desktop-host',
+      '@deepseek-ai/dsh-taolu-web',
+    ])
+  })
+
   it('requires the Desktop Host entry and its packaged overlay', () => {
     const files = [
       'package/lib/index.js',

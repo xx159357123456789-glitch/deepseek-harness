@@ -1,0 +1,11 @@
+{
+  "name": "@deepseek-ai/dsh-gateway",
+  "description": "Taolu knowledge-base gateway: serves skills, catalog lookups, and client-update version info on port 3181",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node --import tsx/esm src/gateway.ts"
+  }
+}

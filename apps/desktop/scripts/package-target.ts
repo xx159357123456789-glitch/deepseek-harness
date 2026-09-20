@@ -297,6 +297,15 @@ async function main(): Promise<void> {
     buildPaths.packedDsh,
   ], buildEnv, REPOSITORY_ROOT)
   await runPnpm(['run', 'release:pack', '--family', 'vendor', '--out', buildPaths.packedVendor], buildEnv, REPOSITORY_ROOT)
+  // Private dsh.bundle packages receive no registry tarball from the release
+  // families, so the distribution set that the package set consumes packs here.
+  await runPnpm([
+    'exec',
+    'tsx',
+    'scripts/release/pack-local-bundles.ts',
+    '--out',
+    buildPaths.packedBundles,
+  ], buildEnv, REPOSITORY_ROOT)
   rmSync(buildPaths.packedLandlock, { recursive: true, force: true })
   mkdirSync(buildPaths.packedLandlock, { recursive: true })
   await runPnpm(['--dir', 'native/system', 'run', 'build:ts'], buildEnv, REPOSITORY_ROOT)

@@ -97,26 +97,33 @@ function requiredEnvironmentValue(env, name) {
 }
 
 /**
- * Normalize an HTTPS origin and reject paths or credentials.
+ * Normalize a deployment-provided update origin. The test deployment may
+ * target a LAN gateway over plain HTTP; every deployment rejects paths,
+ * credentials, query strings, and fragments, and production never reads an
+ * origin from the environment (its fixed origin is HTTPS).
  * @param {string} value - Candidate origin.
  * @param {string} name - Environment variable used in diagnostics.
- * @returns {string} Normalized HTTPS origin without a trailing slash.
+ * @param {'test' | 'production'} environment - Deployment selecting the allowed protocols.
+ * @returns {string} Normalized origin without a trailing slash.
  */
-function httpsOrigin(value, name) {
+function deploymentOrigin(value, name, environment) {
+  const httpsOnly = environment !== 'test'
+  const allowed = httpsOnly ? 'HTTPS' : 'HTTP or HTTPS'
   let parsed
   try {
     parsed = new URL(value)
   }
   catch {
-    throw new Error(`desktop auto-update: ${name} must be an absolute HTTPS origin`)
+    throw new Error(`desktop auto-update: ${name} must be an absolute ${allowed} origin`)
   }
-  if (parsed.protocol !== 'https:'
+  const protocolAllowed = parsed.protocol === 'https:' || (!httpsOnly && parsed.protocol === 'http:')
+  if (!protocolAllowed
     || parsed.username !== ''
     || parsed.password !== ''
     || parsed.pathname !== '/'
     || parsed.search !== ''
     || parsed.hash !== '') {
-    throw new Error(`desktop auto-update: ${name} must be an absolute HTTPS origin without a path, credentials, query, or fragment`)
+    throw new Error(`desktop auto-update: ${name} must be an absolute ${allowed} origin without a path, credentials, query, or fragment`)
   }
   return parsed.origin
 }
@@ -127,7 +134,7 @@ function httpsOrigin(value, name) {
  * @param {NodeJS.Platform} platform - Target Node.js platform.
  * @param {string} arch - Target Node.js architecture.
  * @returns {{ environment: 'test' | 'production', target: 'mac-arm64' | 'mac-x64' | 'win-x64', origin: string, publicUrl: string, keyPrefix: string }} Resolved updater configuration.
- * @throws {Error} When the test deployment lacks a valid HTTPS origin.
+ * @throws {Error} When the test deployment lacks a valid HTTP or HTTPS origin.
  */
 export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
   const environment = resolveDesktopAutoUpdateEnvironment(env)
@@ -137,7 +144,7 @@ export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
   if (origin === undefined) {
     const { originEnvName } = deployment
     if (originEnvName === undefined) throw new Error('desktop auto-update: selected deployment has no origin')
-    origin = httpsOrigin(requiredEnvironmentValue(env, originEnvName), originEnvName)
+    origin = deploymentOrigin(requiredEnvironmentValue(env, originEnvName), originEnvName, environment)
   }
   const keyPrefix = `_/harness/desktop/stable/${target}`
   return {
@@ -155,7 +162,7 @@ export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
  * @param {NodeJS.Platform} platform - Target Node.js platform.
  * @param {string} arch - Target Node.js architecture.
  * @returns {{ environment: 'test' | 'production', target: 'mac-arm64' | 'mac-x64' | 'win-x64', origin: string, publicUrl: string, keyPrefix: string, bucket: string, secretIdEnvName: string, secretKeyEnvName: string }} Resolved upload configuration.
- * @throws {Error} When the selected deployment lacks a required origin or bucket, or the test origin is not HTTPS.
+ * @throws {Error} When the selected deployment lacks a required origin or bucket, or the test origin is not a valid HTTP or HTTPS origin.
  */
 export function resolveDesktopUploadConfig(env, platform, arch) {
   const update = resolveDesktopAutoUpdateConfig(env, platform, arch)
