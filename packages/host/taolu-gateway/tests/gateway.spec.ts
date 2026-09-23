@@ -144,7 +144,10 @@ async function boot(overrides: Record<string, unknown> = {}): Promise<string> {
     },
     tcga: { maxWorkbookBytes: 64 * 1024 * 1024, maxWorkbookRows: 100_000, maxRowColumns: 64, maxCellChars: 256 },
     qa: { maxTextChars: 30_000 },
-    geoDatasets: { maxLibraryBytes: 512 * 1024 * 1024, maxRecords: 200_000, maxTerms: 8, maxTermChars: 64, maxMatches: 20, cacheTtlMs: 3_600_000 },
+    geoDatasets: {
+      maxLibraryBytes: 512 * 1024 * 1024, maxRecords: 200_000, maxTerms: 8,
+      maxTermChars: 64, maxMatches: 20, cacheTtlMs: 3_600_000,
+    },
     ...overrides,
   }
   await writeFile(configPath, [

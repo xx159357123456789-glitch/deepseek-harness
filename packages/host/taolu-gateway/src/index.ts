@@ -107,20 +107,44 @@ export interface Config {
   /** Cohort dictionary read bounds. */
   readonly cohort: { maxFileBytes: number; maxRecords: number; maxQueryChars: number; maxMatches: number }
   /** GEO sample-mapping request bounds and identity headers. */
-  readonly geo: { ncbiEmail: string; requestTimeoutMs: number; cacheTtlMs: number; maxSamples: number; maxMatrixBytes: number; userAgent: string }
+  readonly geo: {
+    ncbiEmail: string
+    requestTimeoutMs: number
+    cacheTtlMs: number
+    maxSamples: number
+    maxMatrixBytes: number
+    userAgent: string
+  }
   /** GBD workbook read bounds and PubMed verification bounds. */
   readonly gbd: {
-    maxWorkbookBytes: number, maxWorkbookRows: number, maxRowColumns: number, maxCellChars: number
-    maxQueryChars: number, maxMatchCandidates: number, pubmedBaseUrl: string, pubmedRequestTimeoutMs: number
-    pubmedMaxRetries: number, pubmedMaxArticles: number, pubmedMaxTitleChars: number, pubmedMaxAbstractChars: number
-    pubmedMaxSourceChars: number, pubmedMaxResponseChars: number
+    maxWorkbookBytes: number
+    maxWorkbookRows: number
+    maxRowColumns: number
+    maxCellChars: number
+    maxQueryChars: number
+    maxMatchCandidates: number
+    pubmedBaseUrl: string
+    pubmedRequestTimeoutMs: number
+    pubmedMaxRetries: number
+    pubmedMaxArticles: number
+    pubmedMaxTitleChars: number
+    pubmedMaxAbstractChars: number
+    pubmedMaxSourceChars: number
+    pubmedMaxResponseChars: number
   }
   /** TCGA clinical workbook read bounds. */
   readonly tcga: { maxWorkbookBytes: number; maxWorkbookRows: number; maxRowColumns: number; maxCellChars: number }
   /** The qa endpoint's request-text bound. */
   readonly qa: { maxTextChars: number }
   /** GEO dataset index read bounds. */
-  readonly geoDatasets: { maxLibraryBytes: number; maxRecords: number; maxTerms: number; maxTermChars: number; maxMatches: number; cacheTtlMs: number }
+  readonly geoDatasets: {
+    maxLibraryBytes: number
+    maxRecords: number
+    maxTerms: number
+    maxTermChars: number
+    maxMatches: number
+    cacheTtlMs: number
+  }
 }
 
 const natural = () => z.natural().required()
@@ -209,7 +233,7 @@ export function apply(ctx: Context, config: Config): void {
     web: {
       fetch: async (request: { url: string }, signal?: AbortSignal) => {
         const response = await fetch(request.url, {
-          signal,
+          ...(signal !== undefined ? { signal } : {}),
           headers: { 'user-agent': `${GEO_CONFIG.userAgent} (PubMed verification)` },
         })
         const text = await response.text()
