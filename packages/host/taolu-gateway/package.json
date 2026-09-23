@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-host-taolu-gateway",
   "description": "Host gateway plugin: every taolu retrieval endpoint as webServer routes inside the always-on product process, replacing the retired standalone gateway app on 3181",
-  "version": "0.1.0",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },
