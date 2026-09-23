@@ -15,7 +15,7 @@
  *
  * Source plane: the Loader imports each row through this spec's own dynamic
  * import, so workspace packages resolve through the tsconfig path map to `src`.
- * Everything else is the product's own machinery — the shipped `dsh.profile`
+ * Everything else is the product's own machinery 鈥?the shipped `dsh.profile`
  * bundle tuple, the three patch files, the four `agent.cordis.yml`
  * compositions, and the module fallback a profile launch heals.
  */
@@ -150,8 +150,7 @@ const saved: Record<
   | 'TAOLU_MR_CATALOG_DIR'
   | 'TAOLU_NETPHARM_DATA_ROOT'
   | 'TAOLU_PRESET_ROOT'
-  | 'TAOLU_QA_SERVICE_ROOT'
-  | 'TAOLU_UPDATE_FEED_ROOT',
+  | 'TAOLU_QA_SERVICE_ROOT',
   string | undefined
 > = {
   DSH_HOME: undefined,
@@ -165,7 +164,6 @@ const saved: Record<
   TAOLU_NETPHARM_DATA_ROOT: undefined,
   TAOLU_PRESET_ROOT: undefined,
   TAOLU_QA_SERVICE_ROOT: undefined,
-  TAOLU_UPDATE_FEED_ROOT: undefined,
 }
 
 /** One booted product composition and the Harness home it owns. */
@@ -238,14 +236,6 @@ beforeAll(async () => {
   delete process.env.TAOLU_GBD_DATA_PATH
   delete process.env.TAOLU_QA_SERVICE_ROOT
 
-  // The desktop-update-feed row reads its feed root at patch application, so
-  // the value must exist before the product boots; an empty published feed is
-  // the honest "nothing published yet" state the feed routes answer with.
-  updateFeedRootParent = await mkdtemp(join(tmpdir(), 'taolu-entry-feed-'))
-  updateFeedRoot = join(updateFeedRootParent, 'installers')
-  await mkdir(updateFeedRoot, { recursive: true })
-  process.env.TAOLU_UPDATE_FEED_ROOT = updateFeedRoot
-
   const product = await bootProduct(PRESET_ROOT)
   ctx = product.ctx
   home = product.home
@@ -304,34 +294,26 @@ afterAll(async () => {
   const restored: (keyof typeof saved)[] = [
     'DSH_HOME', 'NCBI_CONTACT_EMAIL', 'TAOLU_COHORT_DICT_DIR', 'TAOLU_GBD_DATA_PATH',
     'TAOLU_GEO_LIBRARY_PATH', 'TAOLU_MIMIC_ICD_CODES_PATH', 'TAOLU_MIMIC_SQL_TEMPLATE_DIR', 'TAOLU_MR_CATALOG_DIR',
-    'TAOLU_NETPHARM_DATA_ROOT', 'TAOLU_PRESET_ROOT', 'TAOLU_QA_SERVICE_ROOT', 'TAOLU_UPDATE_FEED_ROOT',
+    'TAOLU_NETPHARM_DATA_ROOT', 'TAOLU_PRESET_ROOT', 'TAOLU_QA_SERVICE_ROOT',
   ]
   for (const name of restored) {
     if (saved[name] === undefined) Reflect.deleteProperty(process.env, name)
     else process.env[name] = saved[name]
   }
   if (home !== undefined) await rm(home, { recursive: true, force: true })
-  if (updateFeedRootParent !== undefined) await rm(updateFeedRootParent, { recursive: true, force: true })
 })
 
 /** The session Agent the tool registry routes an executor call through. */
 type SessionAgent = NonNullable<Parameters<typeof ctx.tools.execute>[0]['agent']>
 
-/** The feed root fixture directory and its removable temp parent. */
-let updateFeedRoot: string | undefined
-let updateFeedRootParent: string | undefined
-
-describe('the desktop-update-feed host row', () => {
-  // The composition here carries no `webServer` (the CLI app layer owns it),
-  // so the row's routes are proven over a real server in the plugin's own
-  // spec and end-to-end through the live product (PD-5). What this composition
-  // must pin is the wiring: the row ships in the patch and its package rides
-  // the bundle's dependencies, so a deployed taolu profile always mounts it.
-  it('declares the feed row and its package dependency in the shipped layer', async () => {
-    const patch = await readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
-    expect(patch).toContain('id: desktop-update-feed')
-    expect(patch).toContain("'@deepseek-ai/dsh-host-desktop-update-feed'")
-    expect(patch).toContain('TAOLU_UPDATE_FEED_ROOT')
+describe('the desktop-update-feed plugin package', () => {
+  // The feed ROW lives in the server deployment's profile patch
+  // (.dsh-taolu-home/profiles/taolu/cordis.patch.yml) 鈥?the desktop
+  // composition has no `webServer` (its transport is pipes, not HTTP), and a
+  // bundle-level row would leave the plugin pending there and fail the
+  // desktop boot. This layer ships the package dependency so the server
+  // profile's row resolves.
+  it('ships the feed plugin package dependency for the server deployment', async () => {
     const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as {
       dependencies: Record<string, string>
     }
@@ -464,7 +446,7 @@ describe('the module-scope row every entry carries', () => {
     // what an entry composition must prove here is that it names the row at
     // all, and the row's effect on a running session is the package's own REAL
     // composition spec. The row publishes no service, so it carries nothing
-    // beyond its id and plugin name — no realm, no config.
+    // beyond its id and plugin name 鈥?no realm, no config.
     for (const entry of ENTRY_IDS) {
       const composition = await readFile(join(PRESET_ROOT, entry, 'agent.cordis.yml'), 'utf8')
       const row = composition.split('\n- id: ').find(block => block.startsWith('taolu-module-selection'))
@@ -531,7 +513,7 @@ describe('the entry capability matrix', () => {
 
   it('refuses an entry whose deployment inputs are unset instead of composing it partially', async () => {
     // Both taolu rows validate their configured path at activation, so an unset
-    // variable fails the mount, naming the row and the key — never a session
+    // variable fails the mount, naming the row and the key 鈥?never a session
     // that answers from an empty source.
     await expect(mountEntry('shouqian')).rejects.toThrow(/taolu-gbd[\s\S]*dataPath must not be blank/u)
     await expect(mountEntry('fangan')).rejects.toThrow(/taolu-gbd[\s\S]*dataPath must not be blank/u)
@@ -579,13 +561,13 @@ describe('the entry capability matrix', () => {
     setEnv('TAOLU_GBD_DATA_PATH', workbookPath)
     const { agent } = await mountEntry('yunying')
 
-    // The registry resolves the name through the CALLER's view — `get(name,
-    // agent)` in `packages/core/tools/src/index.ts:1370` — and the dispatch
+    // The registry resolves the name through the CALLER's view 鈥?`get(name,
+    // agent)` in `packages/core/tools/src/index.ts:1370` 鈥?and the dispatch
     // stage turns an unresolved name into `ToolNotFoundError` before any tool
     // body runs (`:1536-1538`). A catalog that merely omits a schema is not
     // what refuses this call. Two callers reach the executor here: the session
     // that owns the composition, and one that names no agent at all and so
-    // reads the global layer — the same call a bypass would have to take.
+    // reads the global layer 鈥?the same call a bypass would have to take.
     const calls = [
       ['session agent', await executeTool(TAOLU_GBD_TOOL_NAME, agent)],
       ['no agent', await executeTool(TAOLU_GBD_TOOL_NAME, undefined)],
@@ -608,9 +590,9 @@ describe('the entry capability matrix', () => {
     // The call reached the definition and ran its body: the configured workbook
     // is this spec's placeholder, so the reader refuses it before any PubMed
     // request, and the same call is `UNKNOWN_TOOL` one entry over. The tool's
-    // OWN failure code is not assertable yet — `TaoluGbdError` is a bare
+    // OWN failure code is not assertable yet 鈥?`TaoluGbdError` is a bare
     // `Error` subclass (packages/taolu/tool-gbd/src/errors.ts:38), a known open
-    // defect — so this leans on the absence of the registry's identity plus the
+    // defect 鈥?so this leans on the absence of the registry's identity plus the
     // message, and should tighten to that code once the defect is fixed.
     expect(outcome.isError).toBe(true)
     expect(outcome.error?.info?.code).not.toBe('UNKNOWN_TOOL')

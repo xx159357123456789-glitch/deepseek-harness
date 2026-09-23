@@ -7,8 +7,8 @@
     `pnpm dsh --profile taolu --port 3180 --no-open`。host 不经命令行传递——
     taolu-web patch 的 webserver 行把绑定地址定为 0.0.0.0（有意的网络开放，
     浏览器令牌仍把关 UI），产品页、更新 feed、桌面更新器全部同端口直达，
-    lan-proxy 转发门退役。环境注入与 start-taolu-production.ps1 完全一致
-    （另含 TAOLU_UPDATE_FEED_ROOT），输出重定向到 taolu-3180.log /
+    lan-proxy 转发门退役。环境注入与 start-taolu-production.ps1 完全一致，
+    输出重定向到 taolu-3180.log /
     taolu-3180.log.err（两条 .gitignore 已忽略的运行日志）。
 
   幂等约定：端口已有监听 = 健康，直接跳过；绝不重复拉起，绝不误杀任何监听进程
@@ -155,8 +155,6 @@ function Set-TaoluEnvironment {
   $env:NCBI_CONTACT_EMAIL = 'taolu-presales@example.com'
   $env:TAOLU_QA_SERVICE_ROOT = 'D:\fady\qa-service'
   $env:TAOLU_SKILL_ROOT = 'D:\sqtl\assets\taolu\skills'
-  # 桌面更新 feed 的发布目录（desktop-update-feed 插件的 feedRoot，同值见 taolu-web patch）。
-  $env:TAOLU_UPDATE_FEED_ROOT = 'D:\sqtl\architect\launch\installers'
 }
 
 function Test-ProductHttpAlive {

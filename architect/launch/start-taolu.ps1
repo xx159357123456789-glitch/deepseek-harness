@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Launch the taolu (presales solution agent) product from this checkout.
 
@@ -140,11 +140,6 @@ if ([string]::IsNullOrWhiteSpace($env:TAOLU_SKILL_ROOT)) {
 if (-not (Test-Path -LiteralPath $env:TAOLU_SKILL_ROOT)) {
   Write-Warning "start-taolu: TAOLU_SKILL_ROOT does not exist; business skills stay out of every entry's skill catalog."
 }
-
-# The desktop-update-feed row's feedRoot (strategy-C delivery): the always-on
-# product serves the installer feed from this directory. A missing directory
-# fails the row's mount loudly at launch, by design.
-$env:TAOLU_UPDATE_FEED_ROOT = 'D:\sqtl\architect\launch\installers'
 
 # The default model route resolves this credential per request. A missing key
 # does not stop the surface from starting, so warn instead of blocking.
