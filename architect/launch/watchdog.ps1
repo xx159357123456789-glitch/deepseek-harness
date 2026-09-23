@@ -159,11 +159,30 @@ function Set-TaoluEnvironment {
   $env:TAOLU_UPDATE_FEED_ROOT = 'D:\sqtl\architect\launch\installers'
 }
 
+function Test-ProductHttpAlive {
+  # 端口在监听 ≠ 服务活着：产品进程可能假死（事件循环被卡，TCP 层照常 Accept
+  # 但 HTTP 永不应答——2026-09-23 实测出现过）。探活必须打到 HTTP 层。
+  try {
+    $r = Invoke-WebRequest -Uri 'http://127.0.0.1:3180/api/version' -TimeoutSec 5 -UseBasicParsing
+    return ($r.StatusCode -eq 200)
+  }
+  catch {
+    return $false
+  }
+}
+
 function Ensure-Dsh {
   if (Test-PortListening -Port $PortDsh) {
     $listenPid = Get-ListenPid -Port $PortDsh
-    Write-WatchdogLog ('dsh(3180): listening already (pid=' + $listenPid + '); skip')
-    return $true
+    if (Test-ProductHttpAlive) {
+      Write-WatchdogLog ('dsh(3180): listening already (pid=' + $listenPid + '); skip')
+      return $true
+    }
+    # 假死：端口在但 HTTP 不应答。整树击杀（监听进程连同父链）后按缺端口路径
+    # 重新拉起——下一轮的"链活着就跳过"防重复闸不会挡路，因为树已被清空。
+    Write-WatchdogLog ('dsh(3180): HTTP hung while port listens (pid=' + $listenPid + '); killing tree for respawn')
+    taskkill /PID $listenPid /T /F | Out-Null
+    Start-Sleep -Seconds 3
   }
   if (Test-TaoluDshAlive) {
     Write-WatchdogLog 'dsh(3180): not listening but a taolu dsh process/chain is alive; skip (no duplicate spawn)'
