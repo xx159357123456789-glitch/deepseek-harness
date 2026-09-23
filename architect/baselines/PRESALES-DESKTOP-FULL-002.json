@@ -1,0 +1,95 @@
+{
+  "taskId": "PRESALES-DESKTOP-FULL-002",
+  "cwd": "D:\\sqtl",
+  "head": "5c379a0d4a709a37257314497e8fdbbc0e2ed018",
+  "porcelain": " M packages/bundle/taolu-web/cordis.patch.yml\n M packages/client/connection/src/browser-auth.ts\n M packages/client/connection/src/index.ts\n M packages/client/connection/tests/browser-auth.host.spec.ts\n?? architect/plans/PRESALES-DESKTOP-FULL-001.json\n?? architect/plans/PRESALES-DESKTOP-FULL-002.json\n",
+  "allow": [
+    "packages/host/taolu-gateway/",
+    "packages/taolu/tool-gbd/",
+    "packages/taolu/tool-qa/",
+    "packages/taolu/tool-mimic/",
+    "packages/taolu/tool-faers/",
+    "packages/taolu/tool-mr/",
+    "packages/taolu/tool-geo/",
+    "packages/taolu/tool-network-pharmacology/",
+    "packages/taolu/tool-cohort-dictionary/",
+    "packages/taolu/tool-geo-datasets/",
+    "packages/taolu/tool-tcga/",
+    "packages/taolu/tool-research-report/",
+    "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+    "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml",
+    "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml",
+    "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml",
+    "apps/desktop/src/main.ts",
+    "apps/desktop/scripts/package-target.ts",
+    "packages/bundle/taolu-web/package.json"
+  ],
+  "fingerprints": {
+    "packages/bundle/taolu-web/cordis.patch.yml": "4abd91f2dabd6cee6fdb14d34308b2fee848d111",
+    "packages/client/connection/src/browser-auth.ts": "9ef2a75e28344a46dfefcffe55603a0760820032",
+    "packages/client/connection/src/index.ts": "9572469e44f17df4b344a5a70e6ca81ce794fb58",
+    "packages/client/connection/tests/browser-auth.host.spec.ts": "566103e039e1ab2c4deb54745934e7b6724cb9ea"
+  },
+  "externalFingerprints": {
+    "packages/host/taolu-gateway/": {
+      "absent": true
+    },
+    "packages/taolu/tool-gbd/": {
+      "absent": true
+    },
+    "packages/taolu/tool-qa/": {
+      "absent": true
+    },
+    "packages/taolu/tool-mimic/": {
+      "absent": true
+    },
+    "packages/taolu/tool-faers/": {
+      "absent": true
+    },
+    "packages/taolu/tool-mr/": {
+      "absent": true
+    },
+    "packages/taolu/tool-geo/": {
+      "absent": true
+    },
+    "packages/taolu/tool-network-pharmacology/": {
+      "absent": true
+    },
+    "packages/taolu/tool-cohort-dictionary/": {
+      "absent": true
+    },
+    "packages/taolu/tool-geo-datasets/": {
+      "absent": true
+    },
+    "packages/taolu/tool-tcga/": {
+      "absent": true
+    },
+    "packages/taolu/tool-research-report/": {
+      "absent": true
+    },
+    "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml": {
+      "sha256": "fd93b51a58265daf6cd5b11d1f27bbeb58427b31323fedb6e8f8a3aba83ab0b0"
+    },
+    "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml": {
+      "sha256": "9daddb061d26eaa5788f9ab26542f74686a5f828b7db7ff097271fbc87554f50"
+    },
+    "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml": {
+      "sha256": "68c3109deb154f1c60d3f8b454f8961185d5fbb31fc18fb6f777ec00e497eb3f"
+    },
+    "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml": {
+      "sha256": "a5a01e9b10cf763922d310372ffeca05ee5938c051f13a747247eef651c81168"
+    },
+    "apps/desktop/src/main.ts": {
+      "sha256": "804e192c3d7d06ef4dd904ceac902011f59e42a8bb7515ebb565ef57e34f25ee"
+    },
+    "apps/desktop/scripts/package-target.ts": {
+      "sha256": "05fd6b546b15b46fbf6fcfdba049dd31de87ad0ec3048a485c8d818de38bf797"
+    },
+    "packages/bundle/taolu-web/package.json": {
+      "sha256": "37143e30311ca55282c93bcc6f0edfcc80191f8d421eb30991c42cc08f096e9b"
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\PRESALES-DESKTOP-FULL-002.json",
+  "planDigest": "6e3d80e908199499621f00b1077cdccc5786668bc880b50dc0588b3ccd27abff",
+  "createdAt": "2026-09-23T14:47:40.369Z"
+}

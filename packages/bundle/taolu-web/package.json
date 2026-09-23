@@ -24,8 +24,12 @@
     "lib/index.js",
     "cordis.patch.yml",
     "presets/",
+    "skills/",
     "lib/types/**/*.d.ts"
   ],
+  "scripts": {
+    "pack:skills": "node -e \"const fs=require('node:fs');fs.mkdirSync('skills',{recursive:true});const src='../../../assets/taolu/skills';let n=0;for(const f of fs.readdirSync(src)){if(f.endsWith('.md')){fs.copyFileSync(src+'/'+f,'skills/'+f);n++}}if(n===0)throw new Error('taolu-web pack:skills: no skill markdown found in '+src)\""
+  },
   "license": "MIT",
   "dsh": {
     "bundle": {

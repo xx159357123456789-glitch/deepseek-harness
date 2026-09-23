@@ -361,6 +361,13 @@ export interface ConnectionConfig {
    * bind. An entry that is not a bare, canonical authority fails plugin load.
    */
   trustedHosts?: string[]
+  /**
+   * Browser-session authentication mode. Default `'token-cookie'`: per-process
+   * launch token plus signed cookie. `'open'` trusts every request with no
+   * token or cookie, for a LAN-exposed business port whose operator accepts
+   * unauthenticated use; the /api Host/Origin fence applies in both modes.
+   */
+  browserAuth?: 'token-cookie' | 'open'
   /** Absolute browser-session lifetime in days. Default: 30. */
   cookieMaxAgeDays?: number
   /** Maximum buffered JSON body for every `/api` request. Default: 300 MiB. */

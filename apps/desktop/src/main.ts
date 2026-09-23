@@ -1,5 +1,6 @@
 /** Electron shell: desktop project ownership, custom protocol, windows, and lifecycle. */
 
+import { existsSync, readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,6 +41,66 @@ async function showEmergencyDocument(window: BrowserWindow, message: string): Pr
   const url = `data:text/html;charset=utf-8,${encodeURIComponent(document)}`
   emergencyPages.set(window, { url, message, busy: false })
   await window.loadURL(url)
+}
+
+/** Filesystem operations the packaged product environment loader needs. */
+export interface BundledProductEnvironmentProbe {
+  exists(path: string): boolean
+  read(path: string): string
+}
+
+const nodeFilesystemProbe: BundledProductEnvironmentProbe = {
+  exists: path => existsSync(path),
+  read: path => readFileSync(path, 'utf8'),
+}
+
+/**
+ * Seed the environment from packaged product resources: line-based
+ * KEY=VALUE pairs from `<resourcesPath>/taolu-product.env` plus the preset
+ * and skill directories inside the bundled dsh runtime. Existing values win,
+ * and every step is best-effort — an unreadable or absent resource leaves the
+ * desktop usable for non-taolu profiles.
+ * @param resourcesPath - Electron resources directory; a development tree has no product file.
+ * @param env - Environment to seed; modified in place.
+ * @param probe - Filesystem operations, injectable for tests.
+ * @returns Nothing; failures skip only the affected variable.
+ */
+export function applyBundledProductEnvironment(
+  resourcesPath: string,
+  env: NodeJS.ProcessEnv,
+  probe: BundledProductEnvironmentProbe = nodeFilesystemProbe,
+): void {
+  const assignDefault = (key: string, value: string): void => {
+    if (env[key] === undefined || env[key] === '') env[key] = value
+  }
+  const productEnv = join(resourcesPath, 'taolu-product.env')
+  try {
+    if (probe.exists(productEnv)) {
+      for (const line of probe.read(productEnv).split(/\r?\n/u)) {
+        if (line.startsWith('#')) continue
+        const separator = line.indexOf('=')
+        if (separator <= 0) continue
+        assignDefault(line.slice(0, separator).trim(), line.slice(separator + 1))
+      }
+    }
+  } catch { /* an unreadable product file must not block desktop startup */ }
+  const bundleRoot = join(resourcesPath, 'dsh', 'node_modules', '@deepseek-ai', 'dsh-taolu-web')
+  const bundledRoots: readonly (readonly [key: string, leaf: string])[] = [
+    ['TAOLU_PRESET_ROOT', 'presets'],
+    ['TAOLU_SKILL_ROOT', 'skills'],
+  ]
+  for (const [key, leaf] of bundledRoots) {
+    try {
+      const candidate = join(bundleRoot, leaf)
+      if (probe.exists(candidate)) assignDefault(key, candidate)
+    } catch { /* a missing bundled root leaves the variable unset */ }
+  }
+}
+
+// Seed before any module reads product environment fields and before the
+// backend Host process inherits this environment at spawn time.
+if (typeof process.resourcesPath === 'string') {
+  applyBundledProductEnvironment(process.resourcesPath, process.env)
 }
 
 protocol.registerSchemesAsPrivileged([{

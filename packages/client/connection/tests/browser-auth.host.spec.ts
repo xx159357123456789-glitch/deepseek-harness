@@ -247,4 +247,14 @@ describe('BrowserAuth', () => {
     await expect(createAuth(new RecordCredentials(), Number.MAX_SAFE_INTEGER))
       .rejects.toThrow(/safe timestamp range/u)
   })
+
+  it('trusts every request in open mode without a token or cookie', () => {
+    const auth = BrowserAuth.createOpen()
+    expect(auth.authenticatedUrl('http://127.0.0.1:3180')).toBe('http://127.0.0.1:3180')
+    const allowed = response()
+    expect(auth.authorizeIndex(request('/', '192.168.90.77:3180'), allowed.value)).toBe(true)
+    expect(allowed.state).toEqual({})
+    expect(auth.isAuthenticated(request('/', '192.168.90.77:3180'))).toBe(true)
+    expect(auth.isAuthenticated({ headers: {} })).toBe(true)
+  })
 })

@@ -1,0 +1,54 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../../vendor/schemastery"
+    },
+    {
+      "path": "../webserver"
+    },
+    {
+      "path": "../../taolu/nhanes-dictionary"
+    },
+    {
+      "path": "../../taolu/tool-cohort-dictionary"
+    },
+    {
+      "path": "../../taolu/tool-faers"
+    },
+    {
+      "path": "../../taolu/tool-gbd"
+    },
+    {
+      "path": "../../taolu/tool-geo"
+    },
+    {
+      "path": "../../taolu/tool-geo-datasets"
+    },
+    {
+      "path": "../../taolu/tool-mimic"
+    },
+    {
+      "path": "../../taolu/tool-mr"
+    },
+    {
+      "path": "../../taolu/tool-network-pharmacology"
+    },
+    {
+      "path": "../../taolu/tool-qa"
+    }
+  ]
+}

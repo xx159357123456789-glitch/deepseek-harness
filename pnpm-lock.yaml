@@ -6927,6 +6927,52 @@ importers:
         specifier: workspace:^
         version: link:../../typert/protocol
 
+  packages/host/taolu-gateway:
+    dependencies:
+      '@deepseek-ai/dsh-nhanes-dictionary':
+        specifier: workspace:^
+        version: link:../../taolu/nhanes-dictionary
+      '@deepseek-ai/dsh-tool-cohort-dictionary':
+        specifier: workspace:^
+        version: link:../../taolu/tool-cohort-dictionary
+      '@deepseek-ai/dsh-tool-faers':
+        specifier: workspace:^
+        version: link:../../taolu/tool-faers
+      '@deepseek-ai/dsh-tool-gbd':
+        specifier: workspace:^
+        version: link:../../taolu/tool-gbd
+      '@deepseek-ai/dsh-tool-geo':
+        specifier: workspace:^
+        version: link:../../taolu/tool-geo
+      '@deepseek-ai/dsh-tool-geo-datasets':
+        specifier: workspace:^
+        version: link:../../taolu/tool-geo-datasets
+      '@deepseek-ai/dsh-tool-mimic':
+        specifier: workspace:^
+        version: link:../../taolu/tool-mimic
+      '@deepseek-ai/dsh-tool-mr':
+        specifier: workspace:^
+        version: link:../../taolu/tool-mr
+      '@deepseek-ai/dsh-tool-network-pharmacology':
+        specifier: workspace:^
+        version: link:../../taolu/tool-network-pharmacology
+      '@deepseek-ai/dsh-tool-qa':
+        specifier: workspace:^
+        version: link:../../taolu/tool-qa
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/cordis-plugin-loader':
+        specifier: workspace:^
+        version: link:../../../vendor/loader
+      '@deepseek-ai/dsh-host-webserver':
+        specifier: workspace:^
+        version: link:../webserver
+
   packages/host/webserver:
     dependencies:
       '@deepseek-ai/schemastery':

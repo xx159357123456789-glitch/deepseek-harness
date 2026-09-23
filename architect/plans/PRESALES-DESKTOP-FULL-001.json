@@ -1,0 +1,150 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "插件 spec + 经 3180 的 curl 输出",
+      "id": "GW-S1",
+      "layer": "L2",
+      "scenario": "taolu-gateway 宿主插件在产品进程内服务全部检索端点（nhanes/mr/netpharm/geo-gse/gbd/cohort/mimic/faers/tcga + 新增 qa/geo-datasets/research-report），与 desktop-update-feed 同模式；经 3180 实测各端点返回真实数据"
+    },
+    {
+      "evidence": "每个工具包的 spec 红绿输出",
+      "id": "RM-S1",
+      "layer": "L2",
+      "scenario": "每个调研工具支持双模式：gatewayUrl 非空 → 远程模式（HTTP 调 3180，无本地路径校验）；gatewayUrl 空 → 现行本地模式零变更；同一预设文件在服务器（本地模式）与桌面端（远程模式）都能建会话"
+    },
+    {
+      "evidence": "打包产物解包验证 + 同事机器实测",
+      "id": "ZC-S1",
+      "layer": "L3",
+      "scenario": "桌面安装包零配置：智谱密钥随包内嵌、预设与技能从包内解析、TAOLU_GATEWAY_URL 固定指向 192.168.90.77:3180；同事机器安装后无任何密钥/令牌/路径输入环节，直接建会话使用"
+    },
+    {
+      "evidence": "typecheck 与聚焦测试输出",
+      "id": "TC-S1",
+      "layer": "L2",
+      "scenario": "全仓 typecheck 绿；受影响包聚焦测试全绿；服务器 3180 本地模式行为零回归"
+    },
+    {
+      "evidence": "同事机器版本号截图/升级日志",
+      "id": "U-S2",
+      "layer": "L4",
+      "scenario": "发布 0.1.6 后：已装 0.1.5-rc.2 的同事机器自动升级成功，新版零配置可用（含调研八模块与答疑，数据经 3180）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "evidence": "插件代码 + spec + curl",
+      "id": "GA-1",
+      "owner": "impl-gateway",
+      "action": "新建 packages/host/taolu-gateway 宿主插件：把 apps/gateway/src/gateway.ts 的全部检索端点移植为 webServer 路由（复用各 taolu 包业务逻辑），补齐缺失端点（qa、geo-datasets、research-report）；经服务器 profile patch 挂载（仅服务器，桌面不挂）"
+    },
+    {
+      "evidence": "逐包 spec 红绿",
+      "id": "GA-2",
+      "owner": "impl-tools",
+      "action": "调研工具双模式改造（gbd/qa/mimic/faers/mr/geo/netpharm/cohort/geo-datasets/tcga/research-report）：Config 增 gatewayUrl，远程模式免本地校验、执行改 HTTP；literature/bibliometrics 核实是否纯 PubMed 可留客户端",
+      "dependsOn": [
+        "GA-1"
+      ]
+    },
+    {
+      "evidence": "patch diff + 组合测试",
+      "id": "GA-3",
+      "owner": "impl-tools",
+      "action": "预设 agent.cordis.yml 各工具行增 gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''（同一文件服务器/桌面双用，四预设同改）",
+      "dependsOn": [
+        "GA-2"
+      ]
+    },
+    {
+      "evidence": "desktop diff + 打包产物验证",
+      "id": "GA-4",
+      "owner": "impl-desktop",
+      "action": "桌面端内嵌：打包时写密钥文件进 resources（不进 git）；main.ts 启动时设 ZHIPU_API_KEY/TAOLU_PRESET_ROOT（包内 presets）/TAOLU_SKILL_ROOT（包内 skills）/TAOLU_GATEWAY_URL；taolu-web 包 files 增 skills 并 prepack 拷贝",
+      "dependsOn": [
+        "GA-3"
+      ]
+    },
+    {
+      "evidence": "端到端命令与输出",
+      "id": "GA-5",
+      "owner": "architect",
+      "action": "重打包 0.1.6 → publish → 同事机器自动升级实测（U-S2）；服务器 3180 本地模式回归",
+      "dependsOn": [
+        "GA-4"
+      ]
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 3,
+    "newSchedulers": 0,
+    "productionFiles": 6,
+    "writingAgents": 3
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-gateway",
+      "path": "packages/host/taolu-gateway/",
+      "purpose": "网关宿主插件：全部检索端点为 webServer 路由（业务逻辑复用 taolu 包），仅服务器侧挂载"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-gbd/src/",
+      "purpose": "双模式：Config 增 gatewayUrl，远程执行改 HTTP（同型改造适用于 qa/mimic/faers/mr/geo/netpharm/cohort-dictionary/geo-datasets/tcga/research-report）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+      "purpose": "各工具行增 gatewayUrl 环境读取（四预设同改）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-desktop",
+      "path": "apps/desktop/src/main.ts",
+      "purpose": "启动时读取包内密钥文件并设 ZHIPU_API_KEY/TAOLU_PRESET_ROOT/TAOLU_SKILL_ROOT/TAOLU_GATEWAY_URL"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-desktop",
+      "path": "apps/desktop/scripts/package-target.ts",
+      "purpose": "打包时把构建机 ZHIPU_API_KEY 写入 resources（不进 git）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-desktop",
+      "path": "packages/bundle/taolu-web/package.json",
+      "purpose": "files 增 skills/，prepack 从 assets/taolu/skills 拷贝（技能随包）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "2026-09-23 用户三裁定（密钥内嵌/预设随包/C档完整网关化）立项。关键事实已核实：预设工具行建会话时校验本地路径（fangan/agent.cordis.yml dataPath !!js env ?? ''，缺路径会话创建失败）→ 无'只聊天'捷径，C档为最小 coherent 单元，验证用户选择正确。网关端点已有半成品（apps/gateway 九端点可移植），工具侧按 CLIENT-GATEWAY-ARCHITECTURE.md 模式（业务逻辑上网关、客户端透传）。规模诚实评估：GA-2 约十一个包的 Config+执行+测试改造，为长杆，可并行分派；服务器本地模式必须零回归。"
+  },
+  "smallestAlternative": "不做网关化，同事改用 Web 版（零改造，功能全）——被用户否决：统一桌面端且零配置。",
+  "stopConditions": [
+    "服务器 3180 本地模式任何行为回归 → 停止修复后再继续",
+    "工具远程模式与本地模式行为不一致（同一查询结果不同）→ 停下对齐",
+    "需要把密钥写进 git 仓库 → 停止（密钥只经打包环境进产物，不入库）",
+    "某工具的业务逻辑无法在网关侧执行（如强依赖浏览器环境）→ 停下报告改道方案"
+  ],
+  "taskId": "PRESALES-DESKTOP-FULL-001",
+  "title": "桌面端零配置全功能：密钥内嵌 + 预设/技能随包 + 完整网关化（C 档）",
+  "userConfirmation": "用户三项裁定（2026-09-23）：①同事统一只用桌面 App；②打开即用零配置，不允许密钥/令牌输入环节；③智谱密钥打进安装包（内部局域网接受提取风险）；④入口预设从安装包内自动解析；⑤C 档完整网关化：调研八模块与答疑在桌面端经 3180 服务器执行，数据不离开服务器。",
+  "userQuestion": "桌面端如何做到零配置全功能（密钥/预设/知识库全打通）？",
+  "userVisibleResult": "同事安装桌面 App 后零配置直接用：打开即售前方案 agent，能对话、答疑、跑调研八模块；所有数据和密钥来自 3180 服务器/安装包；发布 0.1.6 后已装客户端自动升级到全功能版。",
+  "whyNotSmaller": "预设工具行建会话即校验本地路径，无数据则无法建会话——密钥/预设/网关化互为前提，拆开任何一块桌面端都不可用。"
+}

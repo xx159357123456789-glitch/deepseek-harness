@@ -1,0 +1,241 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "插件 spec + 经 3180 的 curl 输出",
+      "id": "GW-S1",
+      "layer": "L2",
+      "scenario": "taolu-gateway 宿主插件在产品进程内服务全部检索端点（nhanes/mr/netpharm/geo-gse/gbd/cohort/mimic/faers/tcga + 新增 qa/geo-datasets/research-report）；经 3180 实测各端点返回真实数据"
+    },
+    {
+      "evidence": "每个工具包的 spec 红绿输出",
+      "id": "RM-S1",
+      "layer": "L2",
+      "scenario": "每个调研工具双模式：gatewayUrl 非空 → HTTP 调 3180；空 → 本地模式零变更；同一预设文件在服务器与桌面端都能建会话"
+    },
+    {
+      "evidence": "打包产物解包验证 + 同事机器实测",
+      "id": "ZC-S1",
+      "layer": "L3",
+      "scenario": "桌面安装包零配置：密钥随包内嵌、预设与技能从包内解析、TAOLU_GATEWAY_URL 固定 192.168.90.77:3180；同事安装后零输入直接用"
+    },
+    {
+      "evidence": "typecheck 与聚焦测试输出",
+      "id": "TC-S1",
+      "layer": "L2",
+      "scenario": "全仓 typecheck 绿；受影响包聚焦测试全绿；服务器 3180 本地模式零回归"
+    },
+    {
+      "evidence": "同事机器版本号截图/升级日志",
+      "id": "U-S2",
+      "layer": "L4",
+      "scenario": "发布 0.1.6 后：已装客户端自动升级成功，新版零配置全功能可用"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "evidence": "插件代码 + spec + curl",
+      "id": "GA-1",
+      "owner": "impl-gateway",
+      "action": "新建 packages/host/taolu-gateway：把 apps/gateway 全部检索端点移植为 webServer 路由，补齐 qa/geo-datasets/research-report 端点；仅服务器侧经 profile patch 挂载（架构师与 .dsh-taolu-home 配合）"
+    },
+    {
+      "evidence": "逐包 spec 红绿",
+      "id": "GA-2",
+      "owner": "impl-tools",
+      "action": "11 个工具包双模式改造（gbd/qa/mimic/faers/mr/geo/netpharm/cohort/geo-datasets/tcga/research-report）：Config 增 gatewayUrl、远程免本地校验、执行改 HTTP；literature 核实可留客户端",
+      "dependsOn": [
+        "GA-1"
+      ]
+    },
+    {
+      "evidence": "patch diff + 组合测试",
+      "id": "GA-3",
+      "owner": "impl-tools",
+      "action": "四预设 agent.cordis.yml 各工具行增 gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''",
+      "dependsOn": [
+        "GA-2"
+      ]
+    },
+    {
+      "evidence": "desktop diff + 打包产物验证",
+      "id": "GA-4",
+      "owner": "impl-desktop",
+      "action": "桌面内嵌：打包从 .dsh-taolu-home/.credentials.yaml 提取密钥写 resources（不入 git）；main.ts 设 ZHIPU_API_KEY/TAOLU_PRESET_ROOT/TAOLU_SKILL_ROOT/TAOLU_GATEWAY_URL；taolu-web 包随包带 skills",
+      "dependsOn": [
+        "GA-3"
+      ]
+    },
+    {
+      "evidence": "端到端命令与输出",
+      "id": "GA-5",
+      "owner": "architect",
+      "action": "重打包 0.1.6 → publish → 同事机器自动升级实测；服务器本地模式回归",
+      "dependsOn": [
+        "GA-4"
+      ]
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 3,
+    "newSchedulers": 0,
+    "productionFiles": 19,
+    "writingAgents": 3
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-gateway",
+      "path": "packages/host/taolu-gateway/",
+      "purpose": "网关宿主插件：全部检索端点为 webServer 路由，仅服务器侧挂载"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-gbd/",
+      "purpose": "双模式：Config 增 gatewayUrl，远程执行改 HTTP"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-qa/",
+      "purpose": "同上（答疑）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-mimic/",
+      "purpose": "同上（MIMIC）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-faers/",
+      "purpose": "同上（FAERS）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-mr/",
+      "purpose": "同上（孟德尔随机化）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-geo/",
+      "purpose": "同上（GEO 样本分组）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-network-pharmacology/",
+      "purpose": "同上（网络药理）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-cohort-dictionary/",
+      "purpose": "同上（队列字典）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-geo-datasets/",
+      "purpose": "同上（GEO 数据集检索）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-tcga/",
+      "purpose": "同上（TCGA）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/taolu/tool-research-report/",
+      "purpose": "同上（调研报告）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+      "purpose": "工具行增 gatewayUrl 环境读取"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tools",
+      "path": "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-desktop",
+      "path": "apps/desktop/src/main.ts",
+      "purpose": "启动时设 ZHIPU_API_KEY/TAOLU_PRESET_ROOT/TAOLU_SKILL_ROOT/TAOLU_GATEWAY_URL"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-desktop",
+      "path": "apps/desktop/scripts/package-target.ts",
+      "purpose": "打包时提取密钥写 resources（不入 git）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-desktop",
+      "path": "packages/bundle/taolu-web/package.json",
+      "purpose": "files 增 skills/，prepack 拷贝 assets/taolu/skills"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "002 系 001 的账本完备轮（2026-09-23）：001 只列了 tool-gbd 代表，围栏会挡住其余 10 包；002 补全 11 包 + 4 预设 + 网关 + 桌面全部落地路径，决策面零变更。密钥源已定位（.dsh-taolu-home/.credentials.yaml，打包时提取，不入 git）。"
+  },
+  "smallestAlternative": "同 001：被用户否决。",
+  "stopConditions": [
+    "服务器 3180 本地模式任何行为回归 → 停止",
+    "工具远程/本地模式行为不一致 → 停下对齐",
+    "密钥写进 git → 停止（只经打包环境进产物）",
+    "某工具业务逻辑无法在网关侧执行 → 停下报告"
+  ],
+  "taskId": "PRESALES-DESKTOP-FULL-002",
+  "title": "桌面端零配置全功能 002：完整账本（11 工具包 + 4 预设 + 网关 + 桌面，决策沿用 001）",
+  "userConfirmation": "同 001（2026-09-23 用户三裁定：统一桌面端/零配置/密钥内嵌/预设随包/C档完整网关化）；002 仅补全账本。",
+  "userQuestion": "同 001。",
+  "userVisibleResult": "同 001：同事零配置全功能用桌面 App，数据经 3180，发布 0.1.6 自动升级。",
+  "whyNotSmaller": "同 001。"
+}

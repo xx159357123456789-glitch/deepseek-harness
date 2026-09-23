@@ -47,9 +47,9 @@
 # loopback (its `host` comes from the `--host` flag, which the CLI refuses to
 # point at 0.0.0.0); this deployment restates the row's whole config to make
 # the all-interfaces bind a deliberate composition choice — exactly the value
-# the webserver documents as intentional network exposure. The browser session
-# token still gates the UI, and the desktop-update-feed routes are anonymous by
-# design. Port stays flag-driven: the launchers pass --port 3180.
+# the webserver documents as intentional network exposure. The UI's auth gate
+# is opened by the `connection` override below; the desktop-update-feed routes
+# are anonymous by design. Port stays flag-driven: the launchers pass --port 3180.
 - id: webserver
   config:
     host: '0.0.0.0'
@@ -57,6 +57,17 @@
     compression: gzip
     compressionLevel: 1
     compressionThresholdBytes: 1024
+
+# User ruling (2026-09-20): 3180 is the business port colleagues open directly,
+# so the per-process token gate ("dsh web authentication required; reopen the
+# URL printed by dsh web") is removed. `browserAuth: 'open'` serves every
+# request with no launch token and no cookie; the /api Host/Origin fence still
+# applies. The trustedHosts expression is restated because a patch replaces the
+# targeted row's whole config.
+- id: connection
+  config:
+    trustedHosts: !!js ctx.webRuntime.trustedHosts
+    browserAuth: open
 
 # ── the product persona ─────────────────────────────────────────────────────
 

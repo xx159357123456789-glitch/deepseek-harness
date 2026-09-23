@@ -52,3 +52,4 @@ architect/launch/attic/
 architect/launch/start-taolu.utf8bom.ps1
 architect/launch/installers/*
 !architect/launch/installers/.gitignore
+packages/bundle/taolu-web/skills/

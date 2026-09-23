@@ -1,9 +1,10 @@
 /** Build one release target with matching Electron, Node.js, and dsh architecture. */
 
 import { spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { join, resolve } from 'node:path'
+import { load } from 'js-yaml'
 import {
   desktopBuildRecordFilename,
   resolveDesktopAutoUpdateConfig,
@@ -104,6 +105,80 @@ export function withoutDesktopUploadCredentials(environment: NodeJS.ProcessEnv):
 
 function isTargetName(value: string): value is DesktopPackageTargetName {
   return Object.hasOwn(TARGETS, value)
+}
+
+/** Fixed gateway the packaged desktop product serves product data from. */
+export const TAOLU_GATEWAY_URL = 'http://192.168.90.77:3180'
+
+const ZHIPU_API_KEY_NAME = 'ZHIPU_API_KEY'
+const CREDENTIALS_RELATIVE_PATH = join('.dsh-taolu-home', '.credentials.yaml')
+
+/**
+ * Resolve the Zhipu key for packaging: the `ZHIPU_API_KEY` environment
+ * variable wins, then `refs.ZHIPU_API_KEY` in the repository credentials
+ * store. The value is returned to the caller only; it is never logged.
+ * @param environment - Packaging environment.
+ * @param repositoryRoot - Repository root holding the credentials store.
+ * @param readFile - File reader, injectable for tests.
+ * @returns The key, or undefined when neither source holds one.
+ */
+export function resolveZhipuApiKey(
+  environment: NodeJS.ProcessEnv,
+  repositoryRoot: string,
+  readFile: (path: string) => string = path => readFileSync(path, 'utf8'),
+): string | undefined {
+  const fromEnvironment = environment[ZHIPU_API_KEY_NAME]
+  if (fromEnvironment !== undefined && fromEnvironment !== '') return fromEnvironment
+  try {
+    const document = load(readFile(join(repositoryRoot, CREDENTIALS_RELATIVE_PATH))) as
+      | { refs?: Record<string, unknown> }
+      | undefined
+    const fromStore = document?.refs?.[ZHIPU_API_KEY_NAME]
+    return typeof fromStore === 'string' && fromStore !== '' ? fromStore : undefined
+  } catch {
+    // A missing or malformed credentials store produces an env file without
+    // the key; the packaging run still completes.
+    return undefined
+  }
+}
+
+/**
+ * Write `<resourcesDir>/taolu-product.env` for the packaged desktop product.
+ * The file is installed owner-readable only and must never enter git; the
+ * packaging artifacts directory already ignores it.
+ * @param resourcesDir - Unpacked application resources directory.
+ * @param apiKey - Zhipu key, or undefined when no source held one.
+ * @param writeFile - File writer, injectable for tests.
+ * @returns true when the key was embedded, false when a warning is owed.
+ */
+export function writeTaoluProductEnvironment(
+  resourcesDir: string,
+  apiKey: string | undefined,
+  writeFile: (path: string, content: string) => void = (path, content) => writeFileSync(path, content, { mode: 0o600 }),
+): boolean {
+  const content = `${apiKey === undefined ? '' : `${ZHIPU_API_KEY_NAME}=${apiKey}\n`}TAOLU_GATEWAY_URL=${TAOLU_GATEWAY_URL}\n`
+  mkdirSync(resourcesDir, { recursive: true })
+  writeFile(join(resourcesDir, 'taolu-product.env'), content)
+  return apiKey !== undefined
+}
+
+/**
+ * Embed the product environment into the win-unpacked resources directory and
+ * report (without ever printing) a missing key as a packaging warning.
+ * @param environment - Packaging environment for key resolution.
+ * @param outputRoot - electron-builder output directory holding win-unpacked.
+ * @param repositoryRoot - Repository root holding the credentials store.
+ */
+function embedTaoluProductEnvironment(
+  environment: NodeJS.ProcessEnv,
+  outputRoot: string,
+  repositoryRoot: string,
+): void {
+  const resourcesDir = join(outputRoot, 'win-unpacked', 'resources')
+  if (!existsSync(resourcesDir)) throw new Error('desktop package: win-unpacked/resources not found for product environment embedding')
+  if (!writeTaoluProductEnvironment(resourcesDir, resolveZhipuApiKey(environment, repositoryRoot))) {
+    console.warn('desktop package: no ZHIPU_API_KEY in environment or .dsh-taolu-home/.credentials.yaml; the packaged product embeds only TAOLU_GATEWAY_URL')
+  }
 }
 
 function packageVersion(path: string, label: string): string {
@@ -245,6 +320,38 @@ export function desktopElectronBuilderArguments(
   ]
 }
 
+/**
+ * Build the electron-builder command that repacks the patched unpacked
+ * Windows application into its NSIS installer. The product environment file
+ * is embedded between the unpacked build and this step, so the installer —
+ * not just the unpacked directory — carries it.
+ * @param target - Windows release target.
+ * @param winUnpacked - Patched unpacked application directory.
+ * @param outputRoot - electron-builder output directory.
+ * @returns Arguments that rebuild the installer from the prepackaged directory.
+ */
+export function desktopWindowsInstallerArguments(
+  target: DesktopPackageTarget,
+  winUnpacked: string,
+  outputRoot: string,
+): readonly string[] {
+  return [
+    'exec',
+    'electron-builder',
+    '--config',
+    'electron-builder.config.mjs',
+    target.builderPlatform,
+    'nsis',
+    target.builderArch,
+    '--publish',
+    'never',
+    '--prepackaged',
+    winUnpacked,
+    '--config.directories.output',
+    outputRoot,
+  ]
+}
+
 function runPnpm(
   args: readonly string[],
   env: NodeJS.ProcessEnv = process.env,
@@ -299,6 +406,7 @@ async function main(): Promise<void> {
   await runPnpm(['run', 'release:pack', '--family', 'vendor', '--out', buildPaths.packedVendor], buildEnv, REPOSITORY_ROOT)
   // Private dsh.bundle packages receive no registry tarball from the release
   // families, so the distribution set that the package set consumes packs here.
+  await runPnpm(['--dir', 'packages/bundle/taolu-web', 'run', 'pack:skills'], buildEnv, REPOSITORY_ROOT)
   await runPnpm([
     'exec',
     'tsx',
@@ -332,7 +440,18 @@ async function main(): Promise<void> {
       environment: electronBuilderEnv,
     }, artifact => runPnpm(desktopElectronBuilderArguments(target, false, artifact), electronBuilderEnv))
   } else {
-    await runPnpm(desktopElectronBuilderArguments(target, invocation.directory), electronBuilderEnv)
+    // Windows installs from the NSIS installer, which electron-builder packs
+    // from win-unpacked in one run; build the unpacked tree first, embed the
+    // product environment, then repack the installer from the patched tree.
+    const outputRoot = invocation.unsigned ? join(buildPaths.root, 'unsigned-artifacts') : buildPaths.artifacts
+    await runPnpm(desktopElectronBuilderArguments(target, true), electronBuilderEnv)
+    embedTaoluProductEnvironment(electronBuilderEnv, outputRoot, REPOSITORY_ROOT)
+    if (!invocation.directory) {
+      await runPnpm(
+        desktopWindowsInstallerArguments(target, join(outputRoot, 'win-unpacked'), outputRoot),
+        electronBuilderEnv,
+      )
+    }
   }
   if (!invocation.directory && !invocation.unsigned) writeReleaseRecord(target, electronBuilderEnv, buildPaths.artifacts)
 }

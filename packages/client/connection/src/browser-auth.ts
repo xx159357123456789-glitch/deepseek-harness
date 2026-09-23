@@ -19,6 +19,10 @@ const STORED_SECRET_VERSION = 1
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/
 const PROCESS_LAUNCH_TOKENS = new WeakMap<object, string>()
 
+/** Sentinels standing in for the unused token and signing secret in open mode. */
+const OPEN_MODE_OWNER: object = {}
+const OPEN_MODE_SECRET: Buffer = Buffer.alloc(0)
+
 interface StoredSecretPayload {
   readonly version: typeof STORED_SECRET_VERSION
   readonly secret: string
@@ -190,6 +194,7 @@ export class BrowserAuth {
     processOwner: object,
     private readonly secret: Buffer,
     maxAgeDays: number,
+    private readonly open: boolean,
   ) {
     this.launchToken = processLaunchToken(processOwner)
     this.maxAgeMilliseconds = maxAgeDays * DAY_MILLISECONDS
@@ -212,7 +217,17 @@ export class BrowserAuth {
     credentials: CredentialProvider,
     maxAgeDays: number,
   ): Promise<BrowserAuth> {
-    return new BrowserAuth(processOwner, await initializeSecret(credentials), maxAgeDays)
+    return new BrowserAuth(processOwner, await initializeSecret(credentials), maxAgeDays, false)
+  }
+
+  /**
+   * Create the permissive owner for a `browserAuth: 'open'` deployment: no
+   * launch token is minted and no cookie is required, so every request is
+   * trusted. The /api Host and Origin fence still applies upstream.
+   * @returns open-mode authentication owner.
+   */
+  static createOpen(): BrowserAuth {
+    return new BrowserAuth(OPEN_MODE_OWNER, OPEN_MODE_SECRET, 1, true)
   }
 
   /**
@@ -221,6 +236,7 @@ export class BrowserAuth {
    * @returns root URL carrying the process token as its sole authentication input.
    */
   authenticatedUrl(baseUrl: string): string {
+    if (this.open) return baseUrl
     const url = new URL(baseUrl)
     url.pathname = '/'
     url.search = ''
@@ -238,6 +254,7 @@ export class BrowserAuth {
    * @returns true only when the caller may serve index.html.
    */
   authorizeIndex(req: ConnectionIndexRequest, res: ConnectionIndexResponse): boolean {
+    if (this.open) return true
     /* v8 ignore next -- node:http always supplies url on server requests. */
     const url = new URL(req.url ?? '/', 'http://dsh.invalid')
     const tokens = url.searchParams.getAll(TOKEN_QUERY)
@@ -287,6 +304,7 @@ export class BrowserAuth {
    * @returns true only for an unexpired cookie signed by this activation's loaded secret.
    */
   isAuthenticated(request: ConnectionTrustRequest): boolean {
+    if (this.open) return true
     const authority = requestAuthority(request.headers)
     const rawCookie = header(request.headers, 'cookie')
     if (authority === undefined || rawCookie === undefined) return false
