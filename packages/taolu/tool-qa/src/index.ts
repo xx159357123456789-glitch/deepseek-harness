@@ -23,13 +23,13 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import type { TaoluQaConfig } from './types.ts'
-import { assertConfigBounds } from './config.ts'
+import { assertConfigBounds, isRemoteMode } from './config.ts'
 import { inspectServiceRoot } from './service.ts'
 import { taoluQaProjectionDefinition } from './projection.ts'
 import { applyTaoluQaTools } from './tool.ts'
 
 /** The plugin config schema the Loader validates a row's `config` against. */
-export { Config, CONFIG_CEILINGS, WIRE_BOUNDS, assertConfigBounds, withinConfigCeiling } from './config.ts'
+export { Config, CONFIG_CEILINGS, WIRE_BOUNDS, assertConfigBounds, isRemoteMode, withinConfigCeiling } from './config.ts'
 export { TaoluQaError, type TaoluQaErrorCode } from './errors.ts'
 export {
   QA_ANSWER_TOOL_NAME,
@@ -51,9 +51,11 @@ export const inject = ['tools', 'sessionProjections']
 /**
  * Register the four qa tools and their projection.
  *
- * The configured checkout is checked here, so a missing, mistyped, or
- * incomplete qa-service directory fails at load. The modules are imported per
- * tool call, which is what reports a checkout removed after activation.
+ * In local mode the configured checkout is checked here, so a missing,
+ * mistyped, or incomplete qa-service directory fails at load. In remote mode
+ * (`gatewayUrl` non-blank) the checkout checks are skipped: `qa_answer` runs
+ * through the gateway and the other three tools fail per call with
+ * `GATEWAY_ERROR`, because the gateway exposes no endpoint for them.
  * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link TaoluQaConfig}.
  * @throws {Error} when a configured bound is outside its ceiling.
@@ -61,7 +63,7 @@ export const inject = ['tools', 'sessionProjections']
  */
 export function apply(ctx: Context, config: TaoluQaConfig): void {
   assertConfigBounds(config)
-  inspectServiceRoot(config.qaServiceRoot)
+  if (!isRemoteMode(config)) inspectServiceRoot(config.qaServiceRoot)
   ctx.sessionProjections.register(taoluQaProjectionDefinition)
   applyTaoluQaTools(ctx, config)
 }

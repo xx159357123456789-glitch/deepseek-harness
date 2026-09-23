@@ -19,6 +19,8 @@ import { CONFIG_CEILINGS } from './wire.ts'
  * There is no defaulted field: a row that omits one fails at load.
  */
 export const Config: z<TaoluGeoConfig> = z.object({
+  gatewayUrl: z.string().default('').description('Base URL of the taolu gateway; empty keeps the local NCBI reader.'),
+  gatewayRequestTimeoutMs: z.natural().default(90_000).description('Cooperative timeout of one gateway request, ms.'),
   ncbiEmail: z.string().required().description('Contact address sent with every request as the source asks.'),
   requestTimeoutMs: z.natural().required().description('Cooperative timeout of one outbound request, ms.'),
   cacheTtlMs: z.natural().required().description('Lifetime of one in-process cache entry, ms.'),
@@ -60,22 +62,32 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
  */
 export function assertConfigBounds(config: TaoluGeoConfig): void {
   const problems: string[] = []
-  for (const field of POSITIVE_FIELDS) {
-    const value = config[field]
-    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
-      problems.push(`${String(field)} must be a positive integer, got ${String(value)}`)
+  if (config.gatewayUrl === undefined || config.gatewayUrl === '') {
+    for (const field of POSITIVE_FIELDS) {
+      const value = config[field]
+      if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
+        problems.push(`${String(field)} must be a positive integer, got ${String(value)}`)
+      }
     }
-  }
-  for (const [field, ceiling] of CEILING_FIELDS) {
-    const value = config[field]
-    if (typeof value === 'number' && value > ceiling) {
-      problems.push(`${String(field)} must not exceed ${String(ceiling)}, got ${String(value)}`)
+    for (const [field, ceiling] of CEILING_FIELDS) {
+      const value = config[field]
+      if (typeof value === 'number' && value > ceiling) {
+        problems.push(`${String(field)} must not exceed ${String(ceiling)}, got ${String(value)}`)
+      }
     }
+    if (!EMAIL_PATTERN.test(config.ncbiEmail)) problems.push(`ncbiEmail must be a contact address, got ${JSON.stringify(config.ncbiEmail)}`)
+    const userAgent = config.userAgent
+    if (userAgent.trim() === '') problems.push('userAgent must not be blank')
+    if (/[\r\n]/u.test(userAgent)) problems.push('userAgent must not carry a newline')
+    if (userAgent.length > 128) problems.push(`userAgent must be at most 128 characters, got ${String(userAgent.length)}`)
   }
-  if (!EMAIL_PATTERN.test(config.ncbiEmail)) problems.push(`ncbiEmail must be a contact address, got ${JSON.stringify(config.ncbiEmail)}`)
-  const userAgent = config.userAgent
-  if (userAgent.trim() === '') problems.push('userAgent must not be blank')
-  if (/[\r\n]/u.test(userAgent)) problems.push('userAgent must not carry a newline')
-  if (userAgent.length > 128) problems.push(`userAgent must be at most 128 characters, got ${String(userAgent.length)}`)
+  // The gateway timeout governs the one request remote mode issues, so it is
+  // checked in both modes; the local-mode bounds above stay remote-irrelevant.
+  // A config object built without the field (older rows, the gateway host)
+  // reads the schema default rather than failing here.
+  const gatewayTimeout = config.gatewayRequestTimeoutMs
+  if (gatewayTimeout !== undefined && (!Number.isSafeInteger(gatewayTimeout) || gatewayTimeout < 1)) {
+    problems.push(`gatewayRequestTimeoutMs must be a positive integer, got ${String(gatewayTimeout)}`)
+  }
   if (problems.length > 0) throw new Error(`dsh-tool-geo: invalid configuration: ${problems.join('; ')}`)
 }

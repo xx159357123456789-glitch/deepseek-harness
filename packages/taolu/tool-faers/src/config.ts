@@ -22,14 +22,31 @@ const PREFIX_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/u
 export const Config: z<FaersConfig> = z.object({
   connectionEnvPrefix: z.string().required()
     .description('Prefix of the five environment variables carrying the FAERS PostgreSQL credentials '
-      + '(HOST/PORT/USER/PASSWORD/DATABASE). No other credential source is ever read.'),
+      + '(HOST/PORT/USER/PASSWORD/DATABASE). No other credential source is ever read. '
+      + 'Unused in remote mode (a non-empty gatewayUrl).'),
   maxRows: z.natural().required()
     .description('Row bound one facet query may return, bound server-side by LIMIT.'),
   maxQueryChars: z.natural().required()
     .description('Character bound on one search keyword.'),
   requestTimeoutMs: z.natural().required()
     .description('Cooperative timeout of one precheck call — connect, authentication, and every query — in ms.'),
-})
+  gatewayUrl: z.string().default('')
+    .description('Base URL of the taolu gateway. Empty (default) runs local mode against the FAERS '
+      + 'PostgreSQL; non-empty sends every call as GET {gatewayUrl}/api/faers/search?q= and reads '
+      + 'no local credential.'),
+  gatewayRequestTimeoutMs: z.natural().default(60000)
+    .description('Cooperative timeout of one gateway request in remote mode, in ms. Default 60000.'),
+}) as z<FaersConfig>
+
+/**
+ * Whether the configuration routes calls through the taolu gateway instead of
+ * a local PostgreSQL connection.
+ * @param config - the validated configuration.
+ * @returns true in remote (gateway) mode.
+ */
+export function isGatewayMode(config: FaersConfig): boolean {
+  return config.gatewayUrl !== undefined && config.gatewayUrl !== ''
+}
 
 /** Configured fields that must be at least 1. */
 const POSITIVE_FIELDS: readonly (keyof FaersConfig)[] = [
@@ -71,7 +88,14 @@ export function assertConfigBounds(config: FaersConfig): void {
       problems.push(`${field} must not exceed ${String(ceiling)}, got ${String(value)}`)
     }
   }
-  if (!PREFIX_PATTERN.test(config.connectionEnvPrefix)) {
+  if (isGatewayMode(config)) {
+    // Remote mode never reads the credential prefix, so its namespace check is
+    // remote-irrelevant; the gateway timeout replaces it as the checked bound.
+    const timeout = config.gatewayRequestTimeoutMs
+    if (typeof timeout !== 'number' || !Number.isSafeInteger(timeout) || timeout < 1) {
+      problems.push(`gatewayRequestTimeoutMs must be a positive integer, got ${String(timeout)}`)
+    }
+  } else if (!PREFIX_PATTERN.test(config.connectionEnvPrefix)) {
     problems.push(`connectionEnvPrefix must match ${String(PREFIX_PATTERN)}, got ${JSON.stringify(config.connectionEnvPrefix)}`)
   }
   if (problems.length > 0) throw new Error(`dsh-tool-faers: invalid configuration: ${problems.join('; ')}`)

@@ -49,6 +49,14 @@ export interface TaoluMimicConfig {
   maxSqlTemplateFiles: number
   /** Upper bound on one SQL template file size in bytes. */
   maxSqlTemplateBytes: number
+  /**
+   * Base URL of the remote taolu gateway, e.g. `http://192.168.90.77:3180`.
+   * Empty (the schema default) means local mode: the knowledge base and the
+   * PostgreSQL source are used in this process.
+   */
+  gatewayUrl?: string
+  /** Timeout of one remote gateway request, ms; schema default 60000. */
+  gatewayRequestTimeoutMs?: number
 }
 
 /** The parameters one `taolu_mimic_cohort_feasibility` call carries. */

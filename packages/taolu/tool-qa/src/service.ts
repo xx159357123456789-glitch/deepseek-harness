@@ -256,7 +256,7 @@ function docxSection(doc: ServiceDocxDoc): string {
  * failure: the model handed over the path, so a bad file is a bad request. A
  * docx whose service return breaks the published contract keeps its own code,
  * because that is a deployment fault, not a file fault.
- * @param service - the loaded service, supplying `readDocx`.
+ * @param service - the docx reader; the loaded service locally, a refusal stub in remote mode.
  * @param path - the saved file path the model supplied.
  * @param config - the deployment configuration supplying the byte bound.
  * @returns the file's name and section text.
@@ -264,7 +264,7 @@ function docxSection(doc: ServiceDocxDoc): string {
  * @throws {TaoluQaError} `FILE_TOO_LARGE` above the configured byte bound.
  * @throws {TaoluQaError} `FILE_UNREADABLE` when the file cannot be reached, read, or parsed.
  */
-async function readAnswerFile(service: QaService, path: string, config: TaoluQaConfig): Promise<AnswerFileSection> {
+async function readAnswerFile(service: Pick<QaService, 'readDocx'>, path: string, config: TaoluQaConfig): Promise<AnswerFileSection> {
   const extension = extname(path).toLowerCase()
   if (!(QA_ANSWER_FILE_EXTENSIONS as readonly string[]).includes(extension)) {
     throw new TaoluQaError(
@@ -308,14 +308,14 @@ async function readAnswerFile(service: QaService, path: string, config: TaoluQaC
  * its own numbered header, then the pasted text when the model supplied one —
  * one merged request the service's extraction reads whole.
  * @param request - the pasted text and the saved file paths.
- * @param service - the loaded service, supplying `readDocx`.
+ * @param service - the docx reader; the loaded service locally, a refusal stub in remote mode.
  * @param config - the deployment configuration supplying the byte bound.
  * @returns the merged request text; the pasted text alone when no files are given.
  * @throws {TaoluQaError} the first file refusal, with its stable code.
  */
 export async function assembleAnswerRequest(
-  request: { text?: string, files?: readonly string[] },
-  service: QaService,
+  request: { text?: string; files?: readonly string[] },
+  service: Pick<QaService, 'readDocx'>,
   config: TaoluQaConfig,
 ): Promise<string> {
   const parts: string[] = []

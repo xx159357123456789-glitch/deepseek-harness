@@ -40,6 +40,8 @@ export type TaoluQaErrorCode =
   | 'PMID_OVER_BOUND'
   /** The caller aborted the call. */
   | 'CANCELLED'
+  /** The remote gateway was unreachable, answered a non-200 status, or has no endpoint for the requested tool. */
+  | 'GATEWAY_ERROR'
 
 /** One adapter failure with its fixed code. */
 export class TaoluQaError extends HarnessError {

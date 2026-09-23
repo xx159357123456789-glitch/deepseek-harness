@@ -16,6 +16,7 @@ export type TaoluMimicErrorCode =
   | 'KNOWLEDGE_BASE_UNAVAILABLE'
   | 'SOURCE_OVER_BOUND'
   | 'SOURCE_UNAVAILABLE'
+  | 'GATEWAY_ERROR'
   | 'TIMEOUT'
   | 'CANCELLED'
 

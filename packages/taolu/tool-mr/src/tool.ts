@@ -20,7 +20,7 @@ import { TaoluMrError, type TaoluMrErrorCode } from './errors.ts'
 import { containsCjk, normalizeTerm, scanRows } from './match.ts'
 import { buildResult } from './result.ts'
 import type { TaoluMrConfig } from './types.ts'
-import { resultSchema, type TaoluMrResult } from './wire.ts'
+import { resultSchema, type TaoluMrResult, WIRE_BOUNDS } from './wire.ts'
 
 /** A run that settled with a result, or with the stable failure that replaced it. */
 export type TaoluMrOutcome =
@@ -39,7 +39,10 @@ export interface RunCatalogSearchDeps {
 }
 
 /**
- * Run one catalog search.
+ * Run one catalog search, locally or through the configured gateway.
+ *
+ * With a non-empty `gatewayUrl` the run goes through the gateway endpoint;
+ * otherwise the configured catalogs are read in place.
  *
  * Every failure this capability can produce is returned as a stable code
  * rather than thrown, except caller cancellation: an aborted call must reach
@@ -62,6 +65,11 @@ export async function runCatalogSearch(
     return failure('INVALID_INPUT', `the query must be at most ${String(deps.config.maxQueryChars)} characters`)
   }
   assertNotAborted(signal)
+  // Gateway mode: every run goes through the gateway endpoint; the local
+  // reader below is never reached, and the gateway owns catalog reading.
+  if ((deps.config.gatewayUrl ?? '').trim() !== '') {
+    return runGatewaySearch(query, deps.config, signal)
+  }
   let catalog: CatalogRead
   try {
     catalog = await deps.readCatalog(catalogPolicy(deps.config))
@@ -126,6 +134,84 @@ function fromThrown(error: unknown): TaoluMrOutcome {
   if (error instanceof TaoluMrError) return failure(error.code, error.message)
   const message = error instanceof Error ? error.message : String(error)
   return failure('INVALID_CATALOG', message)
+}
+
+/** Whether a JSON-style value is a plain string-keyed object. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+/** The gateway's own error envelope: `{ error, code }` on any non-200. */
+const GATEWAY_ERROR_BUDGET = WIRE_BOUNDS.errorMessage
+
+/**
+ * The message one non-200 gateway response reports: the gateway's own
+ * `{ error, code }` detail when the body carries it, else the body verbatim,
+ * held to the wire budget a durable failure message must fit.
+ */
+function gatewayFailureMessage(status: number, bodyText: string): string {
+  let detail = bodyText
+  try {
+    const parsed: unknown = JSON.parse(bodyText)
+    if (isRecord(parsed) && typeof parsed['error'] === 'string') {
+      const code = typeof parsed['code'] === 'string' ? parsed['code'] : ''
+      detail = code === '' ? parsed['error'] : `${parsed['error']} (${code})`
+    }
+  } catch {
+    // bodyText is not the gateway's JSON error envelope; report it verbatim.
+  }
+  return `the gateway responded ${String(status)}: ${detail}`.slice(0, GATEWAY_ERROR_BUDGET)
+}
+
+/**
+ * Run one search through the gateway's `GET /api/mr/search?q=` endpoint.
+ *
+ * The request carries the caller's abort signal and a timeout of
+ * `gatewayRequestTimeoutMs`; the gateway's 200 body is this tool's own result
+ * plus the two gateway-only fields `results` and `totalCatalogRows`, which are
+ * stripped here so the returned value is exactly the wire-validated result.
+ * @param query - the trimmed query; empty means the catalog-summary call.
+ * @param config - a configuration whose `gatewayUrl` is non-empty.
+ * @param signal - the caller's cancellation signal.
+ * @returns the gateway's result as a settled outcome, or `GATEWAY_ERROR`.
+ * @throws {DOMException} `AbortError` when the caller aborted.
+ */
+async function runGatewaySearch(query: string, config: TaoluMrConfig, signal: AbortSignal): Promise<TaoluMrOutcome> {
+  const base = (config.gatewayUrl ?? '').trim().replace(/\/+$/u, '')
+  const url = `${base}/api/mr/search?q=${encodeURIComponent(query)}`
+  const timeoutMs = config.gatewayRequestTimeoutMs ?? 150000
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const forwardAbort = (): void => controller.abort()
+  signal.addEventListener('abort', forwardAbort, { once: true })
+  try {
+    const response = await fetch(url, { signal: controller.signal, headers: { accept: 'application/json' } })
+    const bodyText = await response.text()
+    if (!response.ok) return failure('GATEWAY_ERROR', gatewayFailureMessage(response.status, bodyText))
+    let body: unknown = bodyText
+    try {
+      body = JSON.parse(bodyText)
+    } catch {
+      // bodyText is not JSON; the schema parse below reports it.
+    }
+    let candidate: unknown = body
+    if (isRecord(body)) {
+      const { results: _results, totalCatalogRows: _totalCatalogRows, ...rest } = body
+      candidate = rest
+    }
+    const parsed = resultSchema.safeParse(candidate)
+    if (!parsed.success) {
+      return failure('GATEWAY_ERROR', 'the gateway response did not carry a readable catalog-search result')
+    }
+    return { kind: 'settled', result: parsed.data }
+  } catch (error: unknown) {
+    if (signal.aborted) throw abortError()
+    const message = error instanceof Error ? error.message : String(error)
+    return failure('GATEWAY_ERROR', `the gateway request failed: ${message}`.slice(0, GATEWAY_ERROR_BUDGET))
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', forwardAbort)
+  }
 }
 
 /** The abort error the tool registry recognizes as caller cancellation. */

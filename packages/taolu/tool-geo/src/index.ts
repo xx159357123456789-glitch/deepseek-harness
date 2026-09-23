@@ -73,8 +73,10 @@ export const inject = ['tools', 'sessionProjections']
  * Register the GEO tool and its projection.
  *
  * The configuration is checked here, so a bound no reader could honour fails
- * at load with its stable message. Retrieval then runs per tool call, which
- * is what reports a source unusable at that moment.
+ * at load with its stable message. A non-empty `gatewayUrl` skips the
+ * local-reader fields (they are remote-irrelevant) and keeps the gateway
+ * timeout check. Retrieval then runs per tool call, which is what reports a
+ * source unusable at that moment.
  * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link TaoluGeoConfig}.
  * @throws {Error} when a configured bound cannot produce a readable request.

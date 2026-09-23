@@ -40,6 +40,7 @@ const FAILURE_STATUS = {
   INVALID_SOURCE: 'failed',
   EMPTY_SOURCE: 'failed',
   INVALID_INPUT: 'failed',
+  GATEWAY_ERROR: 'failed',
 } as const satisfies Record<TaoluCohortErrorCode | 'ABORTED' | 'ABORTED_BEFORE_DISPATCH', TaoluCohortSettledStatus>
 
 /**

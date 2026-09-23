@@ -13,6 +13,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import { GATEWAY_REQUEST_TIMEOUT_MS_DEFAULT, isGatewayMode } from './config.ts'
 import { NetworkPharmacologyError, NetworkPharmacologySourceUnavailableError } from './errors.ts'
 import { presentCall, renderResult, presentResult } from './presentation.ts'
 import { buildNetworkPharmacologyResult, metaFromValue } from './result.ts'
@@ -54,6 +55,7 @@ export async function runNetworkPharmacologyFeasibility(
     return { kind: 'failure', code: 'INVALID_INPUT', source: 'query', message: `the query must be at most ${String(config.maxQueryChars)} characters, got ${String(query.length)}` }
   }
   if (signal.aborted) throw abortError()
+  if (isGatewayMode(config)) return runViaGateway(query, config, signal)
   try {
     const evidence = runNetworkPharmacologyScan(query, config, signal)
     return { kind: 'settled', result: buildNetworkPharmacologyResult(evidence, config) }
@@ -75,6 +77,47 @@ function abortError(): DOMException {
 }
 
 /**
+ * Run one pre-check through the remote gateway's `/api/netpharm/search`.
+ *
+ * The gateway returns this package's own result JSON unchanged on 200; every
+ * other settlement — a non-200 status, a network failure, or the request
+ * timeout — becomes one stable `GATEWAY_ERROR` failure. Only caller
+ * cancellation passes through as an abort.
+ * @param query - the trimmed query text.
+ * @param config - the deployment configuration; `gatewayUrl` is non-empty here.
+ * @param signal - the caller's cancellation signal.
+ * @returns the gateway's result as a settled outcome, or the `GATEWAY_ERROR` failure.
+ * @throws {DOMException} `AbortError` when the caller aborted.
+ */
+async function runViaGateway(
+  query: string,
+  config: TaoluNetworkPharmacologyConfig,
+  signal: AbortSignal,
+): Promise<NetworkPharmacologyOutcome> {
+  const controller = new AbortController()
+  const timeoutMs = config.gatewayRequestTimeoutMs ?? GATEWAY_REQUEST_TIMEOUT_MS_DEFAULT
+  const timer = setTimeout(() => { controller.abort() }, timeoutMs)
+  const abortWithCaller = (): void => { controller.abort() }
+  signal.addEventListener('abort', abortWithCaller, { once: true })
+  try {
+    const response = await fetch(`${config.gatewayUrl}/api/netpharm/search?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+    if (!response.ok) {
+      return { kind: 'failure', code: 'GATEWAY_ERROR', source: 'gateway', message: `the gateway answered HTTP ${String(response.status)} for the netpharm search` }
+    }
+    return { kind: 'settled', result: await response.json() as NetworkPharmacologyResult }
+  } catch (error: unknown) {
+    if (signal.aborted) throw abortError()
+    const reason = error instanceof DOMException && error.name === 'AbortError'
+      ? `the gateway request did not complete within ${String(timeoutMs)}ms`
+      : error instanceof Error ? error.message : String(error)
+    return { kind: 'failure', code: 'GATEWAY_ERROR', source: 'gateway', message: reason }
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', abortWithCaller)
+  }
+}
+
+/**
  * Replace a failure outcome with the thrown error the registry normalizes.
  *
  * The tool body returns failures as values so a caller can correlate them;
@@ -85,10 +128,10 @@ function abortError(): DOMException {
  */
 function valueOrThrow(outcome: NetworkPharmacologyOutcome): NetworkPharmacologyResult {
   if (outcome.kind === 'settled') return outcome.result
-  const error = outcome.code === 'INVALID_INPUT'
-    ? new NetworkPharmacologyError('INVALID_INPUT', outcome.message)
-    : new NetworkPharmacologySourceUnavailableError(outcome.code as 'SOURCE_MISSING' | 'READ_ERROR' | 'PARSE_ERROR', outcome.source, outcome.message)
-  throw error
+  if (outcome.code === 'INVALID_INPUT' || outcome.code === 'GATEWAY_ERROR') {
+    throw new NetworkPharmacologyError(outcome.code, outcome.message)
+  }
+  throw new NetworkPharmacologySourceUnavailableError(outcome.code as 'SOURCE_MISSING' | 'READ_ERROR' | 'PARSE_ERROR', outcome.source, outcome.message)
 }
 
 /**

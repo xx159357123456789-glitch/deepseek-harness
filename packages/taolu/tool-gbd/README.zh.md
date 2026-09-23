@@ -66,6 +66,8 @@ kind: "package-reference"
 | `pubmedMaxArticles` | 是 | 一次核验读取的文章数；与 `pubmedMaxResponseChars` 成对约束——完整 efetch 响应体必须落在该上限内，且单条文章记录可超过 20 万字符，调高文章数前必须先调高响应上限 |
 | `pubmedMaxTitleChars`、`pubmedMaxAbstractChars`、`pubmedMaxSourceChars` | 是 | 各字段保留上限 |
 | `pubmedMaxResponseChars` | 是 | 单次 PubMed 响应体的字符上限；与 `pubmedMaxArticles` 成对约束，文章数须低到单次 efetch 响应能落在该上限内 |
+| `gatewayUrl` | 否 | 远程模式网关基址（`GET {gatewayUrl}/api/gbd/check`）；留空（默认）保持本地工作簿模式。非空时激活跳过本地工作簿与 PubMed 校验，每次运行经网关执行（服务端运行同一 `runFeasibility` 并返回相同的结果 JSON） |
+| `gatewayRequestTimeoutMs` | 否 | 远程模式单次网关请求的超时，ms；默认 120000，且须高于网关自身 90 秒的调用预算 |
 
 激活时还会把每个上限与读取器自身执行的上限比对，因此配置无法产出本包自校验会拒绝的载荷。
 
@@ -81,7 +83,7 @@ kind: "package-reference"
 
 ### 失败与恢复
 
-每个失败都带稳定错误码：`SOURCE_MISSING`、`SOURCE_OVER_BOUND`、`INVALID_WORKBOOK`、`EMPTY_WORKBOOK`、`INVALID_INPUT`、`MATCH_OVERFLOW`、`PUBMED_UNAVAILABLE`、`PUBMED_RATE_LIMITED`、`PUBMED_SERVER_ERROR`、`PUBMED_INVALID_RESPONSE`、`PUBMED_RESPONSE_OVER_BOUND` 或 `CANCELLED`。每个 PubMed 步骤最多自动重试一次，且仅限传输失败、超时、HTTP 429 或 HTTP 5xx；拒绝、不可读响应体或超出上限的响应永不重试。激活后被移除的来源会让受影响的调用失败，而不会静默读取别的内容。
+每个失败都带稳定错误码：`SOURCE_MISSING`、`SOURCE_OVER_BOUND`、`INVALID_WORKBOOK`、`EMPTY_WORKBOOK`、`INVALID_INPUT`、`MATCH_OVERFLOW`、`PUBMED_UNAVAILABLE`、`PUBMED_RATE_LIMITED`、`PUBMED_SERVER_ERROR`、`PUBMED_INVALID_RESPONSE`、`PUBMED_RESPONSE_OVER_BOUND`、`GATEWAY_ERROR`（远程模式：网关返回非 200 或请求未完成）或 `CANCELLED`。每个 PubMed 步骤最多自动重试一次，且仅限传输失败、超时、HTTP 429 或 HTTP 5xx；拒绝、不可读响应体或超出上限的响应永不重试。激活后被移除的来源会让受影响的调用失败，而不会静默读取别的内容。
 
 客户端读的是 `taoluGbd` 投影键。它折叠本工具名的持久 `tool/call` 与 `tool/result` 事件，按调用 id 关联，并提供最新一次运行与未结算计数。没有结果的调用在会话运行期间呈现为 `running`，会话不再运行后呈现为 `interrupted`；它永远不会被呈现为完成。卸载插件会同时移除工具与投影键。
 

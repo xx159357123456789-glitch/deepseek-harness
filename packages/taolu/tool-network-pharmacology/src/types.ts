@@ -16,8 +16,10 @@ export { TAOLU_NETWORK_PHARMACOLOGY_META_VERSION, TAOLU_NETWORK_PHARMACOLOGY_TOO
 
 /**
  * Every deployment-varying value this capability reads, validated at plugin
- * activation. Every field is required and none has a machine or repository
- * default: a deployment that omits one fails to load rather than guessing.
+ * activation. The local-mode fields are required and none has a machine or
+ * repository default: a deployment that omits one fails to load rather than
+ * guessing. The two gateway fields are optional with schema defaults; absent
+ * means the local in-place mode.
  */
 export interface TaoluNetworkPharmacologyConfig {
   /**
@@ -36,6 +38,15 @@ export interface TaoluNetworkPharmacologyConfig {
   maxMatches: number
   /** Cooperative timeout budget of one call, ms; enforced through `exec.signal`. */
   requestTimeoutMs: number
+  /**
+   * Base URL of the remote taolu gateway, e.g. `http://192.168.90.77:3180`.
+   * Absent or empty selects the local in-place mode; a non-empty value routes
+   * every call to the gateway's `/api/netpharm/search` endpoint and skips all
+   * local-field validation and directory inspection.
+   */
+  gatewayUrl?: string | undefined
+  /** Timeout of one remote gateway request, ms; bounds the fetch's abort controller. Schema default 120000. */
+  gatewayRequestTimeoutMs?: number | undefined
 }
 
 /** The herb name sources this capability reads. */

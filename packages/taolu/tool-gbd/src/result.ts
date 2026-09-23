@@ -46,6 +46,7 @@ const FAILURE_STATUS = {
   PUBMED_SERVER_ERROR: 'failed',
   PUBMED_INVALID_RESPONSE: 'failed',
   PUBMED_RESPONSE_OVER_BOUND: 'failed',
+  GATEWAY_ERROR: 'failed',
 } as const satisfies Record<TaoluGbdErrorCode | 'ABORTED' | 'ABORTED_BEFORE_DISPATCH', TaoluGbdSettledStatus>
 
 /**

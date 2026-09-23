@@ -45,6 +45,7 @@ const FAILURE_STATUS = {
   FILE_UNREADABLE: 'failed',
   FILE_TOO_LARGE: 'failed',
   PMID_OVER_BOUND: 'failed',
+  GATEWAY_ERROR: 'failed',
 } as const satisfies Record<TaoluQaErrorCode | 'ABORTED' | 'ABORTED_BEFORE_DISPATCH', TaoluQaSettledStatus>
 
 /**

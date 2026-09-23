@@ -66,6 +66,8 @@ Mount the plugin where a session should be able to check a topic against the con
 | `pubmedMaxArticles` | yes | Articles one verification reads; paired with `pubmedMaxResponseChars` — the complete efetch response body must fall inside that bound, and a single article record can exceed 200,000 characters, so raise the response bound before raising the article count |
 | `pubmedMaxTitleChars`, `pubmedMaxAbstractChars`, `pubmedMaxSourceChars` | yes | Per-field retention bounds |
 | `pubmedMaxResponseChars` | yes | Character bound on one PubMed response body; paired with `pubmedMaxArticles`, which must stay low enough that one efetch response falls inside it |
+| `gatewayUrl` | no | Base URL of the remote-mode gateway (`GET {gatewayUrl}/api/gbd/check`); empty (default) keeps local workbook mode. A non-blank value skips the local workbook and PubMed checks at activation and routes every run through the gateway, which executes the same `runFeasibility` server-side and returns the identical result JSON |
+| `gatewayRequestTimeoutMs` | no | Timeout of one gateway request in remote mode, ms; defaults to 120000 and must sit above the gateway's own 90s call budget |
 
 Activation also checks each bound against the ceiling its reader enforces, so a configuration cannot produce a payload the package's own validation would reject.
 
@@ -81,7 +83,7 @@ Activation also checks each bound against the ceiling its reader enforces, so a 
 
 ### Failures and recovery
 
-Every failure carries a stable code: `SOURCE_MISSING`, `SOURCE_OVER_BOUND`, `INVALID_WORKBOOK`, `EMPTY_WORKBOOK`, `INVALID_INPUT`, `MATCH_OVERFLOW`, `PUBMED_UNAVAILABLE`, `PUBMED_RATE_LIMITED`, `PUBMED_SERVER_ERROR`, `PUBMED_INVALID_RESPONSE`, `PUBMED_RESPONSE_OVER_BOUND`, or `CANCELLED`. One PubMed step gets at most one automatic retry, and only for a transport failure, a deadline, HTTP 429, or HTTP 5xx; a rejection, an unreadable body, or an over-bound response is never retried. A source removed after activation fails the affected call rather than silently reading something else.
+Every failure carries a stable code: `SOURCE_MISSING`, `SOURCE_OVER_BOUND`, `INVALID_WORKBOOK`, `EMPTY_WORKBOOK`, `INVALID_INPUT`, `MATCH_OVERFLOW`, `PUBMED_UNAVAILABLE`, `PUBMED_RATE_LIMITED`, `PUBMED_SERVER_ERROR`, `PUBMED_INVALID_RESPONSE`, `PUBMED_RESPONSE_OVER_BOUND`, `GATEWAY_ERROR` (remote mode: the gateway answered non-200 or the request did not settle), or `CANCELLED`. One PubMed step gets at most one automatic retry, and only for a transport failure, a deadline, HTTP 429, or HTTP 5xx; a rejection, an unreadable body, or an over-bound response is never retried. A source removed after activation fails the affected call rather than silently reading something else.
 
 The client view is the `taoluGbd` projection key. It folds the durable `tool/call` and `tool/result` events of this tool name, correlates them by call id, and serves the latest run plus a pending count. A call without a result is presented as `running` while the session runs and as `interrupted` once it does not; it is never presented as completed. Unmounting the plugin removes both the tool and the key.
 

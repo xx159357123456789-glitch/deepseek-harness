@@ -24,7 +24,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import type { TaoluCohortConfig } from './types.ts'
-import { assertConfigBounds } from './config.ts'
+import { assertConfigBounds, isGatewayMode } from './config.ts'
 import { inspectSources, readCharlsDictionary, readClhlsDictionary } from './dictionary.ts'
 import { taoluCohortProjectionDefinition } from './projection.ts'
 import { applyTaoluCohortTool } from './tool.ts'
@@ -44,21 +44,25 @@ export const inject = ['tools', 'sessionProjections']
 /**
  * Register the cohort dictionary tool and its projection.
  *
- * Both configured dictionaries are checked here, so a missing or oversized
- * dictionary fails at load with its stable code. The readers then run per tool
- * call, which is what reports a source removed or replaced after activation.
+ * In local mode both configured dictionaries are checked here, so a missing
+ * or oversized dictionary fails at load with its stable code; the readers
+ * then run per tool call, which is what reports a source removed or replaced
+ * after activation. In gateway mode no local dictionary is read, so the
+ * inspection is skipped and the tool's HTTP path answers per call.
  * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link TaoluCohortConfig}.
- * @throws {TaoluCohortError} when a configured dictionary cannot be used at all.
+ * @throws {TaoluCohortError} when a configured local dictionary cannot be used at all.
  * @throws {Error} when a configured bound cannot produce a readable record.
  */
 export function apply(ctx: Context, config: TaoluCohortConfig): void {
   assertConfigBounds(config)
-  inspectSources({
-    dataDir: config.dataDir,
-    maxFileBytes: config.maxFileBytes,
-    maxRecords: config.maxRecords,
-  })
+  if (!isGatewayMode(config)) {
+    inspectSources({
+      dataDir: config.dataDir,
+      maxFileBytes: config.maxFileBytes,
+      maxRecords: config.maxRecords,
+    })
+  }
   ctx.sessionProjections.register(taoluCohortProjectionDefinition)
   applyTaoluCohortTool(ctx, config, {
     async readDictionaries(policy) {

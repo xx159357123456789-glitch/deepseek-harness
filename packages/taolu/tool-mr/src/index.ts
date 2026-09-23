@@ -9,9 +9,11 @@
  * estimate; every result states that boundary and declares each entry's
  * licensing status.
  *
- * Activation validates its configuration and the three configured catalog
- * paths, so a deployment that cannot run fails at load. It reads no catalog
- * content and performs no network request until the model calls the tool.
+ * Activation validates its configuration and, in local mode, the three
+ * configured catalog paths, so a deployment that cannot run fails at load; a
+ * non-empty `gatewayUrl` routes every run through the gateway endpoint and
+ * inspects no local file. It reads no catalog content and performs no network
+ * request until the model calls the tool.
  *
  * The exports here are the plugin protocol the Loader needs — `name`, `inject`,
  * `Config`, `apply` — beside the constants a deployment or a reader names.
@@ -64,7 +66,9 @@ export const inject = ['tools', 'sessionProjections']
  */
 export function apply(ctx: Context, config: TaoluMrConfig): void {
   assertConfigBounds(config)
-  inspectCatalogs(catalogPolicy(config))
+  // Gateway mode reads no local catalogs, so the load-time directory
+  // inspection is local-only; every run goes through the gateway endpoint.
+  if ((config.gatewayUrl ?? '').trim() === '') inspectCatalogs(catalogPolicy(config))
   ctx.sessionProjections.register(taoluMrProjectionDefinition)
   applyTaoluMrTool(ctx, config, { readCatalog })
 }

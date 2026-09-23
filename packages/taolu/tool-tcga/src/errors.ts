@@ -24,6 +24,8 @@ export type TaoluTcgaErrorCode =
   | 'SOURCE_INVALID'
   /** The topic is empty or normalizes to empty. No source access was issued. */
   | 'INVALID_INPUT'
+  /** Remote mode only: the gateway answered a non-200 status or the request failed (network, timeout, non-JSON). */
+  | 'GATEWAY_ERROR'
 
 /** One TCGA availability failure with its fixed code. */
 export class TaoluTcgaError extends HarnessError {

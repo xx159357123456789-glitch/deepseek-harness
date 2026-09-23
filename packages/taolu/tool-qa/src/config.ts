@@ -14,10 +14,14 @@ import z from '@deepseek-ai/schemastery'
 import type { TaoluQaConfig } from './types.ts'
 import { CONFIG_CEILINGS, WIRE_BOUNDS } from './wire.ts'
 
-/** Config schema; every field is required, and activation validates every bound. */
+/** Config schema; the local bounds are required, and activation validates every bound. */
 export const Config: z<TaoluQaConfig> = z.object({
-  qaServiceRoot: z.string().required()
-    .description('Directory of the qa-service checkout whose src modules this plugin loads.'),
+  qaServiceRoot: z.string().default('')
+    .description('Directory of the qa-service checkout whose src modules this plugin loads; required in local mode, unused when gatewayUrl selects remote mode.'),
+  gatewayUrl: z.string().default('')
+    .description('Base URL of the taolu gateway; empty (default) runs the local qa-service checkout, any non-blank value routes qa_answer through POST {gatewayUrl}/api/qa.'),
+  gatewayRequestTimeoutMs: z.natural().default(120000)
+    .description('Milliseconds one remote qa_answer request may run before it aborts as GATEWAY_ERROR.'),
   maxTextChars: z.natural().required()
     .description('Upper bound on characters in one request text; must not exceed the service text bound.'),
   maxAnswerFileBytes: z.natural().required()
@@ -53,6 +57,17 @@ const CEILING_FIELDS: readonly (readonly [keyof TaoluQaConfig, number])[] = [
 ]
 
 /**
+ * Whether a configuration selects remote mode: `gatewayUrl` carries a non-blank
+ * URL, so `qa_answer` runs through the gateway and the local checkout is
+ * neither checked at activation nor loaded per call.
+ * @param config - the configuration to read `gatewayUrl` from.
+ * @returns true when the deployment routes through the gateway.
+ */
+export function isRemoteMode(config: Pick<TaoluQaConfig, 'gatewayUrl'>): boolean {
+  return typeof config.gatewayUrl === 'string' && config.gatewayUrl.trim() !== ''
+}
+
+/**
  * Re-check a validated configuration against the ceilings its own reader, its
  * own schemas, and the service's own request bound enforce.
  *
@@ -60,7 +75,9 @@ const CEILING_FIELDS: readonly (readonly [keyof TaoluQaConfig, number])[] = [
  * {@link WIRE_BOUNDS} would produce a payload the package's own schema then
  * refuses, and `maxTextChars` above the service's `MAX_TEXT_LENGTH` would send
  * the service a request its HTTP endpoints reject. All three are configuration
- * errors, so all three fail at activation.
+ * errors, so all three fail at activation. In remote mode the local checkout is
+ * not required, so its blank check is skipped; the request timeout keeps its
+ * positive check in both modes.
  * @param config - the schema-validated configuration.
  * @throws {Error} naming every field that cannot produce a valid reading.
  */
@@ -78,7 +95,11 @@ export function assertConfigBounds(config: TaoluQaConfig): void {
       problems.push(`${field} must not exceed ${String(ceiling)}, got ${String(value)}`)
     }
   }
-  if (config.qaServiceRoot.trim() === '') problems.push('qaServiceRoot must not be blank')
+  const timeout = config.gatewayRequestTimeoutMs ?? 120000
+  if (!Number.isSafeInteger(timeout) || timeout < 1) {
+    problems.push(`gatewayRequestTimeoutMs must be a positive integer, got ${String(timeout)}`)
+  }
+  if (!isRemoteMode(config) && config.qaServiceRoot.trim() === '') problems.push('qaServiceRoot must not be blank')
   if (problems.length > 0) throw new Error(`dsh-tool-qa: invalid configuration: ${problems.join('; ')}`)
 }
 

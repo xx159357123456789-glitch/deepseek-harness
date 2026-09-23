@@ -14,8 +14,10 @@ import z from '@deepseek-ai/schemastery'
 import type { TaoluGeoDatasetConfig } from './types.ts'
 import { CONFIG_CEILINGS } from './wire.ts'
 
-/** Config schema; every field is required. */
+/** Config schema; local-mode fields are required, gateway fields default. */
 export const Config: z<TaoluGeoDatasetConfig> = z.object({
+  gatewayUrl: z.string().default('').description('Base URL of the taolu gateway; empty runs the local index.'),
+  gatewayRequestTimeoutMs: z.natural().default(60_000).description('Budget of one remote gateway request, in milliseconds.'),
   libraryPath: z.string().required().description('The built JSONL index to read, in place.'),
   maxLibraryBytes: z.natural().required().description('Upper bound on the index file size in bytes.'),
   maxRecords: z.natural().required().description('Upper bound on records read from the index.'),
@@ -25,8 +27,8 @@ export const Config: z<TaoluGeoDatasetConfig> = z.object({
   cacheTtlMs: z.natural().required().description('Lifetime of the retained index, in milliseconds.'),
 })
 
-/** The configured numeric fields, whose values must be positive integers. */
-type GeoNumericField = Exclude<keyof TaoluGeoDatasetConfig, 'libraryPath'>
+/** The configured local numeric fields, whose values must be positive integers. */
+type GeoNumericField = Exclude<keyof TaoluGeoDatasetConfig, 'libraryPath' | 'gatewayUrl' | 'gatewayRequestTimeoutMs'>
 
 /** One configured field and the clause its value violates, or `undefined` when it holds. */
 type GeoConfigRule = readonly [field: keyof TaoluGeoDatasetConfig, violates: (config: TaoluGeoDatasetConfig) => string | undefined]
@@ -47,6 +49,19 @@ function withinCeiling(field: GeoNumericField, ceiling: number): GeoConfigRule {
 }
 
 /**
+ * The rules a remote (gateway) configuration is checked against: every local
+ * field is inert, so only the request budget must hold.
+ */
+const REMOTE_RULES: readonly GeoConfigRule[] = [
+  ['gatewayRequestTimeoutMs', (config) => {
+    const value = config.gatewayRequestTimeoutMs
+    // An absent budget is the schema's 60,000 default, which the remote run reads itself.
+    if (value === undefined || value === null || (Number.isSafeInteger(value) && value > 0)) return undefined
+    return `must be a positive integer, got ${String(value)}`
+  }],
+]
+
+/**
  * The single rule table this configuration is checked against.
  *
  * One entry per configured field, and no rule text outside it: a new field is
@@ -64,19 +79,31 @@ const CONFIG_RULES: readonly GeoConfigRule[] = [
 ]
 
 /**
+ * Whether the deployment runs its searches through the taolu gateway rather
+ * than a local index: any non-blank `gatewayUrl` selects remote mode.
+ * @param config - the schema-validated configuration.
+ * @returns `true` when the tool must call the gateway.
+ */
+export function isRemoteConfig(config: TaoluGeoDatasetConfig): boolean {
+  return config.gatewayUrl !== undefined && config.gatewayUrl !== null && config.gatewayUrl.trim() !== ''
+}
+
+/**
  * Re-check a validated configuration against the protocol and safety ceilings
  * its own reads and payloads depend on.
  *
  * A bound left at zero would silently read or report nothing, and a bound wider
  * than its ceiling would let a mistyped value drive an unbounded read or a
  * payload the wire schema rejects. Both are configuration errors, so both fail
- * at activation.
+ * at activation. A remote configuration skips every local-field rule, because
+ * the index behind them is the gateway's, not this deployment's.
  * @param config - the schema-validated configuration.
  * @throws {Error} naming every field that cannot produce a readable result.
  */
 export function assertConfigBounds(config: TaoluGeoDatasetConfig): void {
+  const rules = isRemoteConfig(config) ? REMOTE_RULES : CONFIG_RULES
   const violations: string[] = []
-  for (const [field, violates] of CONFIG_RULES) {
+  for (const [field, violates] of rules) {
     const clause = violates(config)
     if (clause !== undefined) violations.push(`${field} ${clause}`)
   }

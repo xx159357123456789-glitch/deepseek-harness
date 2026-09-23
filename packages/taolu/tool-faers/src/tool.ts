@@ -22,6 +22,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenericCallView, ToolResult } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import { isGatewayMode } from './config.ts'
 import { FAERS_ENGINE, FAERS_META_VERSION, FAERS_MODES, FAERS_SOURCE_ID, FAERS_TOOL_NAME } from './constants.ts'
 import { FaersError, type FaersErrorCode } from './errors.ts'
 import { parseFaersKeyword, parseFaersSourceSnapshot, safeReadingText } from './faers-drug-search.ts'
@@ -87,7 +88,8 @@ interface FaersQueryReading {
  * The credentials are read from the supplied environment on every call, so a
  * deployment that rotates its injected variables is read through the new
  * values without remounting the plugin. Only the configured prefix's five
- * variables are read.
+ * variables are read. A non-empty `gatewayUrl` routes the call through the
+ * taolu gateway instead, reading no credential and issuing one HTTP request.
  * @param args - the mode and the keyword the model supplied.
  * @param config - the validated deployment configuration.
  * @param env - the environment record to read credentials from.
@@ -107,6 +109,7 @@ export async function runSignalPrecheck(
     if (!FAERS_MODES.includes(args.mode)) {
       throw new FaersError('INVALID_INPUT', `the precheck mode must be one of ${FAERS_MODES.join(', ')}`)
     }
+    if (isGatewayMode(config)) return await runGatewayPrecheck(query, config, signal)
     const connectionConfig = resolveFaersConnection(config, env)
     const plans = planFaersStatements(args.mode, query, config.maxRows)
     const connection = await FaersPostgresConnection.connect(connectionConfig, signal, config.requestTimeoutMs)
@@ -124,6 +127,88 @@ export async function runSignalPrecheck(
     }
   } catch (error: unknown) {
     return fromThrown(error)
+  }
+}
+
+/** The gateway's error payload shape: `{ error: string, code: string }`. */
+interface GatewayErrorBody {
+  error?: unknown
+  code?: unknown
+}
+
+/**
+ * Read the gateway's `{ error, code }` failure payload, or the raw text when
+ * the body is not that JSON object.
+ * @param response - the non-200 gateway response.
+ * @returns the message fragment carrying the gateway's own code and error.
+ */
+async function gatewayErrorDetail(response: Response): Promise<string> {
+  let body: string
+  try {
+    body = await response.text()
+  } catch {
+    return 'unreadable body'
+  }
+  try {
+    const parsed = JSON.parse(body) as GatewayErrorBody
+    if (parsed !== null && typeof parsed === 'object' && typeof parsed.code === 'string') {
+      const error = typeof parsed.error === 'string' ? parsed.error : ''
+      return `code ${parsed.code}${error === '' ? '' : `: ${error}`}`
+    }
+  } catch {
+    // Not the gateway's JSON error object; report the raw body below.
+  }
+  return body === '' ? 'empty body' : body
+}
+
+/**
+ * Run one remote-mode precheck: a single `GET
+ * {gatewayUrl}/api/faers/search?q=` request whose 200 JSON body is the settled
+ * record the gateway-side (local-mode) run produced.
+ *
+ * The request races the caller's cancellation signal against the configured
+ * `gatewayRequestTimeoutMs`; caller cancellation keeps the registry's abort
+ * identity while a timeout settles as `TIMEOUT`. Any non-200 status or network
+ * failure settles as `GATEWAY_ERROR` with the gateway's own code in the
+ * message.
+ * @param query - the trimmed keyword.
+ * @param config - the validated configuration; `gatewayUrl` is non-empty.
+ * @param signal - the caller's cancellation signal.
+ * @returns the gateway's record, or the stable failure that replaced it.
+ * @throws {DOMException} `AbortError` when the caller aborted.
+ */
+async function runGatewayPrecheck(
+  query: string,
+  config: FaersConfig,
+  signal: AbortSignal,
+): Promise<FaersOutcome<FaersSignalPrecheckRecord>> {
+  const controller = new AbortController()
+  const onCallerAbort = (): void => { controller.abort(signal.reason) }
+  signal.addEventListener('abort', onCallerAbort, { once: true })
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, config.gatewayRequestTimeoutMs ?? 60_000)
+  try {
+    const url = `${config.gatewayUrl}/api/faers/search?q=${encodeURIComponent(query)}`
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) {
+      return { kind: 'failure', code: 'GATEWAY_ERROR', message: `FAERS gateway answered ${String(response.status)} — ${await gatewayErrorDetail(response)}` }
+    }
+    // The gateway runs this same package's local path; its 200 body is the
+    // canonical record, so it crosses as the settled result unchanged.
+    return { kind: 'settled', record: await response.json() as FaersSignalPrecheckRecord }
+  } catch (error: unknown) {
+    if (timedOut) {
+      return { kind: 'failure', code: 'TIMEOUT', message: `FAERS gateway did not answer within ${String(config.gatewayRequestTimeoutMs ?? 60_000)}ms` }
+    }
+    if (signal.aborted) throw abortError()
+    const message = error instanceof Error ? error.message : String(error)
+    return { kind: 'failure', code: 'GATEWAY_ERROR', message: `FAERS gateway request failed: ${message}` }
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', onCallerAbort)
   }
 }
 

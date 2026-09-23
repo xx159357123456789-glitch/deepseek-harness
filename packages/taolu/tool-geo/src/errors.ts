@@ -23,6 +23,8 @@ export type TaoluGeoErrorCode =
   | 'INVALID_INPUT'
   /** The caller aborted the call. */
   | 'CANCELLED'
+  /** The gateway request failed: a non-200 answer or a transport error. */
+  | 'GATEWAY_ERROR'
 
 /** One GEO sample-structure failure with its fixed code. */
 export class TaoluGeoError extends HarnessError {

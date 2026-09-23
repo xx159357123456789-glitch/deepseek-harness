@@ -51,6 +51,8 @@ Activation reads no index content: it validates the configuration against the lo
 
 | Field | Required | Meaning |
 |---|---|---|
+| `gatewayUrl` | no (default `''`) | Base URL of the taolu gateway; when non-blank every search runs remotely over HTTP and no local index is read, so every local field below is inert. Empty runs the local index |
+| `gatewayRequestTimeoutMs` | no (default `60000`) | Budget of one remote gateway request, in milliseconds; checked only in remote mode |
 | `libraryPath` | yes | The built JSONL index to read in place; a blank path is rejected at activation, and no default exists |
 | `maxLibraryBytes` | yes | Byte bound checked against the file's stat before every read; the shipped index is 132,590,397 bytes, so a deployment's value must exceed that. Capped at 268,435,456 |
 | `maxRecords` | yes | Data records read from the index; the shipped index holds 146,258. Capped at 250,000 |
@@ -68,7 +70,7 @@ Activation reads no index content: it validates the configuration against the lo
 
 ### Failures and recovery
 
-Every failure carries a stable code: `SOURCE_MISSING` (the configured index does not exist or cannot be read — checked on every call), `SOURCE_OVER_BOUND` (the index grew past `maxLibraryBytes`), `INVALID_LIBRARY` (a line is not one readable dataset record), `INVALID_INPUT` (a request field is missing, blank, over its bound, or outside its vocabulary), or `CANCELLED` (the caller aborted; a retry is a new call). The three truncation disclosures stay separate, because folding them together would make a bounded answer read as a bounded source: `matchTruncated` says the ranked set held more datasets than `maxMatches`, `sourceTruncated` says the index itself held more records than `maxRecords`, and `recordsTruncated` counts the returned datasets whose group text the build cut.
+Every failure carries a stable code: `SOURCE_MISSING` (the configured index does not exist or cannot be read — checked on every call), `SOURCE_OVER_BOUND` (the index grew past `maxLibraryBytes`), `INVALID_LIBRARY` (a line is not one readable dataset record), `INVALID_INPUT` (a request field is missing, blank, over its bound, or outside its vocabulary), `CANCELLED` (the caller aborted; a retry is a new call), or `GATEWAY_ERROR` (a remote-mode gateway request returned a non-200 answer, failed on the network, or carried an unreadable payload). The three truncation disclosures stay separate, because folding them together would make a bounded answer read as a bounded source: `matchTruncated` says the ranked set held more datasets than `maxMatches`, `sourceTruncated` says the index itself held more records than `maxRecords`, and `recordsTruncated` counts the returned datasets whose group text the build cut.
 
 ### How the index is built
 

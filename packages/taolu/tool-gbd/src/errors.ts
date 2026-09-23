@@ -31,6 +31,8 @@ export type TaoluGbdErrorCode =
   | 'PUBMED_INVALID_RESPONSE'
   /** The PubMed response exceeded the configured byte bound. */
   | 'PUBMED_RESPONSE_OVER_BOUND'
+  /** The remote-mode gateway answered non-200 or the request did not settle. */
+  | 'GATEWAY_ERROR'
   /** The caller aborted the call. */
   | 'CANCELLED'
 

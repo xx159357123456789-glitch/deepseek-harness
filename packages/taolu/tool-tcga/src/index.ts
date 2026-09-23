@@ -71,11 +71,14 @@ export const inject = ['tools', 'sessionProjections']
  * Register the TCGA availability tool and its projection.
  *
  * The configuration's declared value is checked here, so a blank root fails
- * at load with its stable message. The filesystem is read per tool call,
- * which is what reports a source unusable at that moment.
+ * at load with its stable message — unless a non-empty `gatewayUrl` selects
+ * remote mode, where only the request budget is checked and no local TCGA
+ * path is read. The filesystem (local mode) or the gateway (remote mode) is
+ * consulted per tool call, which is what reports a source unusable at that
+ * moment.
  * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link TaoluTcgaConfig}.
- * @throws {Error} when the declared data root is blank.
+ * @throws {Error} when the selected mode's required configuration is blank.
  */
 export function apply(ctx: Context, config: TaoluTcgaConfig): void {
   assertConfigBounds(config)

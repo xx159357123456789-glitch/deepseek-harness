@@ -19,10 +19,10 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-session-projection'
-import { assertConfigBounds } from './config.ts'
+import { assertConfigBounds, isRemoteConfig } from './config.ts'
 import { GeoLibraryCache } from './library.ts'
 import { taoluGeoDatasetProjectionDefinition } from './projection.ts'
-import { applyTaoluGeoDatasetTool } from './tool.ts'
+import { applyTaoluGeoDatasetTool, type GeoLibraryLoader } from './tool.ts'
 import type { TaoluGeoDatasetConfig } from './types.ts'
 
 /** The plugin config schema the Loader validates a row's `config` against. */
@@ -72,14 +72,23 @@ export const inject = ['tools', 'sessionProjections']
  *
  * The index cache is created here rather than in module scope, because
  * registrations are effects and a module-level cache would outlive the fiber
- * that owns it. Nothing is read until the model calls the tool.
+ * that owns it. Nothing is read until the model calls the tool. A remote
+ * (`gatewayUrl`) deployment creates no cache and reads no local index: every
+ * call goes to the gateway instead.
  * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link TaoluGeoDatasetConfig}.
  * @throws {Error} when a configured bound cannot produce a readable result.
  */
 export function apply(ctx: Context, config: TaoluGeoDatasetConfig): void {
   assertConfigBounds(config)
-  const library = new GeoLibraryCache(config.cacheTtlMs)
+  const loadLibrary: GeoLibraryLoader = isRemoteConfig(config)
+    ? async () => {
+      throw new Error('the local GEO dataset index is not read in gateway mode')
+    }
+    : (() => {
+      const library = new GeoLibraryCache(config.cacheTtlMs)
+      return (path: string, limits: Parameters<GeoLibraryLoader>[1]) => library.load(path, limits)
+    })()
   ctx.sessionProjections.register(taoluGeoDatasetProjectionDefinition)
-  applyTaoluGeoDatasetTool(ctx, config, { loadLibrary: (path, limits) => library.load(path, limits) })
+  applyTaoluGeoDatasetTool(ctx, config, { loadLibrary })
 }

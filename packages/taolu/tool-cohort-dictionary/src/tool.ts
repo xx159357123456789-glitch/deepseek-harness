@@ -22,6 +22,7 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { TAOLU_COHORT_META_VERSION, TAOLU_COHORT_TOOL_NAME } from './constants.ts'
 import type { TaoluCohortConfig, TaoluCohortDictionaryRead, TaoluCohortResult } from './types.ts'
 import { TaoluCohortError, type TaoluCohortErrorCode } from './errors.ts'
+import { isGatewayMode } from './config.ts'
 import { searchDictionaries, type DictionarySearch } from './match.ts'
 import { cohortMetaFromResult, cohortMetaFromValue } from './result.ts'
 import type { DictionaryReadPolicy } from './dictionary.ts'
@@ -53,7 +54,10 @@ export type TaoluCohortOutcome =
   | { kind: 'failure'; code: TaoluCohortErrorCode; message: string }
 
 /** A dictionary reader the tool reads through; specs supply a fixture implementation. */
-export type DictionaryReader = (policy: DictionaryReadPolicy) => Promise<{ charls: TaoluCohortDictionaryRead; clhls: TaoluCohortDictionaryRead }>
+export type DictionaryReader = (policy: DictionaryReadPolicy) => Promise<{
+  charls: TaoluCohortDictionaryRead
+  clhls: TaoluCohortDictionaryRead
+}>
 
 /** Everything one run needs beyond its request. */
 export interface RunSearchDeps {
@@ -88,6 +92,7 @@ export async function runSearch(
     return failure('INVALID_INPUT', `the keyword must be at most ${String(config.maxQueryChars)} characters`)
   }
   if (signal.aborted) throw abortError()
+  if (isGatewayMode(config)) return runGatewaySearch(trimmed, config, signal)
   let charls: TaoluCohortDictionaryRead
   let clhls: TaoluCohortDictionaryRead
   try {
@@ -115,8 +120,51 @@ export async function runSearch(
   }
 }
 
-/** The dictionary read policy one configuration describes. */
-function readPolicy(config: TaoluCohortConfig): DictionaryReadPolicy {
+/**
+ * Run one keyword search against the gateway's `/api/cohort/search`.
+ *
+ * A 200 body is the gateway's own settled result JSON (the server side runs
+ * this package's local `runSearch` and passes its result through), so it is
+ * returned as the settled result unchanged. Any other outcome — a non-200
+ * status or a failed request — is the stable `GATEWAY_ERROR` failure; caller
+ * cancellation still throws so the registry keeps its own terminal identity.
+ * @param keyword - the trimmed request text.
+ * @param config - a gateway-mode configuration.
+ * @param signal - the caller's cancellation signal.
+ * @returns the gateway's settled result, or the stable failure that replaced it.
+ * @throws {DOMException} `AbortError` when the caller aborted.
+ */
+async function runGatewaySearch(keyword: string, config: TaoluCohortConfig, signal: AbortSignal): Promise<TaoluCohortOutcome> {
+  const controller = new AbortController()
+  let timedOut = false
+  const timeoutMs = config.gatewayRequestTimeoutMs ?? 60000
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+  const forwardAbort = (): void => controller.abort()
+  signal.addEventListener('abort', forwardAbort)
+  const url = `${config.gatewayUrl}/api/cohort/search?q=${encodeURIComponent(keyword)}`
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) {
+      return failure('GATEWAY_ERROR', `the gateway answered ${String(response.status)} for ${url}`)
+    }
+    return { kind: 'settled', result: await response.json() as TaoluCohortResult }
+  } catch (error: unknown) {
+    if (signal.aborted) throw abortError()
+    if (timedOut) {
+      return failure('GATEWAY_ERROR', `the gateway request for ${url} exceeded ${String(timeoutMs)} ms`)
+    }
+    const message = error instanceof Error ? error.message : String(error)
+    return failure('GATEWAY_ERROR', `the gateway request for ${url} failed: ${message}`)
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', forwardAbort)
+  }
+}
+
+/** The dictionary read policy one configuration describes. */function readPolicy(config: TaoluCohortConfig): DictionaryReadPolicy {
   return {
     dataDir: config.dataDir,
     maxFileBytes: config.maxFileBytes,
@@ -167,7 +215,12 @@ function conclusion(keyword: string, totalMatches: number, charls: TaoluCohortDi
  * @param clhls - the CLHLS dictionary read.
  * @returns the limitation list.
  */
-function limitations(search: DictionarySearch, maxMatches: number, charls: TaoluCohortDictionaryRead, clhls: TaoluCohortDictionaryRead): string[] {
+function limitations(
+  search: DictionarySearch,
+  maxMatches: number,
+  charls: TaoluCohortDictionaryRead,
+  clhls: TaoluCohortDictionaryRead,
+): string[] {
   return [
     CHARLS_LICENSE_LIMITATION,
     CLHLS_EVIDENCE_LIMITATION,

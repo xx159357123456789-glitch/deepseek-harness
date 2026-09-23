@@ -32,6 +32,7 @@ import {
   WORKSHEET_KEY,
 } from './constants.ts'
 import { diseaseCodeFor, textMatchesTerms, uniqueTerms } from './dictionary.ts'
+import { runTaoluTcgaAvailabilityViaGateway } from './gateway.ts'
 import { clinicalRowCount, fileStamp, readClinicalDirectory } from './reader.ts'
 import { buildTaoluTcgaResult, renderTaoluTcgaResult, tcgaMetaFromResult, tcgaStatusFromMatchCount, type TaoluTcgaDeclarations } from './result.ts'
 import type { TaoluTcgaConfig, TaoluTcgaRecord, TaoluTcgaResult, TaoluTcgaSource } from './types.ts'
@@ -208,7 +209,7 @@ export function applyTaoluTcgaTool(ctx: Context, config: TaoluTcgaConfig): () =>
   }
   return ctx.tools.register(defineTool({
     name: TAOLU_TCGA_TOOL_NAME,
-    description: 'Assess TCGA clinical-data availability for one disease topic against the deployment-declared clinical directory: which clinical workbook file names match the topic (by TCGA disease code or topic term), how many clinical record rows each matched file carries, and which code matched. The result reports file-level metadata only and never any patient-level row. It settles as matched or no_match; a declared directory that cannot be read throws SOURCE_MISSING, a directory without usable workbooks or an unreadable matched file throws SOURCE_INVALID, and an empty topic throws INVALID_INPUT. A matched-file count is never a feasible sample size.',
+    description: 'Assess TCGA clinical-data availability for one disease topic against the deployment-declared clinical directory: which clinical workbook file names match the topic (by TCGA disease code or topic term), how many clinical record rows each matched file carries, and which code matched. The result reports file-level metadata only and never any patient-level row. It settles as matched or no_match; a declared directory that cannot be read throws SOURCE_MISSING, a directory without usable workbooks or an unreadable matched file throws SOURCE_INVALID, and an empty topic throws INVALID_INPUT. When a gateway URL is configured, the scan runs on the deployment gateway and any non-200 or network failure throws GATEWAY_ERROR. A matched-file count is never a feasible sample size.',
     parameters: {
       topic: {
         type: 'string',
@@ -226,8 +227,11 @@ export function applyTaoluTcgaTool(ctx: Context, config: TaoluTcgaConfig): () =>
       const request = args as { topic: string }
       // The declared schema fixes every field a settled result carries, and the
       // specs drive each status and each thrown code through the registry, so
-      // a drift between the two fails a test rather than a call.
-      return runTaoluTcgaAvailability(request, config, declarations, exec.signal)
+      // a drift between the two fails a test rather than a call. Remote mode
+      // routes through the gateway and returns the same settled envelope.
+      return (config.gatewayUrl ?? '').trim() !== ''
+        ? runTaoluTcgaAvailabilityViaGateway(request, config, declarations, exec.signal)
+        : runTaoluTcgaAvailability(request, config, declarations, exec.signal)
     },
     presentCall: presentTaoluTcgaCall,
     presentResult: (args, result) => presentTaoluTcgaResult(args as { topic: string }, result),

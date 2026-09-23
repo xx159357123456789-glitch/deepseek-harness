@@ -31,7 +31,8 @@ import { TaoluQaError, type TaoluQaErrorCode } from './errors.ts'
 import { toAnswerRecord, toKnowledgeRecord, toPhenotypeRecord, toTriageRecord } from './convert.ts'
 import { qaMetaFromResult, qaPresentationMeta } from './result.ts'
 import { loadService, assembleAnswerRequest, type QaService } from './service.ts'
-import { WIRE_BOUNDS } from './wire.ts'
+import { isRemoteMode } from './config.ts'
+import { WIRE_BOUNDS, serviceAnswerPackageSchema, type ServiceAnswerPackage } from './wire.ts'
 import type {
   TaoluQaAnswerRecord,
   TaoluQaKnowledgeRecord,
@@ -145,6 +146,136 @@ async function perform<T>(
 }
 
 /**
+ * The remote mode's docx reader: docx extraction needs the local qa-service
+ * checkout, which a gateway deployment does not load, so a docx scheme file is
+ * refused with the gateway's stable code instead of failing later.
+ */
+const remoteDocxReader: Pick<QaService, 'readDocx'> = {
+  async readDocx(): Promise<never> {
+    throw new TaoluQaError(
+      'GATEWAY_ERROR',
+      'reading a .docx scheme file needs the local qa-service checkout, which the gateway deployment does not load; '
+        + 'convert the file to .txt or .md, or clear gatewayUrl to run locally',
+    )
+  },
+}
+
+/**
+ * POST one request text to the gateway's `/api/qa` endpoint and read its answer
+ * package.
+ *
+ * The gateway loads the same qa-service checkout and returns its
+ * `answerPackage` return unchanged, so the 200 body is validated against the
+ * same schema the local load validates with and converted by the same record
+ * conversion. The one AbortController owns both the caller's signal and the
+ * configured timeout budget: a caller abort settles as cancellation, a timeout
+ * or any network failure as `GATEWAY_ERROR`.
+ * @param text - the assembled request text, exactly as the local mode would hand the service.
+ * @param config - the deployment configuration supplying the gateway URL and timeout.
+ * @param signal - the caller's cancellation signal.
+ * @returns the gateway's validated answer package.
+ * @throws {DOMException} `AbortError` when the caller aborted.
+ * @throws {TaoluQaError} `GATEWAY_ERROR` when the request fails or the gateway answers a non-200 status.
+ * @throws {TaoluQaError} `SERVICE_RESULT_INVALID` when the 200 body breaks the service's published contract.
+ */
+async function postAnswerPackage(text: string, config: TaoluQaConfig, signal: AbortSignal): Promise<ServiceAnswerPackage> {
+  const controller = new AbortController()
+  const timer = setTimeout(
+    () => controller.abort(new DOMException('gateway request timed out', 'TimeoutError')),
+    config.gatewayRequestTimeoutMs ?? 120000,
+  )
+  const onCallerAbort = (): void => controller.abort(abortError())
+  signal.addEventListener('abort', onCallerAbort, { once: true })
+  let response: Response
+  try {
+    response = await fetch(`${(config.gatewayUrl ?? '').trim().replace(/\/+$/u, '')}/api/qa`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text }),
+      signal: controller.signal,
+    })
+  } catch (error: unknown) {
+    // A caller abort surfaces as the registry's cancellation identity; every
+    // other failure — unreachable gateway, timeout, broken transport — is one
+    // stable gateway code.
+    if (signal.aborted) throw abortError()
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new TaoluQaError(
+      'GATEWAY_ERROR',
+      `the qa gateway could not be reached: ${error instanceof Error ? error.message : String(error)}`,
+    )
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', onCallerAbort)
+  }
+  const body = await response.text()
+  if (!response.ok) {
+    let detail = ''
+    try {
+      const parsed = JSON.parse(body) as { error?: unknown; code?: unknown }
+      detail = typeof parsed.code === 'string' ? ` (${parsed.code}${typeof parsed.error === 'string' ? `: ${parsed.error}` : ''})` : ''
+    } catch {
+      // The gateway's non-200 body is `{ error, code }`; a non-JSON body keeps
+      // the status line only.
+    }
+    throw new TaoluQaError(
+      'GATEWAY_ERROR',
+      `the qa gateway answered ${String(response.status)} ${response.statusText}${detail}: ${(config.gatewayUrl ?? '').trim()}/api/qa`,
+    )
+  }
+  let json: unknown
+  try {
+    json = JSON.parse(body)
+  } catch (error) {
+    throw new TaoluQaError(
+      'GATEWAY_ERROR',
+      `the qa gateway's 200 body is not JSON: ${error instanceof Error ? error.message : String(error)}`,
+    )
+  }
+  const parsedPackage = serviceAnswerPackageSchema.safeParse(json)
+  if (!parsedPackage.success) {
+    throw new TaoluQaError(
+      'SERVICE_RESULT_INVALID',
+      'the qa gateway returned a value outside the service\'s published contract: '
+        + parsedPackage.error.issues.map(issue => `${issue.path.map(String).join('.') || '<root>'}: ${issue.message}`).join('; '),
+    )
+  }
+  return parsedPackage.data
+}
+
+/**
+ * Run one answer call in remote mode: assemble the request text the same way
+ * the local mode does — docx files excepted, refused by
+ * {@link remoteDocxReader} — then POST it to the gateway and convert the
+ * gateway's answer package by the same record conversion the local reading uses.
+ * @param request - the pasted text and the saved file paths, at least one present.
+ * @param config - the deployment configuration.
+ * @param signal - the caller's cancellation signal.
+ * @returns the settled answer reading, or the stable failure that replaced it.
+ * @throws {DOMException} `AbortError` when the caller aborted.
+ */
+async function runRemoteAnswer(
+  request: TaoluQaAnswerRequest,
+  config: TaoluQaConfig,
+  signal: AbortSignal,
+): Promise<TaoluQaOutcome<TaoluQaAnswerRecord>> {
+  if (signal.aborted) throw abortError()
+  try {
+    const text = await assembleAnswerRequest(request, remoteDocxReader, config)
+    const overBound = checkRequest<TaoluQaAnswerRecord>(text, config)
+    if (overBound !== undefined && overBound.kind === 'failure') {
+      throw new TaoluQaError(overBound.code, overBound.message)
+    }
+    const pack = await postAnswerPackage(text, config, signal)
+    if (signal.aborted) throw abortError()
+    return { kind: 'settled', record: toAnswerRecord(pack, config) }
+  } catch (error: unknown) {
+    if (error instanceof DOMException) throw error
+    return fromThrown(error)
+  }
+}
+
+/**
  * Run one answer call: the pasted text and every saved scheme file merge into
  * one request text, which is then held to the same character bound a pasted
  * request is, before the service extracts the questions from it.
@@ -161,6 +292,7 @@ export async function runAnswer(
 ): Promise<TaoluQaOutcome<TaoluQaAnswerRecord>> {
   const rejected = checkAnswerRequest<TaoluQaAnswerRecord>(request, config)
   if (rejected !== undefined) return rejected
+  if (isRemoteMode(config)) return await runRemoteAnswer(request, config, signal)
   return await perform(config, signal, async (service) => {
     const text = await assembleAnswerRequest(request, service, config)
     // The merge reads real files, so the merged text is checked at the only
@@ -186,6 +318,9 @@ export async function runTriage(
   config: TaoluQaConfig,
   signal: AbortSignal,
 ): Promise<TaoluQaOutcome<TaoluQaTriageRecord>> {
+  if (isRemoteMode(config)) {
+    return failure('GATEWAY_ERROR', 'the gateway deployment exposes no triage endpoint; clear gatewayUrl to run the local qa-service')
+  }
   const rejected = checkRequest<TaoluQaTriageRecord>(text, config)
   if (rejected !== undefined) return rejected
   return await perform(config, signal, async service => toTriageRecord(await service.triage(text), config))
@@ -204,6 +339,9 @@ export async function runPhenotypeSource(
   config: TaoluQaConfig,
   signal: AbortSignal,
 ): Promise<TaoluQaOutcome<TaoluQaPhenotypeRecord>> {
+  if (isRemoteMode(config)) {
+    return failure('GATEWAY_ERROR', 'the gateway deployment exposes no phenotype endpoint; clear gatewayUrl to run the local qa-service')
+  }
   const rejected = checkRequest<TaoluQaPhenotypeRecord>(text, config)
   if (rejected !== undefined) return rejected
   return await perform(config, signal, async service => toPhenotypeRecord(await service.phenotypeSource(text), config))
@@ -220,6 +358,9 @@ export async function runKnowledge(
   config: TaoluQaConfig,
   signal: AbortSignal,
 ): Promise<TaoluQaOutcome<TaoluQaKnowledgeRecord>> {
+  if (isRemoteMode(config)) {
+    return failure('GATEWAY_ERROR', 'the gateway deployment exposes no knowledge endpoint; clear gatewayUrl to run the local qa-service')
+  }
   return await perform(config, signal, service => toKnowledgeRecord(service.readKnowledge(), config))
 }
 

@@ -49,6 +49,8 @@ export class NetworkPharmacologySourceUnavailableError extends Error {
 export type NetworkPharmacologyErrorCode =
   /** The request field is empty, over its character bound, or a non-string. */
   | 'INVALID_INPUT'
+  /** The remote gateway answered a non-200 status, or the gateway request failed on the network or its timeout. */
+  | 'GATEWAY_ERROR'
 
 /** One request-side failure with its fixed code. */
 export class NetworkPharmacologyError extends Error {

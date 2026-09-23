@@ -23,6 +23,7 @@ import {
   TAOLU_GEO_DATASET_META_VERSION,
   TAOLU_GEO_DATASET_TOOL_NAME,
 } from './constants.ts'
+import { isRemoteConfig } from './config.ts'
 import { TaoluGeoDatasetError, type TaoluGeoDatasetErrorCode } from './errors.ts'
 import type { GeoLibraryIndex, GeoLibraryLimits } from './library.ts'
 import { matchesFilters, selectMatches } from './match.ts'
@@ -189,6 +190,7 @@ export async function runGeoDatasetSearch(
     return fromThrown(error)
   }
   if (signal.aborted) return cancelled()
+  if (isRemoteConfig(deps.config)) return runRemoteGeoDatasetSearch(validated, deps.config, signal)
   let index: GeoLibraryIndex
   try {
     index = await deps.loadLibrary(deps.config.libraryPath, {
@@ -218,6 +220,80 @@ export async function runGeoDatasetSearch(
 /** The outcome of a call the caller aborted. */
 function cancelled(): GeoDatasetOutcome {
   return failure('CANCELLED', 'the Geo dataset search call was cancelled')
+}
+
+/**
+ * The search URL one remote run calls: the terms comma-joined under `q`, plus
+ * every filter the request stated. `URLSearchParams` encodes both.
+ * @param gatewayUrl - the configured gateway base URL, trailing slashes trimmed.
+ * @param validated - the validated request.
+ * @returns the absolute endpoint URL.
+ */
+function remoteSearchUrl(gatewayUrl: string, validated: GeoValidatedRequest): string {
+  const base = gatewayUrl.trim().replace(/\/+$/u, '')
+  const params = new URLSearchParams()
+  params.set('q', validated.terms.join(','))
+  const filters = validated.filters
+  if (filters.species !== undefined) params.set('species', filters.species)
+  if (filters.tissueKeyword !== undefined) params.set('tissueKeyword', filters.tissueKeyword)
+  if (filters.seqType !== undefined) params.set('seqType', filters.seqType)
+  if (filters.seqTech !== undefined) params.set('seqTech', filters.seqTech)
+  if (filters.tumorType !== undefined) params.set('tumorType', filters.tumorType)
+  if (filters.hasClinical !== undefined) params.set('hasClinical', String(filters.hasClinical))
+  if (filters.hasPrognosis !== undefined) params.set('hasPrognosis', String(filters.hasPrognosis))
+  return `${base}/api/geo-datasets/search?${params.toString()}`
+}
+
+/** One error message for a gateway answer this run cannot use. */
+function gatewayFailure(message: string): GeoDatasetOutcome {
+  return failure('GATEWAY_ERROR', `the GEO dataset gateway request failed: ${message}`)
+}
+
+/**
+ * Run one Geo dataset search through the taolu gateway.
+ *
+ * The gateway runs the same search server-side and returns this package's own
+ * result JSON, so the settled value crosses the same wire validation a local
+ * result crosses. Every other answer — a non-200, a network failure, a payload
+ * the wire schema refuses — settles as one stable `GATEWAY_ERROR` failure.
+ * @param validated - the validated request.
+ * @param config - the validated deployment configuration; its `gatewayUrl` is non-empty.
+ * @param signal - the caller's cancellation signal.
+ * @returns the gateway's settled result, or the failure that replaced it.
+ */
+async function runRemoteGeoDatasetSearch(
+  validated: GeoValidatedRequest,
+  config: TaoluGeoDatasetConfig,
+  signal: AbortSignal,
+): Promise<GeoDatasetOutcome> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), config.gatewayRequestTimeoutMs ?? 60_000)
+  const abortWithCaller = () => controller.abort()
+  signal.addEventListener('abort', abortWithCaller, { once: true })
+  try {
+    let response: Response
+    try {
+      response = await fetch(remoteSearchUrl(config.gatewayUrl ?? '', validated), { signal: controller.signal })
+    } catch (error: unknown) {
+      if (signal.aborted) return cancelled()
+      return gatewayFailure(error instanceof Error ? error.message : String(error))
+    }
+    if (response.status !== 200) {
+      const body: unknown = await response.json().catch(() => undefined)
+      const detail = typeof body === 'object' && body !== null && 'error' in body
+        && typeof (body as { error?: unknown }).error === 'string'
+        ? (body as { error: string }).error
+        : `status ${String(response.status)}`
+      return gatewayFailure(detail)
+    }
+    const payload: unknown = await response.json().catch(() => undefined)
+    const parsed = resultSchema.safeParse(payload)
+    if (!parsed.success) return gatewayFailure('the answer is not one readable Geo dataset result')
+    return { kind: 'settled', result: parsed.data }
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', abortWithCaller)
+  }
 }
 
 /**

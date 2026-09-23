@@ -24,8 +24,24 @@ export interface TaoluTcgaConfig {
   /**
    * Directory whose first subdirectory holds the TCGA clinical `.xlsx`
    * workbooks (the source's `<rootDir>/assets/GEO-TCGA`), read in place.
+   * Unused in remote mode: a non-empty {@link TaoluTcgaConfig.gatewayUrl}
+   * routes every run through the gateway instead. Optional: the schema
+   * defaults it to `''`; local mode requires it non-blank.
    */
   dataDir: string
+  /**
+   * Base URL of the deployment's `taolu-gateway` host plugin. Empty string
+   * selects local mode (in-place directory reads); non-empty selects remote
+   * mode, where every run calls
+   * `<gatewayUrl>/api/tcga/availability?q=<topic>` and no local TCGA path is
+   * read or validated.
+   */
+  gatewayUrl?: string | null
+  /**
+   * Request budget for one remote-mode availability call, ms; also caps how
+   * long a remote run may wait on a stalled gateway connection.
+   */
+  gatewayRequestTimeoutMs?: number | null
 }
 
 /**

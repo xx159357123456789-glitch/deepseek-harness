@@ -76,6 +76,9 @@ export async function runFeasibility(
 ): Promise<TaoluMimicFeasibilityResult> {
   if (signal.aborted) throw mimicAbortError()
   const definition = parseCohortDefinitionInput({ id: args.cohortId, basePopulation: args.basePopulation, criteria: args.criteria })
+  if ((deps.config.gatewayUrl ?? '').trim() !== '') {
+    return await runViaGateway(definition, deps.config, signal)
+  }
   const definitionHash = cohortDefinitionHash(definition)
   const knowledgeBase = await deps.readKnowledgeBase(knowledgePolicy(deps.config))
   const connection = readMimicConnectionConfig(deps.env, deps.config.connectionEnvPrefix, {
@@ -91,6 +94,66 @@ export async function runFeasibility(
     source,
     signal,
   ))
+}
+
+/**
+ * Runs one feasibility precheck through the remote taolu gateway: POSTs the
+ * parsed cohort definition to `{gatewayUrl}/api/mimic/check` and returns the
+ * gateway's check result as the settled run.
+ *
+ * @param definition - the parsed cohort definition, the gateway's request body.
+ * @param config - the configuration carrying `gatewayUrl` and the timeout.
+ * @param signal - the caller's cancellation signal, honored beside the timeout.
+ * @returns the gateway's 200 body, as the settled result.
+ * @throws {TaoluMimicError} `GATEWAY_ERROR` on a network failure, a timeout,
+ * or any non-200 answer; the message carries the gateway's own code.
+ * @throws {DOMException} `AbortError` when the caller aborted.
+ */
+async function runViaGateway(
+  definition: CohortDefinitionInput,
+  config: TaoluMimicConfig,
+  signal: AbortSignal,
+): Promise<TaoluMimicFeasibilityResult> {
+  const controller = new AbortController()
+  const timeoutMs = config.gatewayRequestTimeoutMs ?? 60_000
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const forwardAbort = (): void => controller.abort()
+  signal.addEventListener('abort', forwardAbort)
+  try {
+    const url = `${(config.gatewayUrl ?? '').trim().replace(/\/+$/u, '')}/api/mimic/check`
+    let response: Response
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: definition.id, basePopulation: definition.basePopulation, criteria: definition.criteria }),
+        signal: controller.signal,
+      })
+    } catch (error) {
+      if (signal.aborted) throw mimicAbortError()
+      if (controller.signal.aborted) {
+        throw new TaoluMimicError('GATEWAY_ERROR', `the MIMIC feasibility gateway did not answer within ${String(timeoutMs)}ms`)
+      }
+      throw new TaoluMimicError('GATEWAY_ERROR', `the MIMIC feasibility gateway request failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    const payload: unknown = await response.json().catch(() => undefined)
+    if (!response.ok) {
+      const code = isGatewayErrorBody(payload) && payload.code !== '' ? payload.code : `HTTP_${String(response.status)}`
+      const detail = isGatewayErrorBody(payload) ? payload.error : response.statusText
+      throw new TaoluMimicError('GATEWAY_ERROR', `${code}: ${detail}`)
+    }
+    return payload as TaoluMimicFeasibilityResult
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', forwardAbort)
+  }
+}
+
+/** @returns whether `value` is a gateway failure body (`{error, code}`). */
+function isGatewayErrorBody(value: unknown): value is { error: string; code: string } {
+  return typeof value === 'object' && value !== null
+    && typeof (value as { error?: unknown }).error === 'string'
+    && typeof (value as { code?: unknown }).code === 'string'
 }
 
 async function runAgainstSource(

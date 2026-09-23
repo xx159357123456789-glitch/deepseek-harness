@@ -21,6 +21,8 @@ export type TaoluGeoDatasetErrorCode =
   | 'INVALID_INPUT'
   /** The caller aborted the call. */
   | 'CANCELLED'
+  /** The remote gateway request failed: a non-200 answer, a network failure, or an unreadable payload. */
+  | 'GATEWAY_ERROR'
 
 /**
  * One Geo dataset search failure with its fixed code.

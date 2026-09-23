@@ -14,8 +14,10 @@ import z from '@deepseek-ai/schemastery'
 import type { TaoluCohortConfig } from './types.ts'
 import { CONFIG_CEILINGS, WIRE_BOUNDS } from './wire.ts'
 
-/** Config schema; all five fields are required, and activation validates each one. */
+/** Config schema; local-mode fields are required, gateway fields carry defaults. */
 export const Config: z<TaoluCohortConfig> = z.object({
+  gatewayUrl: z.string().default('').description('Base URL of the taolu gateway; empty keeps local mode.'),
+  gatewayRequestTimeoutMs: z.natural().default(60000).description('Upper bound on one gateway-mode HTTP request, in ms.'),
   dataDir: z.string().required().description('Directory holding the CHARLS.csv and CLHLS.xlsx dictionaries, read in place.'),
   maxFileBytes: z.natural().required().description('Upper bound on the size of one dictionary file in bytes.'),
   maxRecords: z.natural().required().description('Upper bound on variable entries retained from one dictionary.'),
@@ -40,19 +42,41 @@ const CEILING_FIELDS: readonly (readonly [keyof TaoluCohortConfig, number])[] = 
 ]
 
 /**
+ * Whether a configuration selects gateway mode: a non-empty {@link
+ * TaoluCohortConfig.gatewayUrl}. Configurations built before that field
+ * existed carry `undefined`, which reads as local mode.
+ * @param config - the configuration to classify.
+ * @returns true when the tool must call the gateway instead of reading local dictionaries.
+ */
+export function isGatewayMode(config: TaoluCohortConfig): boolean {
+  return config.gatewayUrl !== undefined && config.gatewayUrl !== ''
+}
+
+/**
  * Re-check a validated configuration against the safety ceilings its own
  * readers and allocations depend on.
  *
- * A field left at zero would silently read nothing, a bound wider than
- * {@link WIRE_BOUNDS} would write a durable payload the projection then
- * refuses, and a bound wider than {@link CONFIG_CEILINGS} would let a mistyped
- * value drive an unbounded allocation or an unbounded scan. All are
- * configuration errors, so all fail at activation.
+ * Gateway mode never reads the dictionaries, so its local fields and read
+ * bounds are not checked; only the request timeout must be a positive
+ * integer. Local mode keeps every original check: a field left at zero would
+ * silently read nothing, a bound wider than {@link WIRE_BOUNDS} would write a
+ * durable payload the projection then refuses, and a bound wider than {@link
+ * CONFIG_CEILINGS} would let a mistyped value drive an unbounded allocation
+ * or an unbounded scan. All are configuration errors, so all fail at
+ * activation.
  * @param config - the schema-validated configuration.
  * @throws {Error} naming every field that cannot produce a readable record.
  */
 export function assertConfigBounds(config: TaoluCohortConfig): void {
   const problems: string[] = []
+  if (isGatewayMode(config)) {
+    const timeout = config.gatewayRequestTimeoutMs
+    if (typeof timeout !== 'number' || !Number.isSafeInteger(timeout) || timeout < 1) {
+      problems.push(`gatewayRequestTimeoutMs must be a positive integer, got ${String(timeout)}`)
+    }
+    if (problems.length > 0) throw new Error(`dsh-tool-cohort-dictionary: invalid configuration: ${problems.join('; ')}`)
+    return
+  }
   for (const field of POSITIVE_FIELDS) {
     const value = config[field]
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {

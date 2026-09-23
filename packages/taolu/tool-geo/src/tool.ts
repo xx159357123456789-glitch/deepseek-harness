@@ -66,6 +66,48 @@ function now(): string {
 }
 
 /**
+ * Run one sample-mapping request through the taolu gateway's `/api/geo/gse`
+ * route: one GET whose 200 body is this package's own result JSON, produced
+ * server-side by the same `runSampleMapping`. A non-200 answer or a transport
+ * failure is one `GATEWAY_ERROR`; the outcome distinctions live in the
+ * gateway's 200 body, which passes through as the settled result.
+ * @param request - the request exactly as the model supplied it.
+ * @param deps - the fetch face and the configuration.
+ * @param signal - the caller's cancellation signal.
+ * @returns the settled record, or the stable gateway failure.
+ * @throws {DOMException} `AbortError` when the caller aborted.
+ */
+async function runViaGateway(
+  request: { gseId: string; gplId?: string | undefined },
+  deps: RunSampleMappingDeps,
+  signal: AbortSignal,
+): Promise<TaoluGeoRunOutcome> {
+  const { config } = deps
+  const base = config.gatewayUrl ?? ''
+  let url = `${base}/api/geo/gse/${encodeURIComponent(request.gseId)}`
+  if (request.gplId !== undefined && request.gplId !== '') url += `?gplId=${encodeURIComponent(request.gplId)}`
+  const deadline = new AbortController()
+  const timer = setTimeout(() => { deadline.abort() }, config.gatewayRequestTimeoutMs ?? 90_000)
+  const forwardAbort = (): void => { deadline.abort() }
+  signal.addEventListener('abort', forwardAbort, { once: true })
+  try {
+    const response = await deps.fetch(url, { headers: { accept: 'application/json' }, signal: deadline.signal })
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '')
+      return failedOutcome('GATEWAY_ERROR', `gateway at ${base} answered HTTP ${String(response.status)} for ${url}${detail === '' ? '' : `: ${detail.slice(0, 200)}`}`)
+    }
+    return { kind: 'settled', result: await response.json() as TaoluGeoResult }
+  } catch (error) {
+    if (signal.aborted) throw abortError()
+    const reason = error instanceof Error ? error.message : String(error)
+    return failedOutcome('GATEWAY_ERROR', `gateway request to ${url} did not complete: ${reason}`)
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', forwardAbort)
+  }
+}
+
+/**
  * Assemble one unavailable result from the failure a run settled with. The
  * conclusion names the exact address and states what the outcome does not
  * mean, so a `notFound` can never read as "the dataset does not exist".
@@ -192,6 +234,13 @@ export async function runSampleMapping(
     return failedOutcome('INVALID_INPUT', `gplId must match ${String(GPL_ID_PATTERN.source)} and be at most ${String(WIRE_BOUNDS.gplId)} characters when provided, got ${JSON.stringify(requestedGpl.slice(0, 32))}`)
   }
   if (signal.aborted) throw abortError()
+
+  // Remote mode: the gateway runs the identical reader server-side, so this
+  // run issues one request and answers with the body it returns. The gateway
+  // owns its own cache, so the local cache is bypassed.
+  if (config.gatewayUrl !== undefined && config.gatewayUrl !== '') {
+    return await runViaGateway(request, deps, signal)
+  }
 
   const cacheKey = cacheKeyFor(gseId, requestedGpl)
   const cached = deps.cache.get(cacheKey)

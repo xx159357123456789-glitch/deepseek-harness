@@ -90,6 +90,18 @@ export interface TaoluGbdConfig {
   pubmedMaxSourceChars: number
   /** Upper bound on characters read from one PubMed response body. */
   pubmedMaxResponseChars: number
+  /**
+   * Base URL of the remote-mode gateway (`GET {gatewayUrl}/api/gbd/check`).
+   * `undefined` or an empty/blank string keeps local mode; a non-blank value
+   * routes every run through the gateway, which runs this same package's
+   * `runFeasibility` server-side and returns the identical result JSON.
+   */
+  gatewayUrl?: string
+  /**
+   * Timeout of one gateway request in remote mode, ms. Must sit at or above
+   * the gateway's own 90s call budget; defaults to 120000.
+   */
+  gatewayRequestTimeoutMs?: number
 }
 
 /** Which label field a request matched. */

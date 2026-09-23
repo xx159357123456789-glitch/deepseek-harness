@@ -45,6 +45,16 @@ export type TaoluGeoGroupRole = 'control' | 'disease' | ''
  * rather than inheriting hidden ones.
  */
 export interface TaoluGeoConfig {
+  /**
+   * Base URL of the taolu gateway whose `/api/geo/gse` route serves this run.
+   * Non-empty switches the tool to remote mode: one HTTP call replaces the
+   * local NCBI reader and every local-mode field is unused. Empty keeps the
+   * local NCBI reader. Optional on the interface because the gateway host
+   * constructs configs without it; the schema defaults it to `''`.
+   */
+  gatewayUrl?: string | undefined
+  /** Cooperative timeout of one gateway request, ms; schema default 90000. */
+  gatewayRequestTimeoutMs?: number | undefined
   /** Contact address sent with every request, as the source asks. */
   ncbiEmail: string
   /** Cooperative timeout of one outbound request, ms. */

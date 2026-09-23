@@ -67,8 +67,10 @@ export const inject = ['tools', 'sessionProjections']
  * Register the FAERS signal precheck tool and its projection.
  *
  * Activation validates the configuration bounds, so a deployment whose bounds
- * cannot produce a valid reading fails at load. The credentials and the
- * source are read per call, so activation opens no socket.
+ * cannot produce a valid reading fails at load; in remote mode (a non-empty
+ * `gatewayUrl`) the credential-prefix check is skipped as remote-irrelevant.
+ * The credentials and the source are read per call, so activation opens no
+ * socket.
  * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link FaersConfig}.
  * @throws {Error} when a configured bound is outside its ceiling.

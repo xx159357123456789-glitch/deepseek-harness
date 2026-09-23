@@ -38,6 +38,18 @@ export interface TaoluMrConfig {
   maxQueryChars: number
   /** Upper bound on matches one call reports. */
   maxMatches: number
+  /**
+   * Base URL of the taolu gateway. A non-empty value routes every run through
+   * its `GET /api/mr/search` endpoint instead of reading local catalogs; the
+   * schema default `''` keeps local mode. Optional because the gateway host
+   * composes this type with its own literal config, which stays local.
+   */
+  gatewayUrl?: string | undefined
+  /**
+   * Upper bound on one gateway HTTP request in milliseconds; the schema
+   * default is 150000, above the gateway's own 120s call budget.
+   */
+  gatewayRequestTimeoutMs?: number | undefined
 }
 
 /**

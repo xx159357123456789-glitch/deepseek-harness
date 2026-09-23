@@ -37,6 +37,13 @@ export type FaersErrorCode =
   | 'INVALID_INPUT'
   /** The configured request deadline elapsed before the reading settled. */
   | 'TIMEOUT'
+  /**
+   * The taolu gateway answered a remote-mode call with a non-200 status or the
+   * HTTP request itself failed. The message carries the gateway's own error
+   * code (e.g. `INVALID_INPUT`, `DB_NOT_CONFIGURED`, `DB_NOT_WIRED`) and its
+   * status. A call with this code carries no record.
+   */
+  | 'GATEWAY_ERROR'
 
 /** One FAERS precheck failure with its fixed code. */
 export class FaersError extends HarnessError {

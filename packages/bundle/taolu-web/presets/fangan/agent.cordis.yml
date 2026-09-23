@@ -94,6 +94,7 @@
 - id: taolu-gbd
   name: '@deepseek-ai/dsh-tool-gbd'
   config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     dataPath: !!js process.env.TAOLU_GBD_DATA_PATH ?? ''
     maxWorkbookBytes: 4194304
     maxWorkbookRows: 5000
@@ -129,6 +130,7 @@
 - id: taolu-qa
   name: '@deepseek-ai/dsh-tool-qa'
   config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     qaServiceRoot: !!js process.env.TAOLU_QA_SERVICE_ROOT ?? ''
     maxTextChars: 30000
     maxAnswerFileBytes: 4194304
@@ -147,6 +149,7 @@
 - id: taolu-network-pharmacology
   name: '@deepseek-ai/dsh-tool-network-pharmacology'
   config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     dataRoot: !!js process.env.TAOLU_NETPHARM_DATA_ROOT ?? ''
     maxFileBytes: 8388608
     maxRows: 20000
@@ -160,6 +163,7 @@
 - id: taolu-geo
   name: '@deepseek-ai/dsh-tool-geo'
   config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     ncbiEmail: !!js process.env.NCBI_CONTACT_EMAIL ?? ''
     requestTimeoutMs: 15000
     cacheTtlMs: 604800000
@@ -173,6 +177,7 @@
 - id: taolu-mimic
   name: '@deepseek-ai/dsh-tool-mimic'
   config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     connectionEnvPrefix: MIMIC_PG
     sourceId: mimic-local
     sourceLocator: mimic://configured-source
@@ -193,6 +198,7 @@
 - id: taolu-faers
   name: '@deepseek-ai/dsh-tool-faers'
   config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     connectionEnvPrefix: FAERS_PG
     maxRows: 200
     maxQueryChars: 500
@@ -203,6 +209,7 @@
 - id: taolu-mr
   name: '@deepseek-ai/dsh-tool-mr'
   config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     catalogDir: !!js process.env.TAOLU_MR_CATALOG_DIR ?? ''
     maxFileBytes: 67108864
     maxRows: 250000
@@ -214,6 +221,7 @@
 - id: taolu-cohort-dictionary
   name: '@deepseek-ai/dsh-tool-cohort-dictionary'
   config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     dataDir: !!js process.env.TAOLU_COHORT_DICT_DIR ?? ''
     maxFileBytes: 4194304
     maxRecords: 10000
@@ -225,6 +233,7 @@
 - id: taolu-geo-datasets
   name: '@deepseek-ai/dsh-tool-geo-datasets'
   config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     libraryPath: !!js process.env.TAOLU_GEO_LIBRARY_PATH ?? ''
     maxLibraryBytes: 201326592
     maxRecords: 200000

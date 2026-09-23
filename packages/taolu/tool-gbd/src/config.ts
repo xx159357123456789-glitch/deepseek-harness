@@ -26,6 +26,13 @@ export const PUBMED_EUTILS_BASE_URL = 'https://eutils.ncbi.nlm.nih.gov/entrez/eu
  */
 export const MAX_PUBMED_RETRIES = 1
 
+/**
+ * Default gateway request timeout, ms. The gateway's own per-call budget is
+ * 90s, so the client timeout starts above it; remote mode answers long runs
+ * instead of racing them to an earlier deadline.
+ */
+export const DEFAULT_GATEWAY_REQUEST_TIMEOUT_MS = 120_000
+
 /** Config schema; every bound is required, and activation validates each one. */
 export const Config: z<TaoluGbdConfig> = z.object({
   dataPath: z.string().required().description('Absolute or deployment-resolved path of the GBD classification workbook.'),
@@ -44,6 +51,9 @@ export const Config: z<TaoluGbdConfig> = z.object({
   pubmedMaxAbstractChars: z.natural().required().description('Upper bound on characters retained from one article abstract.'),
   pubmedMaxSourceChars: z.natural().required().description('Upper bound on characters retained from one journal or source name.'),
   pubmedMaxResponseChars: z.natural().required().description('Upper bound on characters read from one PubMed response.'),
+  gatewayUrl: z.string().default('').description('Base URL of the remote-mode gateway; empty keeps local workbook mode.'),
+  gatewayRequestTimeoutMs: z.natural().default(DEFAULT_GATEWAY_REQUEST_TIMEOUT_MS)
+    .description('Timeout of one gateway request in remote mode, ms; at least the gateway 90s budget.'),
 }) as z<TaoluGbdConfig>
 
 /** Configured fields that must be at least 1. */
@@ -91,6 +101,15 @@ const CEILING_FIELDS: readonly (readonly [keyof TaoluGbdConfig, number])[] = [
  * @throws {Error} naming every field that cannot produce a readable record.
  */
 export function assertConfigBounds(config: TaoluGbdConfig): void {
+  if ((config.gatewayUrl ?? '').trim() !== '') {
+    // Remote mode executes in the gateway, which carries its own validated
+    // configuration; only the request timeout is read here.
+    const timeout = config.gatewayRequestTimeoutMs
+    if (typeof timeout !== 'number' || !Number.isSafeInteger(timeout) || timeout < 1) {
+      throw new Error(`dsh-tool-gbd: invalid configuration: gatewayRequestTimeoutMs must be a positive integer, got ${String(timeout)}`)
+    }
+    return
+  }
   const problems: string[] = []
   for (const field of POSITIVE_FIELDS) {
     const value = config[field]

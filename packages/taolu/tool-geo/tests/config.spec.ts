@@ -30,16 +30,17 @@ function parseRow(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 describe('config schema', () => {
-  it('accepts a complete row and defaults nothing', () => {
+  it('accepts a complete row and defaults only the gateway fields', () => {
     const parsed = parseRow(FULL_ROW)
-    expect(parsed).toEqual(FULL_ROW)
+    // The dual-mode fields are the only defaulted ones: '' keeps local mode
+    // and 90000 ms is the gateway request budget.
+    expect(parsed).toEqual({ ...FULL_ROW, gatewayUrl: '', gatewayRequestTimeoutMs: 90_000 })
   })
 
   it('refuses a row that omits any field', () => {
     for (const field of Object.keys(FULL_ROW)) {
-      const incomplete = { ...FULL_ROW }
-      delete incomplete[field]
-      expect(() => parseRow(incomplete)).toThrow(new RegExp(field, 'u'))
+      const { [field]: _removed, ...without } = { ...FULL_ROW }
+      expect(() => parseRow(without)).toThrow(new RegExp(field, 'u'))
     }
   })
 })
@@ -91,7 +92,9 @@ describe('activation bounds', () => {
   })
 
   it('names every problem it found in one message', () => {
-    expect(() => assertConfigBounds(geoConfig({ maxSamples: 0, ncbiEmail: 'x', userAgent: '' })))
-      .toThrow(/dsh-tool-geo: invalid configuration: maxSamples must be a positive integer, got 0; ncbiEmail must be a contact address[^;]*; userAgent must not be blank/)
+    const bad = geoConfig({ maxSamples: 0, ncbiEmail: 'x', userAgent: '' })
+    const expected = 'dsh-tool-geo: invalid configuration: maxSamples must be a positive integer, got 0'
+      + '; ncbiEmail must be a contact address[^;]*; userAgent must not be blank'
+    expect(() => assertConfigBounds(bad)).toThrow(new RegExp(expected, 'u'))
   })
 })

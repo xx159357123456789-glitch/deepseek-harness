@@ -25,6 +25,7 @@ import type {
   TaoluGbdResult,
 } from './types.ts'
 import { TaoluGbdError, type TaoluGbdErrorCode } from './errors.ts'
+import { DEFAULT_GATEWAY_REQUEST_TIMEOUT_MS } from './config.ts'
 import { matchRows } from './match.ts'
 import { verifyWithPubmed } from './pubmed.ts'
 import { gbdMetaFromResult, gbdMetaFromValue, type TaoluGbdSettledStatus } from './result.ts'
@@ -73,6 +74,8 @@ export async function runFeasibility(
     return failure('INVALID_INPUT', `the disease or topic must be at most ${String(config.maxQueryChars)} characters`)
   }
   if (signal.aborted) throw abortError()
+  const gatewayUrl = (config.gatewayUrl ?? '').trim()
+  if (gatewayUrl !== '') return await runThroughGateway(topic, gatewayUrl, config, signal)
   let workbook: TaoluGbdWorkbook
   try {
     workbook = await deps.readWorkbook(readPolicy(config))
@@ -94,7 +97,7 @@ export async function runFeasibility(
   if (matches.length === 0) return { kind: 'settled', result: noMatch(topic, workbook) }
   // A settled table reading always reports the row it matched; the empty case
   // returned above as `no_match`.
-  const first = matches[0]!
+  const first = matches[0] as TaoluGbdMatch
 
   const verified = await verifyWithPubmed(deps.web, topic, config, signal)
   const baseLimitations = tableLimitations(workbook)
@@ -134,6 +137,52 @@ export async function runFeasibility(
       queries: [query],
       limitations: [...baseLimitations, unresolvedReadingLimitation(query)],
     }),
+  }
+}
+
+/**
+ * Run one feasibility check through the remote-mode gateway.
+ *
+ * The gateway executes this same package's `runFeasibility` server-side, so a
+ * 200 body is the settled result JSON verbatim and a non-200 body is
+ * `{ error, code }`. Both the gateway timeout and the caller's signal abort
+ * the one fetch; an aborted caller still surfaces as caller cancellation.
+ * @param topic - the validated, trimmed request text.
+ * @param gatewayUrl - the non-blank gateway base URL.
+ * @param config - validated deployment configuration.
+ * @param signal - the caller's cancellation signal.
+ * @returns the gateway's settled record, or the `GATEWAY_ERROR` failure.
+ * @throws {DOMException} `AbortError` when the caller aborted.
+ */
+async function runThroughGateway(
+  topic: string,
+  gatewayUrl: string,
+  config: TaoluGbdConfig,
+  signal: AbortSignal,
+): Promise<TaoluGbdOutcome> {
+  const timeoutMs = config.gatewayRequestTimeoutMs ?? DEFAULT_GATEWAY_REQUEST_TIMEOUT_MS
+  const url = `${gatewayUrl.replace(/\/+$/u, '')}/api/gbd/check?q=${encodeURIComponent(topic)}`
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const forwardAbort = (): void => { controller.abort() }
+  signal.addEventListener('abort', forwardAbort, { once: true })
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    if (response.status !== 200) {
+      const body: unknown = await response.json().catch(() => null)
+      const reason = body !== null && typeof body === 'object' && 'error' in body
+        ? String((body as { error: unknown }).error)
+        : `HTTP ${String(response.status)}`
+      return failure('GATEWAY_ERROR', `the taolu gateway answered ${String(response.status)} for this check: ${reason}`)
+    }
+    return { kind: 'settled', result: await response.json() as TaoluGbdResult }
+  } catch (error: unknown) {
+    if (signal.aborted) throw abortError()
+    const message = error instanceof Error ? error.message : String(error)
+    return failure('GATEWAY_ERROR', `the taolu gateway request did not settle: ${message}`)
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', forwardAbort)
   }
 }
 

@@ -43,6 +43,21 @@ export interface TaoluQaConfig {
    */
   qaServiceRoot: string
   /**
+   * Base URL of the taolu gateway; optional, default `''`. Empty or absent
+   * selects local mode: the checkout named by {@link TaoluQaConfig.qaServiceRoot}
+   * is validated at activation and loaded per call. Any non-blank value selects
+   * remote mode: `qa_answer` POSTs its request text to `{gatewayUrl}/api/qa`,
+   * activation skips the local checkout checks, and the three remaining tools
+   * fail with `GATEWAY_ERROR` because the gateway exposes no endpoint for them.
+   */
+  gatewayUrl?: string
+  /**
+   * Milliseconds one remote `qa_answer` request may run before it aborts as
+   * `GATEWAY_ERROR`; optional, default `120000`. The gateway publishes no
+   * timeout budget of its own, so this bound is the only one the call has.
+   */
+  gatewayRequestTimeoutMs?: number
+  /**
    * Character bound on one request text. Must not exceed qa-service's own
    * `MAX_TEXT_LENGTH`, the bound its HTTP endpoints apply to the same
    * functions, so this adapter cannot hand the service a request it would have

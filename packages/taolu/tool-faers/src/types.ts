@@ -37,6 +37,21 @@ export interface FaersConfig {
   maxQueryChars: number
   /** Cooperative timeout of one precheck call, covering connect, auth, and every query, in ms. */
   requestTimeoutMs: number
+  /**
+   * Base URL of the taolu gateway (`taolu-gateway` host plugin's
+   * `/api/faers/search` route). Empty string — the schema default — is local
+   * mode: the plugin reads the FAERS PostgreSQL credentials and queries the
+   * database itself. A non-empty value is remote mode: every call is one
+   * `GET {gatewayUrl}/api/faers/search?q=` request and no local credential is
+   * read. Optional in the interface so pre-gateway literal configs stay valid;
+   * the schema always supplies a value.
+   */
+  gatewayUrl?: string | undefined
+  /**
+   * Cooperative timeout of one gateway request in remote mode, in ms; the
+   * schema default is 60000. Unused in local mode.
+   */
+  gatewayRequestTimeoutMs?: number | undefined
 }
 
 /** One PostgreSQL endpoint. The password never appears in any record or error. */

@@ -43,9 +43,11 @@ Mount the plugin where a session should judge whether the declared TCGA clinical
 
 | Field | Required | Meaning |
 |---|---|---|
-| `dataDir` | yes | Directory whose first subdirectory holds the TCGA clinical `.xlsx` workbooks, read in place at call time |
+| `dataDir` | local mode | Directory whose first subdirectory holds the TCGA clinical `.xlsx` workbooks, read in place at call time; ignored when `gatewayUrl` is non-empty |
+| `gatewayUrl` | no (default `''`) | Base URL of the deployment's `taolu-gateway` host plugin; empty selects local mode, non-empty routes every run through `<gatewayUrl>/api/tcga/availability?q=<topic>` |
+| `gatewayRequestTimeoutMs` | no (default `60000`) | Request budget for one remote-mode call |
 
-Activation checks the declared value's shape, so a blank root fails at load. Whether the root and its subdirectory currently exist is a source state that can change after activation, so it is reported at the call that needs it, with the stable `SOURCE_MISSING` code.
+Activation checks the selected mode's values, so a blank root fails at load in local mode; remote mode checks only its request budget and reads no local TCGA path. Whether the root and its subdirectory currently exist is a source state that can change after activation, so it is reported at the call that needs it, with the stable `SOURCE_MISSING` code.
 
 ### Outcomes
 
@@ -58,7 +60,7 @@ Every record carries exactly four fixed values: the file name, the hardcoded `'S
 
 ### Failures and recovery
 
-Failures are thrown typed errors with stable codes, never settled results: `SOURCE_MISSING` when the declared root or its clinical subdirectory does not exist or cannot be read, `SOURCE_INVALID` when the subdirectory holds no usable `.xlsx` workbook or a matched file cannot be read, and `INVALID_INPUT` when the topic is empty or normalizes to empty. The abort signal is checked before anything else and once more before each matched file is read, so a cancelled call reads at most the files before it. The client view is the `taoluTcga` projection key, which folds the durable `tool/call` and `tool/result` events of this tool name and serves the latest run; a thrown failure keeps its stable code on the run, and a pending call in a Session that is no longer running presents as `interrupted`.
+Failures are thrown typed errors with stable codes, never settled results: `SOURCE_MISSING` when the declared root or its clinical subdirectory does not exist or cannot be read, `SOURCE_INVALID` when the subdirectory holds no usable `.xlsx` workbook or a matched file cannot be read, `INVALID_INPUT` when the topic is empty or normalizes to empty, and `GATEWAY_ERROR` (remote mode only) when the gateway answers a non-200 status or the request fails — network error, timeout, or non-JSON body. The abort signal is checked before anything else and once more before each matched file is read, so a cancelled call reads at most the files before it. The client view is the `taoluTcga` projection key, which folds the durable `tool/call` and `tool/result` events of this tool name and serves the latest run; a thrown failure keeps its stable code on the run, and a pending call in a Session that is no longer running presents as `interrupted`.
 
 -----
 
@@ -144,6 +146,7 @@ These limits define what a result describes and what the package does not do.
 - **Locators are relative to the declared root** — the source's locators were relative to a parent that contained `assets/GEO-TCGA`; this package's locators start at the configured `dataDir` itself, so a locator reads `<subdirectory>/<file>`.
 - **The alias table is the minimal subset** — only the two breast-cancer entries the TCGA code map covers; other diseases match by their own topic text alone and carry the topic-match label.
 - **Activation checks the configuration's shape only** — a root that appears, disappears, or changes after activation is answered from its current state at the call, which is why `SOURCE_MISSING` is a call-time error and not a load-time one.
+- **Remote mode answers over the gateway's own scan semantics** — with `gatewayUrl` configured, matching is the gateway's single lowercase substring of the query, not this package's alias expansion plus disease-code match; a remote locator carries only the file name (no subdirectory segment); and the gateway reports at most 5 files, so `sources` (and `records`) can be shorter than `matchCount` on runs with more matches. `matchCount` stays complete, the result envelope is unchanged, and every gateway failure is a typed `GATEWAY_ERROR`.
 - **Mounted only where its services are composed** — without `tools` and `sessionProjections` the fiber stays pending and neither the tool nor the key exists.
 
 <a id="dev-note"></a>

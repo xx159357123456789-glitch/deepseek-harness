@@ -82,11 +82,23 @@ export interface GeoRecordAccumulator {
 /**
  * Validated deployment configuration of the Geo dataset search.
  *
- * Every field is required: a deployment states its own library path, its own
- * bounds, and the lifetime of the retained index rather than inheriting a
- * hidden default.
+ * Every local field is required: a deployment states its own library path, its
+ * own bounds, and the lifetime of the retained index rather than inheriting a
+ * hidden default. The two gateway fields are the remote-mode pair: the Loader
+ * schema defaults them, so only a non-`gatewayUrl` deployment needs the local
+ * fields to hold.
  */
 export interface TaoluGeoDatasetConfig {
+  /**
+   * Base URL of the taolu gateway that runs the search remotely; empty, `null`,
+   * or absent runs the local index. The Loader schema defaults it to `''`.
+   */
+  gatewayUrl?: string | null
+  /**
+   * Budget of one remote gateway request, in milliseconds; the Loader schema
+   * defaults it to 60,000. Read only when {@link gatewayUrl} is non-empty.
+   */
+  gatewayRequestTimeoutMs?: number | null
   /** The built JSONL index to read, one `GeoDatasetRecord` per line. */
   libraryPath: string
   /** Upper bound on the index file's size in bytes. */

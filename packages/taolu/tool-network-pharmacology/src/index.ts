@@ -25,7 +25,7 @@ import { join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import type { TaoluNetworkPharmacologyConfig } from './types.ts'
-import { assertConfigBounds } from './config.ts'
+import { assertConfigBounds, isGatewayMode } from './config.ts'
 import { taoluNetworkPharmacologyProjectionDefinition } from './projection.ts'
 import { inspectBoundedFile } from './reader.ts'
 import { CTD_CACHE_PATH, CTD_SOURCE, locateWorkbook, NETWORK_PHARMACOLOGY_SOURCES } from './sources.ts'
@@ -58,21 +58,26 @@ export const inject = ['tools', 'sessionProjections']
  * Register the network-pharmacology pre-check tool and its projection.
  *
  * The configured directory and every required file are located and inspected
- * here, so a missing or over-bound source fails at load with its stable
- * source state. Each file is read again per tool call, which is what reports
- * a source removed or replaced after activation.
+ * here in local mode, so a missing or over-bound source fails at load with its
+ * stable source state. Each file is read again per tool call, which is what
+ * reports a source removed or replaced after activation. Gateway mode
+ * (`gatewayUrl` non-empty) reads no local file, so it inspects nothing and
+ * serves every call over HTTP.
  * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link TaoluNetworkPharmacologyConfig}.
- * @throws {NetworkPharmacologySourceUnavailableError} when the configured directory or one required file cannot be used at all.
+ * @throws {NetworkPharmacologySourceUnavailableError} when, in local mode, the
+ * configured directory or one required file cannot be used at all.
  * @throws {Error} when a configured bound cannot produce a bounded read.
  */
 export function apply(ctx: Context, config: TaoluNetworkPharmacologyConfig): void {
   assertConfigBounds(config)
-  for (const declaration of NETWORK_PHARMACOLOGY_SOURCES) {
-    const { filePath } = locateWorkbook(config.dataRoot, declaration.filenamePart, declaration.source)
-    inspectBoundedFile(filePath, config.maxFileBytes, declaration.source)
+  if (!isGatewayMode(config)) {
+    for (const declaration of NETWORK_PHARMACOLOGY_SOURCES) {
+      const { filePath } = locateWorkbook(config.dataRoot, declaration.filenamePart, declaration.source)
+      inspectBoundedFile(filePath, config.maxFileBytes, declaration.source)
+    }
+    inspectBoundedFile(join(config.dataRoot, CTD_CACHE_PATH), config.maxFileBytes, CTD_SOURCE)
   }
-  inspectBoundedFile(join(config.dataRoot, CTD_CACHE_PATH), config.maxFileBytes, CTD_SOURCE)
   ctx.sessionProjections.register(taoluNetworkPharmacologyProjectionDefinition)
   applyNetworkPharmacologyTool(ctx, config)
 }

@@ -30,6 +30,7 @@ const FAILURE_STATUS = {
   ABORTED: 'cancelled',
   ABORTED_BEFORE_DISPATCH: 'cancelled',
   INVALID_INPUT: 'failed',
+  GATEWAY_ERROR: 'failed',
 } as const satisfies Record<TaoluGeoErrorCode | 'ABORTED' | 'ABORTED_BEFORE_DISPATCH', TaoluGeoSettledStatus>
 
 /**

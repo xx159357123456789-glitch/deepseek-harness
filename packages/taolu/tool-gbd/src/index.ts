@@ -44,9 +44,12 @@ export const inject = ['tools', 'web', 'sessionProjections']
 /**
  * Register the GBD tool and its projection.
  *
- * The configured workbook is checked here, so a missing, oversized, or
- * non-file path fails at load with its stable code. The reader then runs per
- * tool call, which is what reports a source removed after activation.
+ * In local mode (`gatewayUrl` blank) the configured workbook is checked here,
+ * so a missing, oversized, or non-file path fails at load with its stable code;
+ * the reader then runs per tool call, which is what reports a source removed
+ * after activation. In remote mode the gateway owns the workbook, so
+ * activation skips the local source check and every call goes through
+ * `GET {gatewayUrl}/api/gbd/check`.
  * @param ctx - context carrying `tools`, `web`, and `sessionProjections`.
  * @param config - validated {@link TaoluGbdConfig}.
  * @throws {TaoluGbdError} when the configured workbook cannot be used at all.
@@ -54,13 +57,15 @@ export const inject = ['tools', 'web', 'sessionProjections']
  */
 export function apply(ctx: Context, config: TaoluGbdConfig): void {
   assertConfigBounds(config)
-  inspectSource({
-    dataPath: config.dataPath,
-    maxWorkbookBytes: config.maxWorkbookBytes,
-    maxWorkbookRows: config.maxWorkbookRows,
-    maxRowColumns: config.maxRowColumns,
-    maxCellChars: config.maxCellChars,
-  })
+  if ((config.gatewayUrl ?? '').trim() === '') {
+    inspectSource({
+      dataPath: config.dataPath,
+      maxWorkbookBytes: config.maxWorkbookBytes,
+      maxWorkbookRows: config.maxWorkbookRows,
+      maxRowColumns: config.maxRowColumns,
+      maxCellChars: config.maxCellChars,
+    })
+  }
   ctx.sessionProjections.register(taoluGbdProjectionDefinition)
   applyTaoluGbdTool(ctx, config, { web: ctx.web, readWorkbook })
 }

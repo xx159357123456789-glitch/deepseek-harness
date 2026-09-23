@@ -47,10 +47,24 @@ export type TaoluCohortPresentedStatus = TaoluCohortStatus | 'interrupted'
  */
 export interface TaoluCohortConfig {
   /**
+   * Base URL of the taolu gateway that serves `/api/cohort/search`. When
+   * non-empty (the schema defaults it to `''`), the tool runs in gateway
+   * mode: the keyword is sent over HTTP and the dictionaries never load
+   * locally, so {@link dataDir} and the local read bounds are not inspected.
+   * Absent or empty keeps the original local mode.
+   */
+  gatewayUrl?: string
+  /**
+   * Upper bound on one gateway-mode HTTP request, in ms (schema default
+   * 60000). Validated only in gateway mode; the local mode never issues a
+   * request.
+   */
+  gatewayRequestTimeoutMs?: number
+  /**
    * Directory that holds the two dictionary files, exactly as named by the
    * package constants (`CHARLS.csv`, `CLHLS.xlsx`). The dictionaries are read
    * in place and never copied; the directory stays on the Host, and results
-   * carry file names and SHA-256 digests only.
+   * carry file names and SHA-256 digests only. Unused in gateway mode.
    */
   dataDir: string
   /** Upper bound on the bytes read from one configured dictionary file. */

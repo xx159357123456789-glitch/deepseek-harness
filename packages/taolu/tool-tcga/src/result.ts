@@ -137,6 +137,7 @@ const FAILURE_STATUS = {
   SOURCE_MISSING: 'failed',
   SOURCE_INVALID: 'failed',
   INVALID_INPUT: 'failed',
+  GATEWAY_ERROR: 'failed',
 } as const satisfies Record<
   TaoluTcgaErrorCode | 'CANCELLED' | 'ABORTED' | 'ABORTED_BEFORE_DISPATCH',
   TaoluTcgaSettledStatus

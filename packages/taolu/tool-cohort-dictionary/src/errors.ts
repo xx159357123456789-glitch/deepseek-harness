@@ -21,6 +21,8 @@ export type TaoluCohortErrorCode =
   | 'INVALID_INPUT'
   /** The caller aborted the call. */
   | 'CANCELLED'
+  /** The gateway answered a non-200 status or the HTTP request itself failed. */
+  | 'GATEWAY_ERROR'
 
 /** One cohort-dictionary failure with its fixed code. */
 export class TaoluCohortError extends Error {

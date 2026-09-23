@@ -16,6 +16,8 @@ export type TaoluMrErrorCode =
   | 'INVALID_CATALOG'
   /** The request field is empty where one is required, over its bound, or a non-string. */
   | 'INVALID_INPUT'
+  /** The gateway request failed: non-200 response, unreadable body, or network error. */
+  | 'GATEWAY_ERROR'
   /** The caller aborted the call. */
   | 'CANCELLED'
 

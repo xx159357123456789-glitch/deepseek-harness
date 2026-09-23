@@ -48,6 +48,8 @@ export const Config: z<TaoluMimicConfig> = z.object({
   maxIcdDiseaseNames: z.natural().required().description('Upper bound on disease names retained from the ICD code list.'),
   maxSqlTemplateFiles: z.natural().required().description('Upper bound on SQL templates one snapshot may hash.'),
   maxSqlTemplateBytes: z.natural().required().description('Upper bound on one SQL template file size in bytes.'),
+  gatewayUrl: z.string().default('').description('Base URL of the remote taolu gateway; empty means local mode (knowledge base and PostgreSQL in this process).'),
+  gatewayRequestTimeoutMs: z.natural().default(60_000).description('Timeout of one remote gateway request, ms.'),
 }) as z<TaoluMimicConfig>
 
 /** Fields that must be a positive integer at or below their ceiling. */
@@ -70,6 +72,21 @@ const BOUNDED_FIELDS: readonly (readonly [keyof TaoluMimicConfig, number])[] = [
  */
 export function assertConfigBounds(config: TaoluMimicConfig): void {
   const problems: string[] = []
+  if (typeof config.gatewayRequestTimeoutMs === 'number'
+    && (!Number.isSafeInteger(config.gatewayRequestTimeoutMs) || config.gatewayRequestTimeoutMs < 1)) {
+    problems.push('gatewayRequestTimeoutMs must be a positive integer')
+  }
+  if ((config.gatewayUrl ?? '').trim() !== '') {
+    // Remote mode: the knowledge base and the database live behind the gateway,
+    // so the local source fields need no usable value here. The gate still
+    // throttles client-side concurrency, so its bound holds in both modes.
+    if (!Number.isSafeInteger(config.maxConcurrentCalls)
+      || config.maxConcurrentCalls < 1 || config.maxConcurrentCalls > CONFIG_CEILINGS.maxConcurrentCalls) {
+      problems.push(`maxConcurrentCalls must be an integer between 1 and ${String(CONFIG_CEILINGS.maxConcurrentCalls)}`)
+    }
+    if (problems.length > 0) throw new Error(`dsh-tool-mimic: invalid configuration: ${problems.join('; ')}`)
+    return
+  }
   if (!/^[A-Z][A-Z0-9_]{0,31}$/u.test(config.connectionEnvPrefix)) {
     problems.push('connectionEnvPrefix must match ^[A-Z][A-Z0-9_]{0,31}$')
   }

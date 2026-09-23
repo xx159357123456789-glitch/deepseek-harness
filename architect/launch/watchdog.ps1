@@ -172,6 +172,16 @@ function Test-ProductHttpAlive {
 function Ensure-Dsh {
   if (Test-PortListening -Port $PortDsh) {
     $listenPid = Get-ListenPid -Port $PortDsh
+    # 启动宽限期：产品组合挂载（网关插件读 xlsx 索引、检查 qa-service）在端口
+    # 监听后仍需一到数分钟才完全就绪——刚起的进程不做 HTTP 探测，避免把还在
+    # 就绪的组合误判为假死击杀（2026-09-23 实测的重启循环根因）。
+    $proc = Get-Process -Id $listenPid -ErrorAction SilentlyContinue
+    $ageSeconds = 999
+    if ($proc -and $proc.StartTime) { $ageSeconds = [int]((Get-Date) - $proc.StartTime).TotalSeconds }
+    if ($ageSeconds -lt 180) {
+      Write-WatchdogLog ('dsh(3180): listening (pid=' + $listenPid + ') age ' + $ageSeconds + 's (<180s grace); skip probe')
+      return $true
+    }
     if (Test-ProductHttpAlive) {
       Write-WatchdogLog ('dsh(3180): listening already (pid=' + $listenPid + '); skip')
       return $true
