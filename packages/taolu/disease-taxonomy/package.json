@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-taolu-disease-taxonomy",
   "description": "Disease name normalization for the DeepSeek Harness: family taxonomy, synonym lookup, identity checks, compound splitting, and match levels",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },

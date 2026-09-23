@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-host-desktop-update-feed",
   "description": "Host half of desktop-update-feed: the operator-published installer feed and version document as three webServer routes for the strategy-C LAN delivery",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },

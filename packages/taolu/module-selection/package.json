@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-taolu-module-selection",
   "description": "Session-scoped research module selection for the taolu workbench: logged scope, client projection, /modules command, prompt section, and skill visibility",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-research-report",
   "description": "Terminal structured research-report tool for taolu multi-library research rounds in the DeepSeek Harness",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },

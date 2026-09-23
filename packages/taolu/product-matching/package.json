@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-product-matching",
   "description": "Product-matching decision tree, relevance rules, and fund paths ported from the yunying product matcher for the DeepSeek Harness",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },

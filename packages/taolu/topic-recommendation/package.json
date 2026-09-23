@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-topic-recommendation",
   "description": "Top3 topic-recommendation engine over an exported catalog snapshot, ported field-for-field from the yunying recommender for the DeepSeek Harness",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },

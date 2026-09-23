@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-mr",
   "description": "MR candidate outcome catalog search over configured UKB, EBI, and Finngen workbooks for the DeepSeek Harness",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },

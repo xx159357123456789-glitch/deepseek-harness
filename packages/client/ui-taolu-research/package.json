@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-taolu-research",
   "description": "Taolu research workbench for the Web client: the left module entry and the Session-scoped right-panel GBD module page over the taoluGbd Session projection",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },

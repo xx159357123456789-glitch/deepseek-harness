@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-gbd",
   "description": "GBD feasibility tool over a configured classification workbook and PubMed verification for the DeepSeek Harness",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },

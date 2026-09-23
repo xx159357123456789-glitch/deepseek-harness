@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-network-pharmacology",
   "description": "Network-pharmacology pre-check tool over a configured read-only local asset directory (in-place herb name workbooks and a CTD compound-target cache) for the DeepSeek Harness",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5-rc.3",
   "publishConfig": {
     "access": "public"
   },
