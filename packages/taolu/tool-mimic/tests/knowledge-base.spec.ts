@@ -72,6 +72,16 @@ describe('readKnowledgeBaseSnapshot', () => {
     expect(snapshot.icdCodeEntryCount).toBe(3)
   })
 
+  it('accepts bare-integer codes, the no-dot ICD-9 form the deployed list carries', async () => {
+    const snapshot = await readKnowledgeBaseSnapshot(await fixture({
+      icd: JSON.stringify([
+        { disease_name: '脓毒症 (Sepsis)', icd_codes: [{ code: 99591, counts: 0 }, { code: 'A41.9' }] },
+      ]),
+    }))
+    expect(snapshot.icdDiseaseNames).toEqual(['脓毒症 (Sepsis)'])
+    expect(snapshot.icdCodeEntryCount).toBe(2)
+  })
+
   it('truncates disease names past the bound and says so', async () => {
     const policy = await fixture()
     const snapshot = await readKnowledgeBaseSnapshot({ ...policy, maxIcdDiseaseNames: 1 })

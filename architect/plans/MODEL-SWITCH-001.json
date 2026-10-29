@@ -1,0 +1,211 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest 输出（无需密钥即可跑）",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "entry-composition spec 全绿且四入口会话的默认路由解析为 deepseek-official/deepseek-flash（新增断言）"
+    },
+    {
+      "evidence": "gateway spec 红转绿",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "/api/model-key 三态：只 DEEPSEEK→返回其名与值；皆无→503；双键并存→无参调用返回 ZHIPU（旧机兼容）+ name=DEEPSEEK_API_KEY 返回 DeepSeek"
+    },
+    {
+      "evidence": "会话转录 + 计时表",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "3180 重启后真实会话走 deepseek-flash 出正常回答；乳腺癌探针重跑给出计时对比（如实报告快慢；n=1 局限写明）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "cordis.patch.yml 路由重述（默认 deepseek-flash + 显式 high；智谱行保留）",
+      "evidence": "diff + 组合测试绿（含新路由断言）",
+      "id": "E1",
+      "owner": "impl-model-switch"
+    },
+    {
+      "action": "密钥下发链：/api/model-key 双键契约 + local-service-key 按名存储 + start-local.ps1 检查改 DEEPSEEK（保 BOM、不碰打包锚点）——先红后绿",
+      "evidence": "gateway spec 与 scripts spec 红转绿输出（含双键并存用例）",
+      "id": "E2",
+      "owner": "impl-model-switch"
+    },
+    {
+      "action": "README 双语 + 同事机 README + start-taolu.ps1 + 探针 spec + Agent Note 三件套",
+      "evidence": "配对/md-links 门禁",
+      "id": "E3",
+      "owner": "impl-model-switch"
+    },
+    {
+      "action": "架构师：frozen 规格 P2/F8 + decisions.md 新 DEC + requirements.md 注记 + 构建 + 重启 3180 + 真实调用验证 + 探针重跑计时对比",
+      "evidence": "3180 HTTP 200 走新路由；探针计时对比表",
+      "id": "E4",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 4,
+    "writingAgents": 2
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "packages/bundle/taolu-web/cordis.patch.yml",
+      "purpose": "agent-default-model 重述为 deepseek-official/deepseek-flash；llm-deepseek 行重述 config 显式钉 reasoningEffort: 'high'；llm-pi-ai 智谱行保留不删（回滚备份 + 旧同事机包存续期靠它）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "packages/host/taolu-gateway/",
+      "purpose": "/api/model-key 契约（复审发现5裁定）：双键并存时——无 name 参数的调用返回 ZHIPU_API_KEY（旧同事机包兼容）；name=DEEPSEEK_API_KEY 时返回 DeepSeek 密钥；两者皆无 503；所求名不存在 503。文案与 gateway.spec 测试同步（含双键过渡态用例）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "scripts/local-service-key.ts",
+      "purpose": "拉取时带 name=DEEPSEEK_API_KEY 参数，按端点返回的密钥名写入 refs（不再写死 ZHIPU_API_KEY）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "scripts/local-service-key.spec.ts",
+      "purpose": "密钥名动态 + 双键过渡态的测试覆盖（先红后绿）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "architect/launch/local-service/start-local.ps1",
+      "purpose": "凭据检查改查 DEEPSEEK_API_KEY（6 处 ZHIPU 字面量同步）。铁律：保 UTF-8 BOM；不碰 package-local-service.ts 逐字替换的锚点文本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "architect/launch/local-service/README.md",
+      "purpose": "同事机操作文档 5 处 ZHIPU 表述同步"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "新增断言：四入口会话的默认路由解析为 deepseek-official/deepseek-flash"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "packages/bundle/taolu-web/tests/full-library-probe.spec.ts",
+      "purpose": "skipIf 条件改 DEEPSEEK_API_KEY；agentOptions 改走新路由"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "packages/bundle/taolu-web/README.md",
+      "purpose": "默认路由与凭据名散文同步（Zhipu/ZHIPU → DeepSeek/DEEPSEEK_API_KEY）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "packages/bundle/taolu-web/README.zh.md",
+      "purpose": "中文配对"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "packages/bundle/taolu-web/README.i18n.yaml",
+      "purpose": "配对重记"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "impl-model-switch",
+      "path": "architect/launch/start-taolu.ps1",
+      "purpose": "启动告警检查 DEEPSEEK_API_KEY（保留 ZHIPU 告警作过渡提示）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-model-switch",
+      "path": ".agents/notes/implemented/feature/2026-10-14-model-switch-deepseek.md",
+      "purpose": "Agent Note 三件套（EN）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-model-switch",
+      "path": ".agents/notes/implemented/feature/2026-10-14-model-switch-deepseek.zh.md",
+      "purpose": "三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-model-switch",
+      "path": ".agents/notes/implemented/feature/2026-10-14-model-switch-deepseek.i18n.yaml",
+      "purpose": "三件套（配对记录）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/specs/frozen/product.md",
+      "purpose": "P2 修订：默认模型 deepseek-flash（用户 2026-10-14 裁定）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/specs/frozen/deployment.md",
+      "purpose": "F8 修订：密钥名 DEEPSEEK_API_KEY、直连 DeepSeek 端点"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/decisions.md",
+      "purpose": "新增 DEC 行 supersede DEC-013（复审发现6裁决）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/requirements.md",
+      "purpose": "REQ-PLAT-002 修订注记（默认模型不再智谱，指向新 DEC）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "独立只读复审子代理 fa1af487（read-only）",
+    "status": "accepted",
+    "summary": "首轮 changes-required，全部采纳：发现1-4 补账（start-local.ps1 含 BOM 与打包锚点两条铁律、entry-composition.spec.ts、full-library-probe.spec.ts、local-service/README.md）；发现5 契约裁定写死：双键并存时无参调用供 ZHIPU（旧机兼容）、name=DEEPSEEK_API_KEY 供新密钥，S2 补过渡态用例；发现6 裁决采纳选项①（decisions.md 新增 DEC supersede DEC-013 + requirements.md 注记，入账）；发现7 预算重数 productionFiles=4（cordis.patch.yml、taolu-gateway/、local-service-key.ts、start-local.ps1）/writingAgents=2 不变。复审亲读确认：patch 语义可行、high 为提供方默认（显式钉防漂移）、响应加 name 字段对旧客户端向后兼容。"
+  },
+  "smallestAlternative": "只改 cordis.patch.yml 一行默认路由——被否：同事机密钥下发链不改则同事端硬断",
+  "stopConditions": [
+    "deepseek-official 路由在该组合里解析不出——停手报告",
+    "旧同事机包在新端点契约下仍会读坏——停手报告",
+    "任何密钥值出现在代码/文档/日志/会话——停手报告",
+    "start-local.ps1 丢了 UTF-8 BOM 或碰了打包锚点文本——停手报告"
+  ],
+  "taskId": "MODEL-SWITCH-001",
+  "title": "产品默认模型切换：智谱 glm-5.3-flash → DeepSeek deepseek-flash（reasoningEffort high）",
+  "userConfirmation": "2026-10-14 用户直接指令：「将模型更换为deepseek-flash模型吧，然后思考强度为high」，并提供了 DEEPSEEK_API_KEY（已写入管理员机凭据文档 refs，不落仓库）",
+  "userQuestion": "将模型更换为 deepseek-flash、思考强度 high，可以吗？",
+  "userVisibleResult": "产品所有会话默认走 DeepSeek deepseek-flash（高思考强度）；同事机首启下发新模型密钥；旧同事机包在智谱路由存续期内不受惊扰；乳腺癌探针重跑给出速度/质量对比",
+  "whyNotSmaller": "模型切换的最小完整闭环 = 路由 + 密钥下发链（含双键过渡契约）+ 两处 spec 断言 + 冻结规格修订 + 真实验收；少任何一环都会在某个交付面炸开"
+}

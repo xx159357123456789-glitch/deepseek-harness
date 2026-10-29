@@ -17,10 +17,12 @@ import {
   parseModuleSelection,
   renderModuleSection,
   sameModuleSelection,
+  TAOLU_MODULE_GROUPS,
   TAOLU_MODULE_IDS,
   TAOLU_MODULES,
   TAOLU_SKILL_MODULES,
   taoluModule,
+  type TaoluModuleGroup,
   type TaoluModuleId,
 } from '../src/modules.ts'
 
@@ -41,6 +43,14 @@ function clientModuleOrder(clientModules: string): string[] {
   const rows = /export const TAOLU_MODULES: readonly TaoluModule\[\] = \[([\s\S]*?)\n\]/.exec(clientModules)
   if (rows === null) throw new Error('the Client module registry declares no TAOLU_MODULES table')
   return [...(rows[1] ?? '').matchAll(/id: '([\w-]+)'/gu)].map(match => match[1] ?? '')
+}
+
+/** Module id → palette group, read from the Client's `TAOLU_MODULES` rows. */
+function clientModuleGroups(clientModules: string): Record<string, string> {
+  const rows = /export const TAOLU_MODULES: readonly TaoluModule\[\] = \[([\s\S]*?)\n\]/.exec(clientModules)
+  if (rows === null) throw new Error('the Client module registry declares no TAOLU_MODULES table')
+  return Object.fromEntries([...(rows[1] ?? '').matchAll(/id: '([\w-]+)', availability: '\w+', group: '([\w-]+)'/gu)]
+    .flatMap(match => match[1] === undefined || match[2] === undefined ? [] : [[match[1], match[2]] as const]))
 }
 
 /** Module id → localized label key, read from the Client's own mapping. */
@@ -98,14 +108,37 @@ const TOOL_PACKAGE: Readonly<Partial<Record<TaoluModuleId, string>>> = {
   faers: 'tool-faers',
   mr: 'tool-mr',
   'cohort-dictionary': 'tool-cohort-dictionary',
+  nhanes: 'tool-nhanes-dictionary',
 }
 
 describe('the module table', () => {
-  it('names exactly the Client registry\'s ten module ids, in the navigator\'s order', async () => {
+  it('names exactly the Client registry\'s twelve module ids, in the navigator\'s order', async () => {
     const clientModules = await source('../../../client/ui-taolu-research/src/client/modules.ts')
 
     expect([...TAOLU_MODULE_IDS].sort()).toEqual([...clientModuleIds(clientModules)].sort())
     expect([...TAOLU_MODULE_IDS]).toEqual(clientModuleOrder(clientModules))
+  })
+
+  it('groups every module under the four product groups, exactly as the client registry does', async () => {
+    const clientModules = await source('../../../client/ui-taolu-research/src/client/modules.ts')
+
+    expect(TAOLU_MODULE_GROUPS).toEqual({ clinical: '临床', omics: '组学', scheme: '方案', misc: '其他调研' })
+    const expected: Record<TaoluModuleId, TaoluModuleGroup> = {
+      gbd: 'clinical',
+      qa: 'scheme',
+      phenotype: 'scheme',
+      bibliometrics: 'misc',
+      'scheme-design': 'scheme',
+      'network-pharmacology': 'omics',
+      geo: 'omics',
+      mimic: 'clinical',
+      faers: 'clinical',
+      mr: 'omics',
+      'cohort-dictionary': 'clinical',
+      nhanes: 'clinical',
+    }
+    for (const module of TAOLU_MODULES) expect(module.group, module.id).toBe(expected[module.id])
+    expect(clientModuleGroups(clientModules)).toEqual(expected)
   })
 
   it('labels every module with the Chinese name the workbench publishes', async () => {
@@ -145,10 +178,10 @@ describe('the module table', () => {
         expect(TAOLU_SKILL_MODULES[skill], skill).toBe(module.id)
       }
     }
-    // The phenotype pipeline is gated as part of `qa`; the skill tree's own
-    // `phenotype` branch is a presentation axis, so no module id names it.
-    expect(TAOLU_SKILL_MODULES['phenotype-recommendation']).toBe('qa')
-    expect(TAOLU_MODULE_IDS).not.toContain('phenotype')
+    // The phenotype skill is gated by the standalone `phenotype` module: the
+    // scheme-answer pipeline loads it, so a qa-only scope does not see it.
+    expect(TAOLU_SKILL_MODULES['phenotype-recommendation']).toBe('phenotype')
+    expect(TAOLU_MODULE_IDS).toContain('phenotype')
   })
 
   it('maps every gated skill to exactly one module', () => {
@@ -181,10 +214,10 @@ describe('the /modules grammar', () => {
   })
 
   it('refuses an unknown id and an empty list element, naming the valid ids', () => {
-    const unknown = parseModuleSelection('gbd,nhanes')
+    const unknown = parseModuleSelection('gbd,tcga')
     const empty = parseModuleSelection('gbd,,mr')
 
-    expect(unknown.kind === 'error' && unknown.text).toContain('"nhanes" is not a module id')
+    expect(unknown.kind === 'error' && unknown.text).toContain('"tcga" is not a module id')
     expect(empty.kind === 'error' && empty.text).toContain('"" is not a module id')
     for (const parsed of [unknown, empty]) {
       for (const id of TAOLU_MODULE_IDS) expect(parsed.kind === 'error' && parsed.text).toContain(id)
@@ -215,12 +248,14 @@ describe('the taolu:modules section', () => {
   })
 
   it('renders one row per checked module, in navigator order, and no unchecked row', () => {
-    const text = renderModuleSection(['mr', 'scheme-design', 'qa'])
+    const text = renderModuleSection(['mr', 'scheme-design', 'qa', 'phenotype'])
 
     expect(text.split('\n').filter(line => line.startsWith('- '))).toEqual([
       '- 方案答疑 (qa): knowledge source 飞书答疑库(43) + 飞书表型库(181) + 飞书表型查重; '
-      + 'skills scheme-qa-workflow, question-extraction, intent-triage, knowledge-base-qa, research-ticket, phenotype-gene-source, phenotype-recommendation; '
+      + 'skills scheme-qa-workflow, question-extraction, intent-triage, knowledge-base-qa, research-ticket, phenotype-gene-source; '
       + 'tools qa_answer, qa_triage, qa_phenotype_source, qa_knowledge.',
+      '- 表型推荐 (phenotype): knowledge source 表型查重快照（assets/taolu/phenotypes/）+ 飞书表型库正本; '
+      + 'skills phenotype-recommendation; tools none.',
       '- 方案设计 (scheme-design): knowledge source assets/scheme/templates/ 46 份模板; skills scheme-design; tools none.',
       '- 孟德尔随机化 (mr): knowledge source 候选结局 GWAS 目录（TAOLU_MR_CATALOG_DIR）; skills mr; tools taolu_mr_catalog_search.',
     ])

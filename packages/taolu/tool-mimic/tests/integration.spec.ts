@@ -114,9 +114,7 @@ const scram: PgScript = (() => {
   let serverFirst = ''
   return (message, { send }) => {
     if (message.type !== 'p') {
-      const mechanisms = Buffer.alloc(4)
-      mechanisms.writeUInt32BE(1)
-      send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256\0', 'utf8')]))])
+      send([auth(10, Buffer.from('SCRAM-SHA-256\0\0', 'utf8'))])
       return
     }
     // The SASLInitialResponse carries `mechanism\0 + int32 length + client-first`;

@@ -1,0 +1,292 @@
+{
+  "acceptanceScenarios": [
+    {
+      "id": "ACC-1",
+      "layer": "L1",
+      "scenario": "module-selection 包测试全绿：Host/客户端两表 12 id 同序；标签恰等 zh 字典「表型推荐」；phenotype-recommendation 归 phenotype；phenotype 模块 tools 空数组；qa 行渲染恰等文本不再含 phenotype-recommendation",
+      "evidence": "pnpm vitest run packages/taolu/module-selection 全绿（含 :105 计数、:149-152 门控、:222-224 渲染恰等三处改写）"
+    },
+    {
+      "id": "ACC-2",
+      "layer": "L2",
+      "scenario": "客户端 GUI 测试全绿：导航/strip/picker 识别 phenotype 行且 onOpenPhenotype 可点；新入口页渲染选型规则说明且零提交；所有恰等断言（11→12 计数串、['scheme',3] 分组、toHaveLength(12) 页类型、opener 表）同步",
+      "evidence": "pnpm run test:gui 全绿，含新增 tests/phenotype-workspace.client.spec.tsx"
+    },
+    {
+      "id": "ACC-3",
+      "layer": "L3",
+      "scenario": "/modules 接受 phenotype id；默认全选时 prompt section 仍渲染空串；只勾 qa 不勾 phenotype 时表型推荐技能不可见（模块 scope 本意）",
+      "evidence": "modules.spec.ts /modules 语法与 renderModuleSection 用例"
+    },
+    {
+      "id": "ACC-4",
+      "layer": "L3",
+      "scenario": "文档门绿：两个包与 assets/taolu/skills 的双语 README 及全部 i18n.yaml 配对重录后 verify-translation-pairing 无失配；技能内容文件零改动",
+      "evidence": "pnpm run test:docs（或窄集 doc-quick）全绿"
+    },
+    {
+      "id": "ACC-5",
+      "layer": "L4",
+      "scenario": "typecheck/lint 受影响面通过（ModuleState.tsx 穷尽映射补齐后编译绿）；无 /client 新增值导出；git status 仅含账本文件",
+      "evidence": "pnpm run typecheck + lint 相关面无新错"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "Host 模块表：TaoluModuleId 加 'phenotype'（qa 后）；TAOLU_MODULES 加条目（label 表型推荐、knowledgeSource 表型查重快照 assets/taolu/phenotypes/ + 飞书表型库正本、skills [phenotype-recommendation]、tools []）；qa.skills 移除该技能；eleven→twelve 计数（:2/:8/:31）与 :18-25 产品决策注释改写（展示轴→门控轴）；src/index.ts :2/:48 的 ten 计数改 twelve",
+      "evidence": "packages/taolu/module-selection/src/modules.ts 与 src/index.ts diff",
+      "id": "A1",
+      "owner": "implementer"
+    },
+    {
+      "action": "Host 测试三处：:105 测试名 eleven→twelve；:149-152 门控断言改 phenotype；:222-224 qa 行渲染恰等文本更新（skills 串去掉 phenotype-recommendation）",
+      "evidence": "pnpm vitest run packages/taolu/module-selection 全绿",
+      "id": "A2",
+      "owner": "implementer",
+      "dependsOn": [
+        "A1"
+      ]
+    },
+    {
+      "action": "客户端注册面五文件：modules.ts（union/表/LABEL/DESC 键/TAOLU_PHENOTYPE_KIND）；faces.ts 加 onOpenPhenotype；locales.ts 双语加 module.phenotype(.desc) 与页面文案键（中文标签必须一字不差「表型推荐」以满足 :121 恰等对照）；ModuleState.tsx MODULE_GLYPHS 补 phenotype 图标项（穷尽 satisfies，选 ui-primitives 既有 14/16px 图标）；ModulePicker.tsx 主体动态无需改（验证即可）",
+      "evidence": "五文件 diff；typecheck 绿（穷尽映射无缺键）",
+      "id": "A3",
+      "owner": "implementer",
+      "dependsOn": [
+        "A1"
+      ]
+    },
+    {
+      "action": "入口页与接线：新建 PhenotypeWorkspace.tsx + .module.css（page-only 说明页：三要素/推荐等级 A/B 优先/肿瘤专属限制；零提交并就近说明理由，参照 SchemeWorkspace 先例）；index.ts（phenotypeDefinition + sidebarRightTabs.register + stripPane('phenotype', withResearchHistory(PhenotypeWorkspace)) + navigatorInject.onOpenPhenotype + :126 eleven page types 注释改 twelve）；ModuleNavigator.tsx 与 ModuleStrip.tsx 动词映射加 phenotype",
+      "evidence": "新页面文件 + index.ts/Navigator/Strip diff；页面行为断言无任何 command/submit 调用",
+      "id": "A4",
+      "owner": "implementer",
+      "dependsOn": [
+        "A3"
+      ]
+    },
+    {
+      "action": "客户端测试炸点全清：四处 verbs stub 补 onOpenPhenotype（browser-plugin :329-343/:363、module-picker :131/:323、picker-selection :144、taolu-research-panel :183）；picker-selection 8 处计数串（:205/:221/:243/:264/:274/:284/:296/:354）11→12；browser-plugin :229-232/:240/:312/:315 toHaveLength(11)→(12) 与 disposed 数组；module-picker :787-788 分组恰等 ['scheme',2]→3 与测试名；taolu-research-panel :281-298 opener 表补 phenotype 行；新增 tests/phenotype-workspace.client.spec.tsx",
+      "evidence": "pnpm run test:gui 全绿",
+      "id": "A5",
+      "owner": "implementer",
+      "dependsOn": [
+        "A4"
+      ]
+    },
+    {
+      "action": "文档同步：module-selection README.md/README.zh.md 门控段改写 + README.i18n.yaml 重录（verify-translation-pairing --write）；ui-taolu-research README 双语页面/模块清单 + 计数串（:12/:46/:130/:224）+ README.i18n.yaml 重录；assets/taolu/skills/README.md :67/:77 与 README.zh.md 同行的命中映射行与产品决策句反转更新 + README.i18n.yaml 重录；module-selection README 全文 ten 失实计数顺手清（:12/:28/:58/:79/:113）；docs/module-graph.* 与本变更无关，不动",
+      "evidence": "pnpm run test:docs（或窄集）全绿；技能内容文件（非 README）零改动",
+      "id": "A6",
+      "owner": "implementer",
+      "dependsOn": [
+        "A2",
+        "A5"
+      ]
+    },
+    {
+      "action": "收尾：typecheck/lint 受影响面；无 /client 新增值导出；git status 仅含账本文件",
+      "evidence": "typecheck + lint 无新错；git status 核对",
+      "id": "A7",
+      "owner": "implementer",
+      "dependsOn": [
+        "A6"
+      ]
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 11,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/taolu/module-selection/src/modules.ts",
+      "purpose": "Host 单一事实源：union 加 'phenotype'、TAOLU_MODULES 加第 12 行、qa.skills 移除、计数与产品决策注释"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/taolu/module-selection/src/index.ts",
+      "purpose": "包注释 ten→twelve 计数（:2/:48）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/taolu/module-selection/tests/modules.spec.ts",
+      "purpose": "三处改写：:105 计数、:149-152 门控断言、:222-224 qa 行渲染恰等文本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/taolu/module-selection/README.md",
+      "purpose": "门控段改写 + ten 失实计数清理"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/taolu/module-selection/README.zh.md",
+      "purpose": "同上中文面"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/taolu/module-selection/README.i18n.yaml",
+      "purpose": "双语改动后 verify-translation-pairing --write 重录"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/modules.ts",
+      "purpose": "客户端注册表：union/表/LABEL/DESC 键/TAOLU_PHENOTYPE_KIND"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/faces.ts",
+      "purpose": "onOpenPhenotype 动词"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "双语模块标签/描述与入口页文案键；中文标签一字不差「表型推荐」"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleState.tsx",
+      "purpose": "MODULE_GLYPHS 穷尽映射补 phenotype 图标（复审发现的编译硬阻断）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "页面类型注册 + pane.tab + navigatorInject.onOpenPhenotype + eleven page types 计数注释"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx",
+      "purpose": "动词解构与 'phenotype' 映射行"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleStrip.tsx",
+      "purpose": "strip 动词映射加 'phenotype'"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/PhenotypeWorkspace.tsx",
+      "purpose": "page-only 入口页（三要素/推荐等级 A/B/肿瘤专属限制；零提交）"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/PhenotypeWorkspace.module.css",
+      "purpose": "入口页样式（主题 token 别名）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/",
+      "purpose": "四处 verbs stub、计数串 11→12、分组/页类型恰等断言、opener 表；新增 phenotype-workspace.client.spec.tsx"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "模块/页面清单 + 计数串（:12/:46/:130/:224）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "同上中文面"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "配对重录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "assets/taolu/skills/README.md",
+      "purpose": ":67 命中映射行 phenotype-recommendation 从 qa 移到 phenotype；:77 产品决策句反转"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "assets/taolu/skills/README.zh.md",
+      "purpose": "同上中文面"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "assets/taolu/skills/README.i18n.yaml",
+      "purpose": "配对重录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "findingsAddressed": [
+      "遗漏1 ModuleState.tsx 穷尽映射 → 已入账本（productionFiles 9→11）",
+      "遗漏2 modules.spec:222-224 恰等文本 → A2 点名",
+      "遗漏3 picker-selection 8 处计数串 → A5 点名行号",
+      "遗漏4 browser-plugin toHaveLength(11) 三处 + disposed 数组 → A5 点名",
+      "遗漏5 module-picker 分组恰等 → A5 点名",
+      "遗漏6 taolu-research-panel opener 表 → A5 点名",
+      "遗漏7 module-selection/README.i18n.yaml 配对门 → 已入账本",
+      "遗漏8 assets/taolu/skills/README 三件套正本决策句 → 已入账本",
+      "偏差：docs/module-graph.* 为 harness peer 依赖图与模块清单无关 → 从账本剔除"
+    ],
+    "reviewer": "独立只读复审 subagent（2026-09-25，PHENO-MODULE-001 首版 rejected 报告）",
+    "status": "accepted",
+    "summary": "首版因两处账本外硬阻断（ModuleState.tsx 穷尽 satisfies 映射、module-selection/README.i18n.yaml 配对门）被拒；修订版补入文件、在行动清单点名全部恰等断言炸点行号、剔除无关生成物刷新，复审九项发现逐条闭环后可执行。"
+  },
+  "stopConditions": [
+    "需要改动账本外任何文件（含 packages/taolu/tool-qa、qa 预设、网关、docs/module-graph.*）——停止并报告",
+    "需要新增 ui-taolu-research /client 入口公共值导出（TAOLU_PHENOTYPE_KIND 仅限 src/client 内部使用）——停止并报告",
+    "入口页需要提交请求/读投影/新依赖（超出 page-only 说明页形态）——停止并报告，属后续工作台任务",
+    "assets/taolu/skills/ 下 README 三件套之外的技能内容文件需要改动——停止并报告",
+    "doc 门要求超出文案更新范围的 README 结构改动——停止并附失败输出",
+    "entry-composition.spec.ts 或 bundle 组合测试因新页面失败且修复需动 packages/bundle/——停止并报告"
+  ],
+  "taskId": "PHENO-MODULE-001",
+  "title": "表型推荐独立为第 12 个研究模块（入口页版，修订版）",
+  "userConfirmation": "2026-09-25 会话中，用户在 A（入口页版）/B（完整工作台版）两方案中选择 A；模块 id 定为 'phenotype'，label 表型推荐，group scheme。首版计划经独立复审 rejected 后，九项发现全部吸收进本修订版。",
+  "userVisibleResult": "工作台出现独立的「表型推荐」模块：导航与命令面板可见、/modules 可单独勾选、phenotype-recommendation 技能门控从方案答疑挪到新模块；右栏新增入口页（说明三要素/推荐等级/肿瘤专属限制）。方案答疑模块、四个 qa 工具、技能内容全部不变；默认全选模块的会话行为不变。",
+  "whyNotSmaller": "只挪技能门控不加页面违反「未接页面不进导航」的客户端规则；入口页选 page-only 是因为表型查重快照的 Host 端点/前端打包属后续工作台任务，不应混入本卡。"
+}

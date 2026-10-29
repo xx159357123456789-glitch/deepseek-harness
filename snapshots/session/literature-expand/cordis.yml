@@ -1,0 +1,18 @@
+# The default headless composition supplies the profile, tools, and persistence.
+# This scenario adds only the literature capability; expansion never fetches PubMed.
+- insert:
+    - id: taolu-literature
+      # This package is @deepseek-ai/dsh-tool-literature; the test-only source
+      # entry is resolvable from this patch without adding a CLI dependency.
+      name: '../../../packages/taolu/tool-literature/src/index.ts'
+      config:
+        pubmedBaseUrl: https://eutils.ncbi.nlm.nih.gov/entrez/eutils/
+        pubmedApiKey: ''
+        pubmedRequestTimeoutMs: 15000
+        pubmedMaxRetries: 1
+        pubmedMaxTopArticles: 10
+        pubmedMaxSimilarTopics: 3
+        pubmedMaxTitleChars: 512
+        pubmedMaxSourceChars: 256
+        pubmedMaxResponseChars: 524288
+        maxQueryChars: 300

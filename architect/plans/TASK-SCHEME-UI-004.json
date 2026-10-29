@@ -1,0 +1,250 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "命令输出 + 浏览器/HTTP 抽查",
+      "id": "AC-1",
+      "layer": "L2",
+      "scenario": "静态资产：vite build 后 dist/scheme-templates/ 含 46 份 docx（与 assets/scheme/templates 一一对应）；GET /scheme-templates/<相对路径> 返回 docx 字节，中文路径 URL 编码可达，穿越 dist 根被拒（403）"
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 对应用例通过",
+      "id": "AC-2",
+      "layer": "L2",
+      "scenario": "渲染行为：点卡片 → 按 relativePath fetch 对应 docx → docx-preview renderAsync 渲染进右栏；切卡重新渲染；加载中与失败态有文案；预览区只读"
+    },
+    {
+      "evidence": "gen spec + workspace spec 一致性用例通过；两次重生成哈希一致",
+      "id": "AC-3",
+      "layer": "L1",
+      "scenario": "数据回退：paragraphs 字段从两个投影移除（死数据），标记提取仍零变化，重生成确定"
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 边界用例通过",
+      "id": "AC-4",
+      "layer": "L2",
+      "scenario": "行为边界新口径：允许 GET /scheme-templates/* 静态读取；此外零请求——无 POST、无业务端点、无提交；生成按钮仍禁用"
+    },
+    {
+      "evidence": "命令真实输出",
+      "id": "AC-5",
+      "layer": "L1",
+      "scenario": "门禁：生成器 spec、本包 vitest、tsc -b 本包、verify-client-ui-i18n、bundle 重建；apps/web vite build 成功且 dist 含 docx"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "gen-scheme-manifest 回退 paragraphs + 重生成两个投影",
+      "dependsOn": [],
+      "evidence": "gen spec 通过 + 两次重跑哈希一致",
+      "id": "D1",
+      "owner": "impl-scheme-docxfmt"
+    },
+    {
+      "action": "vite.config.ts 加构建期拷贝（模板 → dist/scheme-templates）+ 立即拷贝一份到现存 dist 供在线 GUI",
+      "dependsOn": [],
+      "evidence": "vite build 后 dist 含 46 份 docx",
+      "id": "D2",
+      "owner": "impl-scheme-docxfmt"
+    },
+    {
+      "action": "pnpm add docx-preview（ui-taolu-research devDependencies）",
+      "dependsOn": [],
+      "evidence": "package.json + lockfile 更新，bundle 含库",
+      "id": "D3",
+      "owner": "impl-scheme-docxfmt"
+    },
+    {
+      "action": "CandidatePreview 改 docx 渲染：按卡 fetch + renderAsync + 加载/失败态 + 切换清理",
+      "dependsOn": [
+        "D1",
+        "D2",
+        "D3"
+      ],
+      "evidence": "AC-2 用例通过",
+      "id": "D4",
+      "owner": "impl-scheme-docxfmt"
+    },
+    {
+      "action": "测试/文案/文档/Agent Note 同步；fetch 边界用例改新口径",
+      "dependsOn": [
+        "D4"
+      ],
+      "evidence": "AC-3/AC-4 用例通过",
+      "id": "D5",
+      "owner": "impl-scheme-docxfmt"
+    },
+    {
+      "action": "门禁六条 + bundle 重建",
+      "dependsOn": [
+        "D5"
+      ],
+      "evidence": "AC-5 输出",
+      "id": "D6",
+      "owner": "impl-scheme-docxfmt"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 8,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "scripts/gen-scheme-manifest.ts",
+      "purpose": "回退 paragraphs 字段（docx 原格式渲染落地后该字段无消费方，属死数据）；标记提取不动"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "scripts/gen-scheme-manifest.client.spec.ts",
+      "purpose": "paragraphs 相关断言随字段移除同步回退，保留标记与确定性规格"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "assets/scheme/manifest.json",
+      "purpose": "重生成（paragraphs 移除）"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/src/client/scheme-manifest.generated.ts",
+      "purpose": "重生成（paragraphs 移除）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/src/client/scheme-catalog.ts",
+      "purpose": "SchemeTemplateEntry 接口移除 paragraphs"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.tsx",
+      "purpose": "CandidatePreview 改 docx 原格式渲染：点卡 fetch /scheme-templates/<relativePath> → docx-preview renderAsync；加载中/失败态；切卡与卸载清理"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.module.css",
+      "purpose": "docx 渲染容器样式（滚动区、加载/失败态），清理段落预览死样式"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "加载中/渲染失败/aria 文案 en+zh，清理段落预览死键"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/package.json",
+      "purpose": "devDependencies 加 docx-preview（浏览器库，随 bundle 内联）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "pnpm-lock.yaml",
+      "purpose": "pnpm install 引入 docx-preview 及其依赖"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "apps/web/vite.config.ts",
+      "purpose": "构建期把 assets/scheme/templates 拷贝进 dist/scheme-templates（仿现有 emitPreviewPage 的 closeBundle 模式）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/tests/scheme-workspace.client.spec.tsx",
+      "purpose": "docx 渲染接线用例（mock docx-preview，断言 fetch URL/renderAsync 调用/切卡/失败态）；fetch 边界改新口径；一致性用例移除 paragraphs"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/tests/scheme-catalog.client.spec.ts",
+      "purpose": "合成条目移除 paragraphs"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "方案设计段落：原格式 docx 预览与静态资产路径（英）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "方案设计段落：原格式 docx 预览与静态资产路径（中）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-docxfmt",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "README 双语配对哈希重录"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-docxfmt",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-picker-docx-native-preview.md",
+      "purpose": "Agent Note（英）：原格式路线决策（docx-preview+静态资产）、paragraphs 字段撤回依据、fetch 边界新口径"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-docxfmt",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-picker-docx-native-preview.zh.md",
+      "purpose": "Agent Note（中）"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-docxfmt",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-picker-docx-native-preview.i18n.yaml",
+      "purpose": "Agent Note 双语配对"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "架构师自审通过（2026-10-08）：①用户明示「只是文本吗，我需要是原格式」并在 A（docx-preview+静态资产）/B（自研结构化）/C（mammoth）三选项中拍板 A；②服务路径已探通：frontend-static 按盘实读服务 dist 任意文件（遍历防护、octet-stream），apps/web 即 dsh-web-frontend，docx 落 dist/scheme-templates 即可被在线 GUI 服务；③图片 7.5MB 实测数据支持“按需 fetch”而非 bundle 内嵌；④paragraphs 字段在 docx 渲染落地后无消费方，按仓库“当前拥有者与需求”规则撤回，003 笔记留作历史。"
+  },
+  "smallestAlternative": "保留段落文本预览，仅在段落中夹显抽出的图片。",
+  "stopConditions": [
+    "pnpm add docx-preview 引发锁文件大面积重写或冲突（兄弟任务在途依赖变更） → 停止并报告",
+    "新增浏览器依赖触发许可/notice 门禁要求且无法机械更新 → 停止并上报",
+    "docx-preview 在 jsdom 无法加载导致测试必须真实渲染 → 改 mock 接线断言并记录，不硬闯",
+    "vite build 因兄弟任务在途文件失败 → 记录证据， dist 拷贝改为立即手动拷贝+恢复计划，不让本任务背兄弟任务的红",
+    "图片加载后在线 GUI 实测渲染空白/报错 → 停止并上报"
+  ],
+  "taskId": "TASK-SCHEME-UI-004",
+  "title": "选模板预览升级为 docx 原格式渲染",
+  "userConfirmation": "2026-10-08 用户验收 003 后明示「只是文本吗，我需要是原格式的哦」；路线选项 A（docx-preview+静态资产）/B（自研结构化）/C（mammoth）经用户选 A。",
+  "userQuestion": "预览不要纯文本，要 docx 原格式（标题/表格/图片）",
+  "userVisibleResult": "选模板弹窗右栏从纯文本升级为接近 Word 的原格式渲染：标题样式、表格、技术路线图等图片原样呈现；点卡片按需加载该份 docx，初始包不膨胀。",
+  "whyNotSmaller": "用户要的是文档级保真（样式+表格+图片），文本夹图仍是文本骨架，满足不了“原格式”。"
+}

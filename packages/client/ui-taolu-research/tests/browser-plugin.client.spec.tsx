@@ -23,15 +23,18 @@ import { ModuleNavigator } from '../src/client/ModuleNavigator.tsx'
 import { QA_TOOL_NAMES, QaToolRow } from '../src/client/QaToolRow.tsx'
 import {
   TAOLU_COHORT_KIND, TAOLU_FAERS_KIND, TAOLU_GEO_KIND, TAOLU_LIT_KIND, TAOLU_MIMIC_KIND, TAOLU_MR_KIND,
-  TAOLU_NETWORK_PHARMACOLOGY_KIND, TAOLU_QA_KIND, TAOLU_RESEARCH_KIND, TAOLU_SCHEME_KIND,
+  TAOLU_NETWORK_PHARMACOLOGY_KIND, TAOLU_NHANES_KIND, TAOLU_PHENOTYPE_KIND, TAOLU_QA_KIND, TAOLU_RESEARCH_KIND,
+  TAOLU_SCHEME_KIND,
 } from '../src/client/modules.ts'
 
 const PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research'
 const QA_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-qa'
+const PHENOTYPE_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-phenotype'
 const LIT_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-lit'
 const SCHEME_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-scheme'
 const GEO_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-geo'
 const COHORT_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-cohort-dictionary'
+const NHANES_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-nhanes-dictionary'
 const MIMIC_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-mimic'
 const FAERS_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-faers'
 const MR_PACKAGE_ID = '@deepseek-ai/dsh-client-ui-taolu-research-mr'
@@ -114,7 +117,7 @@ describe('apply', () => {
     // honest about the declaration's shape.
     expect(inject).toEqual([
       'slots', 'locale', 'sidebarRightTabs', 'sidebarRight',
-      'uiWorkspace', 'sessions', 'workspaces', 'remote', 'remote.agentPresets',
+      'uiWorkspace', 'sessions', 'workspaces', 'remote', 'remote.directoryPicker', 'remote.agentPresets',
     ])
   })
 
@@ -123,13 +126,13 @@ describe('apply', () => {
 
     expect(b.definitions.map(definition => definition.id))
       .toEqual([
-        PACKAGE_ID, QA_PACKAGE_ID, LIT_PACKAGE_ID, SCHEME_PACKAGE_ID, GEO_PACKAGE_ID, COHORT_PACKAGE_ID,
-        MIMIC_PACKAGE_ID, FAERS_PACKAGE_ID, MR_PACKAGE_ID, NETPHARM_PACKAGE_ID,
+        PACKAGE_ID, QA_PACKAGE_ID, PHENOTYPE_PACKAGE_ID, LIT_PACKAGE_ID, SCHEME_PACKAGE_ID, GEO_PACKAGE_ID,
+        COHORT_PACKAGE_ID, NHANES_PACKAGE_ID, MIMIC_PACKAGE_ID, FAERS_PACKAGE_ID, MR_PACKAGE_ID, NETPHARM_PACKAGE_ID,
       ])
-    const [gbd, qa, lit, scheme, geo, cohort, mimic, faers, mr, netpharm] = b.definitions as [
+    const [gbd, qa, phenotype, lit, scheme, geo, cohort, nhanes, mimic, faers, mr, netpharm] = b.definitions as [
       SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition,
       SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition,
-      SidebarRightTabDefinition, SidebarRightTabDefinition,
+      SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition, SidebarRightTabDefinition,
     ]
     expect(gbd.id).toBe(PACKAGE_ID)
     expect(gbd.kind).toBe(TAOLU_RESEARCH_KIND)
@@ -149,6 +152,14 @@ describe('apply', () => {
     // falls back to is not a registration-order fact.
     expect(qa.defaultPage).toBe(false)
     expect(qa.title('sidebar://page/taolu-qa')).toBe('Scheme answers')
+
+    expect(phenotype.id).toBe(PHENOTYPE_PACKAGE_ID)
+    expect(phenotype.kind).toBe(TAOLU_PHENOTYPE_KIND)
+    expect(phenotype.priority).toBe('builtin')
+    expect(phenotype.patterns).toBeUndefined()
+    expect(phenotype.guide).toBeUndefined()
+    expect(phenotype.defaultPage).toBe(false)
+    expect(phenotype.title('sidebar://page/taolu-phenotype')).toBe('Phenotype recommendation')
 
     expect(lit.id).toBe(LIT_PACKAGE_ID)
     expect(lit.kind).toBe(TAOLU_LIT_KIND)
@@ -181,6 +192,14 @@ describe('apply', () => {
     expect(cohort.guide).toBeUndefined()
     expect(cohort.defaultPage).toBe(false)
     expect(cohort.title('sidebar://page/taolu-cohort')).toBe('Cohort dictionaries')
+
+    expect(nhanes.id).toBe(NHANES_PACKAGE_ID)
+    expect(nhanes.kind).toBe(TAOLU_NHANES_KIND)
+    expect(nhanes.priority).toBe('builtin')
+    expect(nhanes.patterns).toBeUndefined()
+    expect(nhanes.guide).toBeUndefined()
+    expect(nhanes.defaultPage).toBe(false)
+    expect(nhanes.title('sidebar://page/taolu-nhanes')).toBe('NHANES dictionary')
 
     expect(mimic.id).toBe(MIMIC_PACKAGE_ID)
     expect(mimic.kind).toBe(TAOLU_MIMIC_KIND)
@@ -218,8 +237,8 @@ describe('apply', () => {
     // Disposal unwinds the effects in reverse registration order.
     expect(b.disposed)
       .toEqual([
-        NETPHARM_PACKAGE_ID, MR_PACKAGE_ID, FAERS_PACKAGE_ID, MIMIC_PACKAGE_ID, COHORT_PACKAGE_ID, GEO_PACKAGE_ID,
-        SCHEME_PACKAGE_ID, LIT_PACKAGE_ID, QA_PACKAGE_ID, PACKAGE_ID,
+        NETPHARM_PACKAGE_ID, MR_PACKAGE_ID, FAERS_PACKAGE_ID, MIMIC_PACKAGE_ID, NHANES_PACKAGE_ID, COHORT_PACKAGE_ID,
+        GEO_PACKAGE_ID, SCHEME_PACKAGE_ID, LIT_PACKAGE_ID, PHENOTYPE_PACKAGE_ID, QA_PACKAGE_ID, PACKAGE_ID,
       ])
     b.definitions.length = 0
   })
@@ -228,7 +247,7 @@ describe('apply', () => {
     const b = await bench()
 
     const body = b.runtime.slots.entries('sidebar.right.pane.tab')
-    expect(body).toHaveLength(10)
+    expect(body).toHaveLength(12)
     // Each body is the strip wrapper around that page's own workspace: the
     // strip is the pane's persistent module entry, and the wrapped component
     // names the page it presents in its registration order. The slot stores the
@@ -239,12 +258,12 @@ describe('apply', () => {
       expect(component?.name).toBe('StripPane')
     }
     expect(body.map(entry => entry.options.key)).toEqual([
-      PACKAGE_ID, QA_PACKAGE_ID, LIT_PACKAGE_ID, SCHEME_PACKAGE_ID, GEO_PACKAGE_ID, COHORT_PACKAGE_ID,
-      MIMIC_PACKAGE_ID, FAERS_PACKAGE_ID, MR_PACKAGE_ID, NETPHARM_PACKAGE_ID,
+      PACKAGE_ID, QA_PACKAGE_ID, PHENOTYPE_PACKAGE_ID, LIT_PACKAGE_ID, SCHEME_PACKAGE_ID, GEO_PACKAGE_ID,
+      COHORT_PACKAGE_ID, NHANES_PACKAGE_ID, MIMIC_PACKAGE_ID, FAERS_PACKAGE_ID, MR_PACKAGE_ID, NETPHARM_PACKAGE_ID,
     ])
     expect(body.map(entry => entry.locale)).toEqual([
-      'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch',
-      'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch',
+      'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch',
+      'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch', 'taoluResearch',
     ])
 
     await b.fiber.dispose()
@@ -300,10 +319,10 @@ describe('apply', () => {
     // registration. This case is the place a second GEO page would fail.
     const b = await bench()
 
-    expect(b.definitions.map(definition => definition.id)).toHaveLength(10)
+    expect(b.definitions.map(definition => definition.id)).toHaveLength(12)
     expect(b.definitions.filter(definition => definition.id === GEO_PACKAGE_ID)).toHaveLength(1)
     expect(b.definitions.some(definition => definition.id.includes('geo-dataset'))).toBe(false)
-    expect(b.runtime.slots.entries('sidebar.right.pane.tab')).toHaveLength(10)
+    expect(b.runtime.slots.entries('sidebar.right.pane.tab')).toHaveLength(12)
     expect(
       b.runtime.slots.entries('tool.call.toolview')
         .some(entry => entry.options.key === GEO_DATASET_TOOL_NAME),
@@ -319,10 +338,12 @@ describe('apply', () => {
       () => {
         onOpenGbd: () => void
         onOpenQa: () => void
+        onOpenPhenotype: () => void
         onOpenLit: () => void
         onOpenScheme: () => void
         onOpenGeo: () => void
         onOpenCohortDictionary: () => void
+        onOpenNhanes: () => void
         onOpenMimic: () => void
         onOpenFaers: () => void
         onOpenMr: () => void
@@ -334,6 +355,8 @@ describe('apply', () => {
     expect(b.openTab).toHaveBeenCalledExactlyOnceWith(TAOLU_RESEARCH_KIND)
     verbs.onOpenQa()
     expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_QA_KIND)
+    verbs.onOpenPhenotype()
+    expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_PHENOTYPE_KIND)
     verbs.onOpenLit()
     expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_LIT_KIND)
     verbs.onOpenScheme()
@@ -342,6 +365,8 @@ describe('apply', () => {
     expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_GEO_KIND)
     verbs.onOpenCohortDictionary()
     expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_COHORT_KIND)
+    verbs.onOpenNhanes()
+    expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_NHANES_KIND)
     verbs.onOpenMimic()
     expect(b.openTab).toHaveBeenLastCalledWith(TAOLU_MIMIC_KIND)
     verbs.onOpenFaers()

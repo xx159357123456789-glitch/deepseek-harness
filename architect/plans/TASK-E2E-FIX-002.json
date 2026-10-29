@@ -1,0 +1,97 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest run tool-faers 输出",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "tool-faers 全部测试转绿（config.spec 的超限用例断言新上限 300000）"
+    },
+    {
+      "evidence": "verify-translation-pairing 输出",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "README 双语仍配对一致"
+    },
+    {
+      "evidence": "前一个任务的探针结论",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "沿用 TASK-E2E-FIX-001 的 e2e 探针证据（FAERS 三模式实测 ≈100s 内完成）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "config.spec.ts 超限用例的期望改为 300000",
+      "evidence": "diff + vitest",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "tool-faers README 双语上限文案改为 300000 并重生成 README.i18n.yaml",
+      "evidence": "diff + pairing 输出",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "重跑 tool-faers 全套件",
+      "evidence": "vitest 输出",
+      "id": "A3",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 0,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/config.spec.ts",
+      "purpose": "超限断言期随新上限改为 300000"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.md",
+      "purpose": "requestTimeoutMs 上限文案 120000→300000"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.zh.md",
+      "purpose": "中文同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.i18n.yaml",
+      "purpose": "配对记录重生成"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "self",
+    "status": "accepted",
+    "summary": "前任务改上限时漏了这三处钉住点；本任务补齐，属同一改动的机械延伸。"
+  },
+  "smallestAlternative": "不改文档与测试（套件保持红色，不可接受）",
+  "stopConditions": [
+    "出现超出这三处的 120000 钉住点：停止并扩大排查"
+  ],
+  "taskId": "TASK-E2E-FIX-002",
+  "title": "补齐 FAERS 超时上限的测试与文档钉住点",
+  "userConfirmation": "随 TASK-E2E-FIX-001 的授权覆盖",
+  "userQuestion": "TASK-E2E-FIX-001 把上限提为 300000 后，config.spec 与 README 仍钉着旧值 120000，套件转红。",
+  "userVisibleResult": "测试与文档与新的超时上限一致，套件转绿。",
+  "whyNotSmaller": "这是同一改动的必要收尾。"
+}

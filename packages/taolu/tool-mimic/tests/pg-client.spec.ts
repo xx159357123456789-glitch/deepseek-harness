@@ -276,9 +276,7 @@ describe('scripted conversations', () => {
     let clientFirstBare = ''
     const server = fakeServer((message, { send }) => {
       if (message.type === 'startup') {
-        const mechanisms = Buffer.alloc(4)
-        mechanisms.writeUInt32BE(1)
-        send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256\0', 'utf8')]))])
+        send([auth(10, Buffer.from('SCRAM-SHA-256\0\0', 'utf8'))])
         return
       }
       if (message.type === 'p') {
@@ -320,9 +318,7 @@ describe('scripted conversations', () => {
   it('rejects a SCRAM server whose signature does not match', async () => {
     const server = fakeServer((message, { send }) => {
       if (message.type === 'startup') {
-        const mechanisms = Buffer.alloc(4)
-        mechanisms.writeUInt32BE(1)
-        send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256\0', 'utf8')]))])
+        send([auth(10, Buffer.from('SCRAM-SHA-256\0\0', 'utf8'))])
         return
       }
       if (message.type === 'p') {
@@ -392,17 +388,13 @@ describe('scripted conversations', () => {
 
   it('rejects a malformed or non-SCRAM mechanism list and an authless ready marker', async () => {
     const noScram = fakeServer((_message, { send }) => {
-      const mechanisms = Buffer.alloc(4)
-      mechanisms.writeUInt32BE(1)
-      send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-1\0', 'utf8')]))])
+      send([auth(10, Buffer.from('SCRAM-SHA-1\0\0', 'utf8'))])
     })
     const client = new MimicReadonlyPgClient(BASE_CONFIG, { openSocket: async () => noScram.socket })
     await expect(client.connect(new AbortController().signal)).rejects.toMatchObject({ code: 'CONFIGURATION' })
 
     const malformed = fakeServer((_message, { send }) => {
-      const mechanisms = Buffer.alloc(4)
-      mechanisms.writeUInt32BE(1)
-      send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256', 'utf8')]))])
+      send([auth(10, Buffer.from('SCRAM-SHA-256', 'utf8'))])
     })
     const malformedClient = new MimicReadonlyPgClient(BASE_CONFIG, { openSocket: async () => malformed.socket })
     await expect(malformedClient.connect(new AbortController().signal)).rejects.toMatchObject({ code: 'CONFIGURATION' })
@@ -431,9 +423,7 @@ describe('scripted conversations', () => {
   it('reports an error arriving inside the SCRAM exchange', async () => {
     const server = fakeServer((message, { send }) => {
       if (message.type === 'startup') {
-        const mechanisms = Buffer.alloc(4)
-        mechanisms.writeUInt32BE(1)
-        send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256\0', 'utf8')]))])
+        send([auth(10, Buffer.from('SCRAM-SHA-256\0\0', 'utf8'))])
         return
       }
       if (message.type === 'p') {
@@ -553,9 +543,7 @@ describe('scripted conversations', () => {
   it('rejects a SCRAM exchange that continues or finishes out of protocol', async () => {
     const continueWithReady = fakeServer((message, { send }) => {
       if (message.type === 'startup') {
-        const mechanisms = Buffer.alloc(4)
-        mechanisms.writeUInt32BE(1)
-        send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256\0', 'utf8')]))])
+        send([auth(10, Buffer.from('SCRAM-SHA-256\0\0', 'utf8'))])
         return
       }
       if (message.type === 'p') {
@@ -568,9 +556,7 @@ describe('scripted conversations', () => {
 
     const continueWithError = fakeServer((message, { send }) => {
       if (message.type === 'startup') {
-        const mechanisms = Buffer.alloc(4)
-        mechanisms.writeUInt32BE(1)
-        send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256\0', 'utf8')]))])
+        send([auth(10, Buffer.from('SCRAM-SHA-256\0\0', 'utf8'))])
         return
       }
       if (message.type === 'p') {
@@ -583,9 +569,7 @@ describe('scripted conversations', () => {
 
     const finishWithReady = fakeServer((message, { send }) => {
       if (message.type === 'startup') {
-        const mechanisms = Buffer.alloc(4)
-        mechanisms.writeUInt32BE(1)
-        send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256\0', 'utf8')]))])
+        send([auth(10, Buffer.from('SCRAM-SHA-256\0\0', 'utf8'))])
         return
       }
       if (message.type === 'p') {
@@ -603,9 +587,7 @@ describe('scripted conversations', () => {
 
     const finishError = fakeServer((message, { send }) => {
       if (message.type === 'startup') {
-        const mechanisms = Buffer.alloc(4)
-        mechanisms.writeUInt32BE(1)
-        send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256\0', 'utf8')]))])
+        send([auth(10, Buffer.from('SCRAM-SHA-256\0\0', 'utf8'))])
         return
       }
       if (message.type === 'p') {
@@ -677,9 +659,7 @@ describe('scripted conversations', () => {
   it('aborts an authentication wait when the caller cancels mid-handshake', async () => {
     const server = fakeServer((message, { send }) => {
       if (message.type === 'startup') {
-        const mechanisms = Buffer.alloc(4)
-        mechanisms.writeUInt32BE(1)
-        send([auth(10, Buffer.concat([mechanisms, Buffer.from('SCRAM-SHA-256\0', 'utf8')]))])
+        send([auth(10, Buffer.from('SCRAM-SHA-256\0\0', 'utf8'))])
         return
       }
       if (message.type === 'p') {

@@ -17,10 +17,10 @@ import { useState, type ReactNode } from 'react'
 import { clsx } from 'clsx'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { IconSearchOutline16 } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { FaersSection, TaoluFaersPresentedRun, TaoluFaersProjection } from '@deepseek-ai/dsh-tool-faers/types'
+import type { FaersFilters, FaersMode, FaersSection, TaoluFaersPresentedRun, TaoluFaersProjection } from '@deepseek-ai/dsh-tool-faers/types'
 import {
-  FAERS_KEYWORD_LIMIT, FAERS_OUTCOME_KEYS, FAERS_SECTION_KEYS, FAERS_STATUS_KEYS, faersStatusDetailKey,
-  faersViewOf, type FaersView,
+  FAERS_KEYWORD_LIMIT, FAERS_MODES, FAERS_MODE_KEYS, FAERS_OUTCOME_KEYS, FAERS_SECTION_KEYS, FAERS_STATUS_KEYS,
+  faersFiltersSummary, faersSectionCsv, faersStatusDetailKey, faersViewOf, type FaersView,
 } from './faers-view.ts'
 import { composerIsFree } from './TaoluResearchPanel.tsx'
 import type { TaoluResearchKey } from './locales.ts'
@@ -73,14 +73,26 @@ export function FaersResearchPanel({ useSession, useProjection, useInput, inputA
 
 /**
  * The one request string a keyword submits.
+ *
+ * The request names the precheck mode explicitly, so the model never guesses
+ * it from the keyword. A keyword containing CJK text additionally carries the
+ * translation instruction, because the source's drug and term columns are
+ * English and an untranslated keyword would read as a false `no_match`. A call
+ * with filters embeds them as pretty-printed JSON in the tool contract's own
+ * shape, with the same verbatim-passthrough instruction as the MIMIC criteria.
+ * @param mode - the selected precheck mode.
  * @param query - the keyword as typed.
+ * @param filters - the validated drug-mode filters, or `undefined` for none.
  * @param t - the workspace's translate thunk.
  * @returns the composed request, or an empty string when the keyword is blank.
  */
-export function composeFaersRequest(query: string, t: FaersT): string {
+export function composeFaersRequest(mode: FaersMode, query: string, filters: FaersFilters | undefined, t: FaersT): string {
   const trimmed = query.trim()
   if (trimmed === '') return ''
-  return t('faers.request', { query: trimmed })
+  const request = filters === undefined
+    ? t('faers.request', { mode, query: trimmed })
+    : t('faers.request.filtered', { mode, query: trimmed, filtersJson: JSON.stringify(filters, null, 2) })
+  return /[一-鿿]/u.test(trimmed) ? request + t('faers.request.translate') : request
 }
 
 /**
@@ -98,15 +110,69 @@ export function FaersWorkspace({ running, projection, composerFree, onSubmitRequ
   )
 }
 
+/** Split one multi-value filter input on commas and semicolons (route and dose-form values contain spaces). */
+function parseFilterList(text: string): string[] | undefined {
+  const values = text.split(/[,，;；]/u).map(value => value.trim()).filter(value => value !== '')
+  return values.length === 0 ? undefined : values
+}
+
+/** The sex options the page offers: the source's measured values, or no filter. */
+const SEX_OPTIONS = ['', 'Female', 'Male'] as const
+
+/** Localized label for one sex option; the wire values are `Female`/`Male`. */
+const SEX_OPTION_KEYS = {
+  '': 'faers.filters.sex.any',
+  Female: 'faers.filters.sex.female',
+  Male: 'faers.filters.sex.male',
+} as const satisfies Record<typeof SEX_OPTIONS[number], TaoluResearchKey>
+
 /** The keyword control; it refuses rather than replacing a composer in use. */
 function FaersControls({ composerFree, onSubmitRequest, t }: {
   composerFree: boolean
   onSubmitRequest: (request: string) => void
   t: FaersT
 }) {
+  const [mode, setMode] = useState<FaersMode>('drug')
   const [query, setQuery] = useState('')
-  const [error, setError] = useState<'empty' | 'tooLong' | undefined>(undefined)
+  const [showFilters, setShowFilters] = useState(false)
+  const [sex, setSex] = useState<typeof SEX_OPTIONS[number]>('')
+  const [ageMin, setAgeMin] = useState('')
+  const [ageMax, setAgeMax] = useState('')
+  const [years, setYears] = useState('')
+  const [countries, setCountries] = useState('')
+  const [routes, setRoutes] = useState('')
+  const [doseForms, setDoseForms] = useState('')
+  const [indication, setIndication] = useState('')
+  const [error, setError] = useState<'empty' | 'tooLong' | 'badAge' | undefined>(undefined)
   const trimmed = query.trim()
+
+  /** The filters the controls currently declare; `undefined` when none is set. */
+  const buildFilters = (): FaersFilters | undefined | 'invalid' => {
+    if (mode !== 'drug') return undefined
+    const filters: FaersFilters = {}
+    if (sex !== '') filters.sex = sex
+    const min = ageMin.trim() === '' ? undefined : Number(ageMin)
+    const max = ageMax.trim() === '' ? undefined : Number(ageMax)
+    if (min !== undefined || max !== undefined) {
+      if (min === undefined || max === undefined || !Number.isInteger(min) || !Number.isInteger(max)
+        || min < 0 || max > 120 || min > max) {
+        return 'invalid'
+      }
+      filters.ageMin = min
+      filters.ageMax = max
+    }
+    const yearList = parseFilterList(years)
+    if (yearList !== undefined) filters.years = yearList
+    const countryList = parseFilterList(countries)
+    if (countryList !== undefined) filters.countries = countryList
+    const routeList = parseFilterList(routes)
+    if (routeList !== undefined) filters.routes = routeList
+    const doseFormList = parseFilterList(doseForms)
+    if (doseFormList !== undefined) filters.doseForms = doseFormList
+    if (indication.trim() !== '') filters.indication = indication.trim()
+    return Object.keys(filters).length === 0 ? undefined : filters
+  }
+
   const submit = () => {
     if (!composerFree) return
     if (trimmed === '') {
@@ -119,13 +185,29 @@ function FaersControls({ composerFree, onSubmitRequest, t }: {
       setError('tooLong')
       return
     }
+    const filters = buildFilters()
+    if (filters === 'invalid') {
+      setError('badAge')
+      return
+    }
     setError(undefined)
-    onSubmitRequest(composeFaersRequest(query, t))
+    onSubmitRequest(composeFaersRequest(mode, query, filters, t))
   }
   return (
     <div className={css.controls}>
       <p className={css.controlsTitle}>{t('faers.title')}</p>
       <p className={css.intro}>{t('faers.intro')}</p>
+      <label className={css.field}>
+        <span className={css.fieldLabel}>{t('faers.mode')}</span>
+        <select
+          className={css.select}
+          value={mode}
+          aria-label={t('faers.mode')}
+          onChange={(event) => { setMode(event.target.value as FaersMode) }}
+        >
+          {FAERS_MODES.map(id => <option key={id} value={id}>{t(FAERS_MODE_KEYS[id])}</option>)}
+        </select>
+      </label>
       <label className={css.field}>
         <span className={css.fieldLabel}>{t('faers.field')}</span>
         <input
@@ -143,6 +225,86 @@ function FaersControls({ composerFree, onSubmitRequest, t }: {
           }}
         />
       </label>
+      {mode === 'drug' && (
+        <>
+          <button
+            type="button"
+            className={css.addBtn}
+            aria-expanded={showFilters}
+            onClick={() => { setShowFilters(!showFilters) }}
+          >
+            {t('faers.filters.toggle')}
+          </button>
+          {showFilters && (
+            <div className={css.filterArea}>
+              <div className={css.fieldRow}>
+                <label className={css.field}>
+                  <span className={css.fieldLabel}>{t('faers.filters.dim.sex')}</span>
+                  <select
+                    className={css.select}
+                    value={sex}
+                    aria-label={t('faers.filters.dim.sex')}
+                    onChange={(event) => { setSex(event.target.value as typeof SEX_OPTIONS[number]) }}
+                  >
+                    {SEX_OPTIONS.map(id => <option key={id} value={id}>{t(SEX_OPTION_KEYS[id])}</option>)}
+                  </select>
+                </label>
+                <label className={css.field}>
+                  <span className={css.fieldLabel}>{t('faers.filters.ageMin')}</span>
+                  <input
+                    className={css.input}
+                    type="number"
+                    value={ageMin}
+                    placeholder={t('faers.filters.age.placeholder')}
+                    aria-label={t('faers.filters.ageMin')}
+                    onChange={(event) => { setAgeMin(event.target.value) }}
+                  />
+                </label>
+                <label className={css.field}>
+                  <span className={css.fieldLabel}>{t('faers.filters.ageMax')}</span>
+                  <input
+                    className={css.input}
+                    type="number"
+                    value={ageMax}
+                    placeholder={t('faers.filters.age.placeholder')}
+                    aria-label={t('faers.filters.ageMax')}
+                    onChange={(event) => { setAgeMax(event.target.value) }}
+                  />
+                </label>
+              </div>
+              {([
+                ['years', years, setYears],
+                ['countries', countries, setCountries],
+                ['routes', routes, setRoutes],
+                ['doseForms', doseForms, setDoseForms],
+              ] as const).map(([dim, value, setValue]) => (
+                <label className={css.field} key={dim}>
+                  <span className={css.fieldLabel}>{t(`faers.filters.dim.${dim}` as TaoluResearchKey)}</span>
+                  <input
+                    className={css.input}
+                    type="text"
+                    value={value}
+                    placeholder={t('faers.filters.list.placeholder')}
+                    aria-label={t(`faers.filters.dim.${dim}` as TaoluResearchKey)}
+                    onChange={(event) => { setValue(event.target.value) }}
+                  />
+                </label>
+              ))}
+              <label className={css.field}>
+                <span className={css.fieldLabel}>{t('faers.filters.dim.indication')}</span>
+                <input
+                  className={css.input}
+                  type="text"
+                  value={indication}
+                  placeholder={t('faers.filters.indication.placeholder')}
+                  aria-label={t('faers.filters.dim.indication')}
+                  onChange={(event) => { setIndication(event.target.value) }}
+                />
+              </label>
+            </div>
+          )}
+        </>
+      )}
       <p className={clsx(css.counter, trimmed.length > FAERS_KEYWORD_LIMIT ? css.counterOver : undefined)} role="status">
         {t('faers.counter', { used: String(trimmed.length), limit: String(FAERS_KEYWORD_LIMIT) })}
       </p>
@@ -161,7 +323,8 @@ function FaersControls({ composerFree, onSubmitRequest, t }: {
 const ERROR_KEYS = {
   empty: 'faers.needInput',
   tooLong: 'faers.tooLong',
-} as const satisfies Record<'empty' | 'tooLong', TaoluResearchKey>
+  badAge: 'faers.filters.badAge',
+} as const satisfies Record<'empty' | 'tooLong' | 'badAge', TaoluResearchKey>
 
 /** The state a Session with no FAERS record shows. */
 function EmptyRun({ t }: { t: FaersT }) {
@@ -202,6 +365,8 @@ function RunRecord({ view, t }: { view: Extract<FaersView, { kind: 'run' }>; t: 
             <>
               <p className={css.text}>{t('faers.input.query', { query: run.input.query })}</p>
               {run.input.mode !== '' && <p className={css.muted}>{t('faers.input.mode', { mode: run.input.mode })}</p>}
+              {run.input.filters !== undefined
+                && <p className={css.muted}>{t('faers.input.filters', { summary: faersFiltersSummary(run.input.filters, t) })}</p>}
             </>
           )}
       </Section>
@@ -221,7 +386,7 @@ function RunRecord({ view, t }: { view: Extract<FaersView, { kind: 'run' }>; t: 
       <Section title={t('faers.section.facets', { n: String(sections.length) })}>
         {sections.length === 0
           ? <p className={css.muted}>{t('faers.facets.none')}</p>
-          : <Facets sections={sections} t={t} />}
+          : <Facets sections={sections} startedAt={run.startedAt} t={t} />}
       </Section>
       <Section title={t('faers.section.evidence')}>
         {record === undefined
@@ -247,15 +412,35 @@ function RunRecord({ view, t }: { view: Extract<FaersView, { kind: 'run' }>; t: 
   )
 }
 
-/** One facet family: its own name over its label/report-count buckets. */
-function Facets({ sections, t }: { sections: readonly FaersSection[]; t: FaersT }) {
+/** One facet family: its own name over its label/report-count buckets, plus its CSV export. */
+function Facets({ sections, startedAt, t }: { sections: readonly FaersSection[]; startedAt: number; t: FaersT }) {
+  /** Download one family's buckets as a BOM-prefixed CSV; the labels stay the record's verbatim data. */
+  const exportSection = (section: FaersSection) => {
+    const csv = faersSectionCsv(section, { label: t('faers.export.headerLabel'), count: t('faers.export.headerCount') })
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `faers-${section.kind}-${String(startedAt)}.csv`
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
   return (
     <ul className={css.list}>
       {sections.map(section => (
         <li key={section.kind} className={css.article}>
-          <p className={css.articleTitle}>{t('faers.facet.entry', {
-            kind: t(FAERS_SECTION_KEYS[section.kind]), n: String(section.buckets.length),
-          })}</p>
+          <div className={css.exportRow}>
+            <p className={css.articleTitle}>{t('faers.facet.entry', {
+              kind: t(FAERS_SECTION_KEYS[section.kind]), n: String(section.buckets.length),
+            })}</p>
+            <button
+              type="button"
+              className={css.exportBtn}
+              aria-label={t('faers.export.csvFor', { kind: t(FAERS_SECTION_KEYS[section.kind]) })}
+              onClick={() => { exportSection(section) }}
+            >
+              {t('faers.export.csv')}
+            </button>
+          </div>
           <ul className={css.list}>
             {section.buckets.map(bucket => (
               <li key={bucket.label}>

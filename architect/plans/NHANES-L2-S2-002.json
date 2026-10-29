@@ -1,0 +1,262 @@
+{
+  "taskId": "NHANES-L2-S2-002",
+  "title": "NHANES S2 依赖中转与六文件忠实试点",
+  "intentType": "production",
+  "userQuestion": "依赖获取方式超出冻结范围后如何继续？",
+  "userConfirmation": "用户2026-10-29批准方案A：“架构师评估可以批准的就可以批注，A是在可控范围之内的，接受”；授权架构师在可控范围内自行批注。",
+  "userVisibleResult": "云端独立环境依赖闭环（pyreadstat 1.3.2替换1.1.7），远端机器清单133组冻结摘要通过，六文件忠实入库与双解码器保真自测通过；本机仅新增一个受控依赖缓存目录且带完整溯源。",
+  "smallestAlternative": "方案B纯云端慢速下载（13-27KB/s，被否）。",
+  "whyNotSmaller": "云端直连大文件实测过慢且已被kill；不装齐依赖无法解码XPT，六文件试点无法开始。",
+  "roadmap": {
+    "goal": "完成依赖闭环与机器清单，恢复六文件忠实试点路径。",
+    "milestones": [
+      {
+        "id": "M2a",
+        "userVisibleResult": "依赖齐、真实导入通过、RSS实测在预算内。"
+      },
+      {
+        "id": "M2b",
+        "userVisibleResult": "远端机器清单133组摘要与冻结值一致。"
+      },
+      {
+        "id": "M3",
+        "userVisibleResult": "六文件忠实入库、字典、双解码器保真自测通过，等待独立测试员核验。"
+      }
+    ]
+  },
+  "actionChecklist": [
+    {
+      "id": "D1",
+      "owner": "impl-nhanes-s2",
+      "action": "缓存目录补pyreadstat1.3.2+narwhals2.9.0，实测SHA更新SOURCES；requirements改锁1.3.2。",
+      "dependsOn": [],
+      "evidence": "实测哈希与官方JSON一致；SOURCES.md待补表更新。"
+    },
+    {
+      "id": "D2",
+      "owner": "impl-nhanes-s2",
+      "action": "两个新wheel传云端复核；--no-index离线装pandas/numpy/pyreadstat/requests/bs4；真实import验证。",
+      "dependsOn": [
+        "D1"
+      ],
+      "evidence": "远端sha256sum一致；pip exit0；import后__version__与RSS记录。"
+    },
+    {
+      "id": "D3",
+      "owner": "impl-nhanes-s2",
+      "action": "fetch-manifest生成机器清单，verify-links摘要=80466a2f…。",
+      "dependsOn": [
+        "D2"
+      ],
+      "evidence": "摘要一致exit0；不一致停下报差异。"
+    },
+    {
+      "id": "D4",
+      "owner": "impl-nhanes-s2",
+      "action": "pilot六文件：说明页→XPT→分块入库→双解码器verify；失败阻断。",
+      "dependsOn": [
+        "D3"
+      ],
+      "evidence": "unittest exit0；verify overall=pass；RSS峰值≤308465664B；逐值比对报告。"
+    },
+    {
+      "id": "D5",
+      "owner": "test-nhanes-s2",
+      "action": "独立测试员只读核验六试点（不同解码路径），通过后父会话放行全量。",
+      "dependsOn": [
+        "D4"
+      ],
+      "evidence": "独立核验报告；不含源码写权限。"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "architect/launch/nhanes-layer2/requirements.txt",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "依赖闭环与六文件忠实试点；pyreadstat改1.3.2；不做标准化。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/cli.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "依赖闭环与六文件忠实试点；pyreadstat改1.3.2；不做标准化。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/catalog.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "依赖闭环与六文件忠实试点；pyreadstat改1.3.2；不做标准化。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/download.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "依赖闭环与六文件忠实试点；pyreadstat改1.3.2；不做标准化。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/store.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "依赖闭环与六文件忠实试点；pyreadstat改1.3.2；不做标准化。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/verify.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "依赖闭环与六文件忠实试点；pyreadstat改1.3.2；不做标准化。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/test_pipeline.py",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "下载失败/重复运行/发布中断测试更新。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/test_fidelity.py",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "值/类型/缺失/特殊码/粒度保真测试更新。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/fixtures/",
+      "operation": "add",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "小型合成夹具；真实数据不入仓库。"
+    },
+    {
+      "path": ".artifacts/nhanes-l2-s2-deps-002/",
+      "operation": "add",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "用户批准方案A的依赖中转缓存：官方wheel+SHA-256+SOURCES.md溯源；200MiB上限，完成后清理；执行员补pyreadstat/narwhals两个wheel并更新待补表。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/README.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "使用边界说明，架构师维护。"
+    },
+    {
+      "path": "architect/specs/nhanes-layer2-plan.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "完整计划与方案A批准记录。"
+    },
+    {
+      "path": "architect/specs/nhanes-cloud-evaluation.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "需求评估同步。"
+    },
+    {
+      "path": "architect/specs/nhanes-data-cleaning-guide.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "清洗职责说明同步。"
+    },
+    {
+      "path": "architect/codemap.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "导航与目录分类同步。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-S2-PREFLIGHT.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "M1前置记录。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-S2-MANIFEST.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "133组清单与撤回记录。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-ACCEPTANCE.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "执行与验收记录，含越界处置。"
+    },
+    {
+      "path": "architect/tasks/NHANES-L2-S2-001.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "001历史卡，只追加状态不重写。"
+    },
+    {
+      "path": "architect/tasks/NHANES-L2-S2-002.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "002执行卡。"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 6,
+    "writingAgents": 2,
+    "newPublicInterfaces": 1,
+    "newBusinessStates": 3,
+    "newPersistentArtifacts": 5,
+    "newModelCalls": 0,
+    "newSchedulers": 0
+  },
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "依赖闭环：两个新wheel实测哈希=官方JSON；requirements锁1.3.2；云端离线安装pip exit0；import真实通过且RSS记录。",
+      "evidence": "SOURCES.md更新、远端sha256、pip/import输出、退出码。"
+    },
+    {
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "机器清单133组前四列ASCII排序LF，摘要恰等于冻结值80466a2f…；不一致必须阻断。",
+      "evidence": "verify-links exit0输出摘要；失败时差异报告。"
+    },
+    {
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "六文件忠实试点：字段/行数/原值逐值比对（pandas与pyreadstat双路径），特殊码/缺失/零权重/一人多行保留，RSS峰值≤308465664B，unittest exit0。",
+      "evidence": "pilot_verify.json逐表结果、pilot_summary.json、RSS峰值、退出码。"
+    },
+    {
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "范围纪律：本机仅写.artifacts/nhanes-l2-s2-deps-002/与账本内文件；远端仅/home/admin/NHANES；历史越界与处置留痕。",
+      "evidence": "SOURCES.md历史事实节、ACCEPTANCE记录、scope_check。"
+    }
+  ],
+  "stopConditions": [
+    "需要账本外文件或路径时停止。",
+    "清单摘要不一致时停止并报差异，禁改冻结值。",
+    "RSS超308465664B或磁盘余量不足10GiB暂停。",
+    "双解码器有未解释差异时阻断该文件。",
+    "六文件试点未经独立测试员核验不得全量；M5未过不得发布。",
+    "单命令>3分钟报进度，单项>10分钟停报；不跑无关全仓测试。"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "GLM-5.3-flash 执行员95d61dd5-0ab7-40ae-a8e6-7d6088e21bc8",
+    "summary": "001计划复审accepted（消息5b627833）；002为同范围M2-M3的方案A承接，边界不变：pyreadstat1.3.2替换、缓存目录溯源、机器清单冻结摘要、六文件试点、双解码器保真、全量与发布关闭。"
+  }
+}

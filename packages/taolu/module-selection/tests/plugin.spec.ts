@@ -21,7 +21,7 @@ import * as ModuleSelection from '../src/index.ts'
 import { TAOLU_MODULE_IDS } from '../src/modules.ts'
 
 /** The three skills the fixtures register: two gated, one outside every module. */
-const SKILLS = ['gbd', 'literature', 'nhanes'] as const
+const SKILLS = ['gbd', 'literature', 'tcga'] as const
 
 /** One hand-built composition of the registries this plugin contributes to. */
 interface Harness {
@@ -119,7 +119,7 @@ describe('the skill visibility contribution', () => {
   it('permits every skill while every module is selected', async () => {
     const { ctx, agent } = await harness()
 
-    expect(await visible(ctx, agent)).toEqual(['gbd', 'literature', 'nhanes'])
+    expect(await visible(ctx, agent)).toEqual(['gbd', 'literature', 'tcga'])
   })
 
   it('hides a mapped skill whose module is not selected, and keeps an unmapped one', async () => {
@@ -127,7 +127,7 @@ describe('the skill visibility contribution', () => {
 
     await runModules(ctx, agent, '/modules gbd')
 
-    expect(await visible(ctx, agent)).toEqual(['gbd', 'nhanes'])
+    expect(await visible(ctx, agent)).toEqual(['gbd', 'tcga'])
     expect(await ctx.skills.get('literature', { agent })).toBeUndefined()
     expect((await ctx.skills.get('gbd', { agent }))?.content).toBe('gbd body.')
   })
@@ -139,7 +139,7 @@ describe('the skill visibility contribution', () => {
 
     await runModules(ctx, agent, '/modules bibliometrics')
 
-    expect(await visible(ctx, agent)).toEqual(['literature', 'nhanes'])
+    expect(await visible(ctx, agent)).toEqual(['literature', 'tcga'])
     expect(await ctx.skills.get('scheme-qa-workflow', { agent })).toBeUndefined()
     expect(await ctx.skills.get('gbd', { agent })).toBeUndefined()
   })
@@ -149,7 +149,7 @@ describe('the skill visibility contribution', () => {
 
     await runModules(ctx, agent, '/modules gbd')
 
-    expect(await visible(ctx)).toEqual(['gbd', 'literature', 'nhanes'])
+    expect(await visible(ctx)).toEqual(['gbd', 'literature', 'tcga'])
     expect((await ctx.skills.get('literature'))?.content).toBe('literature body.')
   })
 
@@ -157,10 +157,10 @@ describe('the skill visibility contribution', () => {
     const { ctx, agent } = await harness()
 
     await runModules(ctx, agent, '/modules gbd')
-    expect(await visible(ctx, agent)).toEqual(['gbd', 'nhanes'])
+    expect(await visible(ctx, agent)).toEqual(['gbd', 'tcga'])
 
     await runModules(ctx, agent, '/modules all')
-    expect(await visible(ctx, agent)).toEqual(['gbd', 'literature', 'nhanes'])
+    expect(await visible(ctx, agent)).toEqual(['gbd', 'literature', 'tcga'])
   })
 
   it('is removed with the plugin fiber', async () => {
@@ -221,7 +221,7 @@ describe('the /modules command', () => {
     expect(loggedSelections(session)).toEqual([])
     // The submitted selection is already what the next assembly is governed by.
     expect(await promptOf(ctx, agent)).toContain('- GBD 数据库 (gbd):')
-    expect(await visible(ctx, agent)).toEqual(['gbd', 'nhanes'])
+    expect(await visible(ctx, agent)).toEqual(['gbd', 'tcga'])
 
     await preStep(ctx, agent)
 
@@ -261,10 +261,10 @@ describe('the /modules command', () => {
   it('refuses an unknown id through the command result, changing nothing', async () => {
     const { ctx, agent, session } = await harness()
 
-    const execution = await runModules(ctx, agent, '/modules nhanes')
+    const execution = await runModules(ctx, agent, '/modules tcga')
 
     expect(execution?.result.kind).toBe('error')
-    expect(execution?.result.kind === 'error' && execution.result.text).toContain('"nhanes" is not a module id')
+    expect(execution?.result.kind === 'error' && execution.result.text).toContain('"tcga" is not a module id')
     expect(loggedSelections(session)).toEqual([])
     expect(ctx.sessionProjections.snapshot(session).values.taoluModules)
       .toEqual({ modules: [...TAOLU_MODULE_IDS], pending: false })

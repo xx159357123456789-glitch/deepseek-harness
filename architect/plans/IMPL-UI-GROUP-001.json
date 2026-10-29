@@ -1,0 +1,118 @@
+{
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "模块面板按新五组顺序渲染：临床（gbd/mimic/faers/cohort-dictionary）、组学（geo/mr）、药物/毒物（network-pharmacology）、方案（qa/scheme-design）、其他（bibliometrics）",
+      "evidence": "module-picker.client.spec.tsx 分组断言"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "中英文字典均携带五组新标签且无遗留旧组键",
+      "evidence": "locales 键断言 + verify-client-ui-i18n"
+    },
+    {
+      "id": "A3",
+      "layer": "L4",
+      "scenario": "pnpm run test:gui 全绿",
+      "evidence": "本地命令输出"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "modules.ts：将 TaoluModuleGroup 改为 clinical/omics/drug-tox/scheme/misc（kebab-case），更新 TAOLU_MODULE_GROUPS 顺序与 10 个模块的 group 映射",
+      "evidence": "类型与映射 diff",
+      "id": "G1",
+      "owner": "impl"
+    },
+    {
+      "action": "locales.ts：以精准 edit 增删 navigator.group.* 行（勿整文件重写，文件含他人未提交改动），中英双侧同步",
+      "evidence": "diff",
+      "id": "G2",
+      "owner": "impl"
+    },
+    {
+      "action": "更新 module-picker.client.spec.tsx 断言并跑通 pnpm run test:gui",
+      "evidence": "测试输出",
+      "id": "G3",
+      "owner": "impl"
+    },
+    {
+      "action": "同步 README.md / README.zh.md 分组描述；提交 Agent Note",
+      "evidence": "doc diff + note 文件",
+      "id": "G4",
+      "owner": "impl"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 2,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-group",
+      "path": "packages/client/ui-taolu-research/src/client/modules.ts",
+      "purpose": "分组枚举改为 clinical/omics/drug-tox/scheme/misc，调整顺序与 10 个模块的 group 映射"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-group",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "五个 navigator.group.* 键中文改为 临床/组学/药物/毒物/方案/其他，同步英文（精准 edit，不动他人未提交行）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-group",
+      "path": "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx",
+      "purpose": "分组断言改为新五组"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-group",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "面板分组描述同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-group",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "面板分组描述同步"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-group",
+      "path": ".agents/notes/proposed/ui/2026-04-taolu-module-regroup.md",
+      "purpose": "Agent Note：分组轴重排的决策与影响（复审建议）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "conclusion": "accepted：分组枚举仅被 ModulePicker/modules.ts 消费，ModuleStrip 顺序变化无测试风险；locales 须精准 edit 保护他人未提交改动；组 id 建议 kebab-case 'drug-tox'；补 Agent Note。",
+    "reviewer": "独立只读复审子代理（本会话）",
+    "status": "accepted"
+  },
+  "smallestAlternative": "仅改 locales.ts 的五个分组显示名（保留旧枚举 id），不动 modules.ts 的 group 映射。",
+  "stopConditions": [
+    "发现分组枚举被研究卡（research-card.ts）等非面板消费者依赖导致映射不封闭",
+    "test:gui 在未触及代码上已红"
+  ],
+  "taskId": "IMPL-UI-GROUP-001",
+  "title": "研究模块面板重新分组为 临床/组学/药物毒物/方案/其他",
+  "userConfirmation": "用户 2026-04 会话中明确给出五组分类与成员清单，并确认 cohort-dictionary 归入临床。",
+  "userQuestion": "把研究模块面板的五个分组改为：临床（GBD、NHANES、MIMIC、中国人数据库、FAERS）、组学（GEO、MR）、药物/毒物（网络药理学/毒理学）、方案（方案答疑、方案设计）、其他（文献计量学等）",
+  "userVisibleResult": "模块选择面板（研究模块弹窗、导航器）按新五组展示现有 10 个模块。",
+  "whyNotSmaller": "用户要求的是成员级重新归类（cohort-dictionary 移入临床、geo/mr 归组学等），仅改显示名无法表达成员迁移；组序与语义都变了，枚举与映射必须一并更新。"
+}

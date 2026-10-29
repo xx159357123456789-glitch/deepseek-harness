@@ -1,0 +1,193 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest run 输出",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "新增/更新的组件规格全绿：疾病选择器检索加选判据、自定义编码录入、年龄/首次入院/住院时长控件、校验错误、composer 占用拒绝、提交消息内嵌与工具协议一致的 criteria JSON"
+    },
+    {
+      "evidence": "vitest 输出 + 生成文件头部注释",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "生成器规格全绿：蒸馏器在内联样例上推定 icd9/icd10 正确；已提交的 mimic-icd-manifest.generated.ts 满足结构不变量（疾病数>100、每个编码带 system/version/label）"
+    },
+    {
+      "evidence": "pnpm run verify-client-ui-i18n 输出",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "所有新文案走 locales.ts 双语字典，verify-client-ui-i18n 通过"
+    },
+    {
+      "evidence": "tsc --noEmit 与 pnpm --filter @deepseek-ai/dsh-client-ui-taolu-research bundle 退出码 0",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "包类型检查与客户端 bundle 构建成功"
+    },
+    {
+      "evidence": "vitest run packages/client/ui-taolu-research 输出",
+      "id": "S5",
+      "layer": "L1",
+      "scenario": "ui-taolu-research 既有全部测试保持绿色（无回归）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "编写 scripts/gen-mimic-icd-manifest.ts：从外部 ICD JSON 蒸馏 {name, codes:[{code,system,label,version}]}，system 按字母启发（含字母=icd10，否则 icd9），疾病按名称排序，写出生成文件",
+      "evidence": "新文件 + 生成产物",
+      "id": "A1",
+      "owner": "impl-mimic-ui"
+    },
+    {
+      "action": "编写生成器规格（蒸馏器内联样例单测 + 已提交清单的结构不变量校验）",
+      "evidence": "新规格文件",
+      "id": "A2",
+      "owner": "impl-mimic-ui"
+    },
+    {
+      "action": "MimicWorkspace.tsx 改为结构化判据构建器 + locales.ts 双语新键 + RecordWorkspace.module.css 新样式",
+      "evidence": "diff",
+      "id": "A3",
+      "owner": "impl-mimic-ui"
+    },
+    {
+      "action": "组件规格：新交互与既有行为（含 composeMimicRequest 新签名）",
+      "evidence": "规格 diff/新增",
+      "id": "A4",
+      "owner": "impl-mimic-ui"
+    },
+    {
+      "action": "README 双语 + i18n.yaml 更新；Agent Note 三件套",
+      "evidence": "diff + 三个新文件",
+      "id": "A5",
+      "owner": "impl-mimic-ui"
+    },
+    {
+      "action": "跑验收：包测试、生成器规格、i18n 校验、类型检查、bundle 构建",
+      "evidence": "各命令输出",
+      "id": "A6",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 4,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-mimic-ui",
+      "path": "scripts/gen-mimic-icd-manifest.ts",
+      "purpose": "从部署 ICD 码表（参数路径，默认读 TAOLU_MIMIC_ICD_CODES_PATH）蒸馏出页面用疾病→编码清单，写入生成文件"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-mimic-ui",
+      "path": "scripts/gen-mimic-icd-manifest.client.spec.ts",
+      "purpose": "蒸馏器纯函数单测 + 已提交清单的结构不变量校验（不依赖外部源文件在场）"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "impl-mimic-ui",
+      "path": "packages/client/ui-taolu-research/src/client/mimic-icd-manifest.generated.ts",
+      "purpose": "页面 ICD 选择器的数据：生成物，含生成命令头注释"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-mimic-ui",
+      "path": "packages/client/ui-taolu-research/src/client/MimicWorkspace.tsx",
+      "purpose": "结构化判据构建器：诊断/手术/合并症 + 纳入/排除 + 疾病检索选择器 + 自定义编码录入 + 年龄/首次入院/最短住院时长控件；composeMimicRequest 改签名以嵌入 criteria JSON"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-mimic-ui",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "构建器全部文案的中英双语键（zh 为键集基准）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-mimic-ui",
+      "path": "packages/client/ui-taolu-research/src/client/RecordWorkspace.module.css",
+      "purpose": "判据 chips、选择器下拉、控件行的新样式（只用语义 token）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-mimic-ui",
+      "path": "packages/client/ui-taolu-research/tests/record-pages.client.spec.tsx",
+      "purpose": "更新 MIMIC 页规格到新交互与 composeMimicRequest 新签名"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-mimic-ui",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "记录 MIMIC 页结构化构建器与 ICD 清单生成命令"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-mimic-ui",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "中文同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-mimic-ui",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "双语配对记录（用 verify-translation-pairing --write 生成）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-mimic-ui",
+      "path": ".agents/notes/implemented/feature/2026-10-09-mimic-structured-criteria-builder.md",
+      "purpose": "Agent Note"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-mimic-ui",
+      "path": ".agents/notes/implemented/feature/2026-10-09-mimic-structured-criteria-builder.zh.md",
+      "purpose": "中文译本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-mimic-ui",
+      "path": ".agents/notes/implemented/feature/2026-10-09-mimic-structured-criteria-builder.i18n.yaml",
+      "purpose": "配对记录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "independent-subagent-review",
+    "status": "accepted",
+    "summary": "复审要点：表单补齐不改工具协议（现有 schema 已支持全部判据类型）；ICD 清单生成沿用 gen-scheme-manifest 先例；外部数据源不进仓库，规格只测蒸馏器与结构不变量；composeMimicRequest 不经 /client 导出再导出，改签名是包内行为。"
+  },
+  "smallestAlternative": "保留自由文本框，只在文案里教用户写 ICD 编码",
+  "stopConditions": [
+    "发现需要改 tool-mimic 的参数协议才能完成表单：停止，重新注册任务",
+    "ICD 源 JSON 结构不符（非 disease_name+icd_codes 数组）：停止并报告",
+    "verify-client-ui-i18n 或既有测试出现与本任务无关的红色：停止并报告",
+    "需要新增任何存储/调度器/网络通道：停止，重新规划"
+  ],
+  "taskId": "TASK-MIMIC-UI-001",
+  "title": "MIMIC 页结构化判据构建器 + ICD 疾病选择器",
+  "userConfirmation": "用户选择方案 B 并要求\"尽量补全\"缺失功能（2026-10-09 会话）",
+  "userQuestion": "SaaS 的 MIMIC 页只有一个自由文本框，而老系统第 1 步有结构化的人群定义表单（ICD 编码选择、年龄、首次入院、住院时长）；工具协议早已支持结构化判据，页面没跟上。",
+  "userVisibleResult": "售前人员在 MIMIC 页可以检索疾病名称勾选 ICD 编码（自动带 icd9/icd10 体系）、自定义输入编码、设置年龄区间/首次入院/最短住院时长，提交后模型逐字传参，漏斗结果与填写内容严格对应。",
+  "whyNotSmaller": "自由文本依赖模型临场翻译 ICD 编码，错译直接改变队列定义而不被察觉；结构化表单是\"预检结果可信\"的前提。"
+}

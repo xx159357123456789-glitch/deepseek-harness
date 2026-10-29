@@ -237,3 +237,144 @@
   margin: 0;
   color: var(--dsw-alias-state-warn-label);
 }
+
+/* A sub-heading inside the controls block, separating the criterion groups. */
+.sectionLabel {
+  margin: 4px 0 0;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* The disease picker's match list: plain rows under the search input. */
+.matchList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  list-style: none;
+}
+
+.matchItem {
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.matchItem:last-child {
+  border-bottom: none;
+}
+
+.matchItem:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+/* The secondary add action beside the primary start button. */
+.addBtn {
+  align-self: flex-start;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.addBtn:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+/* A checkbox row that sits beside the numeric fields. */
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* The selected coded criteria as removable chips. */
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+.chipRemove {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.chipRemove:hover {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+/* A facet family's title row with its CSV export action on the right. */
+.exportRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exportBtn {
+  flex: none;
+  padding: 0 8px;
+  min-height: 22px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.exportBtn:hover {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* The advanced-filter area under the drug mode: one bordered group. */
+.filterArea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+}

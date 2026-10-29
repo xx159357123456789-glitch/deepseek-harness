@@ -1,23 +1,6 @@
-/**
- * The entry surface's contract: the four entries, and the two operations the
- * presentation may ask of the plugin.
- *
- * Every data fact the surface renders arrives through a framework share — copy
- * through the locale seat, workspaces and the current Session through the global
- * standard hooks, "has an entry been chosen" through the declared store. This
- * module therefore carries only what no share can derive: the entry roster
- * itself, and the two product operations behind its controls.
- */
+/** Workspace selection facts and operations for automatic research-session initialization. */
 
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
-
-/** One entry the product offers, paired with the preset id its session runs. */
-export interface EntryOption {
-  /** Agent-preset id, which is the entry's whole identity (see DEC-023). */
-  readonly id: string
-  /** Localized dictionary key naming the entry. */
-  readonly labelKey: 'entry.yunying' | 'entry.shouqian' | 'entry.fangan' | 'entry.shouhou'
-}
 
 /**
  * The Workspace facts an entry selection needs, read from the Workspace
@@ -40,18 +23,6 @@ export interface EntrySessionSummary {
   readonly updatedAt: number
 }
 
-/**
- * The four entries, in the order the roster ships them. The ids are the preset
- * ids `packages/bundle/taolu-web/presets/` defines; the labels are dictionary
- * keys, so no user-visible text lives here.
- */
-export const ENTRY_OPTIONS: readonly EntryOption[] = [
-  { id: 'yunying', labelKey: 'entry.yunying' },
-  { id: 'shouqian', labelKey: 'entry.shouqian' },
-  { id: 'fangan', labelKey: 'entry.fangan' },
-  { id: 'shouhou', labelKey: 'entry.shouhou' },
-]
-
 /** What the entry surface receives from the plugin that registers it. */
 export interface EntryRootInjected {
   /**
@@ -68,10 +39,13 @@ export interface EntryRootInjected {
    */
   chooseWorkspace(): Promise<WorkspaceId | undefined>
   /**
-   * Return to the entry surface: forget that this lifetime completed the entry
-   * step and drop the current Session selection. The conversation stays in
-   * history, where it is still reachable and keeps its own preset label.
-   * @returns completion.
+   * Provision the default Workspace of a zero-Workspace deployment: list the
+   * host home, create `taolu-workspace` under it (an existing directory is the
+   * target as much as a fresh one), and register it. A native-only composition
+   * serves the pick verb instead of browse, so provisioning bows out silently
+   * and the manual directory step stays the path there.
+   * @returns the failure text the surface shows, or undefined when the
+   *   Workspace settled or the composition keeps the manual step.
    */
-  changeMode(): Promise<void>
+  provisionWorkspace(): Promise<string | undefined>
 }

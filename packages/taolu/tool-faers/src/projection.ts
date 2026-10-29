@@ -16,7 +16,7 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
 import { FAERS_META_VERSION, FAERS_TOOL_NAME } from './constants.ts'
 import type { TaoluFaersPresentedStatus, TaoluFaersProjectionState, TaoluFaersRun } from './types.ts'
-import { faersResultMeta, projectionSchema, projectionStateSchema, WIRE_BOUNDS } from './wire.ts'
+import { faersFiltersSchema, faersResultMeta, projectionSchema, projectionStateSchema, WIRE_BOUNDS } from './wire.ts'
 
 /** The empty fold state, and the state before any FAERS call. */
 const EMPTY_STATE: TaoluFaersProjectionState = { latest: null, pendingCallIds: [], settled: 0 }
@@ -161,16 +161,23 @@ function readFailureText(event: SessionEvent<'tool/result'>): string {
  * not the tool's input reads as an empty request rather than throwing during a
  * fold.
  * @param argumentsJson - the raw argument JSON string.
- * @returns the mode and keyword as supplied, blank when the payload carries none.
+ * @returns the mode, keyword, and any drug-mode filters as supplied, blank when the payload carries none.
  */
-export function readInputArguments(argumentsJson: string): { mode: string; query: string } {
+export function readInputArguments(argumentsJson: string): { mode: string; query: string; filters?: TaoluFaersRun['input']['filters'] } {
   try {
     const parsed: unknown = JSON.parse(argumentsJson)
     if (typeof parsed !== 'object' || parsed === null) return { mode: '', query: '' }
-    const record = parsed as { mode?: unknown; query?: unknown }
+    const record = parsed as { mode?: unknown; query?: unknown; filters?: unknown }
+    let filters: TaoluFaersRun['input']['filters']
+    if (record.filters !== undefined && record.filters !== null) {
+      // A foreign or malformed filters value reads as no filters, never as a fold failure.
+      const parsedFilters = faersFiltersSchema.safeParse(record.filters)
+      if (parsedFilters.success) filters = parsedFilters.data
+    }
     return {
       mode: typeof record.mode === 'string' ? record.mode : '',
       query: typeof record.query === 'string' ? record.query : '',
+      ...(filters === undefined ? {} : { filters }),
     }
   } catch {
     // A truncated argument payload still names a durable call this unit tracks;

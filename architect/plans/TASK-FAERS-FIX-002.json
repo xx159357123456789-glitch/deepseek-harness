@@ -1,0 +1,64 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest run tool-faers 输出",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "sql.spec.ts 的 byte-stable 钉住用例更新为新文本后全套件转绿"
+    },
+    {
+      "evidence": "diff 里可见四处 UPPER 归一",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "钉住文本与归一后语句逐字节一致（含两条带筛选变体）"
+    },
+    {
+      "evidence": "diff 不含其他语义变化",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "除归一分组外无语义变化（参数序、LIMIT、谓词不变）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "sql.spec.ts byte-stable 钉住更新为归一后的语句文本",
+      "evidence": "diff + vitest 绿",
+      "id": "A1",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 0,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/sql.spec.ts",
+      "purpose": "byte-stable 钉住更新为 UPPER 归一后的语句文本"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "self",
+    "status": "accepted",
+    "summary": "byte-stable 钉住就是为这类有意的语句变更设的显式确认点；更新它即完成确认。"
+  },
+  "smallestAlternative": "无（钉住必须随有意变更更新）",
+  "stopConditions": [
+    "钉住更新后仍有红：停止排查"
+  ],
+  "taskId": "TASK-FAERS-FIX-002",
+  "title": "sql.spec.ts byte-stable 钉住随 UPPER 归一更新",
+  "userConfirmation": "随 FIX-001 授权覆盖",
+  "userQuestion": "FIX-001 的分面语句归一变更命中了 sql.spec.ts 的 byte-stable 钉住用例。",
+  "userVisibleResult": "钉住用例与有意变更后的语句一致，套件转绿。",
+  "whyNotSmaller": "钉住的更新即变更确认，无更小单元。"
+}

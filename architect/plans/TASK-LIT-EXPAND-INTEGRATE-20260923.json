@@ -1,0 +1,233 @@
+{
+  "taskId": "TASK-LIT-EXPAND-INTEGRATE-20260923",
+  "title": "文献扩词两个账本的联合验收",
+  "intentType": "cleanup",
+  "userQuestion": "文献扩词实施账本与后补的双语记录账本并行，如何在不扩展 NHANES 工作范围的前提下如实联合验收？",
+  "userVisibleResult": "已有文献扩词实现、双语记录、快照经联合范围核查；用户已确认工具目录留待 NHANES 所有者登记后生成，不误报目录或在线 GUI 验证完成。",
+  "userConfirmation": "用户已批准文献扩词实施，并在 catalog-blocker 问题中选择“先保留文献功能，目录待 NHANES 工作完成后再生成”。",
+  "smallestAlternative": "不再编辑任何文件；将两份已冻结计划的改动合并为审查账本，只做只读联合范围和验证结果核查。",
+  "whyNotSmaller": "原实施计划的 scope_check 将后续单独登记的两个 README.i18n.yaml 判为越界；必须以合并账本独立说明双重授权，不能把其阻断结果误报为 OK。",
+  "fileLedger": [
+    {
+      "path": "packages/taolu/tool-literature/src/analyze.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "host",
+      "purpose": "模型提案优先、缺失兜底与完整检索式"
+    },
+    {
+      "path": "packages/taolu/tool-literature/src/tool.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "host",
+      "purpose": "逐槽模型提示及模型可见结果"
+    },
+    {
+      "path": "packages/taolu/tool-literature/tests/analyze.spec.ts",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "host",
+      "purpose": "验证提案优先与漏槽拒绝"
+    },
+    {
+      "path": "packages/taolu/tool-literature/tests/tool.spec.ts",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "host",
+      "purpose": "工具注册与零网络测试"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LitWorkspace.tsx",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "client",
+      "purpose": "手填主题词、旧计划隔离与明确 Query 确认"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "client",
+      "purpose": "双语 UI 和模型请求措辞"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "client",
+      "purpose": "GUI 逐槽与过期结果场景"
+    },
+    {
+      "path": "packages/taolu/tool-literature/README.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "英文 Host 使用说明"
+    },
+    {
+      "path": "packages/taolu/tool-literature/README.zh.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "中文 Host 使用说明"
+    },
+    {
+      "path": "packages/taolu/tool-literature/README.i18n.yaml",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "Host 双语记录"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "英文 GUI 使用说明"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "中文 GUI 使用说明"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "GUI 双语记录"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.md",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "英文决策记录"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.zh.md",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "中文决策记录"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.i18n.yaml",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "决策记录双语哈希"
+    },
+    {
+      "path": "snapshots/session/literature-expand/snapshot.yml",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "authored Session 场景"
+    },
+    {
+      "path": "snapshots/session/literature-expand/session.v3.jsonl",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "模型输出重放与真实 Host 结果"
+    },
+    {
+      "path": "snapshots/session/literature-expand/cordis.yml",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "记录时插件装配"
+    },
+    {
+      "path": "snapshots/session/literature-expand/cordis.snapshot.yml",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "无密钥重放装配"
+    },
+    {
+      "path": "snapshots/session/literature-expand/system-prompt.expected.md",
+      "operation": "add",
+      "kind": "generated",
+      "owner": "snapshot",
+      "purpose": "模型可见 prompt 固定点"
+    },
+    {
+      "path": "snapshots/session/literature-expand/tool-schemas.expected.json",
+      "operation": "add",
+      "kind": "generated",
+      "owner": "snapshot",
+      "purpose": "模型可见工具 schema 固定点"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "action": "核查原实施基线和双语记录基线均存在，辨认交叉越界的两份文件来源",
+      "owner": "architect",
+      "evidence": "两份 scope_check 与原始任务计划"
+    },
+    {
+      "id": "A2",
+      "action": "只读检查定向测试、构建、模型快照和双语校验结果，并明示未完成的 catalog 与在线 GUI 验证",
+      "owner": "architect",
+      "dependsOn": [
+        "A1"
+      ],
+      "evidence": "命令结果与 URL 授权错误"
+    },
+    {
+      "id": "A3",
+      "action": "以合并账本做最后范围复审；不再编辑文件",
+      "owner": "architect",
+      "dependsOn": [
+        "A2"
+      ],
+      "evidence": "architect_scope_check"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "逐槽英文提案优先，三槽完整检索式且扩展阶段不调用 PubMed",
+      "evidence": "214 条定向单元/组件测试与 keyless replay"
+    },
+    {
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "GUI 旧自动 Query 不可确认，用户手写检索式需点击确认才提交",
+      "evidence": "59 条定向组件测试"
+    },
+    {
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "双语 README 与 Agent Note 记录匹配，catalog 因其它任务中未登记的 NHANES 工具延后而非伪称已生成",
+      "evidence": "verify-translation-pairing 与 gen-tool-catalog 错误"
+    },
+    {
+      "id": "S4",
+      "layer": "L4",
+      "scenario": "联合范围没有超出原业务计划及独立文档补账计划，在线 GUI 未经授权 URL 不假称验证",
+      "evidence": "scope_check 与 HTTP 认证响应"
+    }
+  ],
+  "stopConditions": [
+    "联合范围检查报告任何新越界修改即阻断验收",
+    "目录生成器要求改动 NHANES 或生成器时继续遵守用户选择：不得在本任务修复",
+    "不将 authored 快照称为 live 模型录制或将未授权 URL 称为在线 GUI 验收"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 0,
+    "productionFiles": 4,
+    "writingAgents": 4
+  },
+  "planReview": null
+}

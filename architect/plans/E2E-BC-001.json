@@ -1,0 +1,81 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "探针输出的会话事件流：taolu_research_report 调用 + 信封 meta",
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "真实组合（taolu bundle + fangan 预设）+ 真实模型 + 真实数据源下，输入「全库调研：乳腺癌可以做什么套路，并推荐可做的方向」，产出的会话事件流含 taolu_research_report 提交且信封通过校验"
+    },
+    {
+      "evidence": "断言输出：成功库的 summary 匹配 verdict 行四要素",
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "信封里每个 完成/部分完成 库的 summary 符合 verdict 行格式（可行性；查重；建议；证据锚点）"
+    },
+    {
+      "evidence": "事件流中的判断层工具调用记录",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "事件流出现判断层工具（taolu_route_screening / taolu_topic_recommendation / taolu_product_match）至少一次真实调用"
+    },
+    {
+      "evidence": "信封原文：失败/未执行行的 reason 字段",
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "失败/未执行的库（若有）带真实 reason；无库伪造成功"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "写探针 spec（复用 entry-composition 的 bootProduct/mountEntry 手法 + followup + waitForIdle + 证据落盘）",
+      "evidence": "探针文件",
+      "id": "E1",
+      "owner": "architect"
+    },
+    {
+      "action": "真跑并收证据（环境 seed 齐备；模型 glm-5.3-flash）",
+      "evidence": ".artifacts/batch2/ 下转录与信封",
+      "id": "E2",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 0,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/tests/full-library-probe.spec.ts",
+      "purpose": "端到端验收探针：真实组合启动 taolu 产品、fangan 预设挂载、真实模型跑乳腺癌全库调研、事件流与信封落盘 + 验收断言；无 ZHIPU_API_KEY 时自跳过"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".artifacts/batch2/",
+      "purpose": "验收证据：事件流 jsonl、终稿文本、判断层工具调用记录"
+    }
+  ],
+  "intentType": "experiment",
+  "planReview": null,
+  "smallestAlternative": "不跑端到端，仅以组合测试证据验收——被否：用户的核心诉求是“真跑一遍看到 verdict 报告”",
+  "stopConditions": [
+    "ZHIPU 凭据或端点不可达——如实记录失败，不伪造输出",
+    "组合挂载失败（预设/工具解析）——停手报告",
+    "探针需要改产品源码才能跑通——停手报告，不绕过"
+  ],
+  "taskId": "E2E-BC-001",
+  "title": "乳腺癌全库调研端到端探针（真实组合 + 真实模型 + 真实数据源）",
+  "userConfirmation": "2026-10-14 用户批准的两天冲刺计划含批次 2 乳腺癌端到端真跑（架构师执行）",
+  "userQuestion": "批次 1 派工单批准吗？（含批次 2 乳腺癌端到端）",
+  "userVisibleResult": "一次真实运行的乳腺癌全库调研：逐库 verdict 行（可行性/查重/建议/证据锚点）+ 判断层工具调用记录，证据落盘可复核",
+  "whyNotSmaller": "批次 1 的组合/单测证据不能证明真实模型在真实数据源上会按三层漏斗产出 verdict 报告；探针是该声称的唯一端到端证据"
+}

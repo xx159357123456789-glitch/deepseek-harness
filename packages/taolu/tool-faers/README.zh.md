@@ -47,15 +47,17 @@ kind: "package-reference"
 | 字段 | 必填 | 含义 |
 |---|---|---|
 | `connectionEnvPrefix` | 是 | 承载 FAERS PostgreSQL 凭据的五个环境变量的前缀：`HOST`、`PORT`、`USER`、`PASSWORD`、`DATABASE`。只读这五个变量——没有默认主机、没有默认端口、也不回落到任何其他前缀 |
-| `maxRows` | 是 | 单个分面查询可返回的行数上限，由绑定的 `LIMIT` 在服务端强制，封顶 200 |
+| `maxRows` | 是 | 单个分面查询可返回的行数上限，由绑定的 `LIMIT` 在服务端强制，封顶 50——即 wire 的单分面族上界，更宽的上限会让读数被记录校验拒绝 |
 | `maxQueryChars` | 是 | 单个搜索关键词的字符上限，封顶 500——上游关键词上限 |
-| `requestTimeoutMs` | 是 | 一次调用的协作超时，覆盖连接、认证与全部查询，封顶 120000 毫秒 |
+| `requestTimeoutMs` | 是 | 一次调用的协作超时，覆盖连接、认证与全部查询，封顶 300000 毫秒——按真实 FAERS 来源实测，常见药名的一次 drug 模式调用约需 100 秒 |
+| `gatewayUrl` | 否 | 空（默认）为本地模式直连部署的 PostgreSQL；非空则把每次调用转为 `POST {gatewayUrl}/api/faers/search`（JSON 体携带 `{ mode, query, filters? }`），不读本地凭据 |
+| `gatewayRequestTimeoutMs` | 否 | remote 模式下一次网关请求的协作超时；默认 60000 毫秒——慢速的带筛选读取要把它调到 `requestTimeoutMs` 之上 |
 
 ### 工具
 
 | 工具 | 模式 | 返回 |
 |---|---|---|
-| `taolu_faers_signal_precheck` | `drug` | 药品名匹配到的不同报告数，以及不良反应按首选术语与系统器官分类两组报告中数最多的条目 |
+| `taolu_faers_signal_precheck` | `drug` | 药品名匹配到的不同报告数，以及不良反应按首选术语与系统器官分类两组报告中数最多的条目。接受可选 `filters` 收窄计数人群：`sex`（`Female`/`Male`）、`ageMin`/`ageMax`（0–120）、`years`、`countries`、`routes`、`doseForms`（大小写不敏感的列表）与 `indication`（对该药适应症术语的子串关键词）。其他模式携带 filters 会以 `INVALID_INPUT` 拒绝 |
 | `taolu_faers_signal_precheck` | `disease` | 匹配关键词的适应症及其报告数 |
 | `taolu_faers_signal_precheck` | `reaction` | 报告携带该首选术语的药品及其报告数 |
 
@@ -97,7 +99,7 @@ kind: "package-reference"
 
 ### 数据访问规则
 
-- 语句是编译期常量；每个由关键词派生的字节都作为绑定值经扩展查询协议传输，LIKE 通配符同样在绑定值里，且关键词自身的 `%`、`_` 与 `\` 均已转义。
+- 语句是编译期常量；每个由关键词派生的字节都作为绑定值经扩展查询协议传输，LIKE 通配符同样在绑定值里，且关键词自身的 `%`、`_` 与 `\` 均已转义。带筛选的 drug 模式语句遵守同一规则：每个筛选谓词都以其参数非 NULL 为闸门（`$n IS NULL OR …`），数组筛选作为一个绑定的 JSON 文档在服务端展开，`null` 绑定以长度 −1 编码——任何值都不会进入语句文本。
 - 凭据环境只通过配置前缀读取。错误消息只给变量名与服务端 SQLSTATE，绝不给变量值；若服务端消息回显口令，客户端会将其脱敏。
 - 结算记录在发布任何字段之前校验每一条读法——快照形状、分面上限、标签唯一性、非负报告数。
 - 每条结算结论与限制块都声明：FAERS 报告数不等于发生率，也不构成因果关系的证据。

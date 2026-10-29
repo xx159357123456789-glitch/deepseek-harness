@@ -77,10 +77,14 @@ export const AUTHORIZATION_STATEMENT
   = 'TCGA 临床数据准入已获用户授权（REQ-W3-001，患者级临床行可准入）；本工具按最小切片设计只报告文件级元数据，不返回患者级行'
 
 /**
- * The privacy-classification statement every result carries: the TCGA privacy
- * classification is not yet registered and awaits the user's decision.
+ * The privacy-classification statement every result carries: the user
+ * confirmed the TCGA privacy classification on 2026-10-14 — restricted
+ * patient-level clinical data, so tools and interfaces emit file-level
+ * metadata and aggregate counts only, and no patient-level row leaves the
+ * interface, a report, or the deployment.
  */
-export const PRIVACY_CLASSIFICATION_STATEMENT = '隐私分级尚未登记（REQ-PRESALES-006 待用户裁定）'
+export const PRIVACY_CLASSIFICATION_STATEMENT
+  = '受限（患者级临床数据）——去标识化公开临床摘要（条码、出生/死亡天数、生命状态、用药名）；允许入库存储；工具与界面只出文件级元数据与聚合计数，患者级行不出界面、不进报告、不外发。'
 
 /**
  * The qualifier every result text carries: a matched-file count is not a

@@ -1,0 +1,248 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "Invoke-WebRequest 输出：200 + 真实计数/分面",
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "直接调网关：POST /api/faers/search 带 {mode:'disease',query:'Breast cancer'} 返回真实条目；POST /api/mimic/check 带人群定义返回真实漏斗；GET /api/faers/search?q= 旧形仍可用（桌面端兼容）"
+    },
+    {
+      "evidence": "vitest 输出",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "taolu-gateway 与 tool-faers 规格转绿：网关路由经 mocked 业务函数、remote 模式转发 mode+filters、旧 GET 兼容、错误码映射"
+    },
+    {
+      "evidence": "GUI 实测：会话里 MIMIC/FAERS 预检照常出记录",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "重启 3180 后页面预检照常（工具经 remote 模式走网关），入口无报错"
+    },
+    {
+      "evidence": "powershell 激活无错 + 路由 200",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "部署补丁补 mimic/faers 配置块后网关激活通过"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "网关 Config 加 mimic/faers 必填块；两条路由接通 runFeasibility/runSignalPrecheck；faers 路由加 POST 全形、保留 GET 兼容",
+      "evidence": "diff",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "tool-faers remote 模式转发 mode+filters（POST JSON），响应仍过记录校验",
+      "evidence": "diff",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "四预设 mimic/faers 行 gatewayUrl 改读 TAOLU_PG_GATEWAY_URL；三启动器注入该变量=http://127.0.0.1:3180",
+      "evidence": "diff ×7",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "部署补丁 cordis.patch.yml 补 mimic/faers 配置块（运维数据文件，报告中明示）",
+      "evidence": "3180 激活通过",
+      "id": "A4",
+      "owner": "architect"
+    },
+    {
+      "action": "测试：网关路由（mock 业务函数）+ 工具 remote 转发 + 兼容",
+      "evidence": "vitest 输出",
+      "id": "A5",
+      "owner": "architect"
+    },
+    {
+      "action": "README 双语两组 + Agent Note 三件套",
+      "evidence": "diff",
+      "id": "A6",
+      "owner": "architect"
+    },
+    {
+      "action": "重启 3180，直调网关两接口 + GUI 双模块实测",
+      "evidence": "输出与截图",
+      "id": "A7",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 1,
+    "newSchedulers": 0,
+    "productionFiles": 9,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/host/taolu-gateway/src/index.ts",
+      "purpose": "mimic/faers 两路由接通真实业务函数；faers 加 POST 全形；Config 加两块"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/host/taolu-gateway/tests/gateway.spec.ts",
+      "purpose": "两路由行为与错误码映射规格"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/tool.ts",
+      "purpose": "remote 模式转发 mode+filters（POST JSON）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/gateway.spec.ts",
+      "purpose": "remote 转发规格"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml",
+      "purpose": "mimic/faers 行 gatewayUrl 改读 TAOLU_PG_GATEWAY_URL"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/watchdog.ps1",
+      "purpose": "注入 TAOLU_PG_GATEWAY_URL"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu-production.ps1",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu.ps1",
+      "purpose": "同上"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/host/taolu-gateway/README.md",
+      "purpose": "两路由从桩变为真执行"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/host/taolu-gateway/README.zh.md",
+      "purpose": "中文同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/host/taolu-gateway/README.i18n.yaml",
+      "purpose": "配对记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.md",
+      "purpose": "remote 模式携带 mode+filters"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.zh.md",
+      "purpose": "中文同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.i18n.yaml",
+      "purpose": "配对记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/README.md",
+      "purpose": "TAOLU_PG_GATEWAY_URL 说明"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-12-gateway-mimic-faers-wired.md",
+      "purpose": "Agent Note"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-12-gateway-mimic-faers-wired.zh.md",
+      "purpose": "中文译本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-12-gateway-mimic-faers-wired.i18n.yaml",
+      "purpose": "配对记录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "evidence-based-self-review",
+    "status": "accepted",
+    "summary": "网关本就依赖两个工具包且其他路由全是薄适配器先例；tool-mimic remote 已带完整定义无需改；tool-faers remote 丢 mode 是实证缺口须扩；GET q= 保留桌面端兼容；预设只翻转 mimic/faers 两行（新变量 TAOLU_PG_GATEWAY_URL）以限制炸伤面；部署补丁是运维数据文件，改动会明示。"
+  },
+  "smallestAlternative": "工具保持本地直连，网关继续 501（B1 不成立）",
+  "stopConditions": [
+    "网关 Config 必填块破坏现有部署激活且补丁无法补齐：停止并报告",
+    "remote 模式与本地模式读数不一致：停止并报告差异",
+    "同一进程内 HTTP 回环实测出现死锁/超时：停止并报告"
+  ],
+  "taskId": "TASK-GW-001",
+  "title": "网关接通 MIMIC/FAERS 真执行 + 工具 remote 化（B1）",
+  "userConfirmation": "用户在 B 方案澄清后明确选择 B1",
+  "userQuestion": "用户要求执行走程序接口：网关的 mimic/faers 路由从 501 桩变为真执行，工具经 remote 模式统一走网关。",
+  "userVisibleResult": "网关 /api/faers/search 与 /api/mimic/check 可直接调用出真实结果；页面预检经网关执行且会话留痕不变。",
+  "whyNotSmaller": "只通网关不翻转工具，则页面链路不走接口，B1 不成立。"
+}

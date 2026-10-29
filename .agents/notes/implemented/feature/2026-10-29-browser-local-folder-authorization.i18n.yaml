@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-10-29-browser-local-folder-authorization.md
+2026-10-29-browser-local-folder-authorization.md: a2c9dda7d852c8dff0d6d98cb19008e7ba001cb6
+2026-10-29-browser-local-folder-authorization.zh.md: 24551d6eba352108d4c13844e374e68615d48584

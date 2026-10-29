@@ -1,0 +1,195 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "pnpm vitest run packages/client/ui-taolu-research 全绿",
+      "id": "ACC-1",
+      "layer": "L2",
+      "scenario": "页面 spec 全绿：受影响 7 用例改写 + 失效 2 用例重写 + 新增覆盖（单选替换/多选累计/未选禁用与计数/选中条三态/默认交集/三条新指令文本恰等/切 tab 清空/组合方式切换）；screenPhenotypes 7 例与不受影响用例原样保留"
+    },
+    {
+      "evidence": "pnpm run test:gui 全绿（存量红除外并列明）；DSH_SNAPSHOT=replay pnpm run test:web",
+      "id": "ACC-2",
+      "layer": "L3",
+      "scenario": "GUI 测试阶梯：test:gui 全绿；可见 UI 变化按 packages/client/AGENTS.md 阶梯补 replay 级验证"
+    },
+    {
+      "evidence": "diff 两文件排除 :3/:9 后为空；pnpm run test:docs 本卡相关门绿",
+      "id": "ACC-3",
+      "layer": "L3",
+      "scenario": "技能双写同步；README 双语改写 + i18n 重录后配对一致；旧 note 三件套更新后 note-format 门绿"
+    },
+    {
+      "evidence": "tsc -b packages/client/ui-taolu-research exit 0；verify-client-ui-i18n 无新错",
+      "id": "ACC-4",
+      "layer": "L4",
+      "scenario": "typecheck/i18n 门绿；CSS 死样式 .check 清除；git status 本卡改动仅限账本 12 项"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "locales.ts 键面：删 phenotype.check / phenotype.check.aria（行内按钮移除后无消费方）；新增 phenotype.check.count（核对 ({n}) 整串，不拼接）、phenotype.select.aria（选择表型「{name}」）、phenotype.selected（已选 {n} 个表型）、phenotype.combine.intersection（交集·组合使用）、phenotype.combine.union（并集·各自独立）、phenotype.request.checkMulti / checkMultiIntersection / checkMultiUnion 三指令键（刻意中文 zh/en 同文，照 :1655 注释形态）；phenotype.request.check 与 researchAll 原文不动",
+      "evidence": "locales diff 删 2 加 7 ×双语；键集合对等",
+      "id": "A1",
+      "owner": "implementer"
+    },
+    {
+      "action": "PhenotypeWorkspace.tsx：选择状态 selected: string[] 按名字存（JSDoc 写明同名行语义无害——指令本就只带名字；按 name#index 会随筛选重排漂移，故不取）；单表型选新替旧、多表型累计、切 tab 清空；行右侧选择框（单表型 radio 语义 aria、多表型 checkbox）；筛选条「核对 (n)」主按钮（未选禁用；composer 占用时选择框仍可操作、仅提交按钮禁用——钉死）；选中条 selected.length>=2 时出现（复审：该条件已蕴含 multi tab），组合方式默认交集可切；compose 层：保留 composeCheckRequest/composeResearchAllRequest 原签名，新增 composeMultiCheckRequest(name, query, t) / composeMultiCombineRequest(names, query, mode, t)（mode: 'intersection'|'union'）；模块头 JSDoc 改写（选择+批量核对形态）",
+      "evidence": "组件 diff + tsc -b exit 0",
+      "id": "A2",
+      "owner": "implementer"
+    },
+    {
+      "action": "PhenotypeWorkspace.module.css：选择框样式（方形，不涉 corner-shape 门）、选中条样式（组合 chip 胶囊形须配 corner-shape: round，照 :62-63 先例）；删除 .check/.check:disabled 死样式",
+      "evidence": "css diff + ui-theme 门绿",
+      "id": "A3",
+      "owner": "implementer"
+    },
+    {
+      "action": "spec 改写与新增：改写 :148/:172/:186/:237/:265 五例（行内按钮→选择框+核对按钮），重写 :163/:214 两失效例，:251 英文例随 compose 调整；新增：单选替换、多选累计、未选禁用与计数、选中条三态（≥2 出现/选 1 不出现/单表型不出现）、默认交集、checkMulti/checkMultiIntersection/checkMultiUnion 三文本恰等、切 tab 清空选择、组合方式切换后指令变化；screenPhenotypes 7 例与其余不受影响用例原样",
+      "evidence": "pnpm vitest run packages/client/ui-taolu-research 全绿",
+      "id": "A4",
+      "owner": "implementer"
+    },
+    {
+      "action": "技能双写：引入句改为「选择+批量核对」形态；新增「多表型核对」小节（识别三条多表型指令；multi.json 查重「非空即不可推：数值已做、0 禁推」；交集=组合表型答复：成员各自成段+最后一段组合段（≥3 个同样适用，组合段写只属于组合的理由不得复读成员段）；并集=各自独立压缩五段式+排序）；一键调研小节补「多表型 tab 下候选无等级/肿瘤元信息，排序不得以等级为据」声明（复审指出的既有盲区）；副本逐字同步（除 :3/:9）",
+      "evidence": "diff 排除 :3/:9 后为空",
+      "id": "A5",
+      "owner": "implementer"
+    },
+    {
+      "action": "README.md/README.zh.md :122 附近交互描述改写（行内核对→选择框+批量核对+组合方式）+ README.i18n.yaml 重录",
+      "evidence": "verify-translation-pairing 一致 + test:docs 本卡门绿",
+      "id": "A6",
+      "owner": "implementer"
+    },
+    {
+      "action": "旧 Agent Note 三件套 in-place 更新（页面交互描述：per-row 核对 verb→选择+批量核对+组合方式标签）；验收复核各门",
+      "evidence": "note-format 门绿 + pairing 一致",
+      "id": "A7",
+      "owner": "lead"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 5,
+    "writingAgents": 2
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "键面：删 2（check/check.aria）加 7（check.count/select.aria/selected/combine×2/request 多表型×3），双语"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/PhenotypeWorkspace.tsx",
+      "purpose": "选择状态（按名存/单选替换/多选累计/切 tab 清空）+ 行选择框 + 核对 (n) 主按钮 + 选中条与组合方式 + compose 四形态"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/PhenotypeWorkspace.module.css",
+      "purpose": "选择框/选中条样式（胶囊 chip 配 corner-shape: round）；删 .check 死样式"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/phenotype-workspace.client.spec.tsx",
+      "purpose": "7 改写/2 重写/1 调整 + 新增选择交互与三指令恰等断言"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "assets/taolu/skills/phenotype-recommendation.md",
+      "purpose": "工作台入口：引入句改写 + 多表型核对小节（交集组合段 ≥3 泛化规则）+ 一键调研多表型无等级声明"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/skills/phenotype-recommendation/SKILL.md",
+      "purpose": "副本逐字同步（除 :3/:9）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": ":122 交互描述改写（选择框+批量核对+组合方式）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "同上中文面"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "配对重录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "lead",
+      "path": ".agents/notes/implemented/feature/2026-10-08-phenotype-recommendation-module.md",
+      "purpose": "页面交互描述 in-place 更新"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "lead",
+      "path": ".agents/notes/implemented/feature/2026-10-08-phenotype-recommendation-module.zh.md",
+      "purpose": "同上中文面"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "lead",
+      "path": ".agents/notes/implemented/feature/2026-10-08-phenotype-recommendation-module.i18n.yaml",
+      "purpose": "配对重录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "findingsAddressed": [
+      "治理前置：显式废止 PHENO-WORKBENCH-002（设计冲突面同一批 5 文件），台账已标记撤回，本卡为唯一在册设计",
+      "修订2：选择按名字存（同名行语义无害写明；name#index 会漂移不取）；composer 占用时选择框可操作仅核对按钮禁用",
+      "修订3：四指令键（check 保留+多表型三新键）；删 check/check.aria 加 check.count 等 7 键；删 CSS .check 死样式+组件头 JSDoc",
+      "修订4：≥3 表型交集组合段泛化规则（成员各自成段+一段组合段）；无等级声明同时覆盖多表型 tab 一键调研",
+      "修订5：账本含 README.i18n.yaml；验收补 test:gui + DSH_SNAPSHOT=replay test:web",
+      "文案拍板：选中条 chip 用「交集·组合使用」（无空格，与确认文本一致）",
+      "受影响用例清点：19 例中 7 改写/2 重写/1 调整，其余保留；新增约 10 例覆盖选择交互"
+    ],
+    "reviewer": "独立只读复审 subagent（2026-10-08，accepted 带五条修订）",
+    "status": "accepted",
+    "summary": "复审确认形态可行，五条修订（002 废止声明/选择存储与占用语义/键面四指令/≥3 组合段规程/账本与验收补齐）已全部钉入本计划。"
+  },
+  "smallestAlternative": "只把行内核对按钮移到筛选条（单选/多选但不加组合方式标签）——用户明确要交集/并集标签（影响后续方案形态），砍标签即不满足需求。",
+  "stopConditions": [
+    "需要改账本外任何文件——停止并报告",
+    "用户确认的 v5 交互形态需要变更（含指令文本措辞）——停止并报告",
+    "DSH_SNAPSHOT=replay test:web 红且归因本卡——停止并报告（快照刷新须用户确认 intentional change）",
+    "选择状态与既有行 key（名#序号）产生互相干扰需改 screenPhenotypes 签名——停止并报告"
+  ],
+  "taskId": "PHENO-WORKBENCH-003",
+  "title": "表型初筛：行内核对改为选择框+筛选条批量核对（单选/多选+交集并集标签）",
+  "userConfirmation": "v5 mockup（.artifacts/phenotype-ui-mockup-v5.png）用户回「可以」确认；交互要点经两轮对齐：行内核对按钮→选择框（单表型单选/多表型多选）、筛选条红框位加核对主按钮、多表型多选出现组合方式标签（人选、默认交集）、对查重排除无影响。流程约定：计划经用户同意后方可执行。",
+  "userQuestion": "单/多表型的核对入口应在筛选条（红框位）；行内右侧由核对按钮改为选择框（单表型单选、多表型多选）；多表型多选时增加组合方式标签（交集/并集，人选，默认交集），对查重无影响、影响后续方案形态。",
+  "userVisibleResult": "行内右侧变为选择框：单表型单选、多表型多选；筛选条出现「核对 (n)」主按钮（未选禁用）；多表型选中 ≥2 时出现「已选 n 个表型 · 组合方式：交集（默认）/并集」；核对指令按选择与组合方式送出（交集=组合表型答复含组合段，并集=独立候选逐条+排序）。初筛查重与一键调研不变。",
+  "whyNotSmaller": "已撤回的 002（仅区分指令文案）被用户裁定理解错误；本形态（选择+批量核对+组合方式）是用户逐元素确认过的最小完整闭环：砍组合方式标签丢失方案语义，砍批量核对回到行内按钮（用户明确要移走）。"
+}

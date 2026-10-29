@@ -1,0 +1,302 @@
+{
+  "taskId": "NHANES-L2-S2-001",
+  "title": "NHANES S2 2017–2018 第二层忠实可查询库",
+  "intentType": "production",
+  "userQuestion": "完整计划展示后选择S1或S2，并由指定GLM执行和独立测试。",
+  "userConfirmation": "用户直接回复“s2”，确认已原样展示的architect/specs/nhanes-layer2-plan.md之S2：2017–2018五大组件做到第二层；根会话只做架构/文档/治理与把关，GLM-5.3-flash执行与测试。",
+  "userVisibleResult": "在47.116.177.58:/home/admin/NHANES独立保存133组官方XPT/HTML原件（129个2017路径组件+4个官方目录引用的共享参考），交付忠实可查询快照、字典、覆盖/保真报告和只读说明；不改原服务、不做第三层或AI/分析接线。",
+  "smallestAlternative": "只下载原件或只做名称字典，不建立忠实查询库。",
+  "whyNotSmaller": "不满足用户第二层要求；已选择S2单周期和六文件试点，原件、忠实表及独立保真核验不可省。",
+  "roadmap": {
+    "goal": "按冻结S2清单完成原件归档与第二层可查询库，保留原意和记录结构，不改原服务配置。",
+    "milestones": [
+      {
+        "id": "M1",
+        "userVisibleResult": "环境、路径和133组目录清单就绪，四共享参考单列，SSEVD_J官方撤回排除。"
+      },
+      {
+        "id": "M2",
+        "userVisibleResult": "独立环境和六试点原件可追溯，失败不冒充成功。"
+      },
+      {
+        "id": "M3",
+        "userVisibleResult": "六试点忠实可查并独立核验通过，才允许批量。"
+      },
+      {
+        "id": "M4",
+        "userVisibleResult": "133项分批入库，逐文件保真结果无静默遗漏。"
+      },
+      {
+        "id": "M5",
+        "userVisibleResult": "独立全范围验收、只读与隔离恢复证据。"
+      },
+      {
+        "id": "M6",
+        "userVisibleResult": "已验收快照受控发布、只读使用/重建说明与原服务观察交接。"
+      }
+    ]
+  },
+  "actionChecklist": [
+    {
+      "id": "E1",
+      "owner": "impl-nhanes-s2",
+      "dependsOn": [],
+      "action": "M1：只读环境/原服务观察，与E2并行；已完成，不写文件。",
+      "evidence": "真实SSH汇总和python3.11探测exit0；目标不存在，内存/磁盘数据见前置记录。"
+    },
+    {
+      "id": "E2",
+      "owner": "test-nhanes-s2",
+      "dependsOn": [],
+      "action": "M1：只读五目录配对和四共享参考核对，与E1并行；首报已纠错。",
+      "evidence": "133组清单SHA256=80466a2f6bc49ed1982c259846071e83ccdafdb6825c120b2fc4fb77ff3e0385；真实测试员v2和c7d9d713补证。"
+    },
+    {
+      "id": "E3",
+      "owner": "impl-nhanes-s2",
+      "dependsOn": [
+        "E1",
+        "E2"
+      ],
+      "action": "M2：单写者编写工具/测试，python3.11独立环境、固定依赖；下载后台异步先仅六试点。",
+      "evidence": "语法/依赖导入、原件/说明/哈希、路径权限和进程RSS；只写获准路径。"
+    },
+    {
+      "id": "E4",
+      "owner": "impl-nhanes-s2",
+      "dependsOn": [
+        "E3"
+      ],
+      "action": "M3：六试点分块忠实入库和自测，单写者；不全量、不发布。",
+      "evidence": "聚焦unittest、六试点verify、两条读取路径证据和RSS峰值；不改变原字段/值/编码/粒度。"
+    },
+    {
+      "id": "E5",
+      "owner": "test-nhanes-s2",
+      "dependsOn": [
+        "E4"
+      ],
+      "action": "M3：独立会话只读核验原件和候选，不能共享源码写权限。",
+      "evidence": "六试点原值比对、独立解码交叉核对、字典与特殊码/权重/粒度证据。"
+    },
+    {
+      "id": "E6",
+      "owner": "impl-nhanes-s2",
+      "dependsOn": [
+        "E5"
+      ],
+      "action": "M4：经架构师放行后按133清单分批后台下载/入库，逐批串行；超预算或源变化停止。",
+      "evidence": "每文件状态、原件与候选版本/哈希、批次进度、失败和资源记录。"
+    },
+    {
+      "id": "E7",
+      "owner": "test-nhanes-s2",
+      "dependsOn": [
+        "E6"
+      ],
+      "action": "M5：独立分批全范围验收；失败演练仅指定远端隔离副本，报告不修改源码。",
+      "evidence": "覆盖100%、未解释差异0、范围内失败0；只读拒写、重跑、损坏/中断与隔离重建证据。"
+    },
+    {
+      "id": "E8",
+      "owner": "impl-nhanes-s2",
+      "dependsOn": [
+        "E7"
+      ],
+      "action": "M6：架构师放行后发布已验收快照，最后切换CURRENT；不动原服务。",
+      "evidence": "受验/发布版本哈希、CURRENT、只读打开和原监听复核，缺口如实披露。"
+    },
+    {
+      "id": "E9",
+      "owner": "architect",
+      "dependsOn": [
+        "E8"
+      ],
+      "action": "M6：范围检查、核对真实证据、普通文档与交接；不写实现、不重复已通过且未变测试。",
+      "evidence": "本地scope_check及远端写入/指纹账本、README/验收报告；本地检查不冒充远端全机审计。"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "architect/launch/nhanes-layer2/requirements.txt",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "独立第二层建库流程/依赖，不做标准化，运行只写获准云端根目录。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/cli.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "独立第二层建库流程/依赖，不做标准化，运行只写获准云端根目录。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/catalog.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "独立第二层建库流程/依赖，不做标准化，运行只写获准云端根目录。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/download.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "独立第二层建库流程/依赖，不做标准化，运行只写获准云端根目录。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/store.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "独立第二层建库流程/依赖，不做标准化，运行只写获准云端根目录。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/verify.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "独立第二层建库流程/依赖，不做标准化，运行只写获准云端根目录。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/test_pipeline.py",
+      "operation": "add",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "必要保真、失败/重跑/发布测试及小型合成夹具，真实数据不进仓库。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/test_fidelity.py",
+      "operation": "add",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "必要保真、失败/重跑/发布测试及小型合成夹具，真实数据不进仓库。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/fixtures/",
+      "operation": "add",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "必要保真、失败/重跑/发布测试及小型合成夹具，真实数据不进仓库。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/README.md",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "根会话独自维护范围、任务卡、前置/目录证据、导航与交接；执行员禁改普通文档。"
+    },
+    {
+      "path": "architect/specs/nhanes-layer2-plan.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "根会话独自维护范围、任务卡、前置/目录证据、导航与交接；执行员禁改普通文档。"
+    },
+    {
+      "path": "architect/specs/nhanes-cloud-evaluation.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "根会话独自维护范围、任务卡、前置/目录证据、导航与交接；执行员禁改普通文档。"
+    },
+    {
+      "path": "architect/specs/nhanes-data-cleaning-guide.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "根会话独自维护范围、任务卡、前置/目录证据、导航与交接；执行员禁改普通文档。"
+    },
+    {
+      "path": "architect/codemap.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "根会话独自维护范围、任务卡、前置/目录证据、导航与交接；执行员禁改普通文档。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-S2-PREFLIGHT.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "根会话独自维护范围、任务卡、前置/目录证据、导航与交接；执行员禁改普通文档。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-S2-MANIFEST.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "根会话独自维护范围、任务卡、前置/目录证据、导航与交接；执行员禁改普通文档。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-ACCEPTANCE.md",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "根会话独自维护范围、任务卡、前置/目录证据、导航与交接；执行员禁改普通文档。"
+    },
+    {
+      "path": "architect/tasks/NHANES-L2-S2-001.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "根会话独自维护范围、任务卡、前置/目录证据、导航与交接；执行员禁改普通文档。"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 6,
+    "writingAgents": 2,
+    "newPublicInterfaces": 1,
+    "newBusinessStates": 6,
+    "newPersistentArtifacts": 8,
+    "newModelCalls": 0,
+    "newSchedulers": 0
+  },
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "M1/M2：严格SSH、路径/资源和133清单核对；原件/说明可追溯，错误页/损坏/超时不入库，重跑不覆盖。",
+      "evidence": "M1两位真实子代理回报；XPT/HTML来源、字节/哈希、依赖与聚焦测试。拟定unittest基线已真实空跑exit127，因目标venv不存在，尚未有通过基线。"
+    },
+    {
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "M3：六试点字段/行数/原值保真和两条独立解码路径交叉核对，特殊码/缺失/检测标记/零权重/一人多行保留。",
+      "evidence": "聚焦unittest与六试点verify退出0、原件/代码/依赖/候选版本、RSS实测；不把同源读取重复当独立核验。"
+    },
+    {
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "M4：133项全部归档、字典覆盖全部原字段、忠实入库，未知元数据和解析失败分开。",
+      "evidence": "范围覆盖100%、未解释保真差异0、范围内失败0；每文件状态、哈希与版本。"
+    },
+    {
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "M5：独立验收只读拒写、重复运行不追加、坏文件/中断不切换发布、隔离副本重建逻辑等价。",
+      "evidence": "测试员真实命令/退出码/版本化报告；演练仅NHANES指定临时副本，不改正式原件和快照。"
+    },
+    {
+      "id": "S5",
+      "layer": "L3",
+      "scenario": "M6：发布与受验版本对应、只读可用、读取/恢复说明完整，原服务配置不改，监听复核和缺口披露。",
+      "evidence": "本地范围检查加远端文件/指纹清单、CURRENT与版本哈希、只读查询、README和真实验收报告。"
+    }
+  ],
+  "stopConditions": [
+    "需要账本外文件、其他周期、第三层标准化、系统级安装/权限、付费资源或改原服务时停止。",
+    "SSH身份或目标路径异常停止，不弱化主机校验，不读取/上传私钥。",
+    "全进程RSS超过308465664B或磁盘余量不足10GiB暂停；swap和DuckDB限额不等于全进程达标。",
+    "源值/缺失/字符不能忠实表达或两个读取器差异未解释时阻断，不静默修值。",
+    "M3独立验收前不得全量，M5前不得发布；测试员不得写源码或正式原件/快照。",
+    "单项验收超过10分钟停止回报，耗时后台作业登记并收取job id，不重复在跑任务。",
+    "官方Withdrawn不猜旧地址；清单、来源或范围变化须报告，不缩小范围冒充完成。"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "GLM-5.3-flash真实执行员Session 95d61dd5-0ab7-40ae-a8e6-7d6088e21bc8",
+    "summary": "真实accepted消息5b627833-0d0f-41cb-adbd-125959619998；python3.11采纳。内存available25%纠正为308465664B，执行员2ff86bfb-a909-41a5-b31d-14ad8339b8c0确认并撤回300–500MB窗口。M1目录已由测试员v2及四份codebook补证完成。将6个代表验收分组合并为5个以满足工具门限，完整10场景不减。"
+  }
+}

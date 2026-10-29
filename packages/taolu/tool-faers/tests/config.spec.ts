@@ -39,13 +39,25 @@ describe('assertConfigBounds', () => {
   it('rejects each numeric bound above its ceiling and names the ceiling', () => {
     expect(() => {
       assertConfigBounds(configFor({ maxRows: CONFIG_CEILINGS.maxRows + 1 }))
-    }).toThrow(/maxRows must not exceed 200/)
+    }).toThrow(/maxRows must not exceed 50/)
     expect(() => {
       assertConfigBounds(configFor({ maxQueryChars: CONFIG_CEILINGS.maxQueryChars + 1 }))
     }).toThrow(/maxQueryChars must not exceed 500/)
     expect(() => {
       assertConfigBounds(configFor({ requestTimeoutMs: CONFIG_CEILINGS.requestTimeoutMs + 1 }))
-    }).toThrow(/requestTimeoutMs must not exceed 120000/)
+    }).toThrow(/requestTimeoutMs must not exceed 300000/)
+  })
+
+  it('rejects a facet row bound above the wire bound the record validates against', () => {
+    // The row-bound ceiling is the wire's per-family facet bound itself: a
+    // wider limit produces readings the record validation refuses at call time.
+    expect(CONFIG_CEILINGS.maxRows).toBe(50)
+    expect(() => {
+      assertConfigBounds(configFor({ maxRows: 51 }))
+    }).toThrow(/maxRows must not exceed 50/)
+    expect(() => {
+      assertConfigBounds(configFor({ maxRows: 50 }))
+    }).not.toThrow()
   })
 
   it('rejects an empty, lowercase, over-long, or punctuated prefix', () => {

@@ -30,6 +30,10 @@ export const WIRE_BOUNDS = {
   facetValues: 50,
   /** Characters in one facet label. */
   label: 500,
+  /** Values one filter array may carry. */
+  filterValues: 32,
+  /** Characters in one filter value. */
+  filterValue: 200,
   /** Facet families one record may carry. */
   sections: 4,
   /** Characters in one conclusion. */
@@ -56,14 +60,23 @@ export const WIRE_BOUNDS = {
  * Safety ceilings for the configurable bounds. A deployment picks a value at
  * or below its ceiling; the ceiling exists so a mistyped field cannot turn one
  * call into an unbounded scan or a multi-megabyte tool result.
+ *
+ * The timeout ceiling is measured, not aspirational: against the deployment's
+ * FAERS PostgreSQL, one common-drug `drug` mode call (count + PT + SOC facets)
+ * runs about 100 s end to end, so the ceiling leaves threefold headroom over
+ * that measurement.
  */
 export const CONFIG_CEILINGS = {
-  /** Rows one facet query may return. */
-  maxRows: 200,
+  /**
+   * Rows one facet query may return. This is the wire's per-family facet bound:
+   * a wider configured limit produces readings the record validation refuses,
+   * so the ceiling caps it rather than pretending the payload is writable.
+   */
+  maxRows: WIRE_BOUNDS.facetValues,
   /** Characters in one keyword, at the upstream keyword bound. */
   maxQueryChars: WIRE_BOUNDS.keyword,
   /** Milliseconds one call may run, covering connect, auth, and every query. */
-  requestTimeoutMs: 120_000,
+  requestTimeoutMs: 300_000,
 } as const
 
 /** The deadline reason code, so a timeout is distinguishable from caller cancellation. */
@@ -77,6 +90,18 @@ export const faersSourceSchema: z.ZodType<FaersSourceSnapshot> = z.object({
   id: z.string().max(WIRE_BOUNDS.snapshotText),
   locator: z.string().max(WIRE_BOUNDS.snapshotText),
   version: z.string().max(WIRE_BOUNDS.snapshotText),
+}).strict()
+
+/** The wire reader for one run's filters echo: bounded, every field optional. */
+export const faersFiltersSchema = z.object({
+  sex: z.enum(['Female', 'Male']).optional(),
+  ageMin: z.number().int().min(0).max(120).optional(),
+  ageMax: z.number().int().min(0).max(120).optional(),
+  years: z.array(z.string().min(1).max(WIRE_BOUNDS.filterValue)).max(WIRE_BOUNDS.filterValues).optional(),
+  countries: z.array(z.string().min(1).max(WIRE_BOUNDS.filterValue)).max(WIRE_BOUNDS.filterValues).optional(),
+  routes: z.array(z.string().min(1).max(WIRE_BOUNDS.filterValue)).max(WIRE_BOUNDS.filterValues).optional(),
+  doseForms: z.array(z.string().min(1).max(WIRE_BOUNDS.filterValue)).max(WIRE_BOUNDS.filterValues).optional(),
+  indication: z.string().min(1).max(WIRE_BOUNDS.keyword).optional(),
 }).strict()
 
 /** One facet family's bucket: the label and the report count it matched. */
@@ -145,6 +170,9 @@ export const runSchema = z.object({
   input: z.object({
     mode: z.string().max(WIRE_BOUNDS.label),
     query: z.string().max(WIRE_BOUNDS.keyword),
+    // The filters a drug-mode call carried; absent on older records and on
+    // calls that set none. The result record itself is unchanged by them.
+    filters: faersFiltersSchema.optional(),
   }).strict(),
   status: durableStatusSchema,
   startedAt: z.number(),

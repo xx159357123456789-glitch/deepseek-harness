@@ -1,0 +1,178 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest run record-pages 输出",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "FAERS 页组件规格全绿：模式选择切换、提交消息含 mode= 且中文关键词追加翻译提示、CSV 导出按钮只在有分面时出现且产出带 BOM 的正确 CSV"
+    },
+    {
+      "evidence": "vitest 输出",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "CSV 构建器纯函数规格：表头/转义（逗号引号换行）/BOM/行序 钉住"
+    },
+    {
+      "evidence": "pnpm run verify-client-ui-i18n 输出",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "新文案全部走双语字典，verify-client-ui-i18n 通过"
+    },
+    {
+      "evidence": "tsc --noEmit 与 bundle 退出码 0",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "包类型检查与 bundle 构建成功"
+    },
+    {
+      "evidence": "vitest run packages/client/ui-taolu-research 输出",
+      "id": "S5",
+      "layer": "L1",
+      "scenario": "ui-taolu-research 全部既有测试保持绿色"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "faers-view.ts：新增模式键映射与 faersSectionCsv 纯构建器（BOM + 转义）",
+      "evidence": "diff",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "FaersWorkspace.tsx：模式选择器（drug/disease/reaction）+ composeFaersRequest 新签名（含 mode 与中文翻译提示）+ 每个分面区的 CSV 导出按钮",
+      "evidence": "diff",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "locales.ts 双语新键；RecordWorkspace.module.css 导出按钮样式",
+      "evidence": "diff",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "record-pages 规格更新与新增（模式切换、翻译提示、CSV 按钮与纯构建器）",
+      "evidence": "规格 diff",
+      "id": "A4",
+      "owner": "architect"
+    },
+    {
+      "action": "README 双语 + i18n.yaml；Agent Note 三件套",
+      "evidence": "diff + 新文件",
+      "id": "A5",
+      "owner": "architect"
+    },
+    {
+      "action": "验收：包测试、i18n、类型检查、bundle",
+      "evidence": "各命令输出",
+      "id": "A6",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 4,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/src/client/faers-view.ts",
+      "purpose": "模式键映射 FAERS_MODE_KEYS + CSV 纯构建器 faersSectionCsv"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/src/client/FaersWorkspace.tsx",
+      "purpose": "模式选择器、composeFaersRequest 新签名（mode + 中文翻译提示）、分面区 CSV 导出按钮"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "新文案双语键"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/src/client/RecordWorkspace.module.css",
+      "purpose": "导出按钮行样式"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/tests/record-pages.client.spec.tsx",
+      "purpose": "FAERS 页新交互规格"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "FAERS 页新能力段落"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "中文同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "配对记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-09-faers-mode-selector-csv-export.md",
+      "purpose": "Agent Note"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-09-faers-mode-selector-csv-export.zh.md",
+      "purpose": "中文译本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-09-faers-mode-selector-csv-export.i18n.yaml",
+      "purpose": "配对记录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "independent-subagent-review",
+    "status": "accepted",
+    "summary": "设计要点：模式选择器直接映射工具既有 mode 参数（不改协议）；CSV 导出是页面读取已有投影记录的纯客户端功能（与旧系统 BOM CSV 对齐）；翻译提示仅在关键词含 CJK 时追加。不改变任何持久格式。"
+  },
+  "smallestAlternative": "不加模式选择器，让模型从关键词猜 mode；不加 CSV 导出",
+  "stopConditions": [
+    "需要改 tool-faers 协议或记录格式才能完成页面层补全：停止，转入 TASK-FAERS-TOOL-001 规划",
+    "出现与本任务无关的测试红色：停止并报告",
+    "需要新增存储或网络通道：停止"
+  ],
+  "taskId": "TASK-FAERS-UI-001",
+  "title": "FAERS 页模式选择器 + 中文翻译提示 + 结果 CSV 导出",
+  "userConfirmation": "用户已要求\"尽量补全\"缺失功能（方案 B）",
+  "userQuestion": "SaaS 的 FAERS 页只有单个关键词框，而工具支持三种预检模式且老系统有结果导出；页面没暴露这些能力。",
+  "userVisibleResult": "售前人员在 FAERS 页可选预检模式（药品/适应症/不良反应），中文关键词自动附翻译提示；每个分面结果可下载带 BOM 的 CSV（Excel 直接打开不乱码）。",
+  "whyNotSmaller": "模型猜 mode 会把\"查适应症\"误判成\"查药品\"；CSV 导出是售前写方案时的实际交付物形态。"
+}

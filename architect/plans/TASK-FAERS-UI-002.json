@@ -1,0 +1,165 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest run record-pages 输出",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "组件规格全绿：筛选区仅药品模式可见/提交、逐控件进 JSON、提交消息含 filters 逐字 JSON、清空逻辑"
+    },
+    {
+      "evidence": "vitest 输出",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "faersFiltersSummary 纯函数与 composeFaersRequest 新签名钉住（含中英关键词与筛选组合）"
+    },
+    {
+      "evidence": "i18n 门禁输出",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "verify-client-ui-i18n 通过"
+    },
+    {
+      "evidence": "tsc 与 bundle 退出码 0 + 全套件绿",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "类型检查、bundle 构建、ui-taolu-research 全套件通过"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "FaersWorkspace.tsx：高级筛选区（性别/年龄/年度/国家/途径/剂型/适应症关键词，仅 drug 模式随提交携带）+ composeFaersRequest 嵌入 filters JSON",
+      "evidence": "diff",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "faers-view.ts：faersFiltersSummary 纯函数；locales 双语键；CSS 筛选区样式",
+      "evidence": "diff",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "record-pages 规格更新与新增",
+      "evidence": "vitest 输出",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "README 双语 + Agent Note 三件套",
+      "evidence": "diff",
+      "id": "A4",
+      "owner": "architect"
+    },
+    {
+      "action": "验收门禁（i18n/tsc/bundle/全套件）",
+      "evidence": "各命令输出",
+      "id": "A5",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 4,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/src/client/FaersWorkspace.tsx",
+      "purpose": "高级筛选区与新签名 composeFaersRequest"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/src/client/faers-view.ts",
+      "purpose": "faersFiltersSummary 纯函数"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "筛选区与回显的双语键"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/src/client/RecordWorkspace.module.css",
+      "purpose": "筛选区样式"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/tests/record-pages.client.spec.tsx",
+      "purpose": "新交互与纯函数规格"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "FAERS 页筛选段落"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "中文同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "配对记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-10-faers-page-filter-form.md",
+      "purpose": "Agent Note"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-10-faers-page-filter-form.zh.md",
+      "purpose": "中文译本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-10-faers-page-filter-form.i18n.yaml",
+      "purpose": "配对记录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "self-with-probe-evidence",
+    "status": "accepted",
+    "summary": "筛选值仅 drug 模式生效（与工具协议一致）；页面不查库取 distinct 值（架构不允许），用自由文本多值输入；性别选项用实测值 Female/Male。提交消息嵌入逐字 JSON，模型不翻译筛选值。"
+  },
+  "smallestAlternative": "筛选器只留在工具层，页面不加表单（售前手写 JSON 给模型）",
+  "stopConditions": [
+    "出现与本任务无关的红色：停止并报告",
+    "需要新增存储或网络通道：停止"
+  ],
+  "taskId": "TASK-FAERS-UI-002",
+  "title": "FAERS 页高级筛选表单（药品模式七维）",
+  "userConfirmation": "用户要求\"尽量补全\"（方案 B）",
+  "userQuestion": "工具已支持七维筛选，但 FAERS 页面还没有入口——售前无法从界面发起带筛选的预检。",
+  "userVisibleResult": "FAERS 页药品模式下出现高级筛选区：性别（Female/Male 实测值）、年龄区间、上报年度、国家/地区、给药途径、剂型、适应症关键词；提交消息携带逐字 filters JSON；结果区复述本次筛选。",
+  "whyNotSmaller": "工具能力没有页面入口等于没有交付。"
+}

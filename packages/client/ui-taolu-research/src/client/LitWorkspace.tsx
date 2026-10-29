@@ -161,6 +161,22 @@ export function composeDecomposeRequest(topic: string, t: TaoluResearchT): strin
 }
 
 /**
+ * The topic a hand-filled builder submits: the slot texts joined, for a user
+ * who skipped the drafting step and whose structure already states the topic.
+ *
+ * The Host requires a non-empty topic on every call, and the drafting step
+ * fills it from the topic field; this is the builder's own source for the same
+ * field, so hand-filled slots are never refused for a topic they already carry.
+ * The joined text obeys the Host's bound the same way a typed topic does: an
+ * over-long join is refused there with its own message.
+ * @param slots - the slot texts, in expression order.
+ * @returns the joined slot texts, or '' when no slot carries text.
+ */
+export function topicOfSlots(slots: readonly string[]): string {
+  return slots.map(slot => slot.trim()).filter(slot => slot !== '').join('、')
+}
+
+/**
  * The message one expansion submits: the structure the user confirmed, relayed
  * verbatim, with the terms the user disabled.
  * @param request - the topic, the slots, the operators, and the disabled terms.
@@ -203,9 +219,9 @@ export function LitWorkspace({ running, projection, composerFree, onSubmitReques
   const [topicError, setTopicError] = useState<'empty' | 'tooLong' | undefined>(undefined)
   const [edited, setEdited] = useState<BuilderDraft | null>(null)
   const [disabled, setDisabled] = useState<readonly LitDisabledTerm[]>([])
-  const [handEdit, setHandEdit] = useState<string | null>(null)
+  const [handEdit, setHandEdit] = useState<{ query: string; structure: string } | null>(null)
   const [expandError, setExpandError] = useState<'needTopic' | 'needSlots' | undefined>(undefined)
-  const [confirmError, setConfirmError] = useState<'needTopic' | 'needQuery' | undefined>(undefined)
+  const [confirmError, setConfirmError] = useState<'needTopic' | 'needQuery' | 'staleQuery' | undefined>(undefined)
 
   const projected = builderDraftOf(view.draft)
   // The user's own edits win until a newer draft arrives; a draft they have
@@ -213,11 +229,24 @@ export function LitWorkspace({ running, projection, composerFree, onSubmitReques
   const builder = edited !== null && (projected === null || projected.callId === edited.callId)
     ? edited
     : projected ?? EMPTY_BUILDER
-  // The topic a relayed structure is about is the drafted one: the topic field is
-  // this step's own input, and the draft is what the model made of it.
-  const requestTopic = view.draft !== null && view.draft.topic !== '' ? view.draft.topic : topic.trim()
-  const query = handEdit ?? view.plan?.query ?? ''
+  // An edited topic must supersede a projected draft rather than making a newer
+  // expansion look current under the old draft's topic.
+  const requestTopic = topic.trim() !== '' ? topic.trim() : view.draft?.topic ?? ''
   const omit = omittedTerms(builder.slots, disabled)
+  const relayTopic = requestTopic !== '' ? requestTopic : topicOfSlots(builder.slots)
+  const structure = JSON.stringify([relayTopic, builder.slots, builder.relations, omit])
+  const planInput = view.plan?.record.input
+  const planMatches = planInput !== undefined
+    && planInput.topic === relayTopic
+    && planInput.terms.length === builder.slots.length
+    && planInput.terms.every((term, index) => term.text === builder.slots[index])
+    && planInput.relations.length === builder.relations.length
+    && planInput.relations.every((relation, index) => relation === builder.relations[index])
+    && planInput.omit.length === omit.length
+    && planInput.omit.every((term, index) => term === omit[index])
+  const query = handEdit?.query ?? (planMatches ? view.plan?.query : null) ?? ''
+  const stalePlan = !planMatches && view.plan?.query != null
+  const changedHandEdit = handEdit !== null && handEdit.structure !== structure
 
   const edit = (next: BuilderDraft) => {
     setEdited(next)
@@ -242,7 +271,7 @@ export function LitWorkspace({ running, projection, composerFree, onSubmitReques
     onSubmitRequest(composeDecomposeRequest(trimmed, t))
   }
   const expand = () => {
-    if (requestTopic === '') {
+    if (relayTopic === '') {
       setExpandError('needTopic')
       return
     }
@@ -252,7 +281,7 @@ export function LitWorkspace({ running, projection, composerFree, onSubmitReques
     }
     setExpandError(undefined)
     onSubmitRequest(composeExpandRequest(
-      { topic: requestTopic, slots: builder.slots, relations: builder.relations, omit },
+      { topic: relayTopic, slots: builder.slots, relations: builder.relations, omit },
       t,
     ))
   }
@@ -266,21 +295,21 @@ export function LitWorkspace({ running, projection, composerFree, onSubmitReques
     setExpandError(undefined)
     setConfirmError(undefined)
     onSubmitRequest(composeExpandRequest(
-      { topic: requestTopic, slots: builder.slots, relations: builder.relations, omit: omittedTerms(builder.slots, off) },
+      { topic: relayTopic, slots: builder.slots, relations: builder.relations, omit: omittedTerms(builder.slots, off) },
       t,
     ))
   }
   const confirm = () => {
-    if (requestTopic === '') {
+    if (relayTopic === '') {
       setConfirmError('needTopic')
       return
     }
     if (query.trim() === '') {
-      setConfirmError('needQuery')
+      setConfirmError(stalePlan ? 'staleQuery' : 'needQuery')
       return
     }
     setConfirmError(undefined)
-    onSubmitRequest(composeExecuteRequest({ topic: requestTopic, query }, t))
+    onSubmitRequest(composeExecuteRequest({ topic: relayTopic, query }, t))
   }
   return (
     <>
@@ -339,7 +368,7 @@ export function LitWorkspace({ running, projection, composerFree, onSubmitReques
         onSetSlotText={(index, text) => { edit(setSlotText(builder, index, text)) }}
         onSetRelation={(index, relation) => { edit(setRelation(builder, index, relation)) }}
         onEditQuery={(value) => {
-          setHandEdit(value)
+          setHandEdit({ query: value, structure })
           setConfirmError(undefined)
         }}
         onResetQuery={() => { setHandEdit(null) }}
@@ -356,6 +385,7 @@ export function LitWorkspace({ running, projection, composerFree, onSubmitReques
 
       <PlanDetail
         view={view.plan}
+        current={planMatches}
         disabled={disabled}
         composerFree={composerFree}
         onToggle={toggleTerm}
@@ -365,6 +395,12 @@ export function LitWorkspace({ running, projection, composerFree, onSubmitReques
       <div className={flow.action}>
         <h3 className={css.sectionTitle}>{t('lit.step.confirm')}</h3>
         <p className={css.detail}>{t('lit.confirm.hint')}</p>
+        {stalePlan && handEdit === null && (
+          <p className={css.attention} role="status">{t('lit.plan.stale')}</p>
+        )}
+        {changedHandEdit && (
+          <p className={css.attention} role="status">{t('lit.builder.changedHandEdit')}</p>
+        )}
         <button type="button" className={css.start} disabled={!composerFree} onClick={confirm}>
           {t('lit.confirm')}
         </button>
@@ -387,7 +423,8 @@ const FLOW_ERROR_KEYS = {
   needTopic: 'lit.needTopic',
   needSlots: 'lit.needSlots',
   needQuery: 'lit.needQuery',
-} as const satisfies Record<'needTopic' | 'needSlots' | 'needQuery', TaoluResearchKey>
+  staleQuery: 'lit.plan.stale',
+} as const satisfies Record<'needTopic' | 'needSlots' | 'needQuery' | 'staleQuery', TaoluResearchKey>
 
 /**
  * The drafting step's result: how the call the builder is showing settled.
@@ -430,8 +467,9 @@ const RESOLUTION_KEYS = {
  * and the two facts the Host reports separately — disabled entries that matched
  * no term, and slots it could not resolve.
  */
-function PlanDetail({ view, disabled, composerFree, onToggle, t }: {
+function PlanDetail({ view, current, disabled, composerFree, onToggle, t }: {
   view: LitPlanView | null
+  current: boolean
   disabled: readonly LitDisabledTerm[]
   composerFree: boolean
   onToggle: (slot: string, term: string) => void
@@ -451,7 +489,7 @@ function PlanDetail({ view, disabled, composerFree, onToggle, t }: {
       <h3 className={css.sectionTitle}>{t('lit.step.plan')}</h3>
       <p className={flow.stepState}>{t(LIT_STATUS_KEYS[view.status])}</p>
       {view.status === 'running' && <p className={css.detail}>{t('lit.plan.running')}</p>}
-      {view.status === 'completed' && <p className={css.detail}>{t('lit.plan.done')}</p>}
+      {view.status === 'completed' && <p className={css.detail}>{t(current ? 'lit.plan.done' : 'lit.plan.outdated')}</p>}
       {view.status === 'interrupted' && <p className={css.detail}>{t('lit.plan.interrupted')}</p>}
       {(view.status === 'failed' || view.status === 'cancelled') && (
         <>

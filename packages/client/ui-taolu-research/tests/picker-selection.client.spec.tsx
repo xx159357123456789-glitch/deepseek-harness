@@ -143,10 +143,12 @@ function navigatorProps(overrides: Partial<ModuleNavigatorProps> = {}): ModuleNa
   return {
     onOpenGbd: vi.fn(),
     onOpenQa: vi.fn(),
+    onOpenPhenotype: vi.fn(),
     onOpenLit: vi.fn(),
     onOpenScheme: vi.fn(),
     onOpenGeo: vi.fn(),
     onOpenCohortDictionary: vi.fn(),
+    onOpenNhanes: vi.fn(),
     onOpenMimic: vi.fn(),
     onOpenFaers: vi.fn(),
     onOpenMr: vi.fn(),
@@ -201,7 +203,7 @@ describe('the scope checkboxes', () => {
     expect(boxOf('geo').checked).toBe(true)
     expect(boxOf('mimic').checked).toBe(false)
     expect(boxOf('mimic').disabled).toBe(false)
-    expect(scopeLine()).toBe('2 of 10 modules checked')
+    expect(scopeLine()).toBe('2 of 12 modules checked')
   })
 
   it('submits the whole replacement set on a click, in navigator order', () => {
@@ -217,7 +219,7 @@ describe('the scope checkboxes', () => {
     // The box states the click at once, before the Host has answered: the set
     // the next click replaces is the one on screen, not the Host's own.
     expect(boxOf('gbd').checked).toBe(false)
-    expect(scopeLine()).toBe('1 of 10 modules checked')
+    expect(scopeLine()).toBe('1 of 12 modules checked')
 
     // Checking adds it where the registry lists it, not where it was clicked:
     // the grammar takes a set, and one set has one spelling.
@@ -239,7 +241,7 @@ describe('the scope checkboxes', () => {
     // The box states the user's own gesture at once, and the row it sits in was
     // not the click's target: the palette stays open and no page opens.
     expect(boxOf('gbd').checked).toBe(false)
-    expect(scopeLine()).toBe('9 of 10 modules checked')
+    expect(scopeLine()).toBe('11 of 12 modules checked')
     expect(onOpenGbd).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(trigger().getAttribute('aria-expanded')).toBe('true')
@@ -260,7 +262,7 @@ describe('the scope checkboxes', () => {
 
     fireEvent.click(boxOf('gbd'))
     expect(setModules).toHaveBeenCalledExactlyOnceWith(`/modules ${withoutGbd.modules.join(',')}`)
-    expect(scopeLine()).toBe('9 of 10 modules checked')
+    expect(scopeLine()).toBe('11 of 12 modules checked')
 
     // The Host records the submitted set and the projection moves: the echo has
     // nothing left to say, and the Host's value is what the boxes draw.
@@ -270,7 +272,7 @@ describe('the scope checkboxes', () => {
       setModules,
     })} />)
     expect(boxOf('gbd').checked).toBe(false)
-    expect(scopeLine()).toBe('9 of 10 modules checked')
+    expect(scopeLine()).toBe('11 of 12 modules checked')
 
     // A second click while the Host has not moved builds its set from what is on
     // screen, so the submission is the whole replaced scope rather than the
@@ -280,7 +282,7 @@ describe('the scope checkboxes', () => {
       `/modules ${withoutGbd.modules.filter(id => id !== 'mimic').join(',')}`,
     )
     expect(boxOf('mimic').checked).toBe(false)
-    expect(scopeLine()).toBe('8 of 10 modules checked')
+    expect(scopeLine()).toBe('10 of 12 modules checked')
 
     // The Host answers with a scope of its own — this submission recorded, and a
     // module the user never touched dropped as well. The echo has nothing left
@@ -292,7 +294,7 @@ describe('the scope checkboxes', () => {
     })} />)
     expect(boxOf('mimic').checked).toBe(true)
     expect(boxOf('faers').checked).toBe(false)
-    expect(scopeLine()).toBe('8 of 10 modules checked')
+    expect(scopeLine()).toBe('10 of 12 modules checked')
   })
 
   it('refuses every box while a submitted selection is in flight', () => {
@@ -350,7 +352,7 @@ describe('the scope checkboxes', () => {
 
     const control = screen.getByRole('checkbox', { name: /^GBD 数据库：/ }) as HTMLInputElement
     expect(control.checked).toBe(true)
-    expect(scopeLine()).toBe('已勾选 10 / 共 10 个模块')
+    expect(scopeLine()).toBe('已勾选 12 / 共 12 个模块')
   })
 })
 

@@ -1,0 +1,147 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 对应用例通过",
+      "id": "AC-1",
+      "layer": "L2",
+      "scenario": "缩放适配：docx 渲染完成后按容器宽度等比缩放（scale = 容器宽/文档自然宽），无横向裁切；容器尺寸变化时重算（ResizeObserver，jsdom 用 stub）；缩放后竖向滚动阅读正常、不保留未缩放的巨大占位区"
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 保留用例通过 + 真实 docx 对照记录",
+      "id": "AC-2",
+      "layer": "L2",
+      "scenario": "灰带定性：对照原始 docx（document.xml/媒体文件）确定顶部灰带是文档真实内容还是渲染伪影；真实内容则保留不动并记录，伪影则修复并记录依据"
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 保留用例通过",
+      "id": "AC-3",
+      "layer": "L2",
+      "scenario": "交互不回退：空态/加载/失败重试/切卡清理/双语全部保留；fetch 边界不变"
+    },
+    {
+      "evidence": "命令真实输出",
+      "id": "AC-4",
+      "layer": "L1",
+      "scenario": "门禁：本包 vitest 全绿、tsc -b exit 0、verify-client-ui-i18n 通过、bundle 重建"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "灰带定性（对照原 docx 内容）",
+      "dependsOn": [],
+      "evidence": "AC-2 记录",
+      "id": "F1",
+      "owner": "impl-scheme-fit"
+    },
+    {
+      "action": "SchemeWorkspace.tsx：渲染容器宽度测量 + 等比 transform scale + ResizeObserver 重算；CSS 配套",
+      "dependsOn": [
+        "F1"
+      ],
+      "evidence": "AC-1 用例通过",
+      "id": "F2",
+      "owner": "impl-scheme-fit"
+    },
+    {
+      "action": "测试/文档/Agent Note 同步；门禁 + bundle 重建",
+      "dependsOn": [
+        "F2"
+      ],
+      "evidence": "AC-3/AC-4 输出",
+      "id": "F3",
+      "owner": "impl-scheme-fit"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 2,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-fit",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.tsx",
+      "purpose": "CandidateDocument 加缩放适配：容器宽度测量、transform scale、ResizeObserver 重算、清理时机与切卡配合"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-fit",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.module.css",
+      "purpose": "缩放包装层样式（transform-origin、尺寸回收），docx 容器样式清理"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-scheme-fit",
+      "path": "packages/client/ui-taolu-research/tests/scheme-workspace.client.spec.tsx",
+      "purpose": "缩放行为用例（jsdom ResizeObserver stub、scale 值断言）；既有用例保留"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-fit",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "预览段落补缩放适配一句（英）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-fit",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "预览段落补缩放适配一句（中）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-fit",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "哈希重录"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-fit",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-08-scheme-docx-preview-fit-to-width.md",
+      "purpose": "Agent Note（英）：裁切成因、缩放方案、灰带定性结论"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-fit",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-08-scheme-docx-preview-fit-to-width.zh.md",
+      "purpose": "Agent Note（中）"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-fit",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-08-scheme-docx-preview-fit-to-width.i18n.yaml",
+      "purpose": "Agent Note 双语配对"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "架构师自审通过（2026-10-08）：用户在 GUI 验收 004/005 后截图指出预览窗口与文档尺寸不匹配（横向裁切），成因明确（docx 自然页宽 > 预览栏宽且无缩放）；修复方向单一（等比缩放适配容器），无方案分歧；账本最小化（2 生产文件）。"
+  },
+  "smallestAlternative": "给预览区加横向滚动条让用户自己拖。",
+  "stopConditions": [
+    "灰带对照后确认是 docx-preview 库的渲染缺陷且无法在调用侧规避 → 停止并上报（属依赖问题）",
+    "需要改 ui-primitives 或其他包 → 停止并上报",
+    "兄弟任务预存在红不修"
+  ],
+  "taskId": "TASK-SCHEME-UI-007",
+  "title": "docx 预览按容器宽度等比缩放",
+  "userConfirmation": "2026-10-08 用户验收截图指出「窗口大小对不上」——预览栏横向裁切 docx 渲染结果；等比缩放适配为无分歧修复方向。",
+  "userQuestion": "预览窗口和 docx 页面尺寸不匹配（横向裁切）",
+  "userVisibleResult": "选模板弹窗右栏的 docx 预览整页可见：按容器宽度自动缩放，不再左右裁切；窗口尺寸变化时自适应；顶部灰带经定性后给出明确结论。",
+  "whyNotSmaller": "横向滚动把阅读成本转嫁给用户，售前场景不可接受；缩放是文档预览的标准解。"
+}

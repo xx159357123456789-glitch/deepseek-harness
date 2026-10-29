@@ -17,14 +17,14 @@
  * seat under the type definition's own `id`. The GBD type declares `defaultPage`,
  * so an emptied pane falls back to the workbench; no guide entry is contributed
  * for any type, because the guide is the column's second route into a page
- * and the navigator is the first. The five pages that run something submit
- * through the Session standard kit's composer input, so this plugin needs no
- * Remote, provider, or HTTP edge for them; the scheme-design page submits
- * nothing at all and states its own reason.
+ * and the navigator is the first. The pages that run something submit through
+ * the Session standard kit's composer input, so this plugin needs no Remote,
+ * provider, or HTTP edge for them; the scheme-design page joined them when its
+ * generation link landed — its 生成方案 verb composes one session message and
+ * its status block reads the `taoluScheme` projection.
  *
- * The sidebar foot's `sidebar.settings` seat carries the product's entry step:
- * the blocking four-entry surface until this application lifetime has been
- * through it, and the 更换模式 trigger afterwards.
+ * The sidebar foot's `sidebar.settings` seat initializes the presales preset
+ * and provisions a workspace when needed, without a blocking mode picker.
  *
  * Two more contributions carry one research round's result. Each page body is
  * wrapped so the session's research history sits at the column's bottom, and the
@@ -70,17 +70,20 @@ import { MimicResearchPanel } from './MimicWorkspace.tsx'
 import { ModuleNavigator } from './ModuleNavigator.tsx'
 import { stripPane } from './ModuleStrip.tsx'
 import { MrResearchPanel } from './MrWorkspace.tsx'
+import { NhanesResearchPanel } from './NhanesWorkspace.tsx'
 import { NetworkPharmacologyResearchPanel } from './NetworkPharmacologyWorkspace.tsx'
+import { PhenotypeResearchPanel } from './PhenotypeWorkspace.tsx'
 import { QA_TOOL_NAMES, QaToolRow } from './QaToolRow.tsx'
 import { QaResearchPanel } from './QaWorkspace.tsx'
 import { RESEARCH_CARD_KIND, researchCardDefinition } from './research-card.ts'
 import { ResearchCardNodeView } from './ResearchCardNodeView.tsx'
 import { withResearchHistory } from './ResearchHistoryView.tsx'
-import { SchemeWorkspace } from './SchemeWorkspace.tsx'
+import { SchemeResearchPanel } from './SchemeWorkspace.tsx'
 import { TaoluResearchPanel } from './TaoluResearchPanel.tsx'
 import {
   TAOLU_COHORT_KIND, TAOLU_FAERS_KIND, TAOLU_GEO_KIND, TAOLU_LIT_KIND, TAOLU_MIMIC_KIND, TAOLU_MR_KIND,
-  TAOLU_NETWORK_PHARMACOLOGY_KIND, TAOLU_QA_KIND, TAOLU_RESEARCH_KIND, TAOLU_SCHEME_KIND,
+  TAOLU_NETWORK_PHARMACOLOGY_KIND, TAOLU_NHANES_KIND, TAOLU_PHENOTYPE_KIND, TAOLU_QA_KIND, TAOLU_RESEARCH_KIND,
+  TAOLU_SCHEME_KIND,
 } from './modules.ts'
 import { TAOLU_THEME_TOKENS, THEME_SOURCE } from './theme.ts'
 import { en, zh } from './locales.ts'
@@ -101,7 +104,10 @@ export type { QaWorkspaceProps } from './QaWorkspace.tsx'
 export type { QaResearchPanelProps } from './QaWorkspace.tsx'
 export type { LitView } from './lit-view.ts'
 export type { LitWorkspaceProps, LitResearchPanelProps } from './LitWorkspace.tsx'
-export type { SchemeGroup, SchemeWorkspaceProps } from './SchemeWorkspace.tsx'
+export type { SchemeResearchPanelProps, SchemeWorkspaceProps } from './SchemeWorkspace.tsx'
+export type {
+  SchemeGenerationView, SchemeRequestInput, TaoluSchemeProjection, TaoluSchemeReport, TaoluSchemeResult,
+} from './scheme-view.ts'
 export type { TaoluNavigatorInjected } from './faces.ts'
 
 /** This package's copy namespace. */
@@ -110,19 +116,20 @@ const NS = 'taoluResearch'
 /**
  * Required browser services: the slot registry, copy, the right column's tab
  * registry and navigation face, and the entry step's Workspace navigation,
- * Workspace registration, Session selection, and preset selection. `remote` is a
- * separate declaration from the `remote.agentPresets` consumer face because the
+ * Workspace registration, Session selection, preset selection, and
+ * default-Workspace provisioning. `remote` is a separate declaration from the
+ * `remote.agentPresets` and `remote.directoryPicker` consumer faces because the
  * entry step reads the namespace through `ctx.remote`; the pages' projections,
  * Session liveness, and composer input all arrive through framework standard
  * seats, so no service edge exists for them.
  */
 export const inject = [
   'slots', 'locale', 'sidebarRightTabs', 'sidebarRight',
-  'uiWorkspace', 'sessions', 'workspaces', 'remote', 'remote.agentPresets',
+  'uiWorkspace', 'sessions', 'workspaces', 'remote', 'remote.directoryPicker', 'remote.agentPresets',
 ]
 
 /**
- * Client plugin body: register the dictionaries, the ten page types, the
+ * Client plugin body: register the dictionaries, the twelve page types, the
  * navigator, the page bodies, the tool rows, the brand, the palette, and the
  * entry step.
  * @param ctx - client root context carrying the registries and copy.
@@ -147,6 +154,9 @@ export function apply(ctx: ClientContext): void {
     onOpenQa: () => {
       ctx.sidebarRight.openTab(TAOLU_QA_KIND)
     },
+    onOpenPhenotype: () => {
+      ctx.sidebarRight.openTab(TAOLU_PHENOTYPE_KIND)
+    },
     onOpenLit: () => {
       ctx.sidebarRight.openTab(TAOLU_LIT_KIND)
     },
@@ -158,6 +168,9 @@ export function apply(ctx: ClientContext): void {
     },
     onOpenCohortDictionary: () => {
       ctx.sidebarRight.openTab(TAOLU_COHORT_KIND)
+    },
+    onOpenNhanes: () => {
+      ctx.sidebarRight.openTab(TAOLU_NHANES_KIND)
     },
     onOpenMimic: () => {
       ctx.sidebarRight.openTab(TAOLU_MIMIC_KIND)
@@ -183,7 +196,8 @@ export function apply(ctx: ClientContext): void {
 
   // Six page types of one navigator: the GBD workbench, which is the column's
   // default page, and the scheme-answer, bibliometrics, scheme-design, GEO
-  // data, and cohort-dictionary workbenches beside it. Each id is both the
+  // data, and cohort-dictionary workbenches beside it, with the NHANES
+  // dictionary workbench among them. Each id is both the
   // type's identity and the key of that type's body below.
   const definition: SidebarRightTabDefinition = {
     id: '@deepseek-ai/dsh-client-ui-taolu-research',
@@ -203,6 +217,16 @@ export function apply(ctx: ClientContext): void {
     // the default page would make which one opens a registration-order fact.
     defaultPage: false,
     title: () => t('qa.title'),
+  }
+  const phenotypeDefinition: SidebarRightTabDefinition = {
+    id: '@deepseek-ai/dsh-client-ui-taolu-research-phenotype',
+    kind: TAOLU_PHENOTYPE_KIND,
+    priority: 'builtin',
+    // A page this workbench registers itself, like the scheme-design page: it
+    // needs no Host capability, so a reader reaches it through the navigator's
+    // `openTab` alone, and it must not claim the default page.
+    defaultPage: false,
+    title: () => t('phenotype.title'),
   }
   const litDefinition: SidebarRightTabDefinition = {
     id: '@deepseek-ai/dsh-client-ui-taolu-research-lit',
@@ -234,6 +258,13 @@ export function apply(ctx: ClientContext): void {
     defaultPage: false,
     title: () => t('cohort.title'),
   }
+  const nhanesDefinition: SidebarRightTabDefinition = {
+    id: '@deepseek-ai/dsh-client-ui-taolu-research-nhanes-dictionary',
+    kind: TAOLU_NHANES_KIND,
+    priority: 'builtin',
+    defaultPage: false,
+    title: () => t('nhanes.title'),
+  }
   const mimicDefinition: SidebarRightTabDefinition = {
     id: '@deepseek-ai/dsh-client-ui-taolu-research-mimic',
     kind: TAOLU_MIMIC_KIND,
@@ -264,10 +295,12 @@ export function apply(ctx: ClientContext): void {
   }
   ctx.effect(() => ctx.sidebarRightTabs.register(definition), 'ui-taolu-research: page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(qaDefinition), 'ui-taolu-research: qa page type')
+  ctx.effect(() => ctx.sidebarRightTabs.register(phenotypeDefinition), 'ui-taolu-research: phenotype page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(litDefinition), 'ui-taolu-research: lit page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(schemeDefinition), 'ui-taolu-research: scheme page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(geoDefinition), 'ui-taolu-research: geo page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(cohortDefinition), 'ui-taolu-research: cohort page type')
+  ctx.effect(() => ctx.sidebarRightTabs.register(nhanesDefinition), 'ui-taolu-research: nhanes page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(mimicDefinition), 'ui-taolu-research: mimic page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(faersDefinition), 'ui-taolu-research: faers page type')
   ctx.effect(() => ctx.sidebarRightTabs.register(mrDefinition), 'ui-taolu-research: mr page type')
@@ -323,14 +356,35 @@ export function apply(ctx: ClientContext): void {
           if (path === null) return undefined
           return (await workspaces.create({ path })).workspaceId
         },
-        // 更换模式 returns to the front door and nothing else: it forgets that
-        // this lifetime completed the entry step and drops the current
-        // selection. Starting a Session here would race the Workspace connect
-        // and reopen a Session behind the surface — starting one is the entry
-        // step's job, and it does it when the user picks an entry.
-        changeMode: async () => {
-          storeActions.reset()
-          sessions.clear()
+        // Zero-Workspace provisioning, fired by the surface on mount: the home
+        // listing roots the default directory, an existing one is the target
+        // as much as a fresh one (the refusal carries its path), and Workspace
+        // registration is idempotent. A native-only composition answers
+        // `unavailable` — its pick verb is the working path there, so
+        // provisioning bows out without a word and the manual step stays.
+        provisionWorkspace: async () => {
+          const listed = await ctx.remote.directoryPicker.list(undefined)
+          if (!listed.ok) {
+            if (listed.error.code === 'directory-picker/unavailable'
+              && listed.error.details.capability === 'native') return undefined
+            return t('entry.provisionFailed', { message: listed.error.message })
+          }
+          const created = await ctx.remote.directoryPicker.createDirectory(listed.value.home, 'taolu-workspace')
+          let path: string
+          if (created.ok) {
+            path = created.value
+          } else {
+            if (created.error.code !== 'directory-picker/exists') {
+              return t('entry.provisionFailed', { message: created.error.message })
+            }
+            path = created.error.details.path
+          }
+          try {
+            await workspaces.create({ path })
+          } catch (error: unknown) {
+            return t('entry.provisionFailed', { message: error instanceof Error ? error.message : String(error) })
+          }
+          return undefined
         },
       }),
     }, EntryRoot)
@@ -355,6 +409,12 @@ export function apply(ctx: ClientContext): void {
     }, stripPane('qa', withResearchHistory(QaResearchPanel)))
     yield ctx.slots.register({
       name: 'sidebar.right.pane.tab',
+      key: phenotypeDefinition.id,
+      locale: NS,
+      inject: paneInject,
+    }, stripPane('phenotype', withResearchHistory(PhenotypeResearchPanel)))
+    yield ctx.slots.register({
+      name: 'sidebar.right.pane.tab',
       key: litDefinition.id,
       locale: NS,
       inject: paneInject,
@@ -364,7 +424,7 @@ export function apply(ctx: ClientContext): void {
       key: schemeDefinition.id,
       locale: NS,
       inject: paneInject,
-    }, stripPane('scheme-design', withResearchHistory(SchemeWorkspace)))
+    }, stripPane('scheme-design', withResearchHistory(SchemeResearchPanel)))
     yield ctx.slots.register({
       name: 'sidebar.right.pane.tab',
       key: geoDefinition.id,
@@ -377,6 +437,12 @@ export function apply(ctx: ClientContext): void {
       locale: NS,
       inject: paneInject,
     }, stripPane('cohort-dictionary', withResearchHistory(CohortResearchPanel)))
+    yield ctx.slots.register({
+      name: 'sidebar.right.pane.tab',
+      key: nhanesDefinition.id,
+      locale: NS,
+      inject: paneInject,
+    }, stripPane('nhanes', withResearchHistory(NhanesResearchPanel)))
     yield ctx.slots.register({
       name: 'sidebar.right.pane.tab',
       key: mimicDefinition.id,

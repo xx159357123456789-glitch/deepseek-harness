@@ -12,6 +12,7 @@ import { clsx } from 'clsx'
 import {
   IconBranchOutline16, IconBrowseOutline16, IconDataOutline16, IconDatabaseOutline16, IconGlobeOutline14,
   IconGoalOutline16, IconListPenOutline16, IconQueueOutline14, IconQuestionOutline14, IconShieldOutline16,
+  IconSparkle16,
   StateDot, type IconProps, type StateDotState,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TaoluGbdPresentedStatus } from '@deepseek-ai/dsh-tool-gbd/types'
@@ -45,6 +46,7 @@ const STATUS_TONES = {
 const MODULE_GLYPHS = {
   gbd: IconDatabaseOutline16,
   qa: IconQuestionOutline14,
+  phenotype: IconSparkle16,
   bibliometrics: IconGoalOutline16,
   'network-pharmacology': IconBrowseOutline16,
   geo: IconGlobeOutline14,
@@ -52,6 +54,7 @@ const MODULE_GLYPHS = {
   faers: IconShieldOutline16,
   mr: IconBranchOutline16,
   'cohort-dictionary': IconQueueOutline14,
+  nhanes: IconDataOutline16,
   'scheme-design': IconListPenOutline16,
 } as const satisfies Record<TaoluModuleId, ComponentType<IconProps>>
 

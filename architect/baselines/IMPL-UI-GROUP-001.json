@@ -1,0 +1,43 @@
+{
+  "taskId": "IMPL-UI-GROUP-001",
+  "cwd": "D:\\sqtl",
+  "head": "8778e06c695c87983333dbf9499e04657857a1a3",
+  "porcelain": " M packages/client/ui-taolu-research/src/client/LitBuilder.tsx\n M packages/client/ui-taolu-research/src/client/LitWorkspace.tsx\n M packages/client/ui-taolu-research/src/client/locales.ts\n M packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx\n?? architect/plans/IMPL-UI-GROUP-001.json\n?? architect/plans/IMPL-UI-NHANES-002.json\n",
+  "allow": [
+    "packages/client/ui-taolu-research/src/client/modules.ts",
+    "packages/client/ui-taolu-research/src/client/locales.ts",
+    "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx",
+    "packages/client/ui-taolu-research/README.md",
+    "packages/client/ui-taolu-research/README.zh.md",
+    ".agents/notes/proposed/ui/2026-04-taolu-module-regroup.md"
+  ],
+  "fingerprints": {
+    "packages/client/ui-taolu-research/src/client/LitBuilder.tsx": "0012d45ea1315b20825b3830153e81d94d3ee7ea",
+    "packages/client/ui-taolu-research/src/client/LitWorkspace.tsx": "5a11608875ad75e0be5deafc5743742fa5b94dda",
+    "packages/client/ui-taolu-research/src/client/locales.ts": "5ed255ef0e71f74de2d57d3cfcf376b232f79968",
+    "packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx": "9bc05d50033127a94c789da42727da47aa8cb083"
+  },
+  "externalFingerprints": {
+    "packages/client/ui-taolu-research/src/client/modules.ts": {
+      "sha256": "3a25c448deef3b7d7c11d325979228ec87335d1f875c1da67bd73ac012ee9c27"
+    },
+    "packages/client/ui-taolu-research/src/client/locales.ts": {
+      "sha256": "cb005c53a14f2136de6d0bd92aef6e2eb2e9e28d7d6d465e71f44208b624f670"
+    },
+    "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx": {
+      "sha256": "75978748a7f81ca249f9f820faa350c8105ed3efa4e0a1ac80bb59c02448f472"
+    },
+    "packages/client/ui-taolu-research/README.md": {
+      "sha256": "92f054be51f806aba28054e3a1b95ba2ad7848dc2916175f5b392c946e9cd829"
+    },
+    "packages/client/ui-taolu-research/README.zh.md": {
+      "sha256": "75869352645ca91f126835bbd33218252403f50ab03803b0a9d53412ea31178b"
+    },
+    ".agents/notes/proposed/ui/2026-04-taolu-module-regroup.md": {
+      "absent": true
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\IMPL-UI-GROUP-001.json",
+  "planDigest": "a533ed12435545db1f9fd015837647a0f0465f533c0aa7ebf8b1412683a568c4",
+  "createdAt": "2026-09-23T21:30:23.273Z"
+}

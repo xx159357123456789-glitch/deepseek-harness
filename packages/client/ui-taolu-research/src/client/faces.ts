@@ -20,6 +20,8 @@ export interface TaoluNavigatorInjected {
    * navigator would have to translate back into the kinds it already knows.
    */
   onOpenQa(): void
+  /** Open the phenotype-recommendation page in the right column. */
+  onOpenPhenotype(): void
   /** Open the bibliometrics page in the right column. */
   onOpenLit(): void
   /** Open the scheme-design page in the right column. */
@@ -28,6 +30,8 @@ export interface TaoluNavigatorInjected {
   onOpenGeo(): void
   /** Open the cohort-dictionary page in the right column. */
   onOpenCohortDictionary(): void
+  /** Open the NHANES dictionary page in the right column. */
+  onOpenNhanes(): void
   /** Open the MIMIC cohort-feasibility page in the right column. */
   onOpenMimic(): void
   /** Open the FAERS signal page in the right column. */

@@ -1,0 +1,123 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "pnpm vitest run packages/client/ui-taolu-research 全绿",
+      "id": "ACC-1",
+      "layer": "L2",
+      "scenario": "页面 spec 全绿：多表型核对与一键调研提交文本恰等断言（切 multi sheet 后点击，指令含「多表型」「多表型查重库」）；既有单表型断言零改动仍绿（sheet 参数末位默认 'single'）"
+    },
+    {
+      "evidence": "diff 两文件排除 :3/:9 后为空",
+      "id": "ACC-2",
+      "layer": "L3",
+      "scenario": "技能双写同步：工作台入口章节补多表型规程后，正副本 diff 仍恰为已知 :3/:9 两处"
+    },
+    {
+      "evidence": "pnpm run test:docs 本卡相关门绿；verify-client-ui-i18n 无新错",
+      "id": "ACC-3",
+      "layer": "L3",
+      "scenario": "locale 新键双语同步、键集合对等，i18n 门禁无新错"
+    },
+    {
+      "evidence": "tsc -b packages/client/ui-taolu-research exit 0",
+      "id": "ACC-4",
+      "layer": "L4",
+      "scenario": "typecheck 绿；git status 本卡改动仅限账本 5 项"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "locales.ts：zh/en 两处各加 phenotype.request.checkMulti 与 phenotype.request.researchAllMulti 两键（钉死中文文案，照既有 request 键刻意中文的形态）；单表型两键原文不动",
+      "evidence": "locales diff 四处 + 键集合对等",
+      "id": "A1",
+      "owner": "implementer"
+    },
+    {
+      "action": "PhenotypeWorkspace.tsx：composeCheckRequest/composeResearchAllRequest 末位加 sheet 参数（默认 'single'，复审建议——既有测试零改动），按 sheet 选键；:245/:276 调用点传入当前 sheet；模块头 JSDoc 的 pinned request 措辞改复数",
+      "evidence": "函数签名与调用点 diff + tsc -b exit 0",
+      "id": "A2",
+      "owner": "implementer"
+    },
+    {
+      "action": "页面 spec：补多表型两文本恰等断言（切 multi sheet 后点核对/一键调研，断言指令含「多表型」「多表型查重库」与清单全文）；既有断言不动",
+      "evidence": "pnpm vitest run packages/client/ui-taolu-research 全绿",
+      "id": "A3",
+      "owner": "implementer"
+    },
+    {
+      "action": "技能双写：正本「## 工作台入口」补多表型规程——识别「多表型」指令；查重用 multi.json（自带 headers 可独立定位列）；措辞钉死「非空即不可推：数值为已做，0 为禁推（与单表型同义）」（multi 实测确有 1 个 0 值：多胺代谢 × 列 262）；声明「推荐等级 A/B 优先」「肿瘤专属限制」两条单表型规则对多表型不适用（快照无此元信息），推荐理由仍按压缩五段式并如实说明等级缺失；副本逐字同步（除 :3/:9）",
+      "evidence": "diff 排除 :3/:9 后为空",
+      "id": "A4",
+      "owner": "implementer"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 4,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "zh/en 各加 checkMulti/researchAllMulti 两键（钉死中文）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/PhenotypeWorkspace.tsx",
+      "purpose": "compose 两函数末位加 sheet 参数（默认 'single'）按 sheet 选键；两调用点传入 sheet"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/phenotype-workspace.client.spec.tsx",
+      "purpose": "多表型两文本恰等断言（既有断言不动）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "assets/taolu/skills/phenotype-recommendation.md",
+      "purpose": "工作台入口补多表型规程（multi.json 查重；非空即不可推：数值已做、0 禁推；等级/肿瘤规则不适用声明）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/skills/phenotype-recommendation/SKILL.md",
+      "purpose": "副本逐字同步（除 :3/:9）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "findingsAddressed": [
+      "复审建议1：技能措辞改「非空即不可推：数值为已做，0 为禁推」（multi 实测 1 个 0 值：多胺代谢 × 列 262）→ 钉入 A4",
+      "复审建议2：sheet 参数末位 + 默认 'single'，三条既有测试断言零改动 → 钉入 A2/A3",
+      "复审确认：修复点完整（仅两处调用点）、无第二 sheet 盲区（check.aria/stats/empty 判定不改可接受）、locale 键名与刻意中文形态不触 i18n 门、用户闭环链条无断点、无账本外消费方"
+    ],
+    "reviewer": "独立只读复审 subagent（2026-10-08）",
+    "status": "accepted",
+    "summary": "修复链条（多表型 tab→指令含多表型与多表型查重库→技能识别→multi.json 核对）无断点，无未覆盖硬障碍；两条建议已钉入行动清单。"
+  },
+  "smallestAlternative": "只在指令里加「多表型」一词不改技能——技能无多表型规程会套用单表型的等级/肿瘤规则，引用不存在的元信息，答复不可信；技能补充不可省。",
+  "stopConditions": [
+    "需要改账本外文件（含 README、note、modules.ts）——停止并报告",
+    "多表型指令文本需要重新设计（如用户要求不同措辞）——停止并报告",
+    "技能「工作台入口」章节结构与多表型规程冲突需大改——停止并报告"
+  ],
+  "taskId": "PHENO-WORKBENCH-002",
+  "title": "修复：多表型 tab 的核对/一键调研指令携带 sheet 维度",
+  "userConfirmation": "2026-10-08 用户截图实测反馈：多表型板块点击核对时像单表型那样工作。修复方案（指令分单/多表型两版 + 技能补多表型规程）经独立复审 accepted。",
+  "userQuestion": "多表型板块下点击核对时，指令表现得像单表型——多表型核对应使用多表型查重库。",
+  "userVisibleResult": "多表型 tab 下点「核对」送出的指令明确为「请核对多表型「X」…（按多表型查重库核实）…」，一键调研同理；技能按 multi.json 核对并如实说明多表型无推荐等级。单表型行为不变。",
+  "whyNotSmaller": "只改页面不改技能：技能会套用单表型的等级/肿瘤规则引用不存在的元信息；只改技能不改页面：指令不含「多表型」，技能无法识别该用 multi.json。两侧必须同时改。"
+}

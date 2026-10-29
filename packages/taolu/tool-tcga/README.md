@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package answers one bounded question about a disease topic: which TCGA clinical workbooks the declared directory holds, how many clinical rows each matched file carries, and by which code or term each file name matched. The model calls `taolu_tcga_availability` with a topic; the run matches `.xlsx` file names against the disease code and alias-expanded terms, reporting file-level metadata only — never any patient-level row. Every result carries two statements: clinical access is user-authorized while this tool reports the smallest slice, and the privacy classification is not yet registered. An unreadable source throws a typed error, never a `no_match` result.
+This package answers one bounded question about a disease topic: which TCGA clinical workbooks the declared directory holds, how many clinical rows each matched file carries, and by which code or term each file name matched. The model calls `taolu_tcga_availability` with a topic; the run matches `.xlsx` file names against the disease code and alias-expanded terms, reporting file-level metadata only — never any patient-level row. Every result carries two statements: clinical access is user-authorized while this tool reports the smallest slice, and the privacy classification is restricted patient-level clinical data (user-confirmed 2026-10-14) — tools and interfaces emit file-level metadata and aggregate counts only, and no patient-level row leaves the interface, a report, or the deployment. An unreadable source throws a typed error, never a `no_match` result.
 
 ## Table of Contents
 

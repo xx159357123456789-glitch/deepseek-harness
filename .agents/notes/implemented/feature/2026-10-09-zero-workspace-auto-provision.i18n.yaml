@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-10-09-zero-workspace-auto-provision.md
+2026-10-09-zero-workspace-auto-provision.md: b6d00beb96ebd6292ffe3f464c19a643081423af
+2026-10-09-zero-workspace-auto-provision.zh.md: bfa574bce1d5d38f2dd47af3be8fd01f5e8dd4d2

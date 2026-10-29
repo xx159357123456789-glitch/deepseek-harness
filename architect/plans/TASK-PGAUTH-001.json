@@ -1,0 +1,164 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "tsx 探针输出 FAERS 与 MIMIC 的 current_database() 及 server version，末尾 PROBE_OK",
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "用部署凭据对真实服务器（192.168.100.134:5432）跑两个包各自的连接探针：均完成 SCRAM-SHA-256 握手且 SELECT current_database() 返回 faers / mimic"
+    },
+    {
+      "evidence": "vitest 输出",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "packages/taolu/tool-mimic 与 tool-faers 的全部测试在修正后的假服务器下转绿（pnpm exec vitest run 两个包的 tests/）"
+    },
+    {
+      "evidence": "pg-client.spec.ts 中假服务器发送 'SCRAM-SHA-256\\0\\0' 字节的用例通过",
+      "id": "S3",
+      "layer": "L1",
+      "scenario": "回归钉：tool-mimic 的假服务器发送与真实 PostgreSQL 完全相同的机制清单字节（无 count 前缀、带结尾 NUL），客户端正常完成握手——该用例在修复前必然失败"
+    },
+    {
+      "evidence": "postgres-client.spec.ts 中 scramVerifyServerSide 按 RFC 公式校验的用例通过",
+      "id": "S4",
+      "layer": "L1",
+      "scenario": "回归钉：tool-faers 的假服务器按 RFC 5802 正确公式（含 client-first-bare）重算 proof——该校验在修复前必然失败"
+    },
+    {
+      "evidence": "vitest 该用例通过",
+      "id": "S5",
+      "layer": "L1",
+      "scenario": "RFC 7677 测试向量用例保持通过（核心 SCRAM 数学未被误改）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "修 tool-mimic pg-client.ts 机制清单解析：cstring 序列读到 payload 尾，去掉虚构的 count 前缀",
+      "evidence": "diff",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "修 tool-faers postgres-client.ts：authMessage 改为 client-first-bare + server-first + client-final-without-proof（RFC 5802）",
+      "evidence": "diff",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "修 tool-faers 测试假服务器 scramVerifyServerSide 为 RFC 正确公式（签名加 clientFirstBare 参数）并同步调用点",
+      "evidence": "diff",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "修 tool-mimic 测试假服务器机制清单编码（去掉 writeUInt32BE(1) count 前缀，加结尾 NUL）",
+      "evidence": "diff",
+      "id": "A4",
+      "owner": "architect"
+    },
+    {
+      "action": "跑两个包全部测试 + 真实服务器探针验证",
+      "evidence": "vitest 与探针输出",
+      "id": "A5",
+      "owner": "architect"
+    },
+    {
+      "action": "写 Agent Note 三件套记录缺陷与修法",
+      "evidence": "三个新文件",
+      "id": "A6",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 2,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-mimic/src/pg-client.ts",
+      "purpose": "修 SASL 机制清单解析：真实服务器发 cstring 序列+结尾 NUL，无 count 前缀"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/postgres-client.ts",
+      "purpose": "修 SCRAM authMessage：补上 client-first-bare（RFC 5802），否则 proof 必错"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/helpers/fake-postgres.ts",
+      "purpose": "假服务器 proof 校验改为 RFC 正确公式（该助手此前镜像了客户端 bug）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/postgres-client.spec.ts",
+      "purpose": "适配修正后的校验助手签名"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-mimic/tests/pg-client.spec.ts",
+      "purpose": "假服务器机制清单改为真实格式（去 count 前缀）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-mimic/tests/integration.spec.ts",
+      "purpose": "同上"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-09-taolu-pg-scram-wire-compat.md",
+      "purpose": "Agent Note：记录两处 SCRAM 线格式缺陷与修复"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-09-taolu-pg-scram-wire-compat.zh.md",
+      "purpose": "中文译本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-09-taolu-pg-scram-wire-compat.i18n.yaml",
+      "purpose": "i18n 对齐清单"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "pending",
+    "status": "accepted",
+    "summary": "占位——待复审子代理回报后替换"
+  },
+  "smallestAlternative": "给部署换 MD5 认证的库（要求客户改服务器，不可行）",
+  "stopConditions": [
+    "修复后探针仍失败且原因超出两处已诊断 bug：停止并报告新证据",
+    "需要改动两个包 tests/ 与 src/ 之外的文件：停止重新规划",
+    "工具对外协议（参数/记录格式）需要变动：停止重新规划"
+  ],
+  "taskId": "TASK-PGAUTH-001",
+  "title": "修复 tool-mimic/tool-faers 手写 PG 客户端的 SCRAM 线格式缺陷",
+  "userConfirmation": "用户已授权\"修通链路+尽量补全\"（方案 B）；本任务是链路修复中发现的前置缺陷修复，不改变任何对外协议。",
+  "userQuestion": "链路修复验证时发现：两个手写 PostgreSQL 客户端对任何标准服务器都 100% 握手失败（机制清单误读 count 前缀；authMessage 缺 client-first-bare），凭据修好也连不上库。",
+  "userVisibleResult": "MIMIC/FAERS 工具能真正连上部署的 PostgreSQL 并完成预检查询；测试假服务器改用与真实服务器一致的线格式，同类回归会被测试当场抓住。",
+  "whyNotSmaller": "两个客户端各自独立坏掉，只修一个另一个仍连不上；测试假服务器镜像了 bug，不同步修正则修复无法被验证、回归防不住。"
+}

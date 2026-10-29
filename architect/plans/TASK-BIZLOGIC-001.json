@@ -1,0 +1,87 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "用户明确认可草稿（对话记录）",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "用户审核 skill 草稿并通过（直接人工验收）"
+    },
+    {
+      "evidence": "skill 内规则与 business-logic/raw-{rnqt-2plus,xs-3plus,gtnh-3plus,mimic-6plus}.txt + huiyuanri/raw-{260804,260402,260501}.txt 对照，样本支持不了的规则标注为待确认",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "草稿中每条规则可追溯到样本方案或用户明示"
+    },
+    {
+      "evidence": "逐轮对话记录",
+      "id": "S3",
+      "layer": "L1",
+      "scenario": "grilling 开放点全部收敛：每个开放点都有用户裁定（采纳/修改/搁置）"
+    },
+    {
+      "evidence": "文件内容检查 + 与 assets/taolu/skills/ 既有文件重名检查",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "skill 文件 frontmatter 完整（name/description/whenToUse）且不与既有 skill 名称冲突"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "读对照样本（business-logic 下 2+/3+/3+/6+ 四份 + huiyuanri 下 260804/260402/260501 三份），归纳数据集配置与分析模块规则",
+      "evidence": "business-logic/ 抽取文本与阅读记录",
+      "id": "A1",
+      "owner": "lead"
+    },
+    {
+      "action": "起草 assets/taolu/skills/scheme-design-principles.md（用户 4 条 + 样本归纳扩充 + 红线）",
+      "evidence": "skill 文件落盘",
+      "id": "A2",
+      "owner": "lead"
+    },
+    {
+      "action": "grilling 逐项确认开放点（训练集计数口径、验证集文本形态、组织等价表边界、单细胞对照边界）",
+      "evidence": "逐轮对话记录",
+      "id": "A3",
+      "owner": "lead"
+    },
+    {
+      "action": "按用户审核意见修订至定稿；是否登记 skills README 技能树另行请示",
+      "evidence": "用户验收确认",
+      "id": "A4",
+      "owner": "lead"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 0,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "lead",
+      "path": "assets/taolu/skills/scheme-design-principles.md",
+      "purpose": "方案设计业务逻辑知识库（数据集配置/分析模块取舍/档位常识/红线），供方案生成与评审 agent 及后续开发使用"
+    }
+  ],
+  "intentType": "governance",
+  "planReview": {
+    "comments": "账本最小且与行动一致、owner 明确、验收可测、预算自洽；A1 证据改为实存文件清单",
+    "reviewer": "independent-subagent",
+    "status": "accepted"
+  },
+  "stopConditions": [
+    "用户给出与样本方案矛盾且坚持的新规则",
+    "规则冲突超过 3 处无法收敛",
+    "用户要求改变文件位置或结构"
+  ],
+  "taskId": "TASK-BIZLOGIC-001",
+  "title": "方案设计业务逻辑 skill（scheme-design-principles）草稿+grilling",
+  "userConfirmation": "用户指令：把数据集配置业务逻辑写成 skill 供审核，可用 grilling 挖掘补充业务逻辑；先读桌面方案记录文件夹加深理解。",
+  "userVisibleResult": "一份可审核的 scheme-design-principles.md 草稿（含用户 4 条规则 + 样本归纳的扩充业务逻辑 + 待确认清单），grilling 逐项收敛后定稿"
+}

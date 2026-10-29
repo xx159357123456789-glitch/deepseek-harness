@@ -1,0 +1,255 @@
+{
+  "acceptanceScenarios": [
+    {
+      "id": "B1",
+      "layer": "L2",
+      "scenario": "taolu_nhanes_dictionary_lookup 工具经 cordis 注册（gateway 模式走 /api/nhanes/search，本地模式读 TaoluNhanesConfig 字典），结果信封含 tool 字段与限制声明",
+      "evidence": "tool-nhanes-dictionary 包测试"
+    },
+    {
+      "id": "B2",
+      "layer": "L2",
+      "scenario": "taoluNhanesDictionary 投影记录每次调用/结果，工作页 NhanesWorkspace 折叠投影并展示命中",
+      "evidence": "nhanes-workspace.client.spec.tsx + projection 测试"
+    },
+    {
+      "id": "B3",
+      "layer": "L2",
+      "scenario": "module-selection 的 /modules 接受 nhanes，模块清单与提示段含 NHANES（归临床组）",
+      "evidence": "module-selection 测试 + entry-composition.spec.ts"
+    },
+    {
+      "id": "B4",
+      "layer": "L3",
+      "scenario": "四个 preset 均声明 nhanes 行（gatewayUrl 模式），manifest dependencies 补齐，bundle 组合测试绿",
+      "evidence": "entry-composition.spec.ts 输出"
+    },
+    {
+      "id": "B5",
+      "layer": "L4",
+      "scenario": "pnpm run test:gui 绿；keyless recorded-session snapshot 更新（/modules 清单与工具清单为 model-visible 变化）",
+      "evidence": "test:gui + test:snapshot 输出"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "新建 packages/taolu/tool-nhanes-dictionary Host 包：cordis 插件（tools+sessionProjections），gateway 模式 HTTP 客户端 + 本地模式 lookupNhanesVariables，Config 以 nhanes-dictionary 的 TaoluNhanesConfig 为准（含 maxFieldChars）",
+      "evidence": "包源码与测试",
+      "id": "N1",
+      "owner": "impl"
+    },
+    {
+      "action": "module-selection/src/modules.ts 增加 nhanes 行（tools:['taolu_nhanes_dictionary_lookup']，skills:['nhanes']）并同步其测试",
+      "evidence": "diff + 测试",
+      "id": "N2",
+      "owner": "impl"
+    },
+    {
+      "action": "客户端：modules.ts 新 id 'nhanes'（clinical 组）、locales 中英标签与描述、NhanesWorkspace 页、index.ts/ModuleState/ModuleNavigator/ModuleStrip/faces 接线、research-card.ts 映射",
+      "evidence": "diff + 组件测试",
+      "id": "N3",
+      "owner": "impl"
+    },
+    {
+      "action": "bundle：taolu-web package.json 依赖、四个 preset agent.cordis.yml 增 nhanes 行（gatewayUrl 模式，键名镜像 nhanesDataPath 语义）、entry-composition.spec.ts 更新",
+      "evidence": "组合测试绿",
+      "id": "N4",
+      "owner": "impl"
+    },
+    {
+      "action": "文档（两包 README 中英、模块计数）+ 快照更新 + Agent Note",
+      "evidence": "doc/snapshot diff",
+      "id": "N5",
+      "owner": "impl"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 1,
+    "newSchedulers": 0,
+    "productionFiles": 14,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-nhanes",
+      "path": "packages/taolu/tool-nhanes-dictionary/",
+      "purpose": "新 Host 工具包：cordis 插件注册 taolu_nhanes_dictionary_lookup 工具 + taoluNhanesDictionary 投影；gateway 模式走 /api/nhanes/search，本地模式复用 nhanes-dictionary；Config 以 TaoluNhanesConfig 为准（含 maxFieldChars）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/taolu/module-selection/src/modules.ts",
+      "purpose": "模块登记权威文件：新增 nhanes 行（tools/skills），/modules 校验与模型可见清单随之生效"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/taolu/module-selection/tests/",
+      "purpose": "以十模块为事实的断言同步"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/modules.ts",
+      "purpose": "新增模块 id nhanes，归 clinical 组"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "module.nhanes / module.nhanes.desc 中英标签与描述"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/NhanesWorkspace.tsx",
+      "purpose": "NHANES 工作页（镜像 CohortWorkspace 结构）"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/NhanesWorkspace.module.css",
+      "purpose": "工作页样式"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-view.ts",
+      "purpose": "投影→视图状态折叠"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "页类型注册、面板 opener、pane 三处接线"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleState.tsx",
+      "purpose": "nhanes 图标"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx",
+      "purpose": "onOpenNhanes opener"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleStrip.tsx",
+      "purpose": "nhanes opener 接线"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/faces.ts",
+      "purpose": "打开 NHANES 页的类型面"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/src/client/research-card.ts",
+      "purpose": "nhanes → taolu_nhanes_dictionary_lookup 映射，聚合研究卡识别 NHANES 调用"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/bundle/taolu-web/package.json",
+      "purpose": "声明 @deepseek-ai/dsh-tool-nhanes-dictionary 依赖"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/bundle/taolu-web/presets/",
+      "purpose": "四个 preset agent.cordis.yml 增 nhanes 工具行（gatewayUrl 模式，键名镜像 nhanesDataPath 语义）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "逐 preset 断言 nhanes 行、依赖与环境变量"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/tests/nhanes-workspace.client.spec.tsx",
+      "purpose": "工作页组件测试"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/tests/",
+      "purpose": "module-picker / browser-plugin / module-strip / taolu-research-panel / research-card 等以十模块为事实的断言同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "模块清单与计数同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "同上中文"
+    },
+    {
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "impl-nhanes",
+      "path": "snapshots/",
+      "purpose": "model-visible 变化（/modules 清单与工具清单）所需的 keyless recorded-session snapshot 更新"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-nhanes",
+      "path": ".agents/notes/proposed/ui/2026-04-taolu-nhanes-module.md",
+      "purpose": "Agent Note：NHANES 模块完整链路的决策记录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "conclusion": "首轮 rejected 后已补齐：module-selection/src/modules.ts（模块登记权威）、research-card.ts 映射、entry-composition.spec.ts、多组件十模块断言、文档/快照面；Config 形状改以 nhanes-dictionary 的 TaoluNhanesConfig 为准（含 maxFieldChars）；工具须支持 gatewayUrl 模式；taolu 工具包为 Host 包，client 新包 checklist 三项注册不适用。补齐后方向与模式（镜像 cohort）被确认。",
+    "reviewer": "独立只读复审子代理（本会话，两轮）",
+    "status": "accepted"
+  },
+  "smallestAlternative": "不加模块，仅在面板文案中提示 NHANES 经网关可用；或仅做工具包不做工作页（模块无法列为 connected，违反 modules.ts 的 connected 语义，不可行）。",
+  "stopConditions": [
+    "module-selection 或 bundle 组合层发现模块登记需改共享投影默认集而影响其他 preset 行为，无法局部收口",
+    "test:snapshot 需要真实 API key 才能重录且无法 keyless replay"
+  ],
+  "taskId": "IMPL-UI-NHANES-002",
+  "title": "新增 NHANES 研究模块（工具+投影+工作页，归临床组）",
+  "userConfirmation": "用户确认需要新增 NHANES 与中国人数据库入口；中国人数据库由现有 cohort-dictionary 模块承担（归临床组，见 IMPL-UI-GROUP-001），本任务新增 NHANES。",
+  "userQuestion": "临床组需要 NHANES 与中国人数据库两个模块入口（当前不存在独立模块）。",
+  "userVisibleResult": "模块面板临床组出现 NHANES 模块，可打开工作页检索 NHANES 变量字典，结果进入会话投影与研究卡。",
+  "whyNotSmaller": "connected 模块按仓库语义必须命名 Session 可调用能力并有 taolu* 投影与工作页；只加面板入口会伪装成 connected，违反 modules.ts 注释中的既定事实约束。"
+}

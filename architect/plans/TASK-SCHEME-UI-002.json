@@ -1,0 +1,174 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 对应用例通过",
+      "id": "AC-1",
+      "layer": "L2",
+      "scenario": "弹窗两栏行为：打开弹窗未选中时右侧为空态提示；点击一张卡片右侧实时呈现该模板结构预览，再点另一张即时切换；预览含标题/档位/价格/预算徽标/三组标记逐项清单/元信息",
+      "id2": ""
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 双语断言通过；verify-client-ui-i18n 无 scheme 报错",
+      "id": "AC-2",
+      "layer": "L2",
+      "scenario": "预览与卡片同源（同一 manifest 条目），预览区全部文案经 t 渲染（en+zh），无硬编码"
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 保留的边界用例通过",
+      "id": "AC-3",
+      "layer": "L2",
+      "scenario": "行为边界不变：全程零 fetch、无 form；「用这份模板」仍需先选中候选才可用；超预算徽标在预览中同样呈现；确认后流程与上轮一致"
+    },
+    {
+      "evidence": "命令真实输出",
+      "id": "AC-4",
+      "layer": "L1",
+      "scenario": "门禁：本包 vitest 全绿、tsc -b 本包 exit 0、verify-client-ui-i18n 无新增报错"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "SchemeWorkspace.tsx：TemplatePicker 改两栏（卡片列+预览栏），点卡实时预览，空态提示",
+      "dependsOn": [],
+      "evidence": "AC-1/AC-3 用例通过",
+      "id": "B1",
+      "owner": "impl-scheme-preview"
+    },
+    {
+      "action": "SchemeWorkspace.module.css：两栏布局与预览样式，仅语义令牌",
+      "dependsOn": [
+        "B1"
+      ],
+      "evidence": "样式无字面颜色",
+      "id": "B2",
+      "owner": "impl-scheme-preview"
+    },
+    {
+      "action": "locales.ts：新增预览文案 en+zh",
+      "dependsOn": [
+        "B1"
+      ],
+      "evidence": "verify-client-ui-i18n 通过",
+      "id": "B3",
+      "owner": "impl-scheme-preview"
+    },
+    {
+      "action": "测试：预览行为用例；README 三件套与 Agent Note 三件套",
+      "dependsOn": [
+        "B1"
+      ],
+      "evidence": "本包 580+ 用例全绿",
+      "id": "B4",
+      "owner": "impl-scheme-preview"
+    },
+    {
+      "action": "门禁：本包 vitest、tsc -b、verify-client-ui-i18n；重建 bundle",
+      "dependsOn": [
+        "B4"
+      ],
+      "evidence": "命令输出 + lib/client.js 含新代码",
+      "id": "B5",
+      "owner": "impl-scheme-preview"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 3,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-preview",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.tsx",
+      "purpose": "TemplatePicker 改两栏：左卡片列表、右实时结构预览（身份/预算徽标/三组标记逐项/元信息），未选中时空态提示；确认流程不变"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-preview",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.module.css",
+      "purpose": "两栏弹窗与预览样式，仅 --dsw-* 语义令牌与 taolu 专属令牌"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-preview",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "预览区文案 en+zh（空态、组标题复用、元信息标签等）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-scheme-preview",
+      "path": "packages/client/ui-taolu-research/tests/scheme-workspace.client.spec.tsx",
+      "purpose": "预览行为用例：空态→点卡→预览逐项呈现→切卡即时更新；双语；边界用例保留"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-preview",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "方案设计段落补一句弹窗实时预览（英）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-preview",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "方案设计段落补一句弹窗实时预览（中）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-preview",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "README 双语配对哈希重录"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-preview",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-picker-structure-preview.md",
+      "purpose": "Agent Note（英）：预览范围限定为 manifest 结构预览，docx 正文预览已另立延后项",
+      "id2": ""
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-preview",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-picker-structure-preview.zh.md",
+      "purpose": "Agent Note（中）"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-preview",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-picker-structure-preview.i18n.yaml",
+      "purpose": "Agent Note 双语配对"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "架构师自审通过（2026-10-08）：①需求来自用户在实际 GUI 验收后的明确指示（点击模板时右侧实时预览），预览内容三选项经用户拍板选 C（先结构预览，docx 正文预览另立任务）；②数据源零新增——全部字段已在 manifest/上轮 catalog 推导中，无新依赖、无新接口；③与 TASK-SCHEME-UI-001 的账本正交，上轮成果作为本轮基线。"
+  },
+  "smallestAlternative": "在卡片下方就地展开预览（手风琴式），不做右栏。",
+  "stopConditions": [
+    "Modal  primitive 不支持宽度/className 定制，两栏无法落 → 停止并报告，不硬改 ui-primitives（越界）",
+    "发现预览需要 docx 正文数据 → 停止（属 B 任务范围）",
+    "需要改 ui-primitives 或其他包 → 停止并上报"
+  ],
+  "taskId": "TASK-SCHEME-UI-002",
+  "title": "选模板弹窗增加右侧实时结构预览",
+  "userConfirmation": "2026-10-08 用户在实际 GUI 中指出“点击模板时，右侧会实时出现预览”；预览内容选项 A（结构预览）/B（docx 正文预览）/C（先 A 后 B）经用户选 C。",
+  "userQuestion": "选模板弹窗点击卡片时右侧要实时出现预览",
+  "userVisibleResult": "选择模板弹窗从单列卡片列表变为两栏：左侧点选卡片，右侧实时呈现该模板的结构预览（标题/档位/价格/预算徽标/三组待填标记逐项清单/元信息），看清后再点「用这份模板」。",
+  "whyNotSmaller": "用户明确指定“右侧”实时预览；就地展开会在长列表里推移其余卡片，打断扫视节奏。"
+}

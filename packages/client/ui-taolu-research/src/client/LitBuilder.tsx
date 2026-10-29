@@ -62,11 +62,17 @@ export function builderDraftOf(draft: LitDraftView | null): BuilderDraft | null 
 }
 
 /**
- * Append one blank slot, joined to the last by `AND`.
+ * Append one blank slot, joined to the last by `AND` when there is a last.
+ *
+ * The first slot of a structure has nothing to its left, so it adds no
+ * operator; the invariant `relations.length === slots.length - 1` therefore
+ * holds from the empty structure on, which is what the Host's
+ * `RELATIONS_LENGTH_MISMATCH` refusal checks.
  * @param draft - the structure to extend.
  * @returns the extended structure.
  */
 export function addSlot(draft: BuilderDraft): BuilderDraft {
+  if (draft.slots.length === 0) return { ...draft, slots: [''], relations: [] }
   return { ...draft, slots: [...draft.slots, ''], relations: [...draft.relations, 'AND'] }
 }
 

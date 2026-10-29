@@ -1,0 +1,136 @@
+{
+  "taskId": "TASK-LIT-EXPAND-20260923",
+  "cwd": "D:\\sqtl",
+  "head": "8778e06c695c87983333dbf9499e04657857a1a3",
+  "porcelain": " M packages/client/ui-taolu-research/README.md\n M packages/client/ui-taolu-research/README.zh.md\n M packages/client/ui-taolu-research/src/client/LitBuilder.tsx\n M packages/client/ui-taolu-research/src/client/LitWorkspace.tsx\n M packages/client/ui-taolu-research/src/client/locales.ts\n M packages/client/ui-taolu-research/src/client/modules.ts\n M packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx\n M packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx\n M packages/taolu/tool-literature/src/constants.ts\n M packages/taolu/tool-literature/src/tool.ts\n M packages/taolu/tool-literature/tests/analyze.spec.ts\n M pnpm-lock.yaml\n?? .agents/notes/proposed/ui/2026-04-taolu-module-regroup.md\n?? architect/baselines/IMPL-UI-GROUP-001.json\n?? architect/baselines/IMPL-UI-NHANES-002.json\n?? architect/plans/IMPL-UI-GROUP-001.json\n?? architect/plans/IMPL-UI-NHANES-002.json\n?? architect/plans/TASK-LIT-EXPAND-20260923.json\n?? packages/taolu/tool-nhanes-dictionary/package.json\n?? packages/taolu/tool-nhanes-dictionary/src/.index.ts.7872.b3699109-3723-43fe-9001-0fd538be1066.tmpdir/index.ts.tmp\n?? packages/taolu/tool-nhanes-dictionary/src/config.ts\n?? packages/taolu/tool-nhanes-dictionary/src/constants.ts\n?? packages/taolu/tool-nhanes-dictionary/src/errors.ts\n?? packages/taolu/tool-nhanes-dictionary/src/index.ts\n?? packages/taolu/tool-nhanes-dictionary/src/projection.ts\n?? packages/taolu/tool-nhanes-dictionary/src/result.ts\n?? packages/taolu/tool-nhanes-dictionary/src/tool.ts\n?? packages/taolu/tool-nhanes-dictionary/src/types.ts\n?? packages/taolu/tool-nhanes-dictionary/src/wire.ts\n?? packages/taolu/tool-nhanes-dictionary/tsconfig.json\n",
+  "allow": [
+    "packages/taolu/tool-literature/src/constants.ts",
+    "packages/taolu/tool-literature/src/analyze.ts",
+    "packages/taolu/tool-literature/src/tool.ts",
+    "packages/taolu/tool-literature/tests/analyze.spec.ts",
+    "packages/taolu/tool-literature/tests/tool.spec.ts",
+    "packages/client/ui-taolu-research/src/client/LitWorkspace.tsx",
+    "packages/client/ui-taolu-research/src/client/locales.ts",
+    "packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx",
+    "packages/taolu/tool-literature/README.md",
+    "packages/taolu/tool-literature/README.zh.md",
+    "packages/client/ui-taolu-research/README.md",
+    "packages/client/ui-taolu-research/README.zh.md",
+    "docs/tool-catalog.md",
+    "docs/tool-catalog.zh.md",
+    "docs/tool-catalog.i18n.yaml",
+    ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.md",
+    ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.zh.md",
+    ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.i18n.yaml",
+    "snapshots/session/literature-expand/snapshot.yml",
+    "snapshots/session/literature-expand/session.v3.jsonl",
+    "snapshots/session/literature-expand/cordis.yml",
+    "snapshots/session/literature-expand/cordis.snapshot.yml",
+    "snapshots/session/literature-expand/system-prompt.expected.md",
+    "snapshots/session/literature-expand/tool-schemas.expected.json"
+  ],
+  "fingerprints": {
+    "packages/client/ui-taolu-research/README.md": "0b910e90ddcddcc20a6bef70d227ccdfcad03d7d",
+    "packages/client/ui-taolu-research/README.zh.md": "ef1142cc18c32f855c1898675770f2db7df8f506",
+    "packages/client/ui-taolu-research/src/client/LitBuilder.tsx": "0012d45ea1315b20825b3830153e81d94d3ee7ea",
+    "packages/client/ui-taolu-research/src/client/LitWorkspace.tsx": "5a11608875ad75e0be5deafc5743742fa5b94dda",
+    "packages/client/ui-taolu-research/src/client/locales.ts": "06b9158b475c77ba5fda90e02426c0895477695e",
+    "packages/client/ui-taolu-research/src/client/modules.ts": "ac9c24c945858abde86569a9d320ee058516ad30",
+    "packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx": "9bc05d50033127a94c789da42727da47aa8cb083",
+    "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx": "a74fe53004cc53564038aeac5e90d7442f6a0743",
+    "packages/taolu/tool-literature/src/constants.ts": "9ddd5969e7cc56d347cc6d72288bbd727edf9aff",
+    "packages/taolu/tool-literature/src/tool.ts": "7e3f1d63651b33362e981143a42943c8ce670121",
+    "packages/taolu/tool-literature/tests/analyze.spec.ts": "c0404c985179720a727f2d518920ab20a279aecf",
+    "pnpm-lock.yaml": "6342b43c0d7dcaa1cf4fa7467a3c0e9b176ab6bd",
+    ".agents/notes/proposed/ui/2026-04-taolu-module-regroup.md": "251e118bdfea200b8a5be2fa97b9b43149d155cb",
+    "packages/taolu/tool-nhanes-dictionary/package.json": "7e8e660da57b1b15130c8450bb742cb772cadf95",
+    "packages/taolu/tool-nhanes-dictionary/src/.index.ts.7872.b3699109-3723-43fe-9001-0fd538be1066.tmpdir/index.ts.tmp": "4db8e3a8f1abd8949754739d9b2c0fb8d48d9426",
+    "packages/taolu/tool-nhanes-dictionary/src/config.ts": "2029253bcce4826984116b40fda86465038324ff",
+    "packages/taolu/tool-nhanes-dictionary/src/constants.ts": "9c19ef2b00a22f0a0ea03cfedefa346cacbfa92f",
+    "packages/taolu/tool-nhanes-dictionary/src/errors.ts": "72ff0204cccbd68e8c18f1b182e51e29a13292d2",
+    "packages/taolu/tool-nhanes-dictionary/src/index.ts": "bb1a77d6301c70bb7a86881e0e52072ffb8d6b87",
+    "packages/taolu/tool-nhanes-dictionary/src/projection.ts": "92fe08f5c0ef5a9635e8dfa52dcb605040010544",
+    "packages/taolu/tool-nhanes-dictionary/src/result.ts": "3043769ce2252c8bf8d26e27945ad05ae9b69f73",
+    "packages/taolu/tool-nhanes-dictionary/src/tool.ts": "9fec8c29570b66c307ea44eafccb410cd1af78ca",
+    "packages/taolu/tool-nhanes-dictionary/src/types.ts": "3aa3d68dee82101ebe989acb962d586b500f7e6a",
+    "packages/taolu/tool-nhanes-dictionary/src/wire.ts": "6041282b50d81fde2255ac593991e958f0cddddc",
+    "packages/taolu/tool-nhanes-dictionary/tsconfig.json": "10f008c8b6edc6a8e531dbce918814e9623549c7"
+  },
+  "externalFingerprints": {
+    "packages/taolu/tool-literature/src/constants.ts": {
+      "sha256": "4948c04d434919a4ad1d993ff6535accc148921e58ef3208c5d60cbd6dc142ab"
+    },
+    "packages/taolu/tool-literature/src/analyze.ts": {
+      "sha256": "c1fab9c6edea425477738701a265f0dfec64f6b12ae1de68f3eb983c3f6726d1"
+    },
+    "packages/taolu/tool-literature/src/tool.ts": {
+      "sha256": "c0b6ab49bcc1bee0a77baf19c0131f1044ad47e2657339986565a7c757b422a2"
+    },
+    "packages/taolu/tool-literature/tests/analyze.spec.ts": {
+      "sha256": "a2f532194fb71713e51bba65b7e82aa6014360f9616b3e4eb3c7ffcf03fd8f8d"
+    },
+    "packages/taolu/tool-literature/tests/tool.spec.ts": {
+      "sha256": "3cc42a625fb26bf298203888c31ff2a3defe9ba778b6f2571c22b3c24ad07132"
+    },
+    "packages/client/ui-taolu-research/src/client/LitWorkspace.tsx": {
+      "sha256": "0614b09602ed3b1d129c2da3991c9f6a587af31256b01d54f1fb4143d14775fe"
+    },
+    "packages/client/ui-taolu-research/src/client/locales.ts": {
+      "sha256": "f996909fa7488f5877e3a283f10265df1939fc4faca6e9ad14cf365c94e23419"
+    },
+    "packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx": {
+      "sha256": "79f283b33367431056f92526de674383ce37c6df063923d83683b6f558d83d79"
+    },
+    "packages/taolu/tool-literature/README.md": {
+      "sha256": "f18c4b6614ccf87245980cceea1a3e2381ea746eeaab3873de72717c999fb0f6"
+    },
+    "packages/taolu/tool-literature/README.zh.md": {
+      "sha256": "82e4ab1ade84735968efcca000d9f0195f2a6e695786ee50e76e22d23e701b4e"
+    },
+    "packages/client/ui-taolu-research/README.md": {
+      "sha256": "470b1c8c7b3d053ce090bbf0297979428327852a3a865fd72039a2a3b636ceb3"
+    },
+    "packages/client/ui-taolu-research/README.zh.md": {
+      "sha256": "025b8987a675c403817f6ff3a6c6aca2cb810aaf4212bfbaa6ada1127f23a03c"
+    },
+    "docs/tool-catalog.md": {
+      "sha256": "b1923f49f6a3acae8ae13fc3fbf43b75278378416a998af62022b3a66b3dc602"
+    },
+    "docs/tool-catalog.zh.md": {
+      "sha256": "403b3ce4123343a00d478fb9ed25247f6be0203f1e99e6d816eb050b8f14fc83"
+    },
+    "docs/tool-catalog.i18n.yaml": {
+      "sha256": "de1a92dcf1c7c125d2f4228dd4c530384845345876239067941cab91bf12089a"
+    },
+    ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.md": {
+      "absent": true
+    },
+    ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.zh.md": {
+      "absent": true
+    },
+    ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.i18n.yaml": {
+      "absent": true
+    },
+    "snapshots/session/literature-expand/snapshot.yml": {
+      "absent": true
+    },
+    "snapshots/session/literature-expand/session.v3.jsonl": {
+      "absent": true
+    },
+    "snapshots/session/literature-expand/cordis.yml": {
+      "absent": true
+    },
+    "snapshots/session/literature-expand/cordis.snapshot.yml": {
+      "absent": true
+    },
+    "snapshots/session/literature-expand/system-prompt.expected.md": {
+      "absent": true
+    },
+    "snapshots/session/literature-expand/tool-schemas.expected.json": {
+      "absent": true
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\TASK-LIT-EXPAND-20260923.json",
+  "planDigest": "0dab83a025942f024e5b5aba8bfdee8476973e5653d253f7335e639452bdb76c",
+  "createdAt": "2026-09-23T22:26:45.437Z"
+}

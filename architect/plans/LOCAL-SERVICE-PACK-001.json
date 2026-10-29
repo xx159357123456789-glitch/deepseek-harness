@@ -1,0 +1,149 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "装配断言先红后绿 + smokeDesktopRuntime 复用启动验证 exit 0",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "package:local:service 一条命令产出 zip+sha256；树含 node/node.exe、dsh/node_modules/@deepseek-ai/dsh/lib/bin.js、dsh-taolu-web/presets/、skills/、start-local.ps1（占位零残留）、version.json"
+    },
+    {
+      "evidence": "start-local -WhatIf 输出含三个 TAOLU_* 变量与 DSH_HOME",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "start-local.ps1 落定版：入口=bin.js --profile taolu --host 127.0.0.1 --port 3180；环境 seed DSH_HOME/TAOLU_PRESET_ROOT/TAOLU_SKILL_ROOT 指包内路径；数据资产 TAOLU_* 变量未配置时 fail-loud 提示联系管理员"
+    },
+    {
+      "evidence": "版本模块 vitest 红绿；真机 publish v2 重启检测记录",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "版本协议：/api/version 新增 localService 段（独立于 installer）；本地 version.json 同构；publish-to-gateway 提交 localService 段不碰 installer；比对逻辑 vitest 先红后绿"
+    },
+    {
+      "evidence": "zip 工具命令记录 + A1 解压验证",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "zip 用 bsdtar/tar.gz（弃 Compress-Archive）；A1 含长路径解压验证"
+    },
+    {
+      "evidence": "A1 验收清单逐项打钩（需用户协助）",
+      "id": "S5",
+      "layer": "L4",
+      "scenario": "干净目录解压→start-local→服务 3180→浏览器进对话（browserAuth open 无 token 直达）→实问一轮；publish v2→重启自动更新实演"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "D1：package-local-service.ts（复用 prepare-runtime/prepare-dsh → 装配 node/+dsh/+start-local 落定版+version.json → tar.gz+sha256）+ package.json 脚本行",
+      "dependsOn": [],
+      "evidence": "装配断言先红后绿 + smoke 启动验证",
+      "id": "D1",
+      "owner": "impl-service-pack"
+    },
+    {
+      "action": "D2a：start-local.ps1 落定（入口 bin.js + 环境 seed + 数据资产 fail-loud + 版本检查）",
+      "dependsOn": [
+        "D1"
+      ],
+      "evidence": "-WhatIf 输出 + 手动验收",
+      "id": "D2a",
+      "owner": "impl-service-update"
+    },
+    {
+      "action": "D2b：版本协议（/api/version localService 段 + publish-to-gateway 扩展 + 本地比对模块 vitest）",
+      "dependsOn": [
+        "D1"
+      ],
+      "evidence": "比对模块 vitest 红绿",
+      "id": "D2b",
+      "owner": "impl-service-update"
+    },
+    {
+      "action": "A1：总验收（干净目录解压→进对话→实问；publish v2 更新实演；长路径解压）",
+      "dependsOn": [
+        "D2a",
+        "D2b"
+      ],
+      "evidence": "验收清单逐项打钩（用户协助）",
+      "id": "A1",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 1,
+    "newSchedulers": 0,
+    "productionFiles": 5,
+    "writingAgents": 2
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-service-pack",
+      "path": "apps/desktop/scripts/package-local-service.ts",
+      "purpose": "服务包装配目标：复用 prepare-runtime/prepare-dsh 物化树→装配→tar.gz+sha256"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-service-pack",
+      "path": "apps/desktop/package.json",
+      "purpose": "package:local:service 脚本行"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-service-pack",
+      "path": "apps/desktop/tests/package-local-service.spec.ts",
+      "purpose": "装配断言（树结构/入口/占位零残留）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-service-update",
+      "path": "architect/launch/local-service/start-local.ps1",
+      "purpose": "占位落定：bin.js 入口 + 环境 seed + 数据资产 fail-loud + 版本检查"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-service-update",
+      "path": "apps/desktop/scripts/publish-to-gateway.ts",
+      "purpose": "localService 版本段提交（不碰 installer 段）"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-service-update",
+      "path": "apps/desktop/tests/local-service-version.spec.ts",
+      "purpose": "版本比对模块 vitest"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-service-update",
+      "path": "architect/launch/local-service/README.md",
+      "purpose": "同步新流程"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "conclusion": "accepted（首轮复审 changes\r_required 五项必改全部采纳：①入口改判 bin.js --profile taolu；②环境 seed DSH\r_HOME\r/TAOLU\r_PRESET\r_ROOT\r/TAOLU\r_SKILL\r_ROOT + 数据资产 fail-loud；③版本协议新增 localService 段独立于 installer；④zip 改 tar.gz 弃 Compress-Archive；⑤A1 补长路径解压与无 token 直达验证）。",
+    "reviewer": "独立只读复审（subagent_fork 2026-09-25，亲读 prepare-dsh/runtime/package-target/core-package-set/runtime-file-policy/host-process/publish-to-gateway/desktop-update-feed 及两份 start-local/start-taolu-production）",
+    "status": "accepted"
+  },
+  "smallestAlternative": "仅手工打 zip 不做脚本化：被否——不可重复、无法接入自更新与 publish 流程。",
+  "stopConditions": [
+    "prepare-dsh 物化树缺 taolu-web preset/skills 即停打报告",
+    "smokeDesktopRuntime 启动失败即停",
+    "版本协议改动影响既有 installer 消费者即停报告"
+  ],
+  "taskId": "LOCAL-SERVICE-PACK-001",
+  "title": "本地服务安装包 + 自更新（frozen deployment.md F4/F7/F8 落地）",
+  "userConfirmation": "用户 2026-09-25 批准计划表（\\\"批准\\\"）：交付形态=服务安装包（tar.gz）+系统浏览器；入口 bin.js --profile taolu；环境 seed 包内 presets/skills；版本协议 localService 段；tar.gz 弃 Compress-Archive。桌面端退役归卡 3。",
+  "userQuestion": "如何把\\\"双击即用+自动更新\\\"的服务安装包做出来并发布给同事？",
+  "userVisibleResult": "管理员一条命令产出服务安装包并发布；同事下载解压双击即用；新版本发布后同事重启自动更新。",
+  "whyNotSmaller": "装配脚本化是分发与自更新的共同前提；缺版本协议则自更新无比对基准；缺环境 seed 则预设花名册空、产品不可用——三块构成本卡最小闭环。"
+}

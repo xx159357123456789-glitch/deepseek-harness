@@ -1,0 +1,151 @@
+{
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "gateway spec：GET /api/model-key 在进程环境有 ZHIPU_API_KEY 时 200 返回 {key:<假密钥>}；无时 503 KEY_NOT_CONFIGURED 且 body {error,code}；包 README/JSDoc 头注释同步（含 index.ts 头部 nothing-reaches-a-model 声明的修正）",
+      "evidence": "先红输出 + 实现后 vitest 绿输出"
+    },
+    {
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "local-service-key spec：fetchModelKey 解析 200/503 两态；storeKey 幂等更新既有 .credentials.yaml 的 refs.ZHIPU_API_KEY（保留其余记录不动，两次写入结果字节一致）；不合法/503 拒绝写入",
+      "evidence": "先红输出 + vitest 绿输出 + 既有记录保留断言"
+    },
+    {
+      "id": "S3",
+      "layer": "L4",
+      "scenario": "手动：删除本机凭据 refs 后运行 start-local.ps1：首启自动拉取落盘→服务监听 127.0.0.1:3180→浏览器打开；管理员机未配密钥时给出可读错误；密钥不闪现",
+      "evidence": "手动验收记录 + -WhatIf 干跑输出"
+    },
+    {
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "真实 3180：curl /api/model-key 两态各验一次",
+      "evidence": "curl 输出（密钥打码）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "D1：taolu-gateway 增 GET /api/model-key 两态端点 + 头注释/README 三件套同步",
+      "dependsOn": [],
+      "evidence": "先红后绿 gateway spec",
+      "id": "D1",
+      "owner": "impl-gateway-key"
+    },
+    {
+      "action": "D2：scripts/local-service-key.ts（fetchModelKey/storeKey 到 .credentials.yaml refs；无 loadKey——llm 原生读取）+ spec",
+      "dependsOn": [
+        "D1"
+      ],
+      "evidence": "先红后绿 spec + 幂等与既有记录保留断言",
+      "id": "D2",
+      "owner": "impl-bootstrap-key"
+    },
+    {
+      "action": "D3：architect/launch/local-service/start-local.ps1（首启无 refs 则调 D1+D2 落盘→起本机 DSH→开浏览器；不起 env 注入）+ README",
+      "dependsOn": [
+        "D2"
+      ],
+      "evidence": "手动 L4 + 干跑输出",
+      "id": "D3",
+      "owner": "impl-launcher"
+    },
+    {
+      "action": "总验收：vitest + scope_check + 真实 3180 curl",
+      "dependsOn": [
+        "D1",
+        "D2",
+        "D3"
+      ],
+      "evidence": "scope check 报告 + curl 输出",
+      "id": "A1",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 1,
+    "newSchedulers": 0,
+    "productionFiles": 3,
+    "writingAgents": 3
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-gateway-key",
+      "path": "packages/host/taolu-gateway/src/",
+      "purpose": "GET /api/model-key 端点两态 + 头注释修正"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-gateway-key",
+      "path": "packages/host/taolu-gateway/tests/",
+      "purpose": "先红后绿端点 spec"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-gateway-key",
+      "path": "packages/host/taolu-gateway/README.md",
+      "purpose": "端点登记三件套"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-gateway-key",
+      "path": "packages/host/taolu-gateway/README.zh.md",
+      "purpose": "端点登记中文"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-gateway-key",
+      "path": "packages/host/taolu-gateway/README.i18n.yaml",
+      "purpose": "翻译配对重录"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-bootstrap-key",
+      "path": "scripts/local-service-key.ts",
+      "purpose": "fetchModelKey/storeKey（幂等写 .credentials.yaml refs.ZHIPU_API_KEY）"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-bootstrap-key",
+      "path": "scripts/local-service-key.spec.ts",
+      "purpose": "两函数测试 + 幂等 + 既有记录保留"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-launcher",
+      "path": "architect/launch/local-service/",
+      "purpose": "start-local.ps1 骨架 + README"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "conclusion": "accepted（changes_required 两项必改已全部采纳：①D2 改用产品原生 .credentials.yaml refs 机制并删除 loadKey/env 注入环节；②F8 措辞改事实口径并补披露传输面风险，用户已确认接受）。独立验证：路由注册模式（index.ts:261 get+register）、browserAuth:'open' 在产、vitest.config.ts:121 含 scripts/**/*.spec.ts、llm-pi-ai credentials-seam 优先（src/index.ts:179-183）均由复审者亲读源码证实。",
+    "reviewer": "独立只读复审（subagent_fork，2026-09-25）",
+    "status": "accepted"
+  },
+  "smallestAlternative": "仅做 D1+手工传密钥：被否——违反\"用户不可见不可配\"裁定且无测试锚点。",
+  "stopConditions": [
+    "gateway 包 vitest 全绿前不得派发 D2",
+    "真实 3180 curl 两态不符即停",
+    "需越界写入时停下打报告"
+  ],
+  "taskId": "LOCAL-SERVICE-KEY-001",
+  "title": "密钥下发链：管理员机端点 + 本机凭据引导模块 + 启动骨架（frozen deployment.md F8 第一卡）",
+  "userConfirmation": "用户 2026-09-25 逐行批准计划表（\"执行吧\"）+ 复审补披露后确认（\"A\"）：①密钥首启下发+本机 0600 明文凭据文档+直连智谱；②局域网明文 HTTP 传输风险已知悉接受；③browserAuth:'open' 已在产免工作；④桌面端退役在后续卡。",
+  "userQuestion": "网页端交付改造，密钥如何安全到达同事机器？",
+  "userVisibleResult": "同事双击快捷方式即用：首启自动取密钥（无感），此后 llm 按请求原生读取凭据；密钥不进安装包、不在界面出现。",
+  "whyNotSmaller": "三块可独立验收且 D2 依赖 D1 响应格式、D3 依赖 D2；缺一不构成\"双击即用\"最小闭环。"
+}

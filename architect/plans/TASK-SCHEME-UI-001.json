@@ -1,0 +1,220 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "scheme-catalog.client.spec.ts 全绿",
+      "id": "AC-1",
+      "layer": "L1",
+      "scenario": "价格推导纯函数：4+网药=3.8w、3+单细胞=3.8w（2.8+1）、5+双疾病=5.8w（4.8+1）、10+转录组=9.8w；文件名显式 2.8w/4.8w 优先于推导；46 份真实模板全部解析成功（无静默兜底）"
+    },
+    {
+      "evidence": "scheme-catalog.client.spec.ts 全绿",
+      "id": "AC-2",
+      "layer": "L1",
+      "scenario": "组合匹配纯函数：选「转录组+单细胞」时，恰好该组合的模板排在包含该组合的模板之前；活动开关只留 14DAY 组；关键词搜索与组合过滤叠加生效；预算 4.8 时 3.8w 标可加量、4.8w 标预算内、5.8w 标超预算不建议"
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 全绿（含 fetch 零调用断言）",
+      "id": "AC-3",
+      "layer": "L2",
+      "scenario": "三段式流程行为：一级表单选组合开弹窗 → 弹窗选定卡片 → 二级表单呈现身份卡与三组标记；模板含 {{疾病}} 时带入一级表单的疾病值；「重选模板」返回且表单选择保留；全程无 fetch、无 form、生成按钮禁用且原因就近展示"
+    },
+    {
+      "evidence": "verify-client-ui-i18n 无 scheme 相关报错；双语 spec 断言通过",
+      "id": "AC-4",
+      "layer": "L2",
+      "scenario": "双语文案：en 与 zh 字典下三屏所有文案（含 aria 名、占位提示、徽标、空态）均经 t 函数渲染，无硬编码"
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 中原有一致性用例保留并通过",
+      "id": "AC-5",
+      "layer": "L2",
+      "scenario": "数据一致性：scheme-manifest.generated.ts 与 assets/scheme/manifest.json 的逐条一致性测试保持存在且通过（本任务不重新生成、不修改数据）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "实现 scheme-catalog.ts：46 份真实模板逐份可解析的纯函数层",
+      "dependsOn": [],
+      "evidence": "tests/scheme-catalog.client.spec.ts 通过且该文件 100% 覆盖",
+      "id": "A1",
+      "owner": "impl-scheme-ui"
+    },
+    {
+      "action": "重写 SchemeWorkspace.tsx 三视图（筛选表单/弹窗/占位表单），保持零提交零请求",
+      "dependsOn": [
+        "A1"
+      ],
+      "evidence": "tests/scheme-workspace.client.spec.tsx 通过",
+      "id": "A2",
+      "owner": "impl-scheme-ui"
+    },
+    {
+      "action": "重写 SchemeWorkspace.module.css：全部走 --dsw-* 语义令牌，无字面颜色",
+      "dependsOn": [
+        "A2"
+      ],
+      "evidence": "样式中无字面颜色值",
+      "id": "A3",
+      "owner": "impl-scheme-ui"
+    },
+    {
+      "action": "locales.ts 更换 scheme.* 文案（en+zh 双字典），index.ts 导出对齐",
+      "dependsOn": [
+        "A2"
+      ],
+      "evidence": "verify-client-ui-i18n 通过",
+      "id": "A4",
+      "owner": "impl-scheme-ui"
+    },
+    {
+      "action": "重写/新增测试：保留 manifest 一致性用例，覆盖三屏行为与纯函数",
+      "dependsOn": [
+        "A1",
+        "A2"
+      ],
+      "evidence": "pnpm run test:gui 通过",
+      "id": "A5",
+      "owner": "impl-scheme-ui"
+    },
+    {
+      "action": "更新 README 三件套（方案设计模块段落）与 Agent Note 三件套",
+      "dependsOn": [
+        "A5"
+      ],
+      "evidence": "doc-sync 相关检查无新增报错",
+      "id": "A6",
+      "owner": "impl-scheme-ui"
+    },
+    {
+      "action": "运行门禁：pnpm run test:gui、typecheck、verify-client-ui-i18n",
+      "dependsOn": [
+        "A6"
+      ],
+      "evidence": "三条命令输出",
+      "id": "A7",
+      "owner": "impl-scheme-ui"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 5,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/src/client/scheme-catalog.ts",
+      "purpose": "纯函数层：模板条目 → 目录 facet（模块集合/肿瘤面/档位/价格推导/活动/展示标题/方法标签）、组合匹配（恰好优先、超集靠后）、活动与关键词过滤、预算三态判定。价格规则：N+ → (N−0.2)w，文件名含单细胞或双疾病 +1.0w，显式 X.Xw 优先"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.tsx",
+      "purpose": "三视图重写：一级筛选表单（疾病/7 个模块芯片/14DAY 活动开关/适配搜索/预算数字输入）→ 弹窗选模板（价格、预算徽标、超预算置灰不删）→ 二级占位表单（身份卡、疾病带入 {{疾病}}、三组标记、元信息与 AI 组折叠、生成按钮禁用）。全部本地 state，无请求无提交"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.module.css",
+      "purpose": "三视图样式，仅用 --dsw-* 语义令牌与本包 taolu 专属令牌，无字面颜色"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "scheme.* 文案整体更换（en+zh 双字典），含 aria 名、占位提示、徽标文案、空态"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "导出对齐：SchemeGroup 类型随旧布局下线，保留 SchemeWorkspaceProps 等仍存在的导出"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/tests/scheme-catalog.client.spec.ts",
+      "purpose": "纯函数规格：46 份真实模板逐份解析断言 + 合成条目边界（价格规则/组合匹配/预算三态/搜索）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/tests/scheme-workspace.client.spec.tsx",
+      "purpose": "三屏行为规格重写；保留 manifest 与生成数据一致性用例；保留零提交零请求（fetch 计数、无 form）断言"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "方案设计模块段落改为新流程描述（英）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "方案设计模块段落改为新流程描述（中）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "README 双语配对映射同步"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-ui",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-design-guided-template-flow.md",
+      "purpose": "Agent Note（英）：决策与依据（用户确认的字段映射、价格规则来源、空逻辑闸口延后）"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-ui",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-design-guided-template-flow.zh.md",
+      "purpose": "Agent Note（中）"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-ui",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-design-guided-template-flow.i18n.yaml",
+      "purpose": "Agent Note 双语配对"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "架构师自审通过（2026-10-08）：①计划本身经用户六轮逐项拍板（字段映射、级联顺序、预算语义、价格规则、空逻辑闸口延后、数据源=assets/scheme 已录入模板），渲染稿获用户“符合预期”确认，复审证据充分；②价格规则 N+→(N−0.2)w 与单细胞/双疾病+1w 已用飞书在售目录交叉验证（泛癌单细胞 6.8–10.8w = 6+至11+ 加 1w）；③文件账本经代码实测：SchemeWorkspace 仅被本包 index.ts 组装，测试唯一导入方，改动面闭合；④行为边界（零校验/零保存/零提交/零生成）写入验收场景 AC-3，fetch 计数断言保留。"
+  },
+  "smallestAlternative": "只改 CSS 美化现有双栏布局，不动信息架构。",
+  "stopConditions": [
+    "46 份真实模板中出现无法按规则解析档位/价格的文件名 → 停止并逐条报告，不静默兜底",
+    "需要改动 assets/scheme/**（manifest.json 或 docx）或重新生成 scheme-manifest.generated.ts → 停止并上报",
+    "需要模型调用、持久化产物、会话事件、调度器或新公共接口 → 停止并重新规划",
+    "发现其余五个兄弟页面必须跟随改版才能保持一致 → 停止并上报（本任务只改 scheme 页）",
+    "实现中发现行为边界被要求突破（保存/提交/生成）→ 停止并上报"
+  ],
+  "taskId": "TASK-SCHEME-UI-001",
+  "title": "方案设计模块改为\"筛选→选模板→填内容\"三段式引导流",
+  "userConfirmation": "2026-10-08 用户逐项确认：①交付形式先静态稿后真代码；②视觉沿用现有令牌精修；③流程为一级表单筛+选、二级表单填；④字段为疾病/套路大类(组合即大类)/活动/适配/预算；⑤价格规则 N+→(N−0.2)w、单细胞双疾病+1w；⑥数据源用 assets/scheme 已录入模板；⑦渲染稿\"符合预期\"；⑧走 A 完整落地。",
+  "userQuestion": "方案设计微SaaS界面不好看，出一版UI渲染图；讨论后确认为信息架构重组并落地真代码",
+  "userVisibleResult": "方案设计页从\"模板列表+详情双栏\"改为三段式：一级表单（研究疾病 / 套路大类模块芯片多选·组合即大类 / 14DAY 活动开关 / 适配套路搜索 / 预算数字输入W）→ 弹窗选模板（卡片带推导价格与预算三态徽标，超预算置灰不删）→ 二级表单（模板身份卡、疾病带入、三组标记、元信息折叠）。行为边界不变：不校验、不保存、不提交、不生成。",
+  "whyNotSmaller": "用户明确否决纯美化（\"只是简单的UI渲染优化则不是我的需求\"）；新流程是数据驱动的筛选与选择，半改无法呈现已确认的渲染稿。"
+}

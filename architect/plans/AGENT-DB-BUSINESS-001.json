@@ -1,0 +1,117 @@
+{
+  "taskId": "AGENT-DB-BUSINESS-001",
+  "title": "真实业务问句到双库查询结果的隔离Agent验收",
+  "intentType": "production",
+  "userQuestion": "就沿用MIMIC住院人群及FAERS药物报告这两条业务问题验收吗？",
+  "userConfirmation": "用户在回到业务主线后回复“继续”；随后ask_user_question(agent-business-acceptance)展示M1→M2→M3、文件范围及不改生产边界，用户实际选择“按这两条执行（推荐）”。",
+  "userVisibleResult": "交付两段真实模型问答、实际工具调用参数和数据返回证据，区分Agent适配正确与业务数据实际取得，不继续SQL调优。",
+  "smallestAlternative": "继续手工调用HTTP接口传参数",
+  "whyNotSmaller": "手工调用只能证明后端可用，不能证明真实Agent会选库、提取条件和解释结果。需要一个可复用的隔离真实模型验收脚本。",
+  "roadmap": {
+    "goal": "验证自然语言业务问题能由Agent转成正确的MIMIC/FAERS工具调用并交付可信回答",
+    "milestones": [
+      {
+        "id": "M1",
+        "userVisibleResult": "Agent仅获MIMIC/FAERS两工具，正确形成自然语言条件对应的调用"
+      },
+      {
+        "id": "M2",
+        "userVisibleResult": "实际查询现有数据服务，成功返回或明确失败，不编造数据"
+      },
+      {
+        "id": "M3",
+        "userVisibleResult": "展示两段实际回答与调用证据并清理测试会话"
+      }
+    ]
+  },
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "owner": "impl-agent-business",
+      "action": "顺序实现单文件opt-in真实Agent探针；仅私有TEMP profile/preset，原文复用两业务row，native工具呈现与执行器白名单；先做无模型加载检查",
+      "dependsOn": [],
+      "evidence": "pnpm exec vitest run packages/bundle/taolu-web/tests/agent-db-business-probe.spec.ts；未opt-in只证明加载/默认跳过，不冒称业务通过"
+    },
+    {
+      "id": "A2",
+      "owner": "architect",
+      "action": "依赖A1；用现有模型进程凭据及本机网关，后台异步执行两条真实业务问句，模型/工具执行器记录实际参数和结果，8分钟预算后清理",
+      "dependsOn": [
+        "A1"
+      ],
+      "evidence": "opt-in Vitest真实运行、独立TEMP证据摘要、最终回答和工具结果；无SQL基准重复或生产改动"
+    },
+    {
+      "id": "A3",
+      "owner": "architect",
+      "action": "依赖A2；整理业务报告与导航、核实scope与清理、区分通过/失败/未验证后交付",
+      "dependsOn": [
+        "A2"
+      ],
+      "evidence": "业务报告回读、执行证据、scope结果、无遗留测试作业"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/bundle/taolu-web/tests/agent-db-business-probe.spec.ts",
+      "operation": "add",
+      "kind": "test",
+      "owner": "impl-agent-business",
+      "purpose": "opt-in真实taolu profile/Loader+私有双库preset+真实模型和业务工具，不改生产；测试runtime仅创建自己拥有的TEMP home/preset/evidence并清理home，会保留摘要供根会话读"
+    },
+    {
+      "path": "architect/audits/AGENT-DB-BUSINESS-REPORT.md",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "两条业务问句、实际工具参数/结果、最终回答、验收及缺口"
+    },
+    {
+      "path": "architect/codemap.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "记录新验收入口与已确认的native/执行器保护/生命周期点位，仅追加本任务导航，保留其他会话变更"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 0,
+    "writingAgents": 2,
+    "newPublicInterfaces": 0,
+    "newBusinessStates": 0,
+    "newPersistentArtifacts": 2,
+    "newModelCalls": 8,
+    "newSchedulers": 0
+  },
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "M1：真实Agent从自然问句调用正确业务工具；MIMIC hospital+age18/65，FAERS drug+SEMAGLUTIDE+Female+age18/65；没有提示JSON或强制tool_choice",
+      "evidence": "真实执行器事件记录name/arguments，不能以模型文本或代码字符串推断调用"
+    },
+    {
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "M2/M3：真实数据返回及最终回答一致；失败如实说明，不把超时当零匹配。两库业务均成功才称完整业务通过；缺失数据单列",
+      "evidence": "完整受限结果摘要与两段最终回答、数据获取与Agent适配分开判定"
+    },
+    {
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "仅两个native工具可执行，无文件/终端能力；隔离DSH_HOME，不读取个人凭据，secret不入证据；8分钟deadline停止并await handle/ctx清理",
+      "evidence": "工具目录断言与guard、TEMP证据、清理记录、无密钥输出"
+    }
+  ],
+  "stopConditions": [
+    "需要改业务代码/SQL/数据库对象/预设/依赖或重启现有服务时停止报告",
+    "工具白名单/隔离home不成立，或密钥可能进入输出时停止",
+    "整体8分钟到期或无法清理时停止并报告，不偷偷延长业务超时",
+    "原数据源失败不冒称成功；默认skip或缺key不能算真实业务验收通过"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "复用编码员只读复审100648de-5f3e-4887-967b-dbbfe123d5e3",
+    "summary": "真实复审accepted；采纳scope级tools.presentAs(native)避免继承PTC传输与执行白名单冲突；两行原文复用、TEMP隔离、tools/result真执行证据与handle.dispose清理均认可；尚未写代码或调用模型。"
+  }
+}

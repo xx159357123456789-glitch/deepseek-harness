@@ -1,0 +1,246 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "pnpm vitest run scripts/gen-phenotype-manifest.client.spec.ts 全绿",
+      "id": "ACC-1",
+      "layer": "L1",
+      "scenario": "生成器 spec 全绿：两投影逐条一致、黄金比对、幂等（两次重读重序列化+磁盘回读）、null 表头跳过（single 18 处/multi 列 10）、multi 表 grade=null/tumorOnly=false 取舍断言、rowCount 不做恰等断言、spec import 生成物（coverage 纪律）"
+    },
+    {
+      "evidence": "pnpm vitest run packages/client/ui-taolu-research 全绿",
+      "id": "ACC-2",
+      "layer": "L2",
+      "scenario": "页面 spec 全绿：排除规则逐条（命中排除/0 禁推排除/非肿瘤方向排除肿瘤专属/toggle 只显肿瘤专属且 multi 下空态）、排序（single 按 grade A→E→空、multi 按名称）、核对与一键调研提交文本恰等断言、composerBusy 禁用、Panel 层渲染（coverage 不假红）"
+    },
+    {
+      "evidence": "diff 两文件排除 :3/:9 后为空；pnpm run test:gui 全绿",
+      "id": "ACC-3",
+      "layer": "L3",
+      "scenario": "技能双写同步：正本与副本 diff 排除已知的 :3/:9 两行后为空；browser-plugin spec 不破（phenotype.title 键与文案保留）；test:gui 全绿（存量红除外并列明）"
+    },
+    {
+      "evidence": "pnpm run test:docs 本卡相关门全绿；verify-translation-pairing 本卡四对一致",
+      "id": "ACC-4",
+      "layer": "L3",
+      "scenario": "文档门绿：ui-taolu-research README 双语改写 + 配对重录；旧 Agent Note 三件套 in-place 改写（page-only 零提交事实→初筛工作台）后 note-format 门绿"
+    },
+    {
+      "evidence": "tsc -b 两包 + tsconfig.client.json 面 exit 0；oxlint 无新错误类别",
+      "id": "ACC-5",
+      "layer": "L4",
+      "scenario": "构建面：tsconfig.client.json include 生成器后 typecheck 绿；无 /client 新增值导出；git status 改动仅限账本 18 项"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "生成器 spec 先行：scripts/gen-phenotype-manifest.client.spec.ts——读仓库内快照，钉两投影逐条一致、黄金比对（指名表型的字段逐项）、幂等、null 表头跳过、multi 取舍（grade=null/tumorOnly=false）、rowCount 不恰等；import 生成物（coverage 纪律）；先跑一次保留失败输出",
+      "evidence": "spec 先红输出 + scripts/gen-phenotype-manifest.client.spec.ts 落盘",
+      "id": "A1",
+      "owner": "implementer"
+    },
+    {
+      "action": "实现 scripts/gen-phenotype-manifest.ts：零新依赖（node:fs）；读 single/multi 两个 JSON；跳过 null 表头列；疾病词典=列号→主名（保留原样含等级前缀）+别名（按 、/ \\ 三种分隔符拆分）+tumor 启发式标记（癌/瘤/白血病/淋巴瘤/肉瘤/黑色素瘤等关键词，JSDoc 写明启发式限制）；表型条目 single 带 grade/tumorOnly、multi 钉 grade=null/tumorOnly=false（快照不携带预筛元信息）；doneAt=非空疾病列号数组（√/序号/0 一律视为已做/禁推，不携带原值）；行数取 rows.length 不取 rowCount；导出纯函数供 spec；一次运行写 assets/taolu/phenotypes/manifest.json（人读）+ phenotype-manifest.generated.ts（常量名钉死 PHENOTYPE_MANIFEST、文件头 JSDoc 带重生成命令）",
+      "evidence": "pnpm vitest run scripts/gen-phenotype-manifest.client.spec.ts 转绿；两投影落盘",
+      "id": "A2",
+      "owner": "implementer"
+    },
+    {
+      "action": "页面重写：PhenotypeWorkspace.tsx 拆 Panel 层（PhenotypeResearchPanel 照 CohortResearchPanel 机制：PropsRuntime 供 useInput/inputActions，composerIsFree 复用 TaoluResearchPanel 导出，inputActions.setDraft+submit）+ 纯初筛函数（疾病匹配=词典别名含搜索词；排除=doneAt∩目标列集非空；目标列集全非肿瘤列则排除肿瘤专属，toggle 开则只显肿瘤专属（multi 下空态有文案）；排序=single grade A→E→空、multi 名称序；无分页全量渲染）+ 极简行（仅表型名+核对按钮）+ 筛选条一键调研主按钮；提交文本钉死：核对=请核对表型「{name}」在「{disease}」方向的可推荐性（查重核实），并给出推荐理由。一键调研=请对「{disease}」方向当前可推荐的全部表型做一键调研：逐一核对查重并给出推荐理由。候选清单（共 {n} 条）：{逐条名字}；css 更新；locales 双语替换 phenotype.* 键（旧说明页键删除，phenotype.title 键与文案必须保留——browser-plugin spec 恰等断言）；index.ts 注册改 Panel 层 + 头注释 five pages submit 计数更新；tsconfig.client.json include 生成器（照 :35 先例）",
+      "evidence": "六文件 diff + tsc -b packages/client/ui-taolu-research exit 0",
+      "id": "A3",
+      "owner": "implementer"
+    },
+    {
+      "action": "页面 spec 重写：tests/phenotype-workspace.client.spec.tsx——排除规则逐条（命中/0 禁推/肿瘤方向/toggle 空态）、排序、提交文本恰等、composerBusy 禁用、Panel 层渲染覆盖（照 cohort spec 先例）；旧的零提交断言随重写移除（页面已变提交型）",
+      "evidence": "pnpm vitest run packages/client/ui-taolu-research 全绿",
+      "id": "A4",
+      "owner": "implementer"
+    },
+    {
+      "action": "技能双写：正本 assets/taolu/skills/phenotype-recommendation.md 补「工作台入口」章节（核对=查重核实结论+推荐理由压缩五段式；一键调研=逐条核对+压缩理由+排序；第三步文献核实纪律不变）；副本 .agents/skills/phenotype-recommendation/SKILL.md 同步（除 :3 description 与 :9 副本说明两行已知差异外逐字相同）",
+      "evidence": "diff 两文件排除 :3/:9 后为空",
+      "id": "A5",
+      "owner": "implementer"
+    },
+    {
+      "action": "文档：ui-taolu-research README 双语「表型推荐」小节改写（说明页→初筛工作台+两入口）+ README.i18n.yaml 重录；modules.ts 的「call nothing」JSDoc 仍成立（无 Host 调用）确认不改",
+      "evidence": "verify-translation-pairing 一致 + pnpm run test:docs 本卡相关门绿",
+      "id": "A6",
+      "owner": "implementer"
+    },
+    {
+      "action": "旧 Agent Note 三件套 in-place 改写（2026-10-08-phenotype-recommendation-module.{md,zh.md,i18n.yaml}）：「page-only 零提交」事实改为初筛工作台形态，配对重录；验收复核各门",
+      "evidence": "note-format 门绿 + pairing 一致 + test:gui/typecheck/lint 收尾",
+      "id": "A7",
+      "owner": "lead"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 8,
+    "writingAgents": 2
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "scripts/gen-phenotype-manifest.ts",
+      "purpose": "快照→清单生成器：null 表头跳过、别名三分隔符拆分、肿瘤启发式、multi 无等级取舍、双投影输出"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "scripts/gen-phenotype-manifest.client.spec.ts",
+      "purpose": "生成器 spec（client-face、import 生成物、黄金比对、幂等、multi 取舍断言）"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/phenotype-manifest.generated.ts",
+      "purpose": "客户端清单模块（常量名 PHENOTYPE_MANIFEST）"
+    },
+    {
+      "kind": "generated",
+      "operation": "add",
+      "owner": "implementer",
+      "path": "assets/taolu/phenotypes/manifest.json",
+      "purpose": "人读清单投影"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/PhenotypeWorkspace.tsx",
+      "purpose": "重写为初筛工作台：Panel 层 + 纯初筛函数 + 极简行 + 核对/一键调研两提交入口"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/PhenotypeWorkspace.module.css",
+      "purpose": "初筛页样式"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "phenotype.* 键双语替换（旧说明页键删、phenotype.title 保留）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "phenotype 注册改 Panel 层 + 头注释提交型页计数"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/tests/phenotype-workspace.client.spec.tsx",
+      "purpose": "重写：排除规则/排序/提交文本/composerBusy/Panel 层覆盖"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "assets/taolu/skills/phenotype-recommendation.md",
+      "purpose": "技能正本补「工作台入口」章节（核对/一键调研应答规程）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": ".agents/skills/phenotype-recommendation/SKILL.md",
+      "purpose": "副本同步（除 :3/:9 两行已知差异外逐字相同）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "表型推荐小节改写为初筛工作台"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "同上中文面"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "配对重录"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "implementer",
+      "path": "tsconfig.client.json",
+      "purpose": "include 生成器一行（照 :35 gen-scheme-manifest 先例）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "lead",
+      "path": ".agents/notes/implemented/feature/2026-10-08-phenotype-recommendation-module.md",
+      "purpose": "旧 note in-place 改写：page-only 零提交事实→初筛工作台（同 PR 同步规则）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "lead",
+      "path": ".agents/notes/implemented/feature/2026-10-08-phenotype-recommendation-module.zh.md",
+      "purpose": "同上中文面"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "lead",
+      "path": ".agents/notes/implemented/feature/2026-10-08-phenotype-recommendation-module.i18n.yaml",
+      "purpose": "配对重录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "findingsAddressed": [
+      "D 偏差1（硬）：multi.json 无 grade/tumorOnly 列 → 计划钉死 multi 条目 grade=null/tumorOnly=false 并写明理由；toggle 在 multi 下空态有文案；排序 multi 按名称",
+      "D 偏差2（硬）：null 表头两处都有（single 18 处、multi 列 10）→ 生成器行为写明两文件都跳过，修正计划里错误的位置记忆",
+      "F（硬）：旧 Agent Note 三件套同步 → 入账本 16-18 项、owner=lead、基线 allow 覆盖",
+      "轻量1：别名分隔符 、/ \\ 三种写明",
+      "轻量2：主名保留原样含等级前缀（匹配不受前缀影响）",
+      "轻量3：multi rowCount 213≠rows 211，禁恰等断言、取 rows.length",
+      "轻量4：phenotype.title 键与文案保留（browser-plugin spec 恰等保护）钉入 A3",
+      "轻量5：双写验证=diff 排除 :3/:9 两行，钉入 ACC-3"
+    ],
+    "reviewer": "独立只读复审 subagent（2026-10-08，首版 rejected 报告）",
+    "status": "accepted",
+    "summary": "首版两处硬伤（multi 数据缺口、旧 note 无归属）+ 五个轻量项已全部钉入修订版：数据取舍写死、生成器行为写全、账本扩至 18 项含 lead 所属 note 三件套。复审确认计划主体（提交路径/生成器先例/账本其余）成立，修订后可执行。"
+  },
+  "smallestAlternative": "不加一键调研、只做每行核对——用户明确指令两个功能都要（核对带推荐理由 + 一键调研单独做），不可再减。",
+  "stopConditions": [
+    "需要新 Host 端点/工具/网关路由（页面必须纯 composer 提交，无服务端）——停止并报告",
+    "需要改 packages/client/ui-taolu-research/src/client/modules.ts、packages/taolu/module-selection 或任何账本外文件——停止并报告",
+    "快照 assets/taolu/phenotypes/data/*.json 需要改动（生成器只读）——停止并报告",
+    "需要新增 ui-taolu-research /client 入口公共值导出（PHENOTYPE_MANIFEST 仅供 src/client 内部与生成器 spec import）——停止并报告",
+    "一键调研候选全量清单入指令导致超 composer 或模型上下文上限（实测 >200 条时）——停止并报告，改为分页调研设计另行确认",
+    "并发写入者（分组迁移等并行任务）覆盖了本卡账本文件且无法按「先读后改」叠加——停止并报告"
+  ],
+  "taskId": "PHENO-WORKBENCH-001",
+  "title": "表型推荐初筛工作台（快照清单生成器 + 极简初筛页 + 核对/一键调研会话入口 + 技能规程）",
+  "userConfirmation": "四轮 mockup 迭代确认：v4 形态（.artifacts/phenotype-ui-mockup-v4.png）用户认可；明确指令三条：①底部说明去除 ②初筛只放阳性结果（目标疾病已做过的重复项不进列表）③卡片只要表型名；随后追加：核对按钮点击后不仅核对查重还要出推荐理由、一键调研（批量核对+推荐理由）单独做一个功能。用户指令「开工前生成架构师计划」。",
+  "userQuestion": "表型推荐模块的页面从纯说明页升级为可操作的初筛工作台：按疾病搜出「没做过、可推荐」的表型候选，单条可核对（查重+推荐理由），可一键调研全部候选。",
+  "userVisibleResult": "表型推荐页变为初筛工作台：疾病关键词搜索 + 单/多表型切换 + 只看肿瘤专属 toggle + 极简候选列表（每行仅表型名）+ 每行「核对」按钮（送会话：查重核实+推荐理由）+ 筛选条「一键调研」主按钮（送会话：当前候选批量核对+推荐理由）。初筛只列阳性：目标疾病有查重命中（√/登记序号/0 禁推）的表型一律排除；非肿瘤方向排除肿瘤专属。数据来自飞书查重快照的构建期清单，页面零服务端。",
+  "whyNotSmaller": "更小的形态（继续保留说明页/只做浏览不做核对入口）已被用户明确否定（'还是没有改呀'）；一键调研是用户点名要的第二个功能，砍掉即不满足需求。生成器+清单是页面读数的唯一轻量路径（快照 2MB 原始 JSON 直接打包不可行，且只需要精简字段）。"
+}

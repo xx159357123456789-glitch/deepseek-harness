@@ -559,14 +559,17 @@ export class MimicReadonlyPgClient {
   }
 
   private async authenticateScram(signal: AbortSignal, socket: MimicSocket, authPayload: Buffer): Promise<void> {
+    // The mechanism list is a cstring sequence that runs to the payload's end,
+    // a NUL closing each name and one closing the list: a real server sends
+    // exactly `SCRAM-SHA-256\0\0`. There is no count prefix.
     const mechanismsPayload = authPayload.subarray(4)
-    const count = mechanismsPayload.length >= 4 ? mechanismsPayload.readUInt32BE(0) : 0
     const mechanisms: string[] = []
-    let offset = 4
-    for (let index = 0; index < count; index += 1) {
+    let offset = 0
+    while (offset < mechanismsPayload.length) {
       const end = mechanismsPayload.indexOf(0, offset)
       if (end < 0) throw configurationError('the SCRAM mechanism list is malformed')
-      mechanisms.push(mechanismsPayload.subarray(offset, end).toString('utf8'))
+      const name = mechanismsPayload.subarray(offset, end).toString('utf8')
+      if (name !== '') mechanisms.push(name)
       offset = end + 1
     }
     if (!mechanisms.includes(SCRAM_MECHANISM)) {
@@ -767,7 +770,9 @@ function toPgTextArray(values: readonly unknown[]): string {
 
 /** Encodes the Describe step over the unnamed portal. */
 export function encodeDescribePortalMessage(): Buffer {
-  return frame('D', [cstring('P'), cstring('')])
+  // The kind byte is one raw byte, not a cstring: `cstring('P')` would leave a
+  // stray NUL the server reports as 08P01 "invalid message format".
+  return frame('D', [Buffer.from('P', 'latin1'), cstring('')])
 }
 
 /** Encodes the Execute step over the unnamed portal, unlimited rows. */

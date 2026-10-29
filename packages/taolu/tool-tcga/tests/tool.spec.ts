@@ -36,6 +36,13 @@ const DECLARATIONS: TaoluTcgaDeclarations = {
   privacyClassification: PRIVACY_CLASSIFICATION_STATEMENT,
 }
 
+/**
+ * The privacy classification the user confirmed on 2026-10-14, pinned
+ * verbatim so the shipped statement cannot drift from the ruling.
+ */
+const CONFIRMED_PRIVACY_CLASSIFICATION
+  = '受限（患者级临床数据）——去标识化公开临床摘要（条码、出生/死亡天数、生命状态、用药名）；允许入库存储；工具与界面只出文件级元数据与聚合计数，患者级行不出界面、不进报告、不外发。'
+
 /** Config for one tree; the reader resolves every path through it. */
 function configFor(tree: ClinicalTree): TaoluTcgaConfig {
   return { dataDir: tree.dataDir }
@@ -106,7 +113,7 @@ describe('the golden run (V1)', () => {
     expect(result.matchCount).toBe(result.sources.length)
     // 双声明随结果（§3），文本保留限定（§3 末条）
     expect(result.authorization).toBe(AUTHORIZATION_STATEMENT)
-    expect(result.privacyClassification).toBe(PRIVACY_CLASSIFICATION_STATEMENT)
+    expect(result.privacyClassification).toBe(CONFIRMED_PRIVACY_CLASSIFICATION)
     expect(result.conclusion).toContain('文件数不等于可行样本量')
   })
 
@@ -254,7 +261,7 @@ describe('presentation and rendering', () => {
     const result = await settle(tree, '乳腺癌')
     const text = renderTaoluTcgaResult(result)
     expect(text).toContain(AUTHORIZATION_STATEMENT)
-    expect(text).toContain(PRIVACY_CLASSIFICATION_STATEMENT)
+    expect(text).toContain(CONFIRMED_PRIVACY_CLASSIFICATION)
     expect(text).toContain('文件数不等于可行样本量')
   })
 })

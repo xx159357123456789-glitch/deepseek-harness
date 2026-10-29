@@ -146,20 +146,36 @@ describe('expansion', () => {
     expect(plan.query).toBe('("breast cancer"[Title/Abstract])')
   })
 
-  it('lets the curated entry override every proposal for that slot', () => {
+  it('keeps a model proposal for a curated slot instead of replacing it', () => {
     const plan = planOf({
       topic: '中医',
-      terms: [{ text: '中医', translated: 'wrong term', synonyms: ['also wrong'], meshTerms: ['Wrong MeSH'] }],
+      terms: [{ text: '中医', translated: 'Traditional Chinese medicine', synonyms: ['Chinese herbal medicine'], meshTerms: ['Medicine, Chinese Traditional'] }],
       relations: [],
       omit: [],
     })
     expect(plan.slots[0]).toEqual({
       term: '中医',
-      translated: 'Traditional Chinese Medicine',
-      expansions: ['Traditional Chinese Medicine', 'Chinese medicine', 'TCM', 'Medicine, Chinese Traditional'],
+      translated: 'Traditional Chinese medicine',
+      expansions: ['Traditional Chinese medicine', 'Chinese herbal medicine', 'Medicine, Chinese Traditional'],
       resolution: 'resolved',
     })
-    expect(plan.query).toBe('("Traditional Chinese Medicine"[Title/Abstract] OR "Chinese medicine"[Title/Abstract] OR "TCM"[Title/Abstract] OR "Medicine, Chinese Traditional"[Title/Abstract])')
+    expect(plan.query).toBe('("Traditional Chinese medicine"[Title/Abstract] OR "Chinese herbal medicine"[Title/Abstract] OR "Medicine, Chinese Traditional"[Title/Abstract])')
+  })
+
+  it('falls back to an existing v1 entry only when no English proposal is available', () => {
+    const plan = planOf({ topic: '中医', terms: [{ text: '中医', translated: '中医' }], relations: [], omit: [] })
+    expect(plan.slots[0]?.expansions).toEqual(['Traditional Chinese Medicine', 'Chinese medicine', 'TCM', 'Medicine, Chinese Traditional'])
+  })
+
+  it('keeps a rare compound slot specific and deduplicates its English candidates', () => {
+    const plan = planOf({
+      topic: '肌骨超声',
+      terms: [{ text: '肌骨超声', translated: 'Musculoskeletal Ultrasound', synonyms: ['musculoskeletal ultrasound', 'Musculoskeletal Sonography'], meshTerms: ['Musculoskeletal Ultrasonography'] }],
+      relations: [],
+      omit: [],
+    })
+    expect(plan.slots[0]?.expansions).toEqual(['Musculoskeletal Ultrasound', 'Musculoskeletal Sonography', 'Musculoskeletal Ultrasonography'])
+    expect(plan.query).toBe('("Musculoskeletal Ultrasound"[Title/Abstract] OR "Musculoskeletal Sonography"[Title/Abstract] OR "Musculoskeletal Ultrasonography"[Title/Abstract])')
   })
 
   it('uses the model proposal when no curated entry covers the slot', () => {
@@ -176,10 +192,15 @@ describe('expansion', () => {
     expect(plan.query).toBeNull()
   })
 
-  it('drops Han text from a slot that also carries an English term', () => {
-    const plan = planOf({ topic: '医用大麻', terms: [{ text: '医用大麻', translated: 'Medical cannabis' }], relations: [], omit: [] })
-    expect(plan.slots[0]?.expansions).toEqual(['Medical cannabis'])
-    expect(plan.slots[0]?.resolution).toBe('resolved')
+  it('drops Han candidates while retaining an English proposal without adding curated terms', () => {
+    const plan = planOf({
+      topic: '中医',
+      terms: [{ text: '中医', translated: '中医', synonyms: ['Traditional Chinese medicine', '中药'] }],
+      relations: [],
+      omit: [],
+    })
+    expect(plan.slots[0]).toEqual({ term: '中医', translated: null, expansions: ['Traditional Chinese medicine'], resolution: 'resolved' })
+    expect(plan.query).toBe('("Traditional Chinese medicine"[Title/Abstract])')
   })
 
   it('refuses the whole plan when a Han topic resolves to one slot that contributes nothing', () => {
@@ -324,6 +345,21 @@ describe('expression assembly', () => {
       + ' OR ("Liver cancer"[Title/Abstract]))'
       + ' AND ("Traditional Chinese Medicine"[Title/Abstract] OR "Chinese medicine"[Title/Abstract] OR "TCM"[Title/Abstract] OR "Medicine, Chinese Traditional"[Title/Abstract]))',
     )
+  })
+
+  it('assembles deduplicated slot proposals left-associatively', () => {
+    const plan = planOf({
+      topic: 'rare compound and disease',
+      terms: [
+        { text: '肌骨超声', translated: 'Musculoskeletal ultrasound', synonyms: ['musculoskeletal ultrasound'] },
+        { text: '罕见肌病', translated: 'Rare myopathy' },
+        { text: '中医', translated: 'Chinese medicine', meshTerms: ['chinese medicine'] },
+      ],
+      relations: ['AND', 'OR'],
+      omit: [],
+    })
+    expect(plan.slots.map(slot => slot.expansions)).toEqual([['Musculoskeletal ultrasound'], ['Rare myopathy'], ['Chinese medicine']])
+    expect(plan.query).toBe('((("Musculoskeletal ultrasound"[Title/Abstract]) AND ("Rare myopathy"[Title/Abstract])) OR ("Chinese medicine"[Title/Abstract]))')
   })
 
   it('leaves the whole expression unassembled while one slot is unresolved', () => {

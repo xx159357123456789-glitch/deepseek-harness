@@ -13,6 +13,7 @@ import type { TaoluResearchKey } from './locales.ts'
 export type TaoluModuleId =
   | 'gbd'
   | 'qa'
+  | 'phenotype'
   | 'bibliometrics'
   | 'network-pharmacology'
   | 'geo'
@@ -20,6 +21,7 @@ export type TaoluModuleId =
   | 'faers'
   | 'mr'
   | 'cohort-dictionary'
+  | 'nhanes'
   | 'scheme-design'
 
 /**
@@ -28,8 +30,8 @@ export type TaoluModuleId =
  * workbench registers itself.
  *
  * A page-only module needs no deployment input to be in place, so
- * `scheme-design` — which owns a page and calls nothing — is connected by the
- * same rule as the modules that name a tool.
+ * `scheme-design` and `phenotype` — which own a page and call nothing — are
+ * connected by the same rule as the modules that name a tool.
  */
 export type TaoluModuleAvailability = 'connected' | 'not_connected'
 
@@ -39,18 +41,17 @@ export type TaoluModuleAvailability = 'connected' | 'not_connected'
  * A group is a presentation axis over the registry rather than a second
  * capability vocabulary: it names what a reader is looking for, and it survives
  * a module being connected or pageless. The axis is not limited to research
- * directions — `design` lists the one module that drafts a scheme rather than
- * checking a research question.
+ * directions — `scheme` lists the modules that answer or draft a scheme rather
+ * than checking a research question, and `misc` holds what fits no other axis.
  */
-export type TaoluModuleGroup = 'feasibility' | 'evidence' | 'real-world' | 'mechanism' | 'design'
+export type TaoluModuleGroup = 'clinical' | 'omics' | 'scheme' | 'misc'
 
 /** The groups the palette lists, in the order it renders their headings. */
 export const TAOLU_MODULE_GROUPS: readonly TaoluModuleGroup[] = [
-  'feasibility',
-  'evidence',
-  'real-world',
-  'mechanism',
-  'design',
+  'clinical',
+  'omics',
+  'scheme',
+  'misc',
 ]
 
 /** One module as the navigator and the panel's tab strip present it. */
@@ -65,29 +66,33 @@ export interface TaoluModule {
  * Every module, in navigator order. Every entry here is connected and owns a
  * page: REQ-W3-005 shares the research modules with every entry, so each names
  * a Host capability a session can call, and each has a `taolu*` Session
- * projection whose key the workbench's own page folds. `scheme-design` is the
- * one entry that names no capability: it is a page this workbench registers
- * itself, and a standing page is in place without any deployment input. A
- * module that is not wired stays out of this list rather than masquerading as
- * connected: "not shipped yet" and "connected" are different facts.
+ * projection whose key the workbench's own page folds. `scheme-design` and
+ * `phenotype` are the entries that name no capability: each is a page this
+ * workbench registers itself, and a standing page is in place without any
+ * deployment input. A module that is not wired stays out of this list rather
+ * than masquerading as connected: "not shipped yet" and "connected" are
+ * different facts.
  */
 export const TAOLU_MODULES: readonly TaoluModule[] = [
-  { id: 'gbd', availability: 'connected', group: 'feasibility' },
-  { id: 'qa', availability: 'connected', group: 'evidence' },
-  { id: 'bibliometrics', availability: 'connected', group: 'evidence' },
-  { id: 'scheme-design', availability: 'connected', group: 'design' },
-  { id: 'network-pharmacology', availability: 'connected', group: 'mechanism' },
-  { id: 'geo', availability: 'connected', group: 'feasibility' },
-  { id: 'mimic', availability: 'connected', group: 'feasibility' },
-  { id: 'faers', availability: 'connected', group: 'real-world' },
-  { id: 'mr', availability: 'connected', group: 'mechanism' },
-  { id: 'cohort-dictionary', availability: 'connected', group: 'real-world' },
+  { id: 'gbd', availability: 'connected', group: 'clinical' },
+  { id: 'qa', availability: 'connected', group: 'scheme' },
+  { id: 'phenotype', availability: 'connected', group: 'scheme' },
+  { id: 'bibliometrics', availability: 'connected', group: 'misc' },
+  { id: 'scheme-design', availability: 'connected', group: 'scheme' },
+  { id: 'network-pharmacology', availability: 'connected', group: 'omics' },
+  { id: 'geo', availability: 'connected', group: 'omics' },
+  { id: 'mimic', availability: 'connected', group: 'clinical' },
+  { id: 'faers', availability: 'connected', group: 'clinical' },
+  { id: 'mr', availability: 'connected', group: 'omics' },
+  { id: 'cohort-dictionary', availability: 'connected', group: 'clinical' },
+  { id: 'nhanes', availability: 'connected', group: 'clinical' },
 ]
 
 /** Localized key naming each module wherever the registry is presented. */
 export const MODULE_LABEL_KEYS = {
   gbd: 'module.gbd',
   qa: 'module.qa',
+  phenotype: 'module.phenotype',
   bibliometrics: 'module.bibliometrics',
   'network-pharmacology': 'module.networkPharmacology',
   geo: 'module.geo',
@@ -95,6 +100,7 @@ export const MODULE_LABEL_KEYS = {
   faers: 'module.faers',
   mr: 'module.mr',
   'cohort-dictionary': 'module.cohortDictionary',
+  nhanes: 'module.nhanes',
   'scheme-design': 'module.schemeDesign',
 } as const satisfies Record<TaoluModuleId, TaoluResearchKey>
 
@@ -106,11 +112,10 @@ export const AVAILABILITY_LABEL_KEYS = {
 
 /** Localized key naming each palette group. */
 export const GROUP_LABEL_KEYS = {
-  feasibility: 'navigator.group.feasibility',
-  evidence: 'navigator.group.evidence',
-  'real-world': 'navigator.group.realWorld',
-  mechanism: 'navigator.group.mechanism',
-  design: 'navigator.group.design',
+  clinical: 'navigator.group.clinical',
+  omics: 'navigator.group.omics',
+  scheme: 'navigator.group.scheme',
+  misc: 'navigator.group.misc',
 } as const satisfies Record<TaoluModuleGroup, TaoluResearchKey>
 
 /**
@@ -122,6 +127,7 @@ export const GROUP_LABEL_KEYS = {
 export const MODULE_DESCRIPTION_KEYS = {
   gbd: 'module.gbd.desc',
   qa: 'module.qa.desc',
+  phenotype: 'module.phenotype.desc',
   bibliometrics: 'module.bibliometrics.desc',
   'network-pharmacology': 'module.networkPharmacology.desc',
   geo: 'module.geo.desc',
@@ -129,6 +135,7 @@ export const MODULE_DESCRIPTION_KEYS = {
   faers: 'module.faers.desc',
   mr: 'module.mr.desc',
   'cohort-dictionary': 'module.cohortDictionary.desc',
+  nhanes: 'module.nhanes.desc',
   'scheme-design': 'module.schemeDesign.desc',
 } as const satisfies Record<TaoluModuleId, TaoluResearchKey>
 
@@ -171,6 +178,9 @@ export const TAOLU_GEO_KIND = 'taolu-geo'
 /** This package's right-Sidebar page kind for the cohort-dictionary module. */
 export const TAOLU_COHORT_KIND = 'taolu-cohort-dictionary'
 
+/** This package's right-Sidebar page kind for the NHANES dictionary module. */
+export const TAOLU_NHANES_KIND = 'taolu-nhanes-dictionary'
+
 /** This package's right-Sidebar page kind for the MIMIC feasibility module. */
 export const TAOLU_MIMIC_KIND = 'taolu-mimic'
 
@@ -182,3 +192,6 @@ export const TAOLU_MR_KIND = 'taolu-mr'
 
 /** This package's right-Sidebar page kind for the network-pharmacology module. */
 export const TAOLU_NETWORK_PHARMACOLOGY_KIND = 'taolu-network-pharmacology'
+
+/** This package's right-Sidebar page kind for the phenotype-recommendation module. */
+export const TAOLU_PHENOTYPE_KIND = 'taolu-phenotype'

@@ -156,6 +156,7 @@ describe('FaersPostgresConnection.connect', () => {
 
   it('completes a SCRAM-SHA-256 exchange the server genuinely verifies', async () => {
     let serverFirst = ''
+    let clientFirstBare = ''
     let proofVerified: boolean | undefined
     const server = await listen({
       onStartup: socket => socket.write(authSasl(['SCRAM-SHA-256'])),
@@ -169,6 +170,7 @@ describe('FaersPostgresConnection.connect', () => {
           const length = body.readInt32BE(mechanismEnd + 1)
           const clientFirst = body.toString('utf8', mechanismEnd + 5, mechanismEnd + 5 + length)
           expect(clientFirst.startsWith('n,,n=,r=')).toBe(true)
+          clientFirstBare = clientFirst.slice(3)
           const built = scramServerFirst(clientFirst)
           serverFirst = built.serverFirst
           socket.write(authRequest(11, Buffer.from(serverFirst, 'utf8')))
@@ -178,7 +180,7 @@ describe('FaersPostgresConnection.connect', () => {
         if (finalFrame !== undefined && proofVerified === undefined) {
           const length = finalFrame.body.readInt32BE(0)
           const clientFinal = finalFrame.body.toString('utf8', 4, 4 + length)
-          const verification = scramVerifyServerSide(PASSWORD, serverFirst, clientFinal)
+          const verification = scramVerifyServerSide(PASSWORD, clientFirstBare, serverFirst, clientFinal)
           proofVerified = verification.proofValid
           socket.write(Buffer.concat([
             authRequest(12, Buffer.from(verification.serverFinal, 'utf8')),
@@ -663,6 +665,41 @@ describe('FaersPostgresConnection.query', () => {
     try {
       await connection.query('SELECT 1 WHERE $1 = $2', ['first value', 'second'])
       expect(boundValues).toEqual(['first value', 'second'])
+    } finally {
+      connection.close()
+    }
+  }, 10_000)
+
+  it('binds a null parameter as SQL NULL (length −1)', async () => {
+    let boundLengths: number[] = []
+    const server = await listen({
+      onMessages: (socket, frames) => {
+        const bind = frames.find(frame => frame.type === 'B')
+        if (bind !== undefined) {
+          const body = bind.body
+          let offset = 0
+          while (body.readUInt8(offset) !== 0) offset += 1
+          offset += 1
+          while (body.readUInt8(offset) !== 0) offset += 1
+          offset += 1 + 2
+          const count = body.readInt16BE(offset)
+          offset += 2
+          const lengths: number[] = []
+          for (let index = 0; index < count; index += 1) {
+            const length = body.readInt32BE(offset)
+            offset += 4 + Math.max(length, 0)
+            lengths.push(length)
+          }
+          boundLengths = lengths
+        }
+        socket.write(answerQuery(['n'], [['1']]))
+      },
+    })
+    const connection = await FaersPostgresConnection.connect(configFor(server), new AbortController().signal, 5_000)
+    try {
+      await connection.query('SELECT 1 WHERE $1 = $2', ['value', null])
+      expect(boundLengths[0]).toBe('value'.length)
+      expect(boundLengths[1]).toBe(-1)
     } finally {
       connection.close()
     }

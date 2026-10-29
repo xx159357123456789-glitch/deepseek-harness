@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The module command palette as a user sees it: where it renders, how the ten
- * registry modules are grouped and described, which rows open a page, what the
+ * The module command palette as a user sees it: where it renders, how the
+ * twelve registry modules are grouped and described, which rows open a page, what the
  * search keeps, the empty state, and the keyboard and focus model.
  *
  * Props are fed directly — no render machinery — so each case is one piece of
@@ -130,10 +130,12 @@ function navigatorProps(overrides: Partial<ModuleNavigatorProps> = {}): ModuleNa
   return {
     onOpenGbd: vi.fn(),
     onOpenQa: vi.fn(),
+    onOpenPhenotype: vi.fn(),
     onOpenLit: vi.fn(),
     onOpenScheme: vi.fn(),
     onOpenGeo: vi.fn(),
     onOpenCohortDictionary: vi.fn(),
+    onOpenNhanes: vi.fn(),
     onOpenMimic: vi.fn(),
     onOpenFaers: vi.fn(),
     onOpenMr: vi.fn(),
@@ -237,21 +239,20 @@ describe('ModulePicker', () => {
     expect(pickerCss).toMatch(/width: min\(760px, 100%\);/)
   })
 
-  it('lists every registry module in two columns under the five registry groups', () => {
+  it('lists every registry module in two columns under the four registry groups', () => {
     openPalette()
 
     expect(screen.getByText(en['navigator.picker.subtitle'])).toBeTruthy()
     expect(screen.getByRole('listbox', { name: en['navigator.picker'] })).toBeTruthy()
-    // Ten modules, each listed exactly once.
+    // Twelve modules, each listed exactly once.
     expect(screen.getAllByRole('option')).toHaveLength(TAOLU_MODULES.length)
-    // Five groups, in the registry's own order, each heading its own rows.
+    // Four groups, in the registry's own order, each heading its own rows.
     expect(groups().map(group => group[0])).toEqual(TAOLU_MODULE_GROUPS.map(group => en[GROUP_LABEL_KEYS[group]]))
     expect(groups()).toEqual([
-      ['Feasibility checks', 'GBD Database', 'GEO data', 'MIMIC feasibility'],
-      ['Evidence and literature', 'Scheme answers', 'Bibliometrics'],
-      ['Real-world data', 'FAERS signals', 'Cohort dictionaries'],
-      ['Mechanism and causality', 'Network pharmacology', 'Mendelian randomization'],
-      ['Scheme design', 'Scheme design'],
+      ['Clinical', 'GBD Database', 'MIMIC feasibility', 'FAERS signals', 'Cohort dictionaries', 'NHANES dictionary'],
+      ['Omics', 'Network pharmacology', 'GEO data', 'Mendelian randomization'],
+      ['Scheme', 'Scheme answers', 'Phenotype recommendation', 'Scheme design'],
+      ['Other', 'Bibliometrics'],
     ])
     // Two columns per group.
     expect(pickerCss).toMatch(/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
@@ -314,18 +315,20 @@ describe('ModulePicker', () => {
   it('opens the page of each module that owns one, and dismisses the palette', () => {
     const onOpenGbd = vi.fn()
     const onOpenQa = vi.fn()
+    const onOpenPhenotype = vi.fn()
     const onOpenLit = vi.fn()
     const onOpenScheme = vi.fn()
     const onOpenGeo = vi.fn()
     const onOpenCohortDictionary = vi.fn()
     render(<ModuleNavigator {...navigatorProps({
-      onOpenGbd, onOpenQa, onOpenLit, onOpenScheme, onOpenGeo, onOpenCohortDictionary,
+      onOpenGbd, onOpenQa, onOpenPhenotype, onOpenLit, onOpenScheme, onOpenGeo, onOpenCohortDictionary,
     })} />)
 
     fireEvent.click(trigger())
     fireEvent.click(row('GBD Database'))
     expect(onOpenGbd).toHaveBeenCalledExactlyOnceWith()
     expect(onOpenQa).not.toHaveBeenCalled()
+    expect(onOpenPhenotype).not.toHaveBeenCalled()
     expect(onOpenLit).not.toHaveBeenCalled()
     expect(onOpenScheme).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -408,6 +411,7 @@ describe('ModulePicker', () => {
           'scheme-design': () => {},
           geo: () => {},
           'cohort-dictionary': () => {},
+          nhanes: () => {},
         }}
         checked={TAOLU_MODULES.map(module => module.id)}
         disabled={false}
@@ -421,7 +425,7 @@ describe('ModulePicker', () => {
     )
 
     expect(screen.getAllByRole('option')).toHaveLength(TAOLU_MODULES.length)
-    for (const name of ['GBD Database', 'Scheme answers', 'Bibliometrics', 'Scheme design', 'GEO data', 'Cohort dictionaries']) {
+    for (const name of ['GBD Database', 'Scheme answers', 'Bibliometrics', 'Scheme design', 'GEO data', 'Cohort dictionaries', 'NHANES dictionary']) {
       expect(row(name).getAttribute('aria-disabled')).toBe('false')
     }
     for (const name of ['MIMIC feasibility', 'Network pharmacology', 'FAERS signals', 'Mendelian randomization']) {
@@ -496,29 +500,36 @@ describe('ModulePicker', () => {
     // ↓ from the default module lands on the next openable row of its own
     // direction; every registry row is openable, so the walk visits each in turn.
     fireEvent.keyDown(search(), { key: 'ArrowDown' })
-    expect(activeDescendant()).toBe('taolu-module-option-geo')
-    expect(row('GEO data').getAttribute('aria-selected')).toBe('true')
+    expect(activeDescendant()).toBe('taolu-module-option-mimic')
+    expect(row('MIMIC feasibility').getAttribute('aria-selected')).toBe('true')
     expect(row('MIMIC feasibility').getAttribute('aria-disabled')).toBe('false')
-    // The palette's own group is last, so ↑ wraps onto the scheme-design row the
-    // page-only module owns.
-    expect(row('Scheme design').getAttribute('aria-disabled')).toBe('false')
+    // The misc group is last, so ↑ wraps onto the bibliometrics row it holds.
+    expect(row('Bibliometrics').getAttribute('aria-disabled')).toBe('false')
     // Exactly one row is active at a time.
     expect(screen.getAllByRole('option').filter(option => option.getAttribute('aria-selected') === 'true'))
       .toHaveLength(1)
 
     fireEvent.keyDown(search(), { key: 'ArrowDown' })
-    expect(activeDescendant()).toBe('taolu-module-option-mimic')
+    expect(activeDescendant()).toBe('taolu-module-option-faers')
     fireEvent.keyDown(search(), { key: 'ArrowDown' })
-    expect(activeDescendant()).toBe('taolu-module-option-qa')
+    expect(activeDescendant()).toBe('taolu-module-option-cohort-dictionary')
+    fireEvent.keyDown(search(), { key: 'ArrowDown' })
+    expect(activeDescendant()).toBe('taolu-module-option-nhanes')
+    fireEvent.keyDown(search(), { key: 'ArrowDown' })
+    expect(activeDescendant()).toBe('taolu-module-option-network-pharmacology')
+    fireEvent.keyDown(search(), { key: 'ArrowUp' })
+    expect(activeDescendant()).toBe('taolu-module-option-nhanes')
+    fireEvent.keyDown(search(), { key: 'ArrowUp' })
+    expect(activeDescendant()).toBe('taolu-module-option-cohort-dictionary')
+    fireEvent.keyDown(search(), { key: 'ArrowUp' })
+    expect(activeDescendant()).toBe('taolu-module-option-faers')
+    // ↑ from the first openable row wraps to the last one, and back again.
     fireEvent.keyDown(search(), { key: 'ArrowUp' })
     expect(activeDescendant()).toBe('taolu-module-option-mimic')
-    fireEvent.keyDown(search(), { key: 'ArrowUp' })
-    expect(activeDescendant()).toBe('taolu-module-option-geo')
-    // ↑ from the first openable row wraps to the last one, and back again.
     fireEvent.keyDown(search(), { key: 'ArrowUp' })
     expect(activeDescendant()).toBe('taolu-module-option-gbd')
     fireEvent.keyDown(search(), { key: 'ArrowUp' })
-    expect(activeDescendant()).toBe('taolu-module-option-scheme-design')
+    expect(activeDescendant()).toBe('taolu-module-option-bibliometrics')
     fireEvent.keyDown(search(), { key: 'ArrowDown' })
     expect(activeDescendant()).toBe('taolu-module-option-gbd')
     // Any other key is typing, not moving.
@@ -538,15 +549,17 @@ describe('ModulePicker', () => {
     // Every module is reachable, in palette row order, and no other row ever
     // becomes the active one.
     expect(walked).toEqual([
-      'taolu-module-option-geo',
       'taolu-module-option-mimic',
-      'taolu-module-option-qa',
-      'taolu-module-option-bibliometrics',
       'taolu-module-option-faers',
       'taolu-module-option-cohort-dictionary',
+      'taolu-module-option-nhanes',
       'taolu-module-option-network-pharmacology',
+      'taolu-module-option-geo',
       'taolu-module-option-mr',
+      'taolu-module-option-qa',
+      'taolu-module-option-phenotype',
       'taolu-module-option-scheme-design',
+      'taolu-module-option-bibliometrics',
       'taolu-module-option-gbd',
     ])
   })
@@ -627,13 +640,15 @@ describe('ModulePicker', () => {
 
     expect(dialog().getAttribute('aria-label')).toBe(zh['navigator.picker'])
     expect(screen.getByRole('listbox', { name: '研究模块' })).toBeTruthy()
-    expect(screen.getByText('可行性核验')).toBeTruthy()
-    expect(screen.getByText('证据与文献')).toBeTruthy()
-    expect(screen.getByText('真实世界数据')).toBeTruthy()
-    expect(screen.getByText('机制与因果')).toBeTruthy()
-    // The fifth group heads the page-only module, whose own name is the same word.
-    expect(screen.getByRole('group', { name: '方案设计' })).toBeTruthy()
+    expect(screen.getByText('临床')).toBeTruthy()
+    expect(screen.getByText('组学')).toBeTruthy()
+    expect(screen.getByText('方案')).toBeTruthy()
+    expect(screen.getByText('其他')).toBeTruthy()
+    // The scheme group heads the page-only modules, whose names are longer
+    // forms of related words.
+    expect(screen.getByRole('group', { name: '方案' })).toBeTruthy()
     expect(row('方案设计').getAttribute('aria-disabled')).toBe('false')
+    expect(row('表型推荐').getAttribute('aria-disabled')).toBe('false')
     expect(row('MIMIC 可行性').getAttribute('aria-disabled')).toBe('false')
     expect(row('文献计量').getAttribute('aria-disabled')).toBe('false')
     expect(screen.getByText(zh['navigator.picker.keys'])).toBeTruthy()
@@ -717,7 +732,7 @@ describe('focusReturnTarget', () => {
 
 describe('rowState', () => {
   /** A registry row the shipped registry does not carry: connected, with no page. */
-  const unconnected: TaoluModule = { id: 'mimic', availability: 'not_connected', group: 'feasibility' }
+  const unconnected: TaoluModule = { id: 'mimic', availability: 'not_connected', group: 'clinical' }
 
   it('refuses an unconnected module whatever else holds', () => {
     // A module the registry does not mark connected cannot be opened even where
@@ -736,8 +751,8 @@ describe('rowState', () => {
 describe('the registry the foot reads', () => {
   /** A registry whose modules are all present, with one of them not connected. */
   const WITH_UNCONNECTED: readonly TaoluModule[] = [
-    { id: 'gbd', availability: 'connected', group: 'feasibility' },
-    { id: 'mimic', availability: 'not_connected', group: 'feasibility' },
+    { id: 'gbd', availability: 'connected', group: 'clinical' },
+    { id: 'mimic', availability: 'not_connected', group: 'clinical' },
   ]
 
   it('keeps an unconnected module in its direction as an inert row whatever else holds', () => {
@@ -747,7 +762,7 @@ describe('the registry the foot reads', () => {
     const groups = paletteGroups(WITH_UNCONNECTED, '', { gbd: () => {} }, enSeat)
 
     expect(groups).toHaveLength(1)
-    expect(groups[0]?.group).toBe('feasibility')
+    expect(groups[0]?.group).toBe('clinical')
     expect(groups[0]?.rows).toEqual([
       { id: 'gbd', disabled: false },
       // An opener for `mimic` would not help: a module the registry does not
@@ -758,22 +773,24 @@ describe('the registry the foot reads', () => {
 
   it('drops a direction once no module of it matches the query', () => {
     expect(paletteGroups(WITH_UNCONNECTED, 'gbd', { gbd: () => {} }, enSeat))
-      .toEqual([{ group: 'feasibility', rows: [{ id: 'gbd', disabled: false }] }])
+      .toEqual([{ group: 'clinical', rows: [{ id: 'gbd', disabled: false }] }])
     expect(paletteGroups(WITH_UNCONNECTED, 'nothing matches this', {}, enSeat)).toEqual([])
   })
 
-  it('lists the shipped registry in five headed groups of one to three rows', () => {
+  it('lists the shipped registry in four headed groups of one to five rows', () => {
     const groups = paletteGroups(TAOLU_MODULES, '', {
       gbd: () => {},
       qa: () => {},
+      phenotype: () => {},
       bibliometrics: () => {},
       'scheme-design': () => {},
       geo: () => {},
       'cohort-dictionary': () => {},
+      nhanes: () => {},
     }, enSeat)
 
     expect(groups.map(entry => [entry.group, entry.rows.length]))
-      .toEqual([['feasibility', 3], ['evidence', 2], ['real-world', 2], ['mechanism', 2], ['design', 1]])
+      .toEqual([['clinical', 5], ['omics', 3], ['scheme', 3], ['misc', 1]])
     expect(groups.flatMap(entry => entry.rows)).toHaveLength(TAOLU_MODULES.length)
   })
 
@@ -812,20 +829,18 @@ describe('the registry the foot reads', () => {
 })
 
 describe('the palette copy', () => {
-  it('names the five registry groups and the entry card in both dictionaries', () => {
-    expect(TAOLU_MODULE_GROUPS).toEqual(['feasibility', 'evidence', 'real-world', 'mechanism', 'design'])
+  it('names the four registry groups and the entry card in both dictionaries', () => {
+    expect(TAOLU_MODULE_GROUPS).toEqual(['clinical', 'omics', 'scheme', 'misc'])
     expect(GROUP_LABEL_KEYS).toEqual({
-      feasibility: 'navigator.group.feasibility',
-      evidence: 'navigator.group.evidence',
-      'real-world': 'navigator.group.realWorld',
-      mechanism: 'navigator.group.mechanism',
-      design: 'navigator.group.design',
+      clinical: 'navigator.group.clinical',
+      omics: 'navigator.group.omics',
+      scheme: 'navigator.group.scheme',
+      misc: 'navigator.group.misc',
     })
-    expect(zh['navigator.group.feasibility']).toBe('可行性核验')
-    expect(zh['navigator.group.evidence']).toBe('证据与文献')
-    expect(zh['navigator.group.realWorld']).toBe('真实世界数据')
-    expect(zh['navigator.group.mechanism']).toBe('机制与因果')
-    expect(zh['navigator.group.design']).toBe('方案设计')
+    expect(zh['navigator.group.clinical']).toBe('临床')
+    expect(zh['navigator.group.omics']).toBe('组学')
+    expect(zh['navigator.group.scheme']).toBe('方案')
+    expect(zh['navigator.group.misc']).toBe('其他')
     expect(zh['navigator.page']).toBe('工作页')
     expect(zh['navigator.change']).toBe('更换模块')
     // The removed grouping axis is gone from the dictionary, not left unread:

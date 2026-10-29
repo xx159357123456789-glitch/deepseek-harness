@@ -1,6 +1,6 @@
 /**
  * The module palette: a centered command palette listing every registry module
- * under the five research directions.
+ * under the four research groups.
  *
  * The palette is the shipped `Modal` primitive, used headless so this package
  * draws the whole card: the primitive portals to `document.body`, which is a
@@ -149,7 +149,7 @@ function filterModules(
  *
  * The registry is a parameter rather than a module constant so the palette's
  * presentation of a registry can be read on its own, including the registry
- * states the shipped ten modules do not currently declare.
+ * states the shipped twelve modules do not currently declare.
  * @param modules - the registry to present.
  * @param query - the raw search text.
  * @param openers - the injected openers by module id.
@@ -281,7 +281,7 @@ export function ModulePicker({
 
   const nameOf = (id: TaoluModuleId): string => t(MODULE_LABEL_KEYS[id])
   const descriptionOf = (id: TaoluModuleId): string => t(MODULE_DESCRIPTION_KEYS[id])
-  // Five directions, each in registry order; a direction with no matching module
+  // Four groups, each in registry order; a group with no matching module
   // is omitted rather than headed with nothing under it.
   const groups = paletteGroups(TAOLU_MODULES, query, openers, t)
   const rows = groups.flatMap(entry => entry.rows)

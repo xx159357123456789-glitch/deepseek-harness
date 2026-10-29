@@ -1,275 +1,646 @@
 /**
- * The scheme-design module's workspace: the archived template library over the
- * variables of the one template a reader picks.
+ * The scheme-design module's workspace: a three-step guided flow over the
+ * archived template library — a requirements form that filters the catalogue,
+ * a picker dialog that prices the matches and renders the candidate card's
+ * original `.docx` beside them, and a fill view over the variables of the one
+ * template the reader picks.
  *
  * Every fact shown comes from the generated manifest
- * (`scheme-manifest.generated.ts`), which is read out of the `.docx` templates
- * themselves, so this page restates no marker a template already carries. The
- * two editable marker groups are the author's; the third is what an AI pass
- * would draft, and this build connects no such pass — so it is presented
- * read-only with the reason beside it rather than as an inert input.
+ * (`scheme-manifest.generated.ts`) through the pure derivations of
+ * `scheme-catalog.ts`, so this page restates no marker or price the archive
+ * does not carry. The two editable marker groups are the author's; the third
+ * is what the AI pass drafts when the reader generates.
  *
- * The page submits nothing. It composes no request, writes no draft, calls no
- * Remote, and reaches no endpoint: what a reader types stays in this component's
- * own state for as long as the page is mounted. The generation verb is drawn
- * disabled with the reason stated where a reader looks for it.
+ * The one verb of the fill view, 生成方案, hands a composed request — the
+ * template id, the human-filled values verbatim, and the AI slot names — to
+ * the owning Session's own composer input path (the same draft write and
+ * submit the center composer's Send button performs, the QaWorkspace
+ * precedent), so this page talks to no Remote, HTTP endpoint, or tool of its
+ * own (DEC-008): the agent drafts the AI materials from the session's
+ * research context and calls `taolu_scheme_generate`. The generation's state
+ * and its settled artifact path arrive back through the `taoluScheme` Session
+ * projection (see `scheme-view.ts`); export goes as far as copying the draft
+ * path — in-browser download and preview are follow-up work.
  */
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { clsx } from 'clsx'
-import { Button, IconListPenOutline16, Input } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { renderAsync } from 'docx-preview'
+import {
+  Button, IconChevronDownOutline14, IconCopyOutline16, IconListPenOutline16, Input, Menu, Modal, writeClipboard,
+} from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { SCHEME_MANIFEST } from './scheme-manifest.generated.ts'
+import {
+  buildSchemeCatalog, formatSchemePrice, matchSchemeEntries, parseSchemeBudget,
+  SCHEME_ACTIVITIES, SCHEME_MODULE_IDS, schemeBudgetVerdict, seedMarkerValues,
+  type SchemeActivity, type SchemeCatalogEntry, type SchemeMatch, type SchemeModuleId, type SchemeTemplateEntry,
+} from './scheme-catalog.ts'
+import {
+  composeSchemeRequest, SCHEME_STATE_KEYS, schemeGenerationViewOf, schemeZeroResidueFree,
+  type TaoluSchemeProjection, type TaoluSchemeResult,
+} from './scheme-view.ts'
+import { composerIsFree } from './TaoluResearchPanel.tsx'
 import type { TaoluResearchKey } from './locales.ts'
 import css from './SchemeWorkspace.module.css'
-
-/**
- * One generated template entry, as `scheme-manifest.generated.ts` writes it.
- *
- * The generated module carries data and no types, so the page states the fields
- * it reads. `scripts/gen-scheme-manifest.ts` owns the wider entry; these fields
- * are the ones this page presents.
- */
-export interface SchemeTemplateEntry {
-  /** `relativePath` without its extension, `/`-separated. */
-  readonly id: string
-  /** Top-level template directory, rendered as the group heading. */
-  readonly level1: string
-  /** Second-level directory, `null` where the group is one level deep. */
-  readonly level2: string | null
-  /** Path relative to `assets/scheme/templates`, `/`-separated. */
-  readonly relativePath: string
-  /** Original file name, extension included. */
-  readonly fileName: string
-  /** Lowercase hex SHA-256 of the file's bytes. */
-  readonly sha256: string
-  /** File size in bytes. */
-  readonly bytes: number
-  /** `{{variable}}` names a user fills in. */
-  readonly curlyVars: readonly string[]
-  /** Bracket markers a user fills in. */
-  readonly userMarkers: readonly string[]
-  /** Bracket markers an AI pass would generate. */
-  readonly aiMarkers: readonly string[]
-}
 
 /** The workspace's translate thunk. */
 type SchemeT = PropsLocale<'taoluResearch'>['t']
 
-/** Props of the scheme-design workspace: the manifest it presents, and copy. */
+/** Props of the scheme-design workspace: the manifest it presents, the generation link, and copy. */
 export interface SchemeWorkspaceProps extends PropsLocale<'taoluResearch'> {
   /**
    * The template library to present, in manifest order.
    *
-   * A parameter rather than the module constant so the page's presentation of a
-   * library can be read on its own, the shipped 46 entries included.
+   * A parameter rather than the module constant so the page's presentation of
+   * a library can be read on its own, the shipped 46 entries included.
    */
   readonly templates?: readonly SchemeTemplateEntry[]
+  /** Whether the owning Session is still running; what separates 生成中 from 已中断. */
+  readonly running: boolean
+  /** The accepted `taoluScheme` projection, or `undefined` while the capability is absent. */
+  readonly projection: TaoluSchemeProjection | undefined
+  /** Whether the Session composer is empty and idle, so this page may write into it. */
+  readonly composerFree: boolean
+  /** Submit one generation request through the owning Session's composer input. */
+  readonly onSubmitRequest: (request: string) => void
 }
 
-/** One top-level template group, with the entries the manifest files under it. */
-export interface SchemeGroup {
-  /** The `level1` directory name, verbatim: it is the folder's own name, not copy. */
-  readonly level1: string
-  /** The templates filed under it, in manifest order. */
-  readonly templates: readonly SchemeTemplateEntry[]
-}
-
-/** Localized label key for each sub-group the manifest's `level2` carries. */
-const LEVEL2_LABEL_KEYS = {
-  '肿瘤': 'scheme.level2.tumor',
-  '非肿瘤': 'scheme.level2.nonTumor',
-} as const satisfies Record<string, TaoluResearchKey>
+/** Full props of the page: the tab's runtime share and the locale seat. */
+export type SchemeResearchPanelProps =
+  PropsRuntime<'sidebar.right.pane.tab'>
+  & PropsLocale<'taoluResearch'>
 
 /**
- * The words for one `level2` sort.
+ * Render the right column's scheme-design page: the tab's own reads, then the
+ * workspace over them.
  *
- * The manifest carries whichever directory names the archive holds, so a sort
- * this build has no label for is stated by the raw directory name it read: that
- * keeps a library an author filed under a new sub-directory readable without
- * inventing a word for it.
- * @param level2 - the `level2` directory name the entry carries.
- * @param t - the workspace's translate thunk.
- * @returns the localized word, or the raw directory name.
- */
-export function level2Label(level2: string, t: SchemeT): string {
-  const key = (LEVEL2_LABEL_KEYS as Record<string, TaoluResearchKey | undefined>)[level2]
-  return key === undefined ? level2 : t(key)
-}
-
-/**
- * The groups one template library renders: one per `level1` directory, in
- * manifest order — which groups the entries already arrive sorted by.
- *
- * The heading is the directory name verbatim. It is the folder the template
- * lives in, which is a fact about the archive rather than copy this package
- * translates, and it names the templates beside it in every locale.
- * @param templates - the manifest entries to group.
- * @returns one entry per `level1` the library holds, in first-occurrence order.
- */
-export function schemeGroups(templates: readonly SchemeTemplateEntry[]): readonly SchemeGroup[] {
-  const groups: { level1: string; templates: SchemeTemplateEntry[] }[] = []
-  for (const template of templates) {
-    const group = groups.find(candidate => candidate.level1 === template.level1)
-    if (group === undefined) groups.push({ level1: template.level1, templates: [template] })
-    else group.templates.push(template)
-  }
-  return groups
-}
-
-/**
- * The marker groups of one template that a query keeps: a template matches on
- * its file name or its relative path, case-insensitively.
- * @param templates - the manifest entries to filter.
- * @param query - the raw filter text.
- * @returns the matching entries, in the order given.
- */
-export function filterTemplates(
-  templates: readonly SchemeTemplateEntry[],
-  query: string,
-): readonly SchemeTemplateEntry[] {
-  const needle = query.trim().toLowerCase()
-  if (needle === '') return templates
-  return templates.filter(template =>
-    template.fileName.toLowerCase().includes(needle)
-    || template.relativePath.toLowerCase().includes(needle))
-}
-
-/**
- * The empty values of one template's editable marker groups.
- *
- * The page's initial state: every editable marker starts empty, and this build
- * validates nothing, persists nothing, and submits nothing.
- * @param template - the template whose markers are listed.
- * @returns one empty value per editable marker, in manifest order.
- */
-export function emptyMarkerValues(template: SchemeTemplateEntry | undefined): Record<string, string> {
-  const values: Record<string, string> = {}
-  for (const marker of [...template?.curlyVars ?? [], ...template?.userMarkers ?? []]) values[marker] = ''
-  return values
-}
-
-/** One marker group's heading, supporting line, and empty-state copy. */
-interface MarkerGroupCopy {
-  readonly title: string
-  readonly detail: string
-  readonly empty: string
-}
-
-/**
- * Render the right column's scheme-design page.
- *
- * The page reads no Session, no projection, and no service: the library is the
- * generated manifest, and the marker values are local to the page. That is why
- * the props carry copy alone.
- * @param props - the template library and copy.
+ * The reads are the page's, not the workspace's, so the workspace stays a pure
+ * function of values a test can hand it directly. The one submission path is
+ * the Session standard kit's composer input, and it runs only while that
+ * composer is empty and idle (the QaResearchPanel precedent).
+ * @param props - the Session standard kit and copy.
  * @returns the page element.
  */
-export function SchemeWorkspace({ templates = SCHEME_MANIFEST, t }: SchemeWorkspaceProps) {
+export function SchemeResearchPanel({
+  useSession, useProjection, useInput, inputActions, t,
+}: SchemeResearchPanelProps) {
+  const running = useSession(state => state.running)
+  const input = useInput(state => state)
+  const projection = useProjection('taoluScheme')
+  return (
+    <SchemeWorkspace
+      running={running}
+      projection={projection}
+      composerFree={composerIsFree(input)}
+      onSubmitRequest={(request) => {
+        inputActions.setDraft(request)
+        inputActions.submit()
+      }}
+      t={t}
+    />
+  )
+}
+
+/** Localized chip label key for each selectable module id. */
+const MODULE_LABEL_KEYS: Record<SchemeModuleId, TaoluResearchKey> = {
+  '转录组': 'scheme.module.transcriptome',
+  '单细胞': 'scheme.module.singleCell',
+  '网络药理学': 'scheme.module.networkPharmacology',
+  '网络毒理学': 'scheme.module.networkToxicology',
+  '孟德尔随机化': 'scheme.module.mendelianRandomization',
+  'FAERS数据库': 'scheme.module.faers',
+  '文献计量学': 'scheme.module.bibliometrics',
+}
+
+/** One budget badge's text and tone, as a verdict gives it. */
+interface BudgetBadge {
+  readonly text: string
+  readonly tone: 'extra' | 'exact' | 'over'
+}
+
+/**
+ * The menu id of the default dropdown row, 全部活动. It is deliberately not a
+ * vocabulary id: picking it clears the campaign filter rather than naming one.
+ */
+const ACTIVITY_ALL_ID = 'all'
+
+/**
+ * The badge one priced template earns from the reader's budget: the headroom
+ * note under it, the plain word at it, and the caution above it.
+ * @param priceTenths - the template's derived price in tenths of a `w`.
+ * @param budgetTenths - the parsed budget, or `undefined` when the field holds no number.
+ * @param t - the workspace's translate thunk.
+ * @returns the badge, or `undefined` when no budget participates.
+ */
+function budgetBadge(priceTenths: number, budgetTenths: number | undefined, t: SchemeT): BudgetBadge | undefined {
+  if (budgetTenths === undefined) return undefined
+  const verdict = schemeBudgetVerdict(priceTenths, budgetTenths)
+  if (verdict === 'extra') {
+    return { text: t('scheme.budget.extra', { rest: formatSchemePrice(budgetTenths - priceTenths) }), tone: 'extra' }
+  }
+  if (verdict === 'exact') return { text: t('scheme.budget.exact'), tone: 'exact' }
+  return { text: t('scheme.budget.over', { over: formatSchemePrice(priceTenths - budgetTenths) }), tone: 'over' }
+}
+
+/**
+ * Render the scheme-design page.
+ *
+ * The library is the generated manifest; the form values, the picker state,
+ * and the marker values are local to the page. The generation link arrives as
+ * plain props: the Session's liveness, the `taoluScheme` projection read, the
+ * composer's freeness, and the one submit verb — the panel above owns the
+ * framework reads, so this component stays a pure function of handed values.
+ * @param props - the template library, the generation link, and copy.
+ * @returns the page element.
+ */
+export function SchemeWorkspace({
+  templates = SCHEME_MANIFEST, running, projection, composerFree, onSubmitRequest, t,
+}: SchemeWorkspaceProps) {
+  const catalog = useMemo(() => buildSchemeCatalog(templates), [templates])
+  const [disease, setDisease] = useState('')
+  const [modules, setModules] = useState<readonly SchemeModuleId[]>([])
+  const [activity, setActivity] = useState<SchemeActivity | undefined>(undefined)
+  const [activityMenuOpen, setActivityMenuOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
+  const [budgetRaw, setBudgetRaw] = useState('')
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [candidate, setCandidate] = useState<SchemeCatalogEntry | undefined>(undefined)
+  const [pickedId, setPickedId] = useState<string | undefined>(undefined)
   const [values, setValues] = useState<Record<string, string>>({})
-  const groups = schemeGroups(filterTemplates(templates, query))
-  const selected = templates.find(template => template.id === selectedId)
-  const select = (template: SchemeTemplateEntry): void => {
-    setSelectedId(template.id)
-    setValues(emptyMarkerValues(template))
+
+  const matches = matchSchemeEntries(catalog, { modules, activity: activity?.id, query })
+  const budgetTenths = parseSchemeBudget(budgetRaw)
+  const picked = pickedId === undefined ? undefined : catalog.find(entry => entry.template.id === pickedId)
+  const combo = modules.map(id => t(MODULE_LABEL_KEYS[id])).join(' + ')
+  // A picked campaign the library records no template for states so below the
+  // dropdown, whatever the other filters hold.
+  const activityEmpty = activity !== undefined && !catalog.some(entry => entry.activity === activity.id)
+
+  const toggleModule = (id: SchemeModuleId): void => {
+    setModules(current => current.includes(id) ? current.filter(other => other !== id) : [...current, id])
+  }
+  const openPicker = (): void => {
+    setCandidate(undefined)
+    setPickerOpen(true)
+  }
+  const confirmPick = (entry: SchemeCatalogEntry): void => {
+    setPickedId(entry.template.id)
+    setValues(seedMarkerValues(entry.template, disease))
+    setPickerOpen(false)
+  }
+  const repick = (): void => {
+    setCandidate(picked)
+    setPickedId(undefined)
+    setPickerOpen(true)
   }
 
   return (
     <section className={css.page} aria-label={t('scheme.title')}>
-      <div className={css.controls}>
-        <p className={css.controlsTitle}>{t('scheme.title')}</p>
-        <p className={css.intro}>{t('scheme.intro')}</p>
-        <Input
-          type="search"
-          value={query}
-          aria-label={t('scheme.search.aria')}
-          placeholder={t('scheme.search')}
-          icon={<IconListPenOutline16 size={14} />}
-          onChange={(event) => { setQuery(event.target.value) }}
-        />
-      </div>
-      {groups.length === 0
+      {picked === undefined
         ? (
-          <div className={css.empty} role="status">
-            <p className={css.emptyTitle}>{t('scheme.list.none')}</p>
-            <p className={css.detail}>{t('scheme.list.noneDetail')}</p>
-          </div>
+          <>
+            <div className={css.controls}>
+              <p className={css.controlsTitle}>{t('scheme.title')}</p>
+              <p className={css.intro}>{t('scheme.intro')}</p>
+            </div>
+            <div className={css.form}>
+              <FieldBlock name={t('scheme.form.disease')} hint={t('scheme.form.disease.hint')}>
+                <Input
+                  type="text"
+                  value={disease}
+                  aria-label={t('scheme.form.disease.aria')}
+                  placeholder={t('scheme.form.disease.placeholder')}
+                  onChange={(event) => { setDisease(event.target.value) }}
+                />
+              </FieldBlock>
+              <FieldBlock name={t('scheme.form.modules')} hint={t('scheme.form.modules.hint')}>
+                <div className={css.chips} role="group" aria-label={t('scheme.form.modules.aria')}>
+                  {SCHEME_MODULE_IDS.map(id => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={clsx(css.chip, modules.includes(id) && css.chipSelected)}
+                      aria-pressed={modules.includes(id)}
+                      onClick={() => { toggleModule(id) }}
+                    >
+                      {t(MODULE_LABEL_KEYS[id])}
+                    </button>
+                  ))}
+                </div>
+                {modules.length > 0 && (
+                  <p className={css.combo}>{t('scheme.form.combo', { combo })}</p>
+                )}
+              </FieldBlock>
+              <FieldBlock name={t('scheme.form.activity')} hint={t('scheme.form.activity.hint')}>
+                <Menu
+                  open={activityMenuOpen}
+                  // The campaign names are the Feishu field's own wording,
+                  // rendered verbatim — they ride no locale dictionary.
+                  items={[
+                    { id: ACTIVITY_ALL_ID, label: t('scheme.form.activity.all') },
+                    ...SCHEME_ACTIVITIES.map(item => ({ id: item.id, label: item.name })),
+                  ]}
+                  selectedId={activity?.id ?? ACTIVITY_ALL_ID}
+                  onSelect={(id) => {
+                    setActivityMenuOpen(false)
+                    // The default row's id is no vocabulary id, so the lookup
+                    // misses it and the pick clears the campaign filter.
+                    setActivity(SCHEME_ACTIVITIES.find(item => item.id === id))
+                  }}
+                  onClose={() => { setActivityMenuOpen(false) }}
+                  anchor={(
+                    <button
+                      type="button"
+                      className={css.activityTrigger}
+                      aria-label={t('scheme.form.activity.aria')}
+                      aria-haspopup="menu"
+                      aria-expanded={activityMenuOpen}
+                      onClick={() => { setActivityMenuOpen(open => !open) }}
+                    >
+                      <span className={css.activityValue}>{activity?.name ?? t('scheme.form.activity.all')}</span>
+                      <IconChevronDownOutline14 size={14} />
+                    </button>
+                  )}
+                />
+                {activityEmpty && <p className={css.activityHint}>{t('scheme.form.activity.empty')}</p>}
+              </FieldBlock>
+              <FieldBlock name={t('scheme.form.search')} hint={t('scheme.form.search.hint')}>
+                <Input
+                  type="search"
+                  value={query}
+                  aria-label={t('scheme.form.search.aria')}
+                  placeholder={t('scheme.form.search.placeholder')}
+                  icon={<IconListPenOutline16 size={14} />}
+                  onChange={(event) => { setQuery(event.target.value) }}
+                />
+              </FieldBlock>
+              <FieldBlock name={t('scheme.form.budget')} hint={t('scheme.form.budget.hint')}>
+                <span className={css.budgetRow}>
+                  <span className={css.budgetInput}>
+                    <Input
+                      type="text"
+                      inputMode="decimal"
+                      value={budgetRaw}
+                      aria-label={t('scheme.form.budget.aria')}
+                      onChange={(event) => { setBudgetRaw(event.target.value) }}
+                    />
+                  </span>
+                  <span className={css.budgetUnit}>{t('scheme.form.budget.unit')}</span>
+                  <span className={css.budgetNote}>{t('scheme.form.budget.note')}</span>
+                </span>
+              </FieldBlock>
+            </div>
+            <div className={css.matchbar}>
+              <p className={css.matchCount}>{t('scheme.match.count', { n: String(matches.length) })}</p>
+              <Button
+                variant="primary"
+                size="md"
+                disabled={modules.length === 0 || matches.length === 0}
+                onClick={openPicker}
+              >
+                {t('scheme.match.pick')}
+              </Button>
+            </div>
+          </>
         )
         : (
-          <div className={css.library}>
-            <div className={css.groups} role="list" aria-label={t('scheme.list.aria')}>
-              {groups.map(group => (
-                <div key={group.level1} className={css.group} role="listitem">
-                  {/* The heading is the directory name the manifest read — it is
-                      the folder's own name, not copy — and the count beside it
-                      is the one fact the heading does not state. */}
-                  <p className={css.groupHeading} aria-label={t('scheme.list.aria')}>
-                    <span className={css.groupName}>{group.level1}</span>
-                    <span className={css.groupCount}>
-                      {t('scheme.group.templateCount', { n: String(group.templates.length) })}
-                    </span>
-                  </p>
-                  <ul className={css.list}>
-                    {group.templates.map(template => (
-                      <li key={template.id}>
-                        <button
-                          type="button"
-                          className={clsx(css.template, template.id === selectedId && css.templateSelected)}
-                          aria-pressed={template.id === selectedId}
-                          title={t('scheme.template.path') + ': ' + template.relativePath}
-                          onClick={() => { select(template) }}
-                        >
-                          <span className={css.templateName}>{template.fileName}</span>
-                          {template.level2 !== null && (
-                            <span className={css.templateLevel2}>{level2Label(template.level2, t)}</span>
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-            <div className={css.detailPane}>
-              {selected === undefined
-                ? <NoSelection t={t} />
-                : <TemplateDetail template={selected} values={values} setValues={setValues} t={t} />}
-            </div>
-          </div>
+          <FillView
+            entry={picked}
+            disease={disease}
+            values={values}
+            setValues={setValues}
+            onRepick={repick}
+            running={running}
+            projection={projection}
+            composerFree={composerFree}
+            onSubmitRequest={onSubmitRequest}
+            t={t}
+          />
         )}
+      <TemplatePicker
+        open={pickerOpen}
+        matches={matches}
+        candidate={candidate}
+        budgetTenths={budgetTenths}
+        combo={combo}
+        onCandidate={setCandidate}
+        onConfirm={confirmPick}
+        onClose={() => { setPickerOpen(false) }}
+        t={t}
+      />
     </section>
   )
 }
 
-/** The state a page with no picked template shows. */
-function NoSelection({ t }: { t: SchemeT }) {
+/** One named form field: the label line over the control. */
+function FieldBlock({ name, hint, children }: {
+  readonly name: string
+  readonly hint: string
+  readonly children: ReactNode
+}) {
   return (
-    <div className={css.empty}>
-      <p className={css.emptyTitle}>{t('scheme.empty.title')}</p>
-      <p className={css.detail}>{t('scheme.empty.detail')}</p>
+    <div className={css.fieldBlock}>
+      <div className={css.fieldHead}>
+        <span className={css.fieldName}>{name}</span>
+        <span className={css.fieldHint}>{hint}</span>
+      </div>
+      {children}
     </div>
   )
 }
 
+/** The picker dialog: one priced card per matched template, with a live preview column. */
+function TemplatePicker({ open, matches, candidate, budgetTenths, combo, onCandidate, onConfirm, onClose, t }: {
+  readonly open: boolean
+  readonly matches: readonly SchemeMatch[]
+  readonly candidate: SchemeCatalogEntry | undefined
+  readonly budgetTenths: number | undefined
+  readonly combo: string
+  readonly onCandidate: (entry: SchemeCatalogEntry) => void
+  readonly onConfirm: (entry: SchemeCatalogEntry) => void
+  readonly onClose: () => void
+  readonly t: SchemeT
+}) {  return (
+    <Modal
+      open={open}
+      title={t('scheme.match.pick')}
+      closeLabel={t('scheme.picker.close')}
+      description={t('scheme.picker.summary', { combo, n: String(matches.length) })}
+      // `noUncheckedIndexedAccess` types the class lookup as possibly absent;
+      // the sheet always carries it, and clsx treats the empty string as nothing.
+      /* v8 ignore next -- a local class is always emitted, so the empty-string arm is type-level only */
+      className={css.pickerDialog ?? ''}
+      onClose={onClose}
+      footer={(
+        <>
+          <Button variant="ghost" size="md" onClick={onClose}>{t('scheme.picker.back')}</Button>
+          {candidate === undefined
+            ? <Button variant="primary" size="md" disabled>{t('scheme.picker.confirm')}</Button>
+            : (
+              <Button variant="primary" size="md" onClick={() => { onConfirm(candidate) }}>
+                {t('scheme.picker.confirm')}
+              </Button>
+            )}
+        </>
+      )}
+    >
+      <div className={css.pickerBody}>
+        <ul className={css.cards}>
+          {matches.map(match => (
+            <PickerCard
+              key={match.entry.template.id}
+              match={match}
+              selected={candidate?.template.id === match.entry.template.id}
+              budgetTenths={budgetTenths}
+              onCandidate={onCandidate}
+              t={t}
+            />
+          ))}
+        </ul>
+        <CandidatePreview candidate={candidate} t={t} />
+      </div>
+    </Modal>
+  )
+}
+
 /**
- * One template's variables: the two editable groups over the read-only third,
- * then the generation verb that this increment does not connect.
+ * The picker's right column: the candidate template's original `.docx`,
+ * rendered read-only.
+ *
+ * Until a card is picked the column carries only its empty-state hint. Once
+ * one is, the column keeps the card's title as its heading and mounts the
+ * document renderer for the entry's own `relativePath`, so the preview can
+ * never disagree with the file the card stands for. Nothing here takes input
+ * — previewing is looking, not filling.
+ * @param props.candidate - the picked card's catalog entry, when one is picked.
+ * @param props.t - the workspace's translate thunk.
+ * @returns the preview column.
  */
-function TemplateDetail({ template, values, setValues, t }: {
-  readonly template: SchemeTemplateEntry
-  readonly values: Record<string, string>
-  readonly setValues: (update: (current: Record<string, string>) => Record<string, string>) => void
+function CandidatePreview({ candidate, t }: {
+  readonly candidate: SchemeCatalogEntry | undefined
   readonly t: SchemeT
 }) {
-  const field = (marker: string) => (
+  if (candidate === undefined) {
+    return (
+      <aside className={css.previewEmpty} aria-label={t('scheme.preview.aria')}>
+        <p className={css.previewEmptyText}>{t('scheme.preview.empty')}</p>
+      </aside>
+    )
+  }
+  return (
+    <aside className={css.preview} aria-label={t('scheme.preview.aria')}>
+      <p className={css.previewTitle}>{candidate.title}</p>
+      <CandidateDocument relativePath={candidate.template.relativePath} t={t} />
+    </aside>
+  )
+}
+
+/** How far one candidate document's load-and-render pass has got. */
+type DocumentStatus = 'loading' | 'ready' | 'error'
+
+/**
+ * The upper bound of the fit-to-width scale. A page narrower than the column
+ * may be enlarged to fill it, but magnifying a rendered page past this reads
+ * blurry without making more of the document legible, so the scale stops here.
+ */
+const MAX_PREVIEW_SCALE = 1.5
+
+/** The measured fit of the rendered document into the preview column's width. */
+interface PreviewFit {
+  /** The factor the rendered document is scaled by. */
+  readonly scale: number
+  /** The scaled pixel height the host box is set to, so the column's vertical scroll matches what is on screen. */
+  readonly height: number
+}
+
+/**
+ * The candidate template's `.docx`, fetched on demand and rendered in place.
+ *
+ * The document is not part of the bundle: the component GETs the entry's
+ * `relativePath` under the static `/scheme-templates/` tree (each segment
+ * URL-encoded, so the archive's Chinese directory names survive), then hands
+ * the bytes to docx-preview, which draws the original headings, tables, and
+ * images into the host div. The render skips the library's gray desk wrapper
+ * (`inWrapper: false`), so the pages sit directly in the host and no gray band
+ * is painted above them. The pages lay out at Word's own page width, wider
+ * than the column, so after each render the host measures the document
+ * against its own width and scales it to fit; a `ResizeObserver` re-fits when
+ * the column's size follows the dialog. A re-pick re-runs the whole pass,
+ * resets the fit, and disconnects the observer; a response that settles after
+ * the pass was superseded writes nothing, so a slow answer for card A can
+ * never overwrite card B's render. The rendered DOM is docx-preview's own —
+ * the page mounts no control inside it.
+ * @param props.relativePath - the entry's path relative to the template root, `/`-separated.
+ * @param props.t - the workspace's translate thunk.
+ * @returns the loading, failure, or rendered document region.
+ */
+function CandidateDocument({ relativePath, t }: {
+  readonly relativePath: string
+  readonly t: SchemeT
+}) {
+  const host = useRef<HTMLDivElement | null>(null)
+  const [status, setStatus] = useState<DocumentStatus>('loading')
+  const [attempt, setAttempt] = useState(0)
+  const [fit, setFit] = useState<PreviewFit | undefined>(undefined)
+  useEffect(() => {
+    const container = host.current
+    /* v8 ignore next -- ref-null guard: React attaches the host div before running effects. */
+    if (container === null) return
+    let stale = false
+    setStatus('loading')
+    setFit(undefined)
+    container.replaceChildren()
+    const url = `/scheme-templates/${relativePath.split('/').map(encodeURIComponent).join('/')}`
+    // A transform changes no layout, so the host's scroll sizes stay the
+    // document's unscaled page geometry whatever the current fit draws.
+    const refit = (): void => {
+      const documentWidth = container.scrollWidth
+      const availableWidth = container.clientWidth
+      // An unmeasured render — an interrupted pass, a host with no layout, or
+      // a column with no width — fits nothing; keep the natural layout.
+      if (documentWidth <= 0 || availableWidth <= 0) {
+        setFit(undefined)
+        return
+      }
+      const scale = Math.min(availableWidth / documentWidth, MAX_PREVIEW_SCALE)
+      setFit({ scale, height: container.scrollHeight * scale })
+    }
+    // Every browser ships ResizeObserver; jsdom does not, and the specs stub
+    // it on globalThis — no capability branch in production code.
+    const observer = new globalThis.ResizeObserver(refit)
+    observer.observe(container)
+    fetch(url)
+      .then(response => {
+        if (!response.ok) throw new Error(`GET ${url} answered ${String(response.status)}`)
+        return response.arrayBuffer()
+      })
+      .then(async buffer => {
+        if (stale) return
+        await renderAsync(buffer, container, undefined, { inWrapper: false })
+        if (stale) return
+        refit()
+        setStatus('ready')
+      })
+      .catch(() => {
+        // Any failure — transport, non-200, or a document docx-preview cannot
+        // read — lands in the same failure state; the retry button reruns the pass.
+        if (!stale) setStatus('error')
+      })
+    return () => {
+      stale = true
+      observer.disconnect()
+    }
+  }, [relativePath, attempt])
+  return (
+    <div className={css.previewDocument}>
+      {status === 'loading' && <p className={css.previewStatus}>{t('scheme.preview.loading')}</p>}
+      {status === 'error' && (
+        <>
+          <p className={css.previewStatus} role="alert">{t('scheme.preview.error')}</p>
+          <Button variant="ghost" size="md" onClick={() => { setAttempt(current => current + 1) }}>
+            {t('scheme.preview.retry')}
+          </Button>
+        </>
+      )}
+      <div
+        ref={host}
+        className={css.previewDocx}
+        // The explicit height takes back the layout box the unscaled content
+        // would keep — transform leaves layout size alone — so the column's
+        // vertical scroll matches the scaled page instead of a huge blank tail.
+        style={fit === undefined ? undefined : { transform: `scale(${fit.scale})`, height: `${fit.height}px` }}
+      />
+    </div>
+  )
+}
+
+/** One matched template's card: title, price, tags, and the raw file name beneath. */
+function PickerCard({ match, selected, budgetTenths, onCandidate, t }: {
+  readonly match: SchemeMatch
+  readonly selected: boolean
+  readonly budgetTenths: number | undefined
+  readonly onCandidate: (entry: SchemeCatalogEntry) => void
+  readonly t: SchemeT
+}) {
+  const entry = match.entry
+  const badge = budgetBadge(entry.priceTenths, budgetTenths, t)
+  return (
+    <li>
+      <button
+        type="button"
+        className={clsx(css.card, selected && css.cardSelected, badge?.tone === 'over' && css.cardOver)}
+        aria-pressed={selected}
+        onClick={() => { onCandidate(entry) }}
+      >
+        <span className={css.cardTop}>
+          <span className={css.cardTitle}>{entry.title}</span>
+          <span className={css.cardPrice}>{t('scheme.card.price', { price: formatSchemePrice(entry.priceTenths) })}</span>
+        </span>
+        <span className={css.tags}>
+          <span className={clsx(css.tag, css.tagStrong)}>{entry.tierLabel}</span>
+          {entry.express && <span className={css.tag}>{t('scheme.card.delivery')}</span>}
+          {badge !== undefined && (
+            <span className={clsx(css.tag, badge.tone === 'extra' && css.tagOk, badge.tone === 'over' && css.tagWarn)}>
+              {badge.text}
+            </span>
+          )}
+          {match.extraModules.length > 0 && (
+            <span className={css.tag}>
+              {t('scheme.card.extra', { modules: match.extraModules.map(id => t(MODULE_LABEL_KEYS[id])).join(' + ') })}
+            </span>
+          )}
+          <span className={css.tag}>{t('scheme.card.pending', { n: String(entry.pendingCount) })}</span>
+        </span>
+        <span className={css.cardFile}>{entry.template.fileName}</span>
+      </button>
+    </li>
+  )
+}
+
+/** The fill view: the picked template's identity card over its three marker groups, then the generation link. */
+function FillView({ entry, disease, values, setValues, onRepick, running, projection, composerFree, onSubmitRequest, t }: {
+  readonly entry: SchemeCatalogEntry
+  readonly disease: string
+  readonly values: Record<string, string>
+  readonly setValues: (update: (current: Record<string, string>) => Record<string, string>) => void
+  readonly onRepick: () => void
+  readonly running: boolean
+  readonly projection: TaoluSchemeProjection | undefined
+  readonly composerFree: boolean
+  readonly onSubmitRequest: (request: string) => void
+  readonly t: SchemeT
+}) {
+  const template = entry.template
+  const carried = disease.trim() !== ''
+  // The one submission: the composed request names the template, lists every
+  // editable marker's value as typed, and asks the model to draft the AI
+  // markers from the session's research context before calling the tool. The
+  // disabled verb is the gate — a composer holding the user's own draft is
+  // never overwritten (the QaControls precedent).
+  const generate = (): void => {
+    onSubmitRequest(composeSchemeRequest({
+      templateId: template.id,
+      title: entry.title,
+      values: [...template.curlyVars, ...template.userMarkers]
+        // Picking a template seeded one value per editable marker, so the
+        // record holds each of these keys.
+        .map(marker => ({ marker, value: values[marker] ?? '' })),
+      aiMarkers: template.aiMarkers,
+    }, t))
+  }
+  const field = (marker: string, group: 'curly' | 'user') => (
     <label key={marker} className={css.field}>
-      <span className={css.fieldLabel}>{marker}</span>
+      <span className={css.fieldLabel}>
+        {marker}
+        {group === 'curly' && carried && marker === '疾病' && (
+          <span className={css.carried}>{t('scheme.curly.carried')}</span>
+        )}
+      </span>
       <Input
         type="text"
-        // One row is drawn per marker the picked template carries, and picking
-        // it seeded exactly those markers, so the record holds this key.
+        // Picking a template seeded one value per editable marker, so the
+        // record holds this key.
         value={values[marker]}
         aria-label={marker}
         onChange={(event) => {
@@ -281,73 +652,221 @@ function TemplateDetail({ template, values, setValues, t }: {
   )
   return (
     <>
-      <p className={css.detailTitle}>{template.fileName}</p>
-      <p className={css.muted}>{t('scheme.template.path') + ': ' + template.relativePath}</p>
-      <p className={css.muted}>
-        {t('scheme.template.bytes') + ': ' + t('scheme.template.bytesUnit', { bytes: String(template.bytes) })}
-      </p>
-      <p className={css.muted}>{t('scheme.template.sha256') + ': ' + template.sha256}</p>
-      <MarkerGroup
-        copy={{
-          title: t('scheme.curly.title'),
-          detail: t('scheme.curly.detail'),
-          empty: t('scheme.curly.none'),
-        }}
-        markers={template.curlyVars}
-      >
-        {template.curlyVars.map(field)}
-      </MarkerGroup>
-      <MarkerGroup
-        copy={{
-          title: t('scheme.user.title'),
-          detail: t('scheme.user.detail'),
-          empty: t('scheme.user.none'),
-        }}
-        markers={template.userMarkers}
-      >
-        {template.userMarkers.map(field)}
-      </MarkerGroup>
-      <MarkerGroup
-        copy={{
-          title: t('scheme.ai.title'),
-          detail: t('scheme.ai.detail'),
-          empty: t('scheme.ai.none'),
-        }}
-        markers={template.aiMarkers}
-      >
-        {template.aiMarkers.map(marker => (
-          <p key={marker} className={css.aiMarker}>{marker}</p>
-        ))}
-      </MarkerGroup>
-      <div className={css.generate}>
-        <Button variant="primary" size="md" disabled icon={<IconListPenOutline16 size={14} />}>
-          {t('scheme.generate')}
-        </Button>
-        <p className={css.attention} role="status">{t('scheme.generate.disabled')}</p>
+      <div className={css.backRow}>
+        <button type="button" className={css.backLink} onClick={onRepick}>{t('scheme.fill.back')}</button>
+      </div>
+      <div className={css.fillBody}>
+        <div className={css.identity}>
+          <p className={css.identityTitle}>{entry.title}</p>
+          <div className={css.tags}>
+            <span className={clsx(css.tag, css.tagStrong)}>{entry.tierLabel}</span>
+            <span className={css.tag}>{t('scheme.card.price', { price: formatSchemePrice(entry.priceTenths) })}</span>
+            {entry.express && <span className={css.tag}>{t('scheme.card.delivery')}</span>}
+            <span className={css.tag}>{t('scheme.card.pending', { n: String(entry.pendingCount) })}</span>
+          </div>
+          <p className={css.muted}>{template.fileName}</p>
+        </div>
+        <MarkerGroup
+          title={t('scheme.curly.title')}
+          detail={t('scheme.curly.detail')}
+          empty={t('scheme.curly.none')}
+          markers={template.curlyVars}
+        >
+          {template.curlyVars.map(marker => field(marker, 'curly'))}
+        </MarkerGroup>
+        <MarkerGroup
+          title={t('scheme.user.title')}
+          detail={t('scheme.user.detail')}
+          empty={t('scheme.user.none')}
+          markers={template.userMarkers}
+        >
+          {template.userMarkers.map(marker => field(marker, 'user'))}
+        </MarkerGroup>
+        <details className={css.fold}>
+          <summary className={css.foldSummary}>
+            {t('scheme.ai.fold', { n: String(template.aiMarkers.length) })}
+          </summary>
+          <div className={css.foldBody}>
+            {template.aiMarkers.length === 0
+              ? <p className={css.muted}>{t('scheme.ai.none')}</p>
+              : template.aiMarkers.map(marker => <p key={marker} className={css.aiMarker}>{marker}</p>)}
+          </div>
+        </details>
+        <details className={css.fold}>
+          <summary className={css.foldSummary}>{t('scheme.detail.fold')}</summary>
+          <div className={css.foldBody}>
+            <p className={css.muted}>{t('scheme.template.path') + ': ' + template.relativePath}</p>
+            <p className={css.muted}>
+              {t('scheme.template.bytes') + ': ' + t('scheme.template.bytesUnit', { bytes: String(template.bytes) })}
+            </p>
+            <p className={css.muted}>{t('scheme.template.sha256') + ': ' + template.sha256}</p>
+          </div>
+        </details>
+        <div className={css.generate}>
+          <Button
+            variant="primary"
+            size="md"
+            disabled={!composerFree}
+            icon={<IconListPenOutline16 size={14} />}
+            onClick={generate}
+          >
+            {t('scheme.generate')}
+          </Button>
+          {!composerFree && <p className={css.attention} role="status">{t('scheme.composerBusy')}</p>}
+          <p className={css.detail}>{t('scheme.generate.note')}</p>
+        </div>
+        <GenerationStatus projection={projection} running={running} t={t} />
       </div>
     </>
   )
 }
 
 /**
- * One titled group of markers over the controls, or the group's own empty state
- * when the template carries none.
- * @param props.copy - the group's heading, supporting line, and empty-state text.
+ * The generation status block: the latest `taoluScheme` run as the projection
+ * states it.
+ *
+ * The honest empty state says 尚未生成 while the session carries no record; a
+ * run in flight reads 生成中 only while its Session still runs; a failure
+ * states the durable code and message; a completion carries the artifact path
+ * and the self-check summary. The block derives nothing of its own — the view
+ * mapping lives in `scheme-view.ts`.
+ * @param props.projection - the `taoluScheme` projection read, or `undefined` while the capability is absent.
+ * @param props.running - whether the owning Session is still running.
+ * @param props.t - the workspace's translate thunk.
+ * @returns the status block element.
+ */
+function GenerationStatus({ projection, running, t }: {
+  readonly projection: TaoluSchemeProjection | undefined
+  readonly running: boolean
+  readonly t: SchemeT
+}) {
+  const view = schemeGenerationViewOf(projection, running)
+  return (
+    <section className={css.result} aria-label={t('scheme.result.title')}>
+      <p className={css.sectionTitle}>{t('scheme.result.title')}</p>
+      {view.kind === 'empty' && (
+        <>
+          <p className={css.detail}>{t('scheme.result.empty.title')}</p>
+          <p className={css.muted}>{t('scheme.result.empty.detail')}</p>
+        </>
+      )}
+      {view.kind === 'running' && (
+        <>
+          <p className={css.tags}>
+            <span className={clsx(css.tag, css.tagStrong)}>{t(SCHEME_STATE_KEYS[view.status])}</span>
+          </p>
+          <p className={css.detail}>
+            {t(view.status === 'running' ? 'scheme.result.running.detail' : 'scheme.result.interrupted.detail')}
+          </p>
+        </>
+      )}
+      {view.kind === 'failed' && (
+        <>
+          <p className={css.tags}>
+            <span className={clsx(css.tag, view.status === 'failed' ? css.tagWarn : undefined)}>
+              {t(SCHEME_STATE_KEYS[view.status])}
+            </span>
+          </p>
+          {view.status === 'failed' && (
+            <>
+              <p className={css.attention} role="alert">{t('failed.code', { code: view.code })}</p>
+              {view.message !== '' && <p className={css.muted}>{view.message}</p>}
+            </>
+          )}
+        </>
+      )}
+      {view.kind === 'completed' && <GenerationResult status={view.status} result={view.result} t={t} />}
+    </section>
+  )
+}
+
+/**
+ * The settled generation's card: the artifact path with its copy verb, then
+ * the self-check summary.
+ *
+ * The badge carries the run's own settlement: a draft with the 待定
+ * placeholder is a successful generation and reads 已完成 · 含待定项, never a
+ * failure. Export goes as far as the copy verb — the draft lives at the path
+ * the engine wrote, and the card states that in-browser download and preview
+ * are follow-up work rather than offering a control it cannot honour. The
+ * copied feedback keys on the path copied, so a newer result never inherits
+ * the previous one's 已复制.
+ * @param props.status - the run's settled status: `generated`, or `generated_with_pending` when the draft carries the 待定 placeholder.
+ * @param props.result - the settled run's result, as the projection carries it.
+ * @param props.t - the workspace's translate thunk.
+ * @returns the result card's body.
+ */
+function GenerationResult({ status, result, t }: {
+  readonly status: 'generated' | 'generated_with_pending'
+  readonly result: TaoluSchemeResult
+  readonly t: SchemeT
+}) {
+  const [copy, setCopy] = useState<{ readonly path: string; readonly ok: boolean } | null>(null)
+  const copied = copy !== null && copy.ok && copy.path === result.outputPath
+  const copyFailed = copy !== null && !copy.ok && copy.path === result.outputPath
+  return (
+    <>
+      <p className={css.tags}>
+        <span className={clsx(css.tag, css.tagStrong)}>{t(SCHEME_STATE_KEYS[status])}</span>
+      </p>
+      <p className={css.muted}>{t('scheme.result.template', { id: result.templateId })}</p>
+      <p className={css.muted}>{t('scheme.result.path')}</p>
+      <div className={css.pathRow}>
+        <p className={css.pathText}>{result.outputPath}</p>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<IconCopyOutline16 size={14} />}
+          aria-label={t('scheme.result.copy')}
+          onClick={() => {
+            void writeClipboard(result.outputPath).then((ok) => { setCopy({ path: result.outputPath, ok }) })
+          }}
+        >
+          {copied ? t('scheme.result.copied') : t('scheme.result.copy')}
+        </Button>
+      </div>
+      {copyFailed && <p className={css.attention} role="alert">{t('scheme.result.copyFailed')}</p>}
+      <p className={css.sectionTitle}>{t('scheme.result.selfcheck')}</p>
+      <ul className={css.checkList}>
+        <li>{schemeZeroResidueFree(result) ? t('scheme.result.residual.ok') : t('scheme.result.residual.left')}</li>
+        <li>{t('scheme.result.filled', { n: String(result.filledSlots) })}</li>
+        <li>
+          {result.pendingSlots.length === 0
+            ? t('scheme.result.pending.none')
+            : t('scheme.result.pending.some', { names: result.pendingSlots.join(', ') })}
+        </li>
+        {result.report.commentsResidue.length > 0 && (
+          <li>{t('scheme.result.comments', { n: String(result.report.commentsResidue.length) })}</li>
+        )}
+      </ul>
+      <p className={css.muted}>{t('scheme.result.exportNote')}</p>
+    </>
+  )
+}
+
+/**
+ * One titled group of markers over the controls, or the group's own empty
+ * state when the template carries none.
+ * @param props.title - the group's heading.
+ * @param props.detail - the group's supporting line.
+ * @param props.empty - the empty-state text.
  * @param props.markers - the markers the template carries in this group.
  * @param props.children - one control per marker.
  * @returns the group element.
  */
-function MarkerGroup({ copy, markers, children }: {
-  readonly copy: MarkerGroupCopy
+function MarkerGroup({ title, detail, empty, markers, children }: {
+  readonly title: string
+  readonly detail: string
+  readonly empty: string
   readonly markers: readonly string[]
   readonly children: ReactNode
 }) {
   return (
     <fieldset className={css.markerGroup}>
-      <legend className={css.sectionTitle}>{copy.title}</legend>
-      <p className={css.detail}>{copy.detail}</p>
+      <legend className={css.sectionTitle}>{title}</legend>
+      <p className={css.detail}>{detail}</p>
       {markers.length === 0
-        ? <p className={css.muted}>{copy.empty}</p>
+        ? <p className={css.muted}>{empty}</p>
         : <div className={css.fields}>{children}</div>}
     </fieldset>
   )

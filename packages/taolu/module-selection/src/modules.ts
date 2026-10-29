@@ -1,11 +1,11 @@
 /**
- * The ten research modules a session can be scoped to, and the knowledge
+ * The twelve research modules a session can be scoped to, and the knowledge
  * source, skills, and tools each one owns.
  *
  * `TAOLU_MODULES` is the single home of what a checked module covers. The
  * module ids are the Client workbench's `TaoluModuleId` members and the order
  * is its navigator order, so the palette, the projection's initial value, and
- * the prompt section list the same ten modules in the same sequence. Each
+ * the prompt section list the same twelve modules in the same sequence. Each
  * module's display name is the Chinese name the workbench's own locale
  * dictionary publishes, carrying the module id so a reader can match a row to
  * the palette entry it came from.
@@ -15,26 +15,30 @@
  * Each module's skills are the tree entries the same table routes its question
  * type to.
  *
- * Two membership decisions come from the product rather than from either
- * source. `phenotype-recommendation` is gated as part of `qa`, because the
- * scheme-answer pipeline loads it; the skill tree's independent `phenotype`
- * branch is a presentation axis, not a second gating axis. Tool names are the
- * protocol identities of the packages under `packages/taolu/tool-*`, repeated
- * here rather than imported so that this package acquires no dependency on the
- * tool packages a deployment may not install; the package's specs compare the
- * table against both sources of record.
+ * One membership decision comes from the product rather than from either
+ * source. `phenotype-recommendation` is gated by the standalone `phenotype`
+ * module, not by `qa`: the skill tree's `phenotype` branch is a gating axis,
+ * not only a presentation axis. The scheme-answer pipeline loads the skill,
+ * so a session that checks `qa` but not `phenotype` does not see it — that
+ * narrowing is the module scope doing its job, and the default all-selected
+ * scope keeps both. Tool names are the protocol identities of the packages
+ * under `packages/taolu/tool-*`, repeated here rather than imported so that
+ * this package acquires no dependency on the tool packages a deployment may
+ * not install; the package's specs compare the table against both sources of
+ * record.
  *
  * @module @deepseek-ai/dsh-taolu-module-selection/modules
  */
 
 /**
- * Stable identity of one research module. The ten members are the Client
+ * Stable identity of one research module. The twelve members are the Client
  * workbench's `TaoluModuleId`, which is what the palette's rows and this
  * session scope address.
  */
 export type TaoluModuleId =
   | 'gbd'
   | 'qa'
+  | 'phenotype'
   | 'bibliometrics'
   | 'network-pharmacology'
   | 'geo'
@@ -42,7 +46,27 @@ export type TaoluModuleId =
   | 'faers'
   | 'mr'
   | 'cohort-dictionary'
+  | 'nhanes'
   | 'scheme-design'
+
+/**
+ * The presentation group a module is listed under. This is the grouping axis
+ * the Client's two-level navigator shares with this table; it is not a second
+ * capability vocabulary.
+ */
+export type TaoluModuleGroup = 'clinical' | 'omics' | 'scheme' | 'misc'
+
+/**
+ * The four groups by id, with the Chinese heading each one renders. The ids and
+ * their order are the Client navigator's own group axis; the labels are the
+ * headings its group bar publishes.
+ */
+export const TAOLU_MODULE_GROUPS: Readonly<Record<TaoluModuleGroup, string>> = {
+  clinical: '临床',
+  omics: '组学',
+  scheme: '方案',
+  misc: '其他调研',
+}
 
 /** One research module as the session scope presents it. */
 export interface TaoluModule {
@@ -50,6 +74,8 @@ export interface TaoluModule {
   readonly id: TaoluModuleId
   /** Display name in the prompt section, carrying the module id in parentheses. */
   readonly label: string
+  /** The group this module is listed under in the two-level navigator. */
+  readonly group: TaoluModuleGroup
   /** The authoritative source this module's answers may cite. */
   readonly knowledgeSource: string
   /** Skill names this module gates; a skill in no module is never gated. */
@@ -66,6 +92,7 @@ export interface TaoluModule {
 export const TAOLU_MODULES: readonly TaoluModule[] = [
   {
     id: 'gbd',
+    group: 'clinical',
     label: 'GBD 数据库',
     knowledgeSource: '部署 GBD 分类工作簿 + PubMed',
     skills: ['gbd'],
@@ -73,6 +100,7 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
   },
   {
     id: 'qa',
+    group: 'scheme',
     label: '方案答疑',
     knowledgeSource: '飞书答疑库(43) + 飞书表型库(181) + 飞书表型查重',
     skills: [
@@ -82,12 +110,20 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
       'knowledge-base-qa',
       'research-ticket',
       'phenotype-gene-source',
-      'phenotype-recommendation',
     ],
     tools: ['qa_answer', 'qa_triage', 'qa_phenotype_source', 'qa_knowledge'],
   },
   {
+    id: 'phenotype',
+    group: 'scheme',
+    label: '表型推荐',
+    knowledgeSource: '表型查重快照（assets/taolu/phenotypes/）+ 飞书表型库正本',
+    skills: ['phenotype-recommendation'],
+    tools: [],
+  },
+  {
     id: 'bibliometrics',
+    group: 'misc',
     label: '文献计量',
     knowledgeSource: 'PubMed',
     skills: ['literature'],
@@ -99,6 +135,7 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
   },
   {
     id: 'scheme-design',
+    group: 'scheme',
     label: '方案设计',
     knowledgeSource: 'assets/scheme/templates/ 46 份模板',
     skills: ['scheme-design'],
@@ -106,6 +143,7 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
   },
   {
     id: 'network-pharmacology',
+    group: 'omics',
     label: '网络药理',
     knowledgeSource: '部署网络药理资产（TAOLU_NETPHARM_DATA_ROOT）',
     skills: ['network-pharmacology'],
@@ -113,6 +151,7 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
   },
   {
     id: 'geo',
+    group: 'omics',
     label: 'GEO 数据',
     knowledgeSource: 'NCBI GEO 实时查询',
     skills: ['geo'],
@@ -120,6 +159,7 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
   },
   {
     id: 'mimic',
+    group: 'clinical',
     label: 'MIMIC 可行性',
     knowledgeSource: '部署 MIMIC-IV PostgreSQL（MIMIC_PG_*）',
     skills: ['mimic'],
@@ -127,6 +167,7 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
   },
   {
     id: 'faers',
+    group: 'clinical',
     label: 'FAERS 信号',
     knowledgeSource: '部署 FAERS PostgreSQL（FAERS_PG_*）',
     skills: ['faers'],
@@ -134,6 +175,7 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
   },
   {
     id: 'mr',
+    group: 'omics',
     label: '孟德尔随机化',
     knowledgeSource: '候选结局 GWAS 目录（TAOLU_MR_CATALOG_DIR）',
     skills: ['mr'],
@@ -141,10 +183,19 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
   },
   {
     id: 'cohort-dictionary',
+    group: 'clinical',
     label: '队列变量字典',
     knowledgeSource: 'CHARLS/CLHLS 变量字典目录（TAOLU_COHORT_DICT_DIR）',
     skills: ['cohort-dictionary'],
     tools: ['taolu_cohort_variable_search'],
+  },
+  {
+    id: 'nhanes',
+    group: 'clinical',
+    label: 'NHANES 变量字典',
+    knowledgeSource: 'NHANES 变量字典 JSON（TAOLU_NHANES_DICT_PATH）',
+    skills: ['nhanes'],
+    tools: ['taolu_nhanes_dictionary_lookup'],
   },
 ]
 

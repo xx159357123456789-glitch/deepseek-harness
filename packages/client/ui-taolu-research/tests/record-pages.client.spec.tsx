@@ -27,7 +27,8 @@ import {
   type NetworkPharmacologyResearchPanelProps,
 } from '../src/client/NetworkPharmacologyWorkspace.tsx'
 import {
-  FAERS_OUTCOME_KEYS, FAERS_SECTION_KEYS, FAERS_STATUS_KEYS, faersStatusDetailKey, faersViewOf, presentedFaersStatusOf,
+  FAERS_OUTCOME_KEYS, FAERS_SECTION_KEYS, FAERS_STATUS_KEYS, faersFiltersSummary, faersSectionCsv, faersStatusDetailKey,
+  faersViewOf, presentedFaersStatusOf,
 } from '../src/client/faers-view.ts'
 import {
   MIMIC_STATUS_KEYS, mimicStatusDetailKey, mimicViewOf, presentedMimicStatusOf,
@@ -322,16 +323,113 @@ describe('MimicWorkspace', () => {
     expect(screen.getByText('MIMIC feasibility')).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' })).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'Base population' })).toBeTruthy()
-    expect(screen.getByRole('textbox', { name: 'Inclusion-criteria description for the next MIMIC precheck' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Code type' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Include / exclude' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Search ICD codes by disease name' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Custom ICD code entry' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Code system' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add coded criterion' })).toBeTruthy()
+    expect(screen.getByRole('spinbutton', { name: 'Age lower bound' })).toBeTruthy()
+    expect(screen.getByRole('spinbutton', { name: 'Age upper bound' })).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'First admission only' })).toBeTruthy()
+    expect(screen.getByRole('spinbutton', { name: 'Minimum admission hours' })).toBeTruthy()
     expect(screen.getAllByRole('status')[0]!.textContent).toBe('0 / 128 characters')
+    expect(screen.getAllByRole('status')[1]!.textContent).toBe('0 criteria will be submitted')
     expect(screen.getByRole('button', { name: 'Start the MIMIC precheck' }).querySelector('svg')).not.toBeNull()
   })
 
-  it('refuses a blank definition, a blank criteria list, and an over-bound id', () => {
+  it('builds a coded criterion through the disease picker and submits the contract JSON', () => {
+    const onSubmitRequest = vi.fn()
+    render(<MimicWorkspace running projection={undefined} composerFree onSubmitRequest={onSubmitRequest} t={enSeat} />)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' }), { target: { value: 'sepsis-icu' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search ICD codes by disease name' }), { target: { value: '1型糖尿病' } })
+    fireEvent.click(screen.getByRole('button', { name: /^1型糖尿病 \(Type 1 Diabetes Mellitus\) \(8 codes\)$/ }))
+    expect(screen.getByText('Include · Diagnosis · 1型糖尿病 (Type 1 Diabetes Mellitus) (8 codes)')).toBeTruthy()
+    // A second click on the same disease is a no-op, not a duplicate criterion.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search ICD codes by disease name' }), { target: { value: '1型糖尿病' } })
+    fireEvent.click(screen.getByRole('button', { name: /^1型糖尿病 \(Type 1 Diabetes Mellitus\) \(8 codes\)$/ }))
+    expect(screen.getAllByRole('status')[1]!.textContent).toBe('1 criteria will be submitted')
+    fireEvent.click(screen.getByRole('button', { name: 'Start the MIMIC precheck' }))
+    expect(onSubmitRequest).toHaveBeenCalledOnce()
+    const message = onSubmitRequest.mock.calls[0]?.[0] as string
+    expect(message).toContain('cohortId=sepsis-icu')
+    expect(message).toContain('basePopulation=icu')
+    const criteria = JSON.parse(message.slice(message.indexOf('\n') + 1)) as Array<Record<string, unknown>>
+    expect(criteria.length).toBe(1)
+    expect(criteria[0]).toMatchObject({ kind: 'diagnosis', id: 'c1', mode: 'include', label: '1型糖尿病 (Type 1 Diabetes Mellitus)' })
+    const codes = criteria[0]!['codes'] as Array<Record<string, unknown>>
+    expect(codes.length).toBe(8)
+    // The source lists the no-dot ICD-9 forms (bare integers) before the ICD-10 ones.
+    expect(codes[0]).toMatchObject({ system: 'icd9', code: '25000', version: 'ICD-9' })
+    expect(codes.map(code => code['code'])).toContain('E1022')
+  })
+
+  it('adds custom codes with the selected system, rejects bad input, and removes a criterion', () => {
+    const onSubmitRequest = vi.fn()
+    render(<MimicWorkspace running projection={undefined} composerFree onSubmitRequest={onSubmitRequest} t={enSeat} />)
+    const custom = screen.getByRole('textbox', { name: 'Custom ICD code entry' })
+    fireEvent.change(custom, { target: { value: 'bad!' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add coded criterion' }))
+    expect(screen.getByRole('alert').textContent).toBe('Enter at least one code (letters, digits, and dots only).')
+    expect(onSubmitRequest).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Code system' }), { target: { value: 'icd9' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Include / exclude' }), { target: { value: 'exclude' } })
+    fireEvent.change(custom, { target: { value: '995.91, 995.92' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add coded criterion' }))
+    expect(screen.getByText('Exclude · Diagnosis · 995.91, 995.92 (2 codes)')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove criterion 995.91, 995.92' }))
+    expect(screen.getAllByRole('status')[1]!.textContent).toBe('0 criteria will be submitted')
+
+    fireEvent.change(custom, { target: { value: '995.91, 995.92' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add coded criterion' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' }), { target: { value: 'sepsis' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start the MIMIC precheck' }))
+    const message = onSubmitRequest.mock.calls[0]?.[0] as string
+    const criteria = JSON.parse(message.slice(message.indexOf('\n') + 1)) as Array<Record<string, unknown>>
+    expect(criteria[0]).toMatchObject({ kind: 'diagnosis', mode: 'exclude' })
+    expect(criteria[0]!['codes']).toEqual([
+      { code: '995.91', system: 'icd9', label: '995.91', version: 'ICD-9' },
+      { code: '995.92', system: 'icd9', label: '995.92', version: 'ICD-9' },
+    ])
+  })
+
+  it('adds the scalar criteria in fixed funnel order and validates their bounds', () => {
+    const onSubmitRequest = vi.fn()
+    render(<MimicWorkspace running projection={undefined} composerFree onSubmitRequest={onSubmitRequest} t={enSeat} />)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' }), { target: { value: 'sepsis' } })
+
+    // An age band needs both bounds, in order.
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age lower bound' }), { target: { value: '89' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start the MIMIC precheck' }))
+    expect(screen.getByRole('alert').textContent).toBe('Ages must be integers between 0 and 120, and the lower bound must not exceed the upper.')
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age upper bound' }), { target: { value: '18' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start the MIMIC precheck' }))
+    expect(onSubmitRequest).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age lower bound' }), { target: { value: '18' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age upper bound' }), { target: { value: '89' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'First admission only' }))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Minimum admission hours' }), { target: { value: '-5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start the MIMIC precheck' }))
+    expect(screen.getByRole('alert').textContent).toBe('Admission hours must be a number between 0 and 8760.')
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Minimum admission hours' }), { target: { value: '24' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start the MIMIC precheck' }))
+    const message = onSubmitRequest.mock.calls[0]?.[0] as string
+    const criteria = JSON.parse(message.slice(message.indexOf('\n') + 1)) as Array<Record<string, unknown>>
+    expect(criteria).toEqual([
+      { kind: 'age', id: 'age-range', min: 18, max: 89 },
+      { kind: 'first_admission', id: 'first-admission', value: true },
+      { kind: 'min_admission_hours', id: 'min-admission-hours', hours: 24 },
+    ])
+  })
+
+  it('refuses a blank definition, an empty criteria list, and an over-bound id', () => {
     const onSubmitRequest = vi.fn()
     render(<MimicWorkspace running projection={undefined} composerFree onSubmitRequest={onSubmitRequest} t={enSeat} />)
     const id = screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' })
-    const criteria = screen.getByRole('textbox', { name: 'Inclusion-criteria description for the next MIMIC precheck' })
     const start = screen.getByRole('button', { name: 'Start the MIMIC precheck' })
 
     fireEvent.click(start)
@@ -339,12 +437,14 @@ describe('MimicWorkspace', () => {
 
     fireEvent.change(id, { target: { value: 'sepsis' } })
     fireEvent.click(start)
-    expect(screen.getByRole('alert').textContent).toBe('Describe the inclusion criteria first.')
+    expect(screen.getByRole('alert').textContent).toBe('Add at least one criterion first (codes, age band, first admission, or admission hours).')
 
-    fireEvent.change(criteria, { target: { value: 'sepsis ICD-10 A41.9' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age lower bound' }), { target: { value: '18' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age upper bound' }), { target: { value: '89' } })
     fireEvent.change(id, { target: { value: 'x'.repeat(129) } })
     expect(screen.getAllByRole('status')[0]!.textContent).toBe('129 / 128 characters')
     fireEvent.click(start)
+    expect(screen.getByRole('alert').textContent).toMatch(/exceeds the character bound/)
     expect(onSubmitRequest).not.toHaveBeenCalled()
 
     fireEvent.change(id, { target: { value: 'sepsis' } })
@@ -352,7 +452,7 @@ describe('MimicWorkspace', () => {
     fireEvent.click(start)
     expect(onSubmitRequest).toHaveBeenCalledOnce()
     expect(onSubmitRequest.mock.calls[0]?.[0]).toContain('basePopulation=hospital')
-    expect(onSubmitRequest.mock.calls[0]?.[0]).toContain('sepsis ICD-10 A41.9')
+    expect(onSubmitRequest.mock.calls[0]?.[0]).toContain('"min": 18')
   })
 
   it('submits on Enter, and never overwrites a composer in use', () => {
@@ -360,7 +460,8 @@ describe('MimicWorkspace', () => {
     render(<MimicWorkspace running projection={undefined} composerFree={false} onSubmitRequest={onSubmitRequest} t={enSeat} />)
     const id = screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' })
     fireEvent.change(id, { target: { value: 'sepsis' } })
-    fireEvent.change(screen.getByRole('textbox', { name: 'Inclusion-criteria description for the next MIMIC precheck' }), { target: { value: 'sepsis' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age lower bound' }), { target: { value: '18' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age upper bound' }), { target: { value: '89' } })
     fireEvent.keyDown(id, { key: 'Enter' })
 
     expect(onSubmitRequest).not.toHaveBeenCalled()
@@ -435,9 +536,13 @@ describe('MimicWorkspace', () => {
   })
 
   it('composes the request the panel hands to the composer', () => {
-    expect(composeMimicRequest(' sepsis ', 'icu', ' criteria ', enSeat)).toContain('cohortId=sepsis')
-    expect(composeMimicRequest('   ', 'icu', 'criteria', enSeat)).toBe('')
-    expect(composeMimicRequest('sepsis', 'icu', '  ', enSeat)).toBe('')
+    const criteria = [{ kind: 'age', id: 'age-range', min: 18, max: 89 }] as const
+    const message = composeMimicRequest(' sepsis ', 'icu', criteria, enSeat)
+    expect(message).toContain('cohortId=sepsis')
+    expect(message).toContain('"min": 18')
+    expect(JSON.parse(message.slice(message.indexOf('\n') + 1))).toEqual([...criteria])
+    expect(composeMimicRequest('   ', 'icu', criteria, enSeat)).toBe('')
+    expect(composeMimicRequest('sepsis', 'icu', [], enSeat)).toBe('')
   })
 
   it('reads the taoluMimic projection and submits through the Session composer', () => {
@@ -446,7 +551,8 @@ describe('MimicWorkspace', () => {
     render(<MimicResearchPanel {...panelProps('taoluMimic', mimicProjection(mimicRun()), setDraft, submit) as unknown as MimicResearchPanelProps} />)
     expect(screen.getByRole('region', { name: 'MIMIC feasibility' })).toBeTruthy()
     fireEvent.change(screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' }), { target: { value: 'sepsis' } })
-    fireEvent.change(screen.getByRole('textbox', { name: 'Inclusion-criteria description for the next MIMIC precheck' }), { target: { value: 'sepsis' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age lower bound' }), { target: { value: '18' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age upper bound' }), { target: { value: '89' } })
     fireEvent.click(screen.getByRole('button', { name: 'Start the MIMIC precheck' }))
     expect(setDraft).toHaveBeenCalledOnce()
     expect(submit).toHaveBeenCalledOnce()
@@ -459,13 +565,101 @@ describe('FaersWorkspace', () => {
     const onSubmitRequest = vi.fn()
     render(<FaersWorkspace running projection={undefined} composerFree onSubmitRequest={onSubmitRequest} t={enSeat} />)
     expect(screen.getByText('No FAERS precheck yet')).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Precheck mode' })).toBeTruthy()
     const field = screen.getByRole('textbox', { name: 'Search keyword for the next FAERS precheck' })
     fireEvent.change(field, { target: { value: ' aspirin ' } })
     expect(screen.getAllByRole('status')[0]!.textContent).toBe('7 / 500 characters')
     fireEvent.click(screen.getByRole('button', { name: 'Start the FAERS precheck' }))
     expect(onSubmitRequest).toHaveBeenCalledOnce()
     expect(onSubmitRequest.mock.calls[0]?.[0]).toContain('aspirin')
-    expect(composeFaersRequest('   ', enSeat)).toBe('')
+    expect(onSubmitRequest.mock.calls[0]?.[0]).toContain('mode=drug')
+    expect(composeFaersRequest('drug', '   ', undefined, enSeat)).toBe('')
+  })
+
+  it('names the selected mode in the request, and appends the translation hint for a CJK keyword', () => {
+    const onSubmitRequest = vi.fn()
+    render(<FaersWorkspace running projection={undefined} composerFree onSubmitRequest={onSubmitRequest} t={enSeat} />)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Precheck mode' }), { target: { value: 'reaction' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search keyword for the next FAERS precheck' }), { target: { value: '头痛' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start the FAERS precheck' }))
+    const message = onSubmitRequest.mock.calls[0]?.[0] as string
+    expect(message).toContain('mode=reaction')
+    expect(message).toContain('头痛')
+    expect(message).toContain(zh['faers.request.translate'])
+    // An English keyword carries no translation hint.
+    expect(composeFaersRequest('drug', 'aspirin', undefined, enSeat)).not.toContain('MedDRA')
+    expect(composeFaersRequest('drug', '布洛芬', undefined, enSeat)).toContain(zh['faers.request.translate'])
+  })
+
+  it('offers the advanced filters in drug mode only, and embeds them as verbatim JSON', () => {
+    const onSubmitRequest = vi.fn()
+    render(<FaersWorkspace running projection={undefined} composerFree onSubmitRequest={onSubmitRequest} t={enSeat} />)
+    // Hidden outside drug mode.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Precheck mode' }), { target: { value: 'disease' } })
+    expect(screen.queryByRole('button', { name: 'Advanced filters (drug mode)' })).toBeNull()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Precheck mode' }), { target: { value: 'drug' } })
+
+    const toggle = screen.getByRole('button', { name: 'Advanced filters (drug mode)' })
+    expect(screen.queryByRole('combobox', { name: 'Sex' })).toBeNull()
+    fireEvent.click(toggle)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sex' }), { target: { value: 'Female' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reporting years' }), { target: { value: '2023, 2024' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Administration routes' }), { target: { value: 'oral' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search keyword for the next FAERS precheck' }), { target: { value: 'ibuprofen' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start the FAERS precheck' }))
+    const message = onSubmitRequest.mock.calls[0]?.[0] as string
+    expect(message).toContain('mode=drug')
+    expect(message).toContain('filters')
+    const filters = JSON.parse(message.slice(message.indexOf('\n') + 1)) as Record<string, unknown>
+    expect(filters).toEqual({ sex: 'Female', years: ['2023', '2024'], routes: ['oral'] })
+  })
+
+  it('rejects an inverted age band and validates the summary builder', () => {
+    const onSubmitRequest = vi.fn()
+    render(<FaersWorkspace running projection={undefined} composerFree onSubmitRequest={onSubmitRequest} t={enSeat} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced filters (drug mode)' }))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age lower bound' }), { target: { value: '80' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age upper bound' }), { target: { value: '18' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search keyword for the next FAERS precheck' }), { target: { value: 'aspirin' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start the FAERS precheck' }))
+    expect(screen.getByRole('alert').textContent).toBe('Ages must be integers between 0 and 120, and the lower bound must not exceed the upper.')
+    expect(onSubmitRequest).not.toHaveBeenCalled()
+
+    expect(faersFiltersSummary({ sex: 'Female', ageMin: 18, ageMax: 65, years: ['2023'] }, enSeat))
+      .toBe('Sex=Female · Age=18–65 · Reporting years=2023')
+    expect(faersFiltersSummary({}, enSeat)).toBe('')
+  })
+
+  it('exports one facet family as a BOM-prefixed CSV', () => {
+    const onSubmitRequest = vi.fn()
+    render(<FaersWorkspace running projection={faersProjection(faersRun())} composerFree onSubmitRequest={onSubmitRequest} t={enSeat} />)
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:faers-csv')
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Export the Preferred term (PT) CSV' }))
+      expect(create).toHaveBeenCalledOnce()
+      const blob = create.mock.calls[0]?.[0] as Blob
+      expect(blob.type).toBe('text/csv;charset=utf-8')
+      expect(revoke).toHaveBeenCalledWith('blob:faers-csv')
+    } finally {
+      create.mockRestore()
+      revoke.mockRestore()
+    }
+  })
+
+  it('serializes a facet family as CSV with a BOM, quoting, and row order', () => {
+    const csv = faersSectionCsv(
+      {
+        kind: 'reaction_pt',
+        buckets: [
+          { label: 'Nausea, with comma', reportCount: 12 },
+          { label: 'Quoted "term"', reportCount: 3 },
+        ],
+      },
+      { label: '条目', count: '报告数' },
+    )
+    expect(csv.charCodeAt(0)).toBe(0xFEFF)
+    expect(csv).toBe('﻿条目,报告数\r\n"Nausea, with comma",12\r\n"Quoted ""term""",3\r\n')
   })
 
   it('refuses a blank and an over-bound keyword, and submits on Enter', () => {
@@ -766,7 +960,8 @@ describe('the four record pages: the remaining control paths', () => {
     const onSubmitRequest = vi.fn()
     render(<MimicWorkspace running projection={undefined} composerFree={false} onSubmitRequest={onSubmitRequest} t={enSeat} />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' }), { target: { value: 'sepsis' } })
-    fireEvent.change(screen.getByRole('textbox', { name: 'Inclusion-criteria description for the next MIMIC precheck' }), { target: { value: 'sepsis' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age lower bound' }), { target: { value: '18' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Age upper bound' }), { target: { value: '89' } })
     // A key that is not Enter is typing, not submitting.
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' }), { key: 'a' })
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Cohort definition id for the next MIMIC precheck' }), { key: 'Enter' })

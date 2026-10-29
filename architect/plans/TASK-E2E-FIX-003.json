@@ -1,0 +1,145 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest 输出 + 探针输出（drug ibuprofen 无筛选返回 completed 与三分面）",
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "预设改为 maxRows=50 后，真实库 drug 模式（ibuprofen，PT 分面 200 行被截断至 50）以 completed 落定而不是 INVALID_RESULT"
+    },
+    {
+      "evidence": "vitest run tool-faers 输出",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "assertConfigBounds 对 maxRows=51 响亮拒绝并点名 facet 上界；既有测试全绿"
+    },
+    {
+      "evidence": "探针输出",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "gen-tool-catalog 的 faers 挂载配置（maxRows=50）激活不报错"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "config.ts assertConfigBounds 增加一致性规则 maxRows ≤ facetValues 并点名；config.spec.ts 更新",
+      "evidence": "diff × 2",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "四预设与 gen-tool-catalog 的 faers maxRows 200→50",
+      "evidence": "diff × 5",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "README 双语 maxRows 行同步为 50 封顶语义 + i18n.yaml",
+      "evidence": "diff",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "重跑 tool-faers 全套件 + 真实库 drug 探针",
+      "evidence": "vitest 与探针输出",
+      "id": "A4",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 6,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/config.ts",
+      "purpose": "assertConfigBounds 增加 maxRows ≤ facetValues 一致性拒绝"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/config.spec.ts",
+      "purpose": "一致性规则用例"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml",
+      "purpose": "maxRows 200→50"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "scripts/gen-tool-catalog.ts",
+      "purpose": "faers 挂载样例 maxRows 200→50"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.md",
+      "purpose": "maxRows 封顶语义同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.zh.md",
+      "purpose": "中文同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.i18n.yaml",
+      "purpose": "配对记录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "evidence-based-self-review",
+    "status": "accepted",
+    "summary": "探针实证：ibuprofen 的 PT 分面返回 200 行，超过 wire facetValues=50，必 INVALID_RESULT；预设 maxRows=200 与该上界矛盾。修复方向：预设与挂载样例降为 50，assertConfigBounds 增加一致性拒绝，文档同步。"
+  },
+  "smallestAlternative": "只改预设不加激活期校验（下次配置错仍沉默）",
+  "stopConditions": [
+    "一致性拒绝误伤其他合法配置：停止并报告"
+  ],
+  "taskId": "TASK-E2E-FIX-003",
+  "title": "FAERS maxRows 预设与 facet 上界的一致性修复",
+  "userConfirmation": "随方案 B 授权覆盖",
+  "userQuestion": "端到端探针实证：预设 maxRows=200 超过分面 wire 上界 50，常见药名（PT 分面 200 行）调用必以 INVALID_RESULT 失败。",
+  "userVisibleResult": "FAERS drug 模式对常见药名能落定出结果（超 50 条的分面按上界截断）；配置矛盾在启动激活时即响亮报错。",
+  "whyNotSmaller": "只改预设不改校验，下次配置错仍沉默到调用期。"
+}

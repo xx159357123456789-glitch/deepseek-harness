@@ -25,15 +25,16 @@ export const Config: z<FaersConfig> = z.object({
       + '(HOST/PORT/USER/PASSWORD/DATABASE). No other credential source is ever read. '
       + 'Unused in remote mode (a non-empty gatewayUrl).'),
   maxRows: z.natural().required()
-    .description('Row bound one facet query may return, bound server-side by LIMIT.'),
+    .description('Row bound one facet query may return, bound server-side by LIMIT. '
+      + 'Its ceiling is the wire\'s per-family facet bound: a wider limit produces readings the record validation refuses.'),
   maxQueryChars: z.natural().required()
     .description('Character bound on one search keyword.'),
   requestTimeoutMs: z.natural().required()
     .description('Cooperative timeout of one precheck call — connect, authentication, and every query — in ms.'),
   gatewayUrl: z.string().default('')
     .description('Base URL of the taolu gateway. Empty (default) runs local mode against the FAERS '
-      + 'PostgreSQL; non-empty sends every call as GET {gatewayUrl}/api/faers/search?q= and reads '
-      + 'no local credential.'),
+      + 'PostgreSQL; non-empty sends every call as POST {gatewayUrl}/api/faers/search with a JSON body '
+      + '({ mode, query, filters? }) and reads no local credential.'),
   gatewayRequestTimeoutMs: z.natural().default(60000)
     .description('Cooperative timeout of one gateway request in remote mode, in ms. Default 60000.'),
 }) as z<FaersConfig>

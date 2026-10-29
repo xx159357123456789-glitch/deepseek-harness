@@ -42,8 +42,9 @@ export interface FaersConfig {
    * `/api/faers/search` route). Empty string — the schema default — is local
    * mode: the plugin reads the FAERS PostgreSQL credentials and queries the
    * database itself. A non-empty value is remote mode: every call is one
-   * `GET {gatewayUrl}/api/faers/search?q=` request and no local credential is
-   * read. Optional in the interface so pre-gateway literal configs stay valid;
+   * `POST {gatewayUrl}/api/faers/search` request whose JSON body carries the
+   * mode, the keyword, and any filters, and no local credential is read.
+   * Optional in the interface so pre-gateway literal configs stay valid;
    * the schema always supplies a value.
    */
   gatewayUrl?: string | undefined
@@ -66,6 +67,35 @@ export interface FaersConnectionConfig {
   password: string
   /** Database name. */
   database: string
+}
+
+/**
+ * The optional report-population filters a `drug` mode call may carry.
+ *
+ * Every field is optional and an absent field filters nothing. Filters narrow
+ * the matched reports before any count or facet bucket is computed, mirroring
+ * the upstream workbench's drug-analysis filters. They are accepted in `drug`
+ * mode only. Values are matched against text columns: array fields compare
+ * case-insensitively, `years` matches `demo.year` verbatim, and `indication`
+ * is a substring match on `indi.indi_pt`.
+ */
+export interface FaersFilters {
+  /** The demographic record's sex (`Female`/`Male` on this source). */
+  sex?: 'Female' | 'Male' | undefined
+  /** Lower age bound in years; reports with a non-numeric age drop out once an age filter is set. */
+  ageMin?: number | undefined
+  /** Upper age bound in years, not below `ageMin`. */
+  ageMax?: number | undefined
+  /** Reporting years to keep, matched verbatim against `demo.year`. */
+  years?: string[] | undefined
+  /** Reporter countries to keep, case-insensitive against `demo.reporter_country`. */
+  countries?: string[] | undefined
+  /** Administration routes to keep, case-insensitive against `drug.route`. */
+  routes?: string[] | undefined
+  /** Dose forms to keep, case-insensitive against `drug.dose_form`. */
+  doseForms?: string[] | undefined
+  /** An indication keyword, substring-matched against `indi.indi_pt` for the drug's own rows. */
+  indication?: string | undefined
 }
 
 /** The facet families one precheck reading can carry. */
@@ -139,6 +169,8 @@ export interface TaoluFaersRunInput {
   mode: string
   /** The keyword as supplied, or `''` when the arguments are not readable. */
   query: string
+  /** The drug-mode filters as supplied, absent when the call carried none. */
+  filters?: FaersFilters | undefined
 }
 
 /** One FAERS tool call as the durable record stores it. */

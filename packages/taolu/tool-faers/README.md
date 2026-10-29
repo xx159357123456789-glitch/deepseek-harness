@@ -47,15 +47,17 @@ Mount the plugin where a Session should precheck FAERS report counts. Every boun
 | Field | Required | Meaning |
 |---|---|---|
 | `connectionEnvPrefix` | yes | Prefix of the five environment variables carrying the FAERS PostgreSQL credentials: `HOST`, `PORT`, `USER`, `PASSWORD`, `DATABASE`. Only those five variables are read — there is no default host, no default port, and no fallback to any other prefix |
-| `maxRows` | yes | Row bound one facet query may return, enforced server-side by a bound `LIMIT`, capped at 200 |
+| `maxRows` | yes | Row bound one facet query may return, enforced server-side by a bound `LIMIT`, capped at 50 — the wire's per-family facet bound, so a wider limit would produce readings the record validation refuses |
 | `maxQueryChars` | yes | Character bound on one search keyword, capped at 500 — the upstream keyword bound |
-| `requestTimeoutMs` | yes | Cooperative deadline of one call covering connect, authentication, and every query, capped at 120000 ms |
+| `requestTimeoutMs` | yes | Cooperative deadline of one call covering connect, authentication, and every query, capped at 300000 ms — measured against a real FAERS source, where one common-drug `drug` mode call runs about 100 s |
+| `gatewayUrl` | no | Empty (default) is local mode against the deployment's PostgreSQL; non-empty routes every call as `POST {gatewayUrl}/api/faers/search` whose JSON body carries `{ mode, query, filters? }`, reading no local credential |
+| `gatewayRequestTimeoutMs` | no | Cooperative timeout of one gateway request in remote mode; default 60000 ms — raise it past `requestTimeoutMs` for slow filtered reads |
 
 ### Tools
 
 | Tool | Mode | Returns |
 |---|---|---|
-| `taolu_faers_signal_precheck` | `drug` | The distinct reports whose drug name matches, plus the report-count leaders among reactions by preferred term and by system organ class |
+| `taolu_faers_signal_precheck` | `drug` | The distinct reports whose drug name matches, plus the report-count leaders among reactions by preferred term and by system organ class. Accepts optional `filters` narrowing the counted population: `sex` (`Female`/`Male`), `ageMin`/`ageMax` (0–120), `years`, `countries`, `routes`, `doseForms` (case-insensitive lists), and `indication` (a substring keyword on the drug's indication terms). Filters in any other mode are refused with `INVALID_INPUT` |
 | `taolu_faers_signal_precheck` | `disease` | The indications matching the keyword with their report counts |
 | `taolu_faers_signal_precheck` | `reaction` | The drugs whose reports carry the preferred term with their report counts |
 
@@ -97,7 +99,7 @@ The package adapts the upstream `taolu-business` FAERS pure logic — drug match
 
 ### Data access rules
 
-- Statements are compile-time constants; every keyword-derived byte travels as a bound value through the extended query protocol, and the LIKE wildcards live in the bound value with the keyword's own `%`, `_`, and `\` escaped.
+- Statements are compile-time constants; every keyword-derived byte travels as a bound value through the extended query protocol, and the LIKE wildcards live in the bound value with the keyword's own `%`, `_`, and `\` escaped. Filtered drug-mode statements keep the same rule: every filter predicate is gated by its parameter being non-NULL (`$n IS NULL OR …`), array filters travel as one bound JSON document expanded server-side, and a `null` bind is encoded as length −1 — no value ever enters the statement text.
 - The credential environment is read through the configured prefix alone. Error messages name variable names and server SQLSTATEs, never values, and the client redacts any server message that echoes the password.
 - A settled record validates every reading — snapshot shape, bucket ceilings, label uniqueness, non-negative counts — before a field is published.
 - Every settled conclusion and limitation block states that FAERS report counts are neither incidence rates nor evidence of causation.

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package decides which of the taolu workbench's ten research modules a session covers. The user checks modules in the palette, `/modules <all|id,id,…>` replaces the whole selection, and one log-only `taolu/modules` event records it, so resume and fork restore the same scope. Three surfaces read that one selection and none of them re-derives it: the `taolu:modules` prompt section states the scope in force, the skill visibility contribution refuses a skill whose module is not selected, and the `taoluModules` projection serves the browser. A session that has selected every module — which is every session that never ran the command — renders no section and filters no skill.
+This package decides which of the taolu workbench's twelve research modules a session covers. The user checks modules in the palette, `/modules <all|id,id,…>` replaces the whole selection, and one log-only `taolu/modules` event records it, so resume and fork restore the same scope. Three surfaces read that one selection and none of them re-derives it: the `taolu:modules` prompt section states the scope in force, the skill visibility contribution refuses a skill whose module is not selected, and the `taoluModules` projection serves the browser. A session that has selected every module renders no section and filters no skill.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ This package decides which of the taolu workbench's ten research modules a sessi
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the plugin in every agent composition whose sessions should be scoped this way. It registers into host registries and publishes no service of its own, so it needs no isolate realm, and it takes no configuration: the ten modules, their knowledge sources, their skills, and their tools are product facts rather than deployment choices.
+Mount the plugin in every agent composition whose sessions should be scoped this way. It registers into host registries and publishes no service of its own, so it needs no isolate realm, and it takes no configuration: the twelve modules, their knowledge sources, their skills, and their tools are product facts rather than deployment choices.
 
 ### Composition
 
@@ -55,7 +55,7 @@ Every skill the mapping in [`src/modules.ts`](src/modules.ts) names is gated: a 
 
 ### The `taoluModules` projection
 
-The wire value is `{ modules: string[]; pending: boolean }`: the selection in force, and whether a submitted selection has not reached the log yet. A reader that finds the key absent reads capability absence (the plugin is not composed), never "nothing is selected". The fold is latest-wins over the `taolu/modules` events, and pair-matches the `/modules` `command/run` with its `command/done` by command id; a log with no selection folds to all ten modules.
+The wire value is `{ modules: string[]; pending: boolean }`: the selection in force, and whether a submitted selection has not reached the log yet. A reader that finds the key absent reads capability absence (the plugin is not composed), never "nothing is selected". The fold is latest-wins over the `taolu/modules` events, and pair-matches the `/modules` `command/run` with its `command/done` by command id; a log with no selection folds to all twelve modules.
 
 -----
 
@@ -76,7 +76,7 @@ One selection decides everything. The prompt section, the skill filter, and the 
 | File | Role |
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: the `taolu/modules` event vocabulary, and the section, command, projection, and visibility registrations |
-| [`src/modules.ts`](src/modules.ts) | The ten modules, their knowledge sources, skills, tools, and the `/modules` grammar and section rendering |
+| [`src/modules.ts`](src/modules.ts) | The twelve modules, their knowledge sources, skills, tools, and the `/modules` grammar and section rendering |
 | [`src/projection.ts`](src/projection.ts) | The `taoluModules` fold and its wire value |
 
 ### Decisions
@@ -84,7 +84,7 @@ One selection decides everything. The prompt section, the skill filter, and the 
 - **Log-only, non-surface.** `taolu/modules` carries the whole selection rather than a delta, because that rule gives every projection fold a trivially cheap transition and makes every served value self-describing. Adding a `SessionEventMap` member is a vocabulary addition, so `SESSION_FORMAT_VERSION` does not move; the event deliberately carries no `ignorable` marker, because a build that does not know it would otherwise reconstruct a session under the wrong scope. Such a build refuses the log, and that recorded consequence is the intended failure.
 - **Prompt section placement.** The section takes the `TEAM_POLICY` position: after the persona and before every per-tool section, so the scope is read before the tool guidance it restricts. Equal orders sort by section name, so sharing a position cannot reorder anything unpredictably.
 - **The tool catalog is not trimmed.** Removing a tool would churn the request prefix on every selection change, and the visibility seam already carries the load-bearing half of the restriction. A schema that stays in the catalog is not an invitation: the section forbids calls to it.
-- **`phenotype-recommendation` is gated as part of `qa`.** The scheme-answer pipeline loads it; the skill tree's independent `phenotype` branch is a presentation axis, not a second gating axis.
+- **`phenotype-recommendation` is gated by the standalone `phenotype` module.** The scheme-answer pipeline loads the skill, so a session that checks `qa` but not `phenotype` does not see it — that narrowing is the module scope doing its job, and the default all-selected scope keeps both. The skill tree's `phenotype` branch is a gating axis, not only a presentation axis.
 
 </details>
 
@@ -110,7 +110,7 @@ Read these pages when the package contract is not enough.
 
 #### What the model sees
 
-The model sees the `taolu:modules` section only while the selection is narrower than all ten modules. The section names each checked module with its Chinese display name, its id, its knowledge source, its skills, and its tools, and closes with the restriction: data and conclusions of an unlisted module are not grounds for an answer, its skills must not be loaded, and its tools must not be called. The full-selection case contributes the empty string, so a session that never narrows its scope sends a prompt that is byte-identical to one written before this package existed.
+The model sees the `taolu:modules` section only while the selection is narrower than all twelve modules. The section names each checked module with its Chinese display name, its id, its knowledge source, its skills, and its tools, and closes with the restriction: data and conclusions of an unlisted module are not grounds for an answer, its skills must not be loaded, and its tools must not be called. The full-selection case contributes the empty string, so a session that never narrows its scope sends a prompt that is byte-identical to one written before this package existed.
 
 #### Token effect
 
@@ -135,7 +135,7 @@ Prefix-stable in the common case, and deliberately so: the tool schemas never ch
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-Two of this package's specs read other sources of record as text rather than importing them: the Client registry for the ten module ids, their navigator order, and their Chinese display names, and each tool package's `src/constants.ts` for the tool names. That is deliberate — the mapping must not acquire a dependency on fifteen packages a deployment may not install — and it fails on exactly the drift a value import would hide.
+Two of this package's specs read other sources of record as text rather than importing them: the Client registry for the twelve module ids, their navigator order, and their Chinese display names, and each tool package's `src/constants.ts` for the tool names. That is deliberate — the mapping must not acquire a dependency on fifteen packages a deployment may not install — and it fails on exactly the drift a value import would hide.
 
 </details>
 

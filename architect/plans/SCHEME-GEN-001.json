@@ -1,0 +1,330 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest 输出 + 产物回读",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "引擎包：乳腺癌变量+AI 物料填充产出可打开 docx（JSZip 回读校验占位符零残留、结构完整、槽名封闭）；值含 &/</多行的用例注入后不破坏 XML；欠料槽出占位文本且自检报告标「含待定项」；红-first 证据"
+    },
+    {
+      "evidence": "vitest 输出",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "entry-composition 扩展后四预设解析到 taolu_scheme_generate；页面侧绝无直接调工具的路径（DEC-008）"
+    },
+    {
+      "evidence": "真实转录 + 草稿文件",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "端到端真跑：乳腺癌调研 → 方案草稿 docx 落盘可打开，AI 物料内容可追溯到调研证据，价格/承诺类文本逐字来自模板原文，欠料处为「待定」占位而非虚构"
+    },
+    {
+      "evidence": "截图/实况记录",
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "3180 浏览器实测：方案设计页选模板→填变量→生成→看到草稿状态与产物路径"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "D1 引擎包（TDD：乳腺癌变量填充产出可打开 docx + 自检报告；词表外槽位拒绝；零残留；XML 转义/换行/占位策略用例）",
+      "evidence": "包 vitest 红转绿输出",
+      "id": "E1",
+      "owner": "impl-scheme-engine"
+    },
+    {
+      "action": "D2 页面链路（组件测试先行；按钮解禁后页面只发会话消息不直接调工具；状态读 taoluScheme 投影）",
+      "evidence": "包内 client spec 绿 + i18n 门禁",
+      "id": "E2",
+      "owner": "impl-scheme-ui"
+    },
+    {
+      "action": "D3 技能改写 + 技能树同步 + Note 三件套",
+      "evidence": "四段齐备 + 门禁绿",
+      "id": "E3",
+      "owner": "impl-scheme-skill"
+    },
+    {
+      "action": "架构师注册面+挂载+目录重生成+组合断言",
+      "evidence": "tsc host exit 0 + entry-composition 绿 + catalog --check 0",
+      "id": "E4",
+      "owner": "architect"
+    },
+    {
+      "action": "架构师端到端真跑验收（乳腺癌：调研→Top3→方案草稿 docx）+ 3180 浏览器实测",
+      "evidence": "真实转录 + 草稿文件 + 页面截图",
+      "id": "E5",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 1,
+    "newSchedulers": 0,
+    "productionFiles": 7,
+    "writingAgents": 4
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-scheme-engine",
+      "path": "packages/taolu/tool-scheme-generate/",
+      "purpose": "新包：taolu_scheme_generate 工具——manifest 校验模板（SHA-256）→ JSZip run-aware 槽位填充（移植 template-standardize.ts 的 replaceInParagraph/applyMapping/repackDocx 为包内模块）→ 自检 → 草稿落盘。复审契约修订：①值先 XML 转义（& < >）、\\n 转 <w:br/>、每值长度上界（F1）；②欠料策略：推不出的物料填显式占位「待定——需人工补充」，零残留门照常，自检报告列占位槽并标「含待定项」，绝不为满门虚构（F2）；③残留检查范围=仅正文 document.xml，comments.xml 残留写入自检报告声明（F3）；④带 taoluScheme Session 投影（tool-mr 先例）（F4）。输入：templateId + values + aiMaterials；价格/承诺类文本只许模板原文"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-scheme-engine",
+      "path": ".agents/notes/implemented/feature/2026-10-14-scheme-generate.md",
+      "purpose": "Agent Note 三件套（EN）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-scheme-engine",
+      "path": ".agents/notes/implemented/feature/2026-10-14-scheme-generate.zh.md",
+      "purpose": "三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-scheme-engine",
+      "path": ".agents/notes/implemented/feature/2026-10-14-scheme-generate.i18n.yaml",
+      "purpose": "三件套（配对）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-ui",
+      "path": "packages/client/ui-taolu-research/",
+      "purpose": "方案设计页：生成按钮解禁（点击=模板 id+人填变量组成会话消息发出，先例 QaWorkspace inputActions.setDraft+submit）；AI 物料状态读 taoluScheme 投影；结果卡呈现产物路径+自检摘要（含「含待定项」标记）；导出只到「显示落盘路径」（浏览器下载/预览路由另立卡）；i18n 走词典；页面绝不直接调工具（DEC-008）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-scheme-ui",
+      "path": ".agents/notes/implemented/feature/2026-10-14-scheme-generate-ui.md",
+      "purpose": "Agent Note 三件套（EN）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-scheme-ui",
+      "path": ".agents/notes/implemented/feature/2026-10-14-scheme-generate-ui.zh.md",
+      "purpose": "三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-scheme-ui",
+      "path": ".agents/notes/implemented/feature/2026-10-14-scheme-generate-ui.i18n.yaml",
+      "purpose": "三件套（配对）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-skill",
+      "path": "assets/taolu/skills/scheme-design.md",
+      "purpose": "技能改写：何时用新增生成场景；怎么做=选模板→收人填变量→AI 物料由模型按调研上下文逐段生成→调 taolu_scheme_generate→交付草稿+自检报告；绝不说什么更新（不虚构价格/不承诺发表/不自动外发/草稿须人工审/欠料写待定）；与 full-library-research 的接力口径写明"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-skill",
+      "path": "assets/taolu/skills/README.md",
+      "purpose": "技能树/命中映射表同步（若流程行失实）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-skill",
+      "path": "assets/taolu/skills/README.zh.md",
+      "purpose": "中文配对"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-skill",
+      "path": "assets/taolu/skills/README.i18n.yaml",
+      "purpose": "配对重记"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-scheme-skill",
+      "path": ".agents/notes/implemented/feature/2026-10-14-scheme-generate-skill.md",
+      "purpose": "Agent Note 三件套（EN）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-scheme-skill",
+      "path": ".agents/notes/implemented/feature/2026-10-14-scheme-generate-skill.zh.md",
+      "purpose": "三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-scheme-skill",
+      "path": ".agents/notes/implemented/feature/2026-10-14-scheme-generate-skill.i18n.yaml",
+      "purpose": "三件套（配对）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "tsconfig.base.json",
+      "purpose": "注册面：paths（生成器重跑为准）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "tsconfig.host.json",
+      "purpose": "注册面：references"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "pnpm-lock.yaml",
+      "purpose": "pnpm install 锁文件"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "scripts/",
+      "purpose": "gen-tool-catalog 登记新包"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/tool-catalog.md",
+      "purpose": "工具目录生成物重生成（复审 F6 收窄）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/tool-catalog.zh.md",
+      "purpose": "中文配对重生成"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/tool-catalog.i18n.yaml",
+      "purpose": "配对重记"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/README.md",
+      "purpose": "组表登记"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/README.zh.md",
+      "purpose": "中文配对"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/README.i18n.yaml",
+      "purpose": "配对重记"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/package.json",
+      "purpose": "挂载：依赖登记"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+      "purpose": "挂载 taolu-scheme-generate 行（config 注入模板根/清单/输出目录环境变量）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml",
+      "purpose": "挂载：售后入口"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml",
+      "purpose": "挂载：售前入口"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml",
+      "purpose": "挂载：运营入口"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "组合断言扩展新工具"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu.ps1",
+      "purpose": "启动 seed TAOLU_SCHEME_TEMPLATES_DIR / TAOLU_SCHEME_OUTPUT_DIR"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/specs/research-business-logic.md",
+      "purpose": "方案生成段落地标注"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/specs/frozen/product.md",
+      "purpose": "P20 修订：生成按钮解禁后的真实口径（用户 2026-10-14 开闸）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "独立只读复审子代理 53457b99（read-only）",
+    "status": "accepted",
+    "summary": "首轮 changes-required，六发现全部采纳：F1 值注入加 XML 转义/换行 <w:br/>/长度上界；F2 欠料策略=显式占位「待定——需人工补充」+ 自检报告标「含待定项」，绝不为满门虚构；F3 残留检查范围声明为仅正文 document.xml，comments.xml 残留入自检报告；F4 页面数据通道裁定=taoluScheme Session 投影+导出只到显示落盘路径（下载/预览另立卡）；F5 串行声明：前四卡均已验收关闭无在飞重叠；F6 docs/ 收窄为 tool-catalog 三件套。复审亲证：run-aware 手法必要（46 模板 199 标记中 101 跨 run）、JSZip 已是根 devDep、页面先例 QaWorkspace 精确可用、预算恰等（productionFiles 7 / writingAgents 4）。"
+  },
+  "smallestAlternative": "只解禁生成按钮、物料全由人填——被否：AI 标记物料正是调研链路的产出价值所在",
+  "stopConditions": [
+    "docx 填充需要引入新依赖（JSZip 之外的 docx 库）——停手报告，架构师裁决",
+    "AI 物料生成需要新的模型调用机制（非会话内生成）——停手报告",
+    "模板实际结构与 manifest 三类标记不符——停手报告",
+    "页面需要绕过 agent 直接调工具——拒绝，停手报告",
+    "任何价格/承诺/发表保证的生成——拒绝，停手报告",
+    "为让零残留门变绿而虚构物料（PMID/数据编号等）——拒绝，走欠料占位策略（复审 F2）"
+  ],
+  "taskId": "SCHEME-GEN-001",
+  "title": "方案生成开闸：模板填充引擎 + 方案设计页生成链路 + 技能改写（调研→方案接力）",
+  "userConfirmation": "2026-10-14 用户回 A 批准批次 3 框架；实现者模型沿用 GLM-5.3-flash 指定",
+  "userQuestion": "批次 3 按这个框架开工吗？",
+  "userVisibleResult": "方案设计页能真正产出方案：选 46 份模板之一 → 填人填变量 → AI 物料由模型按调研上下文生成 → 导出可打开的 docx 草稿（落盘可下载），全程不虚构价格/承诺、不自动外发；调研报告可接力进方案",
+  "whyNotSmaller": "生成链路的最小闭环 = 引擎（填充+自检+落盘）+ 页面（解除禁用+状态+导出）+ 技能（流程与边界）；少一件都是半成品"
+}

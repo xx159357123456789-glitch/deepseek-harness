@@ -101,7 +101,7 @@ function echoStands(
  * @returns the chip element.
  */
 export function ModuleNavigator({
-  onOpenGbd, onOpenQa, onOpenLit, onOpenScheme, onOpenGeo, onOpenCohortDictionary,
+  onOpenGbd, onOpenQa, onOpenPhenotype, onOpenLit, onOpenScheme, onOpenGeo, onOpenCohortDictionary, onOpenNhanes,
   onOpenMimic, onOpenFaers, onOpenMr, onOpenNetworkPharmacology, setModules,
   useProjection, t,
 }: ModuleNavigatorProps) {
@@ -117,10 +117,12 @@ export function ModuleNavigator({
   const openers: Partial<Record<TaoluModuleId, (() => void) | undefined>> = {
     gbd: onOpenGbd,
     qa: onOpenQa,
+    phenotype: onOpenPhenotype,
     bibliometrics: onOpenLit,
     'scheme-design': onOpenScheme,
     geo: onOpenGeo,
     'cohort-dictionary': onOpenCohortDictionary,
+    nhanes: onOpenNhanes,
     mimic: onOpenMimic,
     faers: onOpenFaers,
     mr: onOpenMr,

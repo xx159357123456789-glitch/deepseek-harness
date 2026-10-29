@@ -1,0 +1,279 @@
+{
+  "taskId": "TASK-LIT-EXPAND-20260923",
+  "title": "逐槽 LLM 扩词并确认完整检索式",
+  "intentType": "production",
+  "userQuestion": "让LLM生成主题词的扩展词，参考原项目提示词；生成完整检索式，用户同意后执行查询。",
+  "userVisibleResult": "现有会话 LLM 对每个用户词槽提出英文扩展候选，Host 依原有布尔关系拼完整 Query；GUI 用户审核或手改后明确确认，才由面板请求 PubMed。",
+  "userConfirmation": "用户在看过实施计划后明确回复“同意”，且指定“同意后执行查询”为产品流程。",
+  "smallestAlternative": "沿用现有会话模型和三工具、Host 拼装，不增模型调用、翻译 API、长期术语库或持久审批状态。",
+  "whyNotSmaller": "增补词典不能覆盖新主题；只改提示词无法避免策展覆盖候选与词槽变更后误提交旧 Query。",
+  "fileLedger": [
+    {
+      "path": "packages/taolu/tool-literature/src/constants.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "host",
+      "purpose": "仅撤回本会话未提交的 sourceVersion v2 词条，保留已提交 v1"
+    },
+    {
+      "path": "packages/taolu/tool-literature/src/analyze.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "host",
+      "purpose": "使用模型逐槽英文提案，不让旧策展条目覆盖；结构与完整式在 Host 校验拼装"
+    },
+    {
+      "path": "packages/taolu/tool-literature/src/tool.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "host",
+      "purpose": "按原项目复合词/不泛化规则收紧模型提示词，候选 MeSH 不宣称经核验"
+    },
+    {
+      "path": "packages/taolu/tool-literature/tests/analyze.spec.ts",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "host",
+      "purpose": "撤销 v2 放宽断言并测任意中文提案和缺槽"
+    },
+    {
+      "path": "packages/taolu/tool-literature/tests/tool.spec.ts",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "host",
+      "purpose": "模型描述、工具输出、扩展阶段零 PubMed 请求"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LitWorkspace.tsx",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "client",
+      "purpose": "投影计划只对应当前 topic/词槽/关系/omit，词槽变化后旧 Query 不得误提交"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "client",
+      "purpose": "调整文献模型请求和文案，不改文件中其他用户的模块分组"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "client",
+      "purpose": "手填词槽、迟到扩词计划、失效 Query、手改及明确确认"
+    },
+    {
+      "path": "packages/taolu/tool-literature/README.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "模型候选/完整式及 Host 直调不受 GUI 确认约束"
+    },
+    {
+      "path": "packages/taolu/tool-literature/README.zh.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "同步中文 Host 包说明"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "更新文献页确认和过期查询语义，保留导航段其他改动"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "同步中文面板说明"
+    },
+    {
+      "path": "docs/tool-catalog.md",
+      "operation": "modify",
+      "kind": "generated",
+      "owner": "docs",
+      "purpose": "通过生成器同步工具模型描述"
+    },
+    {
+      "path": "docs/tool-catalog.zh.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "同步模型目录中文"
+    },
+    {
+      "path": "docs/tool-catalog.i18n.yaml",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "同步双语目录校验记录"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.md",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "记录既有会话扩词 vs 扩大硬编码词典的设计取舍"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.zh.md",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "同步中文设计决策"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.i18n.yaml",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "双语决策校验记录"
+    },
+    {
+      "path": "snapshots/session/literature-expand/snapshot.yml",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "注册 keyless Headless 录制场景"
+    },
+    {
+      "path": "snapshots/session/literature-expand/session.v3.jsonl",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "模型可见扩词并组完整 Query 的 Session 记录"
+    },
+    {
+      "path": "snapshots/session/literature-expand/cordis.yml",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "场景 Headless 文献插件装配"
+    },
+    {
+      "path": "snapshots/session/literature-expand/cordis.snapshot.yml",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "场景实际装配快照"
+    },
+    {
+      "path": "snapshots/session/literature-expand/system-prompt.expected.md",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "场景完整模型系统文本"
+    },
+    {
+      "path": "snapshots/session/literature-expand/tool-schemas.expected.json",
+      "operation": "add",
+      "kind": "test",
+      "owner": "snapshot",
+      "purpose": "场景工具模型描述"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "action": "冻结当前混合工作树并限制文件及段落范围；快照先探测现有 Headless fixture 可装配文献工具",
+      "owner": "architect",
+      "evidence": "基线和 scope_check；已有 text-turn fixture"
+    },
+    {
+      "id": "A2",
+      "action": "保留原 v1 词典，撤销未提交 v2，并以 LLM 提案逐槽生成英文候选、Host 组全式",
+      "owner": "host",
+      "dependsOn": [
+        "A1"
+      ],
+      "evidence": "analyze/tool tests；复合词语义作为 LLM 提案约束+用户审核而非机械保证"
+    },
+    {
+      "id": "A3",
+      "action": "使投影扩词只匹配当前结构及禁用词，失效 Query 不被误确认，保持手写 Query 明确确认路径",
+      "owner": "client",
+      "dependsOn": [
+        "A1"
+      ],
+      "evidence": "lit-workspace.client.spec.tsx 覆盖迟到响应与手改"
+    },
+    {
+      "id": "A4",
+      "action": "同步中英包文档、工具目录、决策三件及 keyless Headless 场景",
+      "owner": "docs",
+      "dependsOn": [
+        "A2",
+        "A3"
+      ],
+      "evidence": "doc-sync 及 snapshot replay"
+    },
+    {
+      "id": "A5",
+      "action": "运行 Host/Client 定向测试和必要构建及独立 scope_check",
+      "owner": "architect",
+      "dependsOn": [
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "evidence": "测试构建与范围报告"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "词表外复合中文词由 LLM 提案为每槽英文词，Host 保留槽/运算符并组左结合完整无汉字表达式；人工可审阅语义",
+      "evidence": "analyze.spec.ts + tool.spec.ts"
+    },
+    {
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "模型漏译某一词槽、仅给汉字或超限时绝不产生缺项 Query；候选 MeSH 不冒充核验来源",
+      "evidence": "analyze/tool tests 与文案"
+    },
+    {
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "手填中医/乳腺癌/临床；词槽、关系、主题、omit 变化或旧响应迟到时旧自动 Query 不可当新 Query 提交；手写 Query 需显式确认",
+      "evidence": "lit-workspace.client.spec.tsx"
+    },
+    {
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "GUI 草案和扩词阶段零 PubMed；确认后提交 Query box 原文；直接调用 Host 执行工具仍依现有授权策略",
+      "evidence": "工具网络桩+组件回调"
+    },
+    {
+      "id": "S5",
+      "layer": "L4",
+      "scenario": "keyless Session snapshot、目录及双语文档同步且无越界覆盖",
+      "evidence": "snapshot replay/doc-sync/scope_check"
+    }
+  ],
+  "stopConditions": [
+    "如果快照需要新增账本外文件或改动 snapshot harness，停止并换新任务 ID 重计划",
+    "若需要新增可信 Host 审批状态或新模型服务才可满足要求，停止澄清",
+    "出现并发文件改变或任何越界编辑立刻停止",
+    "若未解析词槽能导致不完整表达式提交，停止交付"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 0,
+    "productionFiles": 5,
+    "writingAgents": 4
+  },
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "independent-read-only-subagent",
+    "conclusion": "受限方案可执行：只保证 GUI 正常路径确认；复合词语义由模型提案与用户审核，不能宣称 Host 可机械保证；快照先检验可装配，超账本立即停止。"
+  }
+}

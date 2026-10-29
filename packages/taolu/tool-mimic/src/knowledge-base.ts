@@ -152,7 +152,12 @@ function diseaseEntries(value: unknown): { name: string; codeCount: number } | u
   for (const code of record.icd_codes) {
     if (code === null || typeof code !== 'object' || Array.isArray(code)) return undefined
     const codeRecord = code as Record<string, unknown>
-    if (typeof codeRecord.code !== 'string' || codeRecord.code.trim() === '') return undefined
+    // The deployed list mixes string codes with bare integers (the no-dot
+    // ICD-9 form MIMIC-IV itself stores); a safe integer is a usable code.
+    const usable = typeof codeRecord.code === 'string'
+      ? codeRecord.code.trim() !== ''
+      : typeof codeRecord.code === 'number' && Number.isSafeInteger(codeRecord.code)
+    if (!usable) return undefined
   }
   return { name: record.disease_name, codeCount: record.icd_codes.length }
 }

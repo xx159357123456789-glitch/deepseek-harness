@@ -89,28 +89,28 @@ describe('planFaersStatements', () => {
       + 'FROM faers_raw.drug d WHERE d.drugname ILIKE $1',
     )
     expect(planFaersStatements('drug', 'anything', 7)[1]?.sql.text).toBe(
-      'SELECT r.meddra_pt AS label, COUNT(DISTINCT d.primaryid) AS report_count '
+      'SELECT UPPER(r.meddra_pt) AS label, COUNT(DISTINCT d.primaryid) AS report_count '
       + 'FROM faers_raw.drug d '
       + 'JOIN faers_raw.reac r ON d.primaryid = r.primaryid '
       + 'WHERE d.drugname ILIKE $1 '
-      + 'GROUP BY r.meddra_pt '
+      + 'GROUP BY UPPER(r.meddra_pt) '
       + 'ORDER BY report_count DESC, label ASC '
       + 'LIMIT $2',
     )
     expect(planFaersStatements('disease', 'anything', 7)[0]?.sql.text).toBe(
-      'SELECT i.indi_pt AS label, COUNT(DISTINCT i.primaryid) AS report_count '
+      'SELECT UPPER(i.indi_pt) AS label, COUNT(DISTINCT i.primaryid) AS report_count '
       + 'FROM faers_raw.indi i '
       + 'WHERE i.indi_pt ILIKE $1 '
-      + 'GROUP BY i.indi_pt '
+      + 'GROUP BY UPPER(i.indi_pt) '
       + 'ORDER BY report_count DESC, label ASC '
       + 'LIMIT $2',
     )
     expect(planFaersStatements('reaction', 'anything', 7)[0]?.sql.text).toBe(
-      'SELECT d.drugname AS label, COUNT(DISTINCT d.primaryid) AS report_count '
+      'SELECT UPPER(d.drugname) AS label, COUNT(DISTINCT d.primaryid) AS report_count '
       + 'FROM faers_raw.drug d '
       + 'JOIN faers_raw.reac r ON d.primaryid = r.primaryid '
       + 'WHERE r.meddra_pt ILIKE $1 '
-      + 'GROUP BY d.drugname '
+      + 'GROUP BY UPPER(d.drugname) '
       + 'ORDER BY report_count DESC, label ASC '
       + 'LIMIT $2',
     )

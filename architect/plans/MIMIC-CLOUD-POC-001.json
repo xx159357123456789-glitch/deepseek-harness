@@ -1,0 +1,124 @@
+{
+  "taskId": "MIMIC-CLOUD-POC-001",
+  "title": "MIMIC 内网查询网关限定云端可行性试验",
+  "intentType": "production",
+  "userQuestion": "是否继续固定查询临时通道试验？",
+  "userConfirmation": "用户选择B要求测试，展示最小方案和完整规格后直接回复“继续”；无永久部署/开放公网授权。",
+  "userVisibleResult": "云端通过加密通道取得内网MIMIC聚合计数和字段可用性，随后新增监听关闭，不影响原服务。",
+  "smallestAlternative": "直接转发3180或5432",
+  "whyNotSmaller": "3180含密钥下发等越权接口，5432暴露原始数据库，必须使用固定请求与输出白名单的限定适配器。",
+  "roadmap": {
+    "goal": "证明内网数据不搬迁的固定业务查询可行",
+    "milestones": [
+      {
+        "id": "M1",
+        "userVisibleResult": "限定入口与自检通过"
+      },
+      {
+        "id": "M2",
+        "userVisibleResult": "云端取得真实聚合结果"
+      },
+      {
+        "id": "M3",
+        "userVisibleResult": "通道关闭，证据与缺口交付"
+      }
+    ]
+  },
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "owner": "impl-mimic-poc",
+      "action": "M1：实现限定入口与聚焦自检；无前置，无并行写任务，不改现有业务",
+      "dependsOn": [],
+      "evidence": "powershell -NoProfile -File architect/launch/mimic-cloud-poc/test-bridge.ps1 exit0；已跑基线为文件缺失exit1"
+    },
+    {
+      "id": "A2",
+      "owner": "architect",
+      "action": "M2：依赖A1，后台异步托管入口与SSH通道，核实回环监听后从云端发固定请求",
+      "dependsOn": [
+        "A1"
+      ],
+      "evidence": "真实HTTP响应、耗时、ss监听及受管作业ID"
+    },
+    {
+      "id": "A3",
+      "owner": "architect",
+      "action": "M3：依赖A2，无论成功失败停止收集本次作业、核实新增端口消失、写结果",
+      "dependsOn": [
+        "A2"
+      ],
+      "evidence": "作业退出、监听消失、文档回读"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "architect/launch/mimic-cloud-poc/bridge.ps1",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-mimic-poc",
+      "purpose": "固定回环43181、环境令牌、固定POST /mimic/probe及上游输入、输出白名单，无通用代理"
+    },
+    {
+      "path": "architect/launch/mimic-cloud-poc/test-bridge.ps1",
+      "operation": "add",
+      "kind": "test",
+      "owner": "impl-mimic-poc",
+      "purpose": "PS5.1聚焦自检鉴权/路径/固定请求/白名单及清理，不查真实数据库"
+    },
+    {
+      "path": "architect/launch/mimic-cloud-poc/README.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "运行、停止、安全范围与局限"
+    },
+    {
+      "path": "architect/specs/mimic-cloud-poc.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "已确认规格及真实测试证据"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 1,
+    "writingAgents": 2,
+    "newPublicInterfaces": 1,
+    "newBusinessStates": 0,
+    "newPersistentArtifacts": 3,
+    "newModelCalls": 0,
+    "newSchedulers": 0
+  },
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "M1：PS5.1解析与聚焦自检通过；错令牌/无令牌和其他路径被拒绝，固定输入与白名单成立且清理资源",
+      "evidence": "聚焦命令与摘要"
+    },
+    {
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "M2：真实云端取得observed聚合结果与指定字段，不带患者行、凭据或知识库原文；与当前基线223452比较",
+      "evidence": "云端HTTP响应与计时"
+    },
+    {
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "M2/M3：新监听仅回环、最终关闭，不改防火墙/sshd/原服务",
+      "evidence": "前后监听及作业退出"
+    }
+  ],
+  "stopConditions": [
+    "需要修改防火墙、sshd、原服务、数据库权限或扩范围时停止",
+    "公网监听立即撤销",
+    "凭据/患者行不得进入参数、文件、日志或会话",
+    "查询失败不伪装为空结果，不原样外发上游异常"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "只读编码员100648de-5f3e-4887-967b-dbbfe123d5e3",
+    "summary": "真实复审accepted；采纳固定端口、生命周期参数、环境令牌、有界请求、超时、单连接和响应白名单。"
+  }
+}

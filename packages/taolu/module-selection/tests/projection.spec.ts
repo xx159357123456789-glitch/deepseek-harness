@@ -104,7 +104,7 @@ describe('the taoluModules projection', () => {
 
   it('ignores an invocation the grammar refuses, and its settlement', () => {
     const { events } = logOf((session) => {
-      run(session, 'cmd-1', 'nhanes')
+      run(session, 'cmd-1', 'tcga')
       done(session, 'cmd-1', 'success')
     })
 

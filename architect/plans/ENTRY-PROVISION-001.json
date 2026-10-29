@@ -1,0 +1,110 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "entry-surface/entry-step spec 先红后绿输出",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "零工作区：渲染后自动按 list(undefined)→createDirectory(home,'taolu-workspace')→workspaces.create 序列登记；directory-picker/exists 码忽略续跑；成功后 autoEntry 接管直达对话"
+    },
+    {
+      "evidence": "spec 输出",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "失败回退：list/create/workspaces.create 任一失败 → t() 字典中文错误显示 + 目录按钮保留；directory-picker/unavailable（native 组合）→ 静默不显示错误、保留原目录步骤"
+    },
+    {
+      "evidence": "包 vitest 全绿输出 + 四套件无挂起",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "inject 增 'remote.directoryPicker' 后 browser-plugin/brand/picker-selection/theme 四套件共享桩同步提供，全部不挂起；新分支覆盖率 100%"
+    },
+    {
+      "evidence": "浏览器记录或自弃说明",
+      "id": "S4",
+      "layer": "L4",
+      "scenario": "真机全新 home：开页面 → 无点击自动登记工作区并进入售前对话（无凭据自弃）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "D1：自动登记默认工作区（browse 三动词 + inject 声明 + 共享桩 + 字典 + 用例改写 + Agent Note）",
+      "dependsOn": [],
+      "evidence": "包 vitest 全绿 + test:web replay 绿",
+      "id": "D1",
+      "owner": "impl-entry-provision"
+    },
+    {
+      "action": "A1：总验收（构建 bundle + 全新 home 真机 S4）",
+      "dependsOn": [
+        "D1"
+      ],
+      "evidence": "真机记录",
+      "id": "A1",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 1,
+    "newSchedulers": 0,
+    "productionFiles": 3,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-entry-provision",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "inject 增 remote.directoryPicker + provisionWorkspace 动词（browse 序列）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-entry-provision",
+      "path": "packages/client/ui-taolu-research/src/client/entry/EntryRoot.tsx",
+      "purpose": "零工作区自动点火 provision（ref 守卫）+ 失败显示与回退"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-entry-provision",
+      "path": "packages/client/ui-taolu-research/src/client/entry/contract.ts",
+      "purpose": "EntryRootInjected 增 provisionWorkspace 成员（JSDoc）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-entry-provision",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "错误/状态文案 zh/en 新键"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-entry-provision",
+      "path": "packages/client/ui-taolu-research/tests/",
+      "purpose": "entry-surface/entry-step 用例改写 + entry-dependencies 共享桩 + 四套件兼容 + 新分支覆盖"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "conclusion": "accepted（复审 changes_required 六项必改全部吸收：①inject 声明+共享桩入账；②分层落点 inject 回调动词；③native 组合 unavailable 静默；④错误文案走 t 字典；⑤回退按钮定性为已知限制非可用回退；⑥Agent Note + test:web 阶梯）。复审亲证：browse 三动词 RemoteResult.ok 分支、home 字段名、exists 码 details.path、workspaces.create 幂等、四套件共享桩复用面。",
+    "reviewer": "独立只读复审（subagent 2026-09-26）",
+    "status": "accepted"
+  },
+  "smallestAlternative": "把“选择目录”按钮改接 browse 应用内浏览器：被否——工作量大且同事仍需手动操作，与“双击即用”目标不符。",
+  "stopConditions": [
+    "共享桩不同步导致四套件挂起即停",
+    "native 组合下 provision 误报错误即停",
+    "需改 workspace-controller/directory-picker 包时停下报告"
+  ],
+  "taskId": "ENTRY-PROVISION-001",
+  "title": "零工作区自动登记默认工作区（网页原生 browse 能力，向官方路径收敛）",
+  "userConfirmation": "用户 2026-09-26 拍板：按“向官方路径收敛”方针选 A——入口引导改用网页原生能力（browse）自动登记默认工作区，同事零操作直达对话。",
+  "userQuestion": "全新环境（同事机/全新 home）入口门“选择目录”必报 native 能力缺失，用户完全进不去，怎么办？",
+  "userVisibleResult": "全新环境打开产品：无点击自动建好 taolu-workspace 工作区并直接进入售前对话；只有登记失败才看到错误与目录按钮。",
+  "whyNotSmaller": "inject 声明/共享桩/字典/用例缺一项就会被仓库门禁或四套件挂起拦下；方案本身已是复审收敛后的最小闭环。"
+}

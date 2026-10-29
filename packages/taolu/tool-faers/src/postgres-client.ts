@@ -54,6 +54,9 @@ const MAX_SCRAM_ITERATIONS = 65_536
 /** The SCRAM mechanism this client implements; servers offering others fail the call. */
 const SCRAM_MECHANISM = 'SCRAM-SHA-256'
 
+/** The gs2 header every client-first message opens with: no channel binding, no authzid. */
+const GS2_HEADER = 'n,,'
+
 /** PostgreSQL protocol 3.0 as (major << 16 | minor). */
 const PROTOCOL_VERSION_3_0 = 196_608
 
@@ -223,7 +226,7 @@ class ScramSha256 {
   constructor(password: string) {
     this.#password = password
     this.#clientNonce = randomBytes(18).toString('base64')
-    this.clientFirstMessage = `n,,n=,r=${this.#clientNonce}`
+    this.clientFirstMessage = `${GS2_HEADER}n=,r=${this.#clientNonce}`
   }
 
   /**
@@ -259,7 +262,11 @@ class ScramSha256 {
     }
     this.#saltedPassword = pbkdf2Sync(this.#password, salt, iterations, 32, 'sha256')
     this.#clientFinalWithoutProof = `c=biws,r=${serverNonce}`
-    this.#authMessage = `${this.#serverFirstMessage},${this.#clientFinalWithoutProof}`
+    // RFC 5802: the auth message opens with the client-first message's bare
+    // part (the gs2 header stripped), then the server-first, then the
+    // client-final prefix. Omitting the bare part produces a proof every
+    // conforming server rejects with 28P01.
+    this.#authMessage = `${this.clientFirstMessage.slice(GS2_HEADER.length)},${this.#serverFirstMessage},${this.#clientFinalWithoutProof}`
     const clientKey = this.#hmac(this.#saltedPassword, 'Client Key')
     const storedKey = createHash('sha256').update(clientKey).digest()
     const clientSignature = this.#hmac(storedKey, this.#authMessage)
@@ -391,7 +398,7 @@ export class FaersPostgresConnection {
    * @throws {FaersError} `SOURCE_UNAVAILABLE` when the server answers with an
    * error or the connection dies, `INVALID_RESULT` on a protocol violation.
    */
-  async query(text: string, values: readonly string[]): Promise<FaersQueryRows> {
+  async query(text: string, values: readonly (string | null)[]): Promise<FaersQueryRows> {
     if (this.#closed) throw new FaersError('SOURCE_UNAVAILABLE', 'FAERS PostgreSQL connection is already closed')
     this.#write(Buffer.concat([
       clientMessage('P', Buffer.concat([cstring(''), cstring(text), int16(0)])),
@@ -631,10 +638,14 @@ function readDataRow(body: Buffer): (string | null)[] {
   return cells
 }
 
-/** Build the Bind body: all parameters and results in text format. */
-function bindBody(values: readonly string[]): Buffer {
+/** Build the Bind body: all parameters and results in text format; a null value binds SQL NULL (length −1). */
+function bindBody(values: readonly (string | null)[]): Buffer {
   const parts: Buffer[] = [cstring(''), cstring(''), int16(0), int16(values.length)]
   for (const value of values) {
+    if (value === null) {
+      parts.push(int32(-1))
+      continue
+    }
     const bytes = Buffer.from(value, 'utf8')
     parts.push(int32(bytes.length), bytes)
   }

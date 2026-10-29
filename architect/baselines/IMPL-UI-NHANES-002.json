@@ -1,0 +1,116 @@
+{
+  "taskId": "IMPL-UI-NHANES-002",
+  "cwd": "D:\\sqtl",
+  "head": "8778e06c695c87983333dbf9499e04657857a1a3",
+  "porcelain": " M packages/client/ui-taolu-research/README.md\n M packages/client/ui-taolu-research/README.zh.md\n M packages/client/ui-taolu-research/src/client/LitBuilder.tsx\n M packages/client/ui-taolu-research/src/client/LitWorkspace.tsx\n M packages/client/ui-taolu-research/src/client/locales.ts\n M packages/client/ui-taolu-research/src/client/modules.ts\n M packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx\n M packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx\n?? .agents/notes/proposed/ui/2026-04-taolu-module-regroup.md\n?? architect/baselines/IMPL-UI-GROUP-001.json\n?? architect/plans/IMPL-UI-GROUP-001.json\n?? architect/plans/IMPL-UI-NHANES-002.json\n",
+  "allow": [
+    "packages/taolu/tool-nhanes-dictionary/",
+    "packages/taolu/module-selection/src/modules.ts",
+    "packages/taolu/module-selection/tests/",
+    "packages/client/ui-taolu-research/src/client/modules.ts",
+    "packages/client/ui-taolu-research/src/client/locales.ts",
+    "packages/client/ui-taolu-research/src/client/NhanesWorkspace.tsx",
+    "packages/client/ui-taolu-research/src/client/NhanesWorkspace.module.css",
+    "packages/client/ui-taolu-research/src/client/nhanes-view.ts",
+    "packages/client/ui-taolu-research/src/client/index.ts",
+    "packages/client/ui-taolu-research/src/client/ModuleState.tsx",
+    "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx",
+    "packages/client/ui-taolu-research/src/client/ModuleStrip.tsx",
+    "packages/client/ui-taolu-research/src/client/faces.ts",
+    "packages/client/ui-taolu-research/src/client/research-card.ts",
+    "packages/bundle/taolu-web/package.json",
+    "packages/bundle/taolu-web/presets/",
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+    "packages/client/ui-taolu-research/tests/",
+    "packages/client/ui-taolu-research/tests/nhanes-workspace.client.spec.tsx",
+    "packages/client/ui-taolu-research/README.md",
+    "packages/client/ui-taolu-research/README.zh.md",
+    "snapshots/",
+    ".agents/notes/proposed/ui/2026-04-taolu-nhanes-module.md"
+  ],
+  "fingerprints": {
+    "packages/client/ui-taolu-research/README.md": "0b910e90ddcddcc20a6bef70d227ccdfcad03d7d",
+    "packages/client/ui-taolu-research/README.zh.md": "ef1142cc18c32f855c1898675770f2db7df8f506",
+    "packages/client/ui-taolu-research/src/client/LitBuilder.tsx": "0012d45ea1315b20825b3830153e81d94d3ee7ea",
+    "packages/client/ui-taolu-research/src/client/LitWorkspace.tsx": "5a11608875ad75e0be5deafc5743742fa5b94dda",
+    "packages/client/ui-taolu-research/src/client/locales.ts": "06b9158b475c77ba5fda90e02426c0895477695e",
+    "packages/client/ui-taolu-research/src/client/modules.ts": "ac9c24c945858abde86569a9d320ee058516ad30",
+    "packages/client/ui-taolu-research/tests/lit-workspace.client.spec.tsx": "9bc05d50033127a94c789da42727da47aa8cb083",
+    "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx": "9c04510168b7526b4fe61c5c7560e64b049bbf8f",
+    ".agents/notes/proposed/ui/2026-04-taolu-module-regroup.md": "251e118bdfea200b8a5be2fa97b9b43149d155cb"
+  },
+  "externalFingerprints": {
+    "packages/taolu/tool-nhanes-dictionary/": {
+      "absent": true
+    },
+    "packages/taolu/module-selection/src/modules.ts": {
+      "sha256": "089bb44d3358cd3aae2ad921953f57bf3bc0c403927600c41e46fbc5ec726bc6"
+    },
+    "packages/taolu/module-selection/tests/": {
+      "absent": true
+    },
+    "packages/client/ui-taolu-research/src/client/modules.ts": {
+      "sha256": "7395bab122b5cef406e38980d9f05deeb32316982955c0a83da16d56721ed7cc"
+    },
+    "packages/client/ui-taolu-research/src/client/locales.ts": {
+      "sha256": "f996909fa7488f5877e3a283f10265df1939fc4faca6e9ad14cf365c94e23419"
+    },
+    "packages/client/ui-taolu-research/src/client/NhanesWorkspace.tsx": {
+      "absent": true
+    },
+    "packages/client/ui-taolu-research/src/client/NhanesWorkspace.module.css": {
+      "absent": true
+    },
+    "packages/client/ui-taolu-research/src/client/nhanes-view.ts": {
+      "absent": true
+    },
+    "packages/client/ui-taolu-research/src/client/index.ts": {
+      "sha256": "26d2272a1565df16e864274453ec71b0450f57d6ef4d01ce25319d1922b50de1"
+    },
+    "packages/client/ui-taolu-research/src/client/ModuleState.tsx": {
+      "sha256": "7acf560bf3a6b8444b1bbfa22052656f21e27a191eaaf37336a5c8dd2a31a67b"
+    },
+    "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx": {
+      "sha256": "902cf64f471f2f6a154954d63d3518846bd91443e64a739133ddf0c71af72af1"
+    },
+    "packages/client/ui-taolu-research/src/client/ModuleStrip.tsx": {
+      "sha256": "2712d5ba4b67a89df59dabf019aba6e111b2b5b0a77585d79a88073495dcc231"
+    },
+    "packages/client/ui-taolu-research/src/client/faces.ts": {
+      "sha256": "83e24473e6be537624934c8082c6f6a9611e0784dc4af7e09bc80e9afa0998dc"
+    },
+    "packages/client/ui-taolu-research/src/client/research-card.ts": {
+      "sha256": "1f380925dc882077ca8e53c6f89a399d72eec44791a159f64c111b2fceb03ba5"
+    },
+    "packages/bundle/taolu-web/package.json": {
+      "sha256": "bcf907551fc4f984f148502c0ec3c6809ab877f627285ec74cdb357b4862b864"
+    },
+    "packages/bundle/taolu-web/presets/": {
+      "absent": true
+    },
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts": {
+      "sha256": "67d94cb97a404692ca63ff3dd32e31abf90ebc8e686040000fd0adc080c3a2c9"
+    },
+    "packages/client/ui-taolu-research/tests/": {
+      "absent": true
+    },
+    "packages/client/ui-taolu-research/tests/nhanes-workspace.client.spec.tsx": {
+      "absent": true
+    },
+    "packages/client/ui-taolu-research/README.md": {
+      "sha256": "470b1c8c7b3d053ce090bbf0297979428327852a3a865fd72039a2a3b636ceb3"
+    },
+    "packages/client/ui-taolu-research/README.zh.md": {
+      "sha256": "025b8987a675c403817f6ff3a6c6aca2cb810aaf4212bfbaa6ada1127f23a03c"
+    },
+    "snapshots/": {
+      "absent": true
+    },
+    ".agents/notes/proposed/ui/2026-04-taolu-nhanes-module.md": {
+      "absent": true
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\IMPL-UI-NHANES-002.json",
+  "planDigest": "af572589fbc011c677863d625dc5b0ac2a2450f56c42705a0ecab1519a99b4e1",
+  "createdAt": "2026-09-23T21:45:40.373Z"
+}

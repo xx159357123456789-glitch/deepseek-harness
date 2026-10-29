@@ -1,0 +1,334 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "三实现者各自贴出红输出与绿输出（红输出落报告正文）",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "三包 vitest 全绿，且每包至少一条先红后绿的失败测试证据"
+    },
+    {
+      "evidence": "vitest 输出与退出码",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "entry-composition.spec.ts 扩展后四预设会话均能解析到 taolu_route_screening / taolu_topic_recommendation / taolu_product_match 三件工具"
+    },
+    {
+      "evidence": "spec 输出含快照 sha256 校验通过断言",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "topic 工具读真实 assets/topic/catalog-snapshot.json：乳腺癌请求返回 Top3 套路卡或七种诚实引导态之一"
+    },
+    {
+      "evidence": "单测输出",
+      "id": "S4",
+      "layer": "L1",
+      "scenario": "screening 工具对乳腺癌×gbd 路线给出绿/黄/红 verdict 且携带 PMID；红线检查拒绝溯源不到证据的数字成文；efetch 上界用例生效"
+    },
+    {
+      "evidence": "scope check 输出 + 审查报告",
+      "id": "S5",
+      "layer": "L3",
+      "scenario": "架构师 scope check 逐文件归属 + 独立审查者亲读三包 diff"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "实现 tool-route-screening 包（TDD：先写失败测试——乳腺癌×gbd 路线返回绿/黄+PMID；数字无出处成文被红线拒绝；efetch 摘要读取带条数与字节上界测试）",
+      "evidence": "包内 vitest 红转绿输出；红输出落报告正文",
+      "id": "E1",
+      "owner": "impl-tool-screening"
+    },
+    {
+      "action": "实现 tool-topic-recommendation 包（TDD：肺癌+预算 4.5 万返回 Top3 卡或诚实引导态；真实快照加载经 manifest 校验）",
+      "evidence": "包内 vitest 红转绿输出",
+      "id": "E2",
+      "owner": "impl-tool-topic"
+    },
+    {
+      "action": "实现 tool-product-matching 包，零配置（TDD：37 画像 fixture 抽样对齐迁移库输出）",
+      "evidence": "包内 vitest 红转绿输出",
+      "id": "E3",
+      "owner": "impl-tool-product"
+    },
+    {
+      "action": "注册面收口（paths/references/锁文件/门禁/组 README/工具目录）",
+      "evidence": "tsc -b tsconfig.host.json 退出 0；六门禁对新包无违规",
+      "id": "E4",
+      "owner": "architect"
+    },
+    {
+      "action": "四预设挂载 + 组合断言扩展（本卡架构师所属挂载行先于 TCGA-MOUNT-001 落地）",
+      "evidence": "entry-composition.spec.ts 扩展后全绿",
+      "id": "E5",
+      "owner": "architect"
+    },
+    {
+      "action": "独立只读审查三包的 diff 与测试真实性",
+      "evidence": "审查结论：可接受/需修改",
+      "id": "E6",
+      "owner": "review-judgment（只读）"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 3,
+    "newSchedulers": 0,
+    "productionFiles": 8,
+    "writingAgents": 4
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-tool-screening",
+      "path": "packages/taolu/tool-route-screening/",
+      "purpose": "新包：14 条研究路线的绿/黄/红查重筛查工具 taolu_route_screening（包 research-rules 的 classifyRoute/redline）。PubMed 走 ctx.web：计数经 esearch，摘要经有界 efetch（每条路线最多 5 篇、字节上界；先例 tool-gbd 每次读 2 篇摘要、FIX-BOUNDS-001 的 efetch 上界），不新增网络能力"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-tool-topic",
+      "path": "packages/taolu/tool-topic-recommendation/",
+      "purpose": "新包：套路推荐工具 taolu_topic_recommendation（包 topic-recommendation 引擎，config 注入套路目录快照路径 TAOLU_TOPIC_CATALOG_SNAPSHOT，快照经 manifest sha256 校验）"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-tool-product",
+      "path": "packages/taolu/tool-product-matching/",
+      "purpose": "新包：产品推荐工具 taolu_product_match（包 product-matching 决策树）。零配置：product-matching 是编译内置数据库（上游 YAML 加载器刻意未迁移），不设目录路径 config"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tool-screening",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tool-route-screening.md",
+      "purpose": "Agent Note 三件套（EN）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tool-screening",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tool-route-screening.zh.md",
+      "purpose": "Agent Note 三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tool-screening",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tool-route-screening.i18n.yaml",
+      "purpose": "Agent Note 三件套（配对记录）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tool-topic",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tool-topic-recommendation.md",
+      "purpose": "Agent Note 三件套（EN）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tool-topic",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tool-topic-recommendation.zh.md",
+      "purpose": "Agent Note 三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tool-topic",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tool-topic-recommendation.i18n.yaml",
+      "purpose": "Agent Note 三件套（配对记录）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tool-product",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tool-product-matching.md",
+      "purpose": "Agent Note 三件套（EN）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tool-product",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tool-product-matching.zh.md",
+      "purpose": "Agent Note 三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tool-product",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tool-product-matching.i18n.yaml",
+      "purpose": "Agent Note 三件套（配对记录）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "tsconfig.base.json",
+      "purpose": "注册面：paths ×3（架构师收口，避免三实现者撞车）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "tsconfig.host.json",
+      "purpose": "注册面：references ×3"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "pnpm-lock.yaml",
+      "purpose": "pnpm install 锁文件更新"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "scripts/",
+      "purpose": "门禁条目/模块图登记（gen-tool-catalog.ts 需手工登记新包，其有 packages/*/tool-* 完整性守卫，漏登记会硬失败）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/README.md",
+      "purpose": "组表登记三新包"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/README.zh.md",
+      "purpose": "组表登记三新包（中文配对）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/README.i18n.yaml",
+      "purpose": "配对记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/tool-catalog.md",
+      "purpose": "工具目录生成物更新"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/tool-catalog.zh.md",
+      "purpose": "工具目录生成物更新（中文配对）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/tool-catalog.i18n.yaml",
+      "purpose": "配对记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/README.md",
+      "purpose": "复审建议顺手修：散文 drift（six research-module rows 已失实，挂载后同步真实行数）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/README.zh.md",
+      "purpose": "中文配对"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/README.i18n.yaml",
+      "purpose": "配对记录"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/package.json",
+      "purpose": "挂载：依赖 ×3"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+      "purpose": "挂载：方案入口预设增三工具行（topic 行 config 注入 TAOLU_TOPIC_CATALOG_SNAPSHOT；screening/product 行无 config）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml",
+      "purpose": "挂载：售后入口预设增三工具行"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml",
+      "purpose": "挂载：售前入口预设增三工具行"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml",
+      "purpose": "挂载：运营入口预设增三工具行"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "组合断言扩展：三判断工具进四入口"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu.ps1",
+      "purpose": "启动脚本 seed TAOLU_TOPIC_CATALOG_SNAPSHOT（指向仓库 assets/topic/catalog-snapshot.json；product 工具零配置不需要 seed）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/specs/research-business-logic.md",
+      "purpose": "G1 缺口关闭标注（与 TCGA-MOUNT-001 的 G2 对称）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "独立只读复审子代理 cf61d317（read-only）",
+    "status": "accepted",
+    "summary": "首轮 changes-required，必改 6 项全部采纳：M1 补 G1 关闭标注（与 TCGA 卡 G2 对称）；M2 摘要来源写清为 ctx.web 有界 efetch（每路线 ≤5 篇+字节上界，先例 tool-gbd 读摘要）；M3 删 TAOLU_PRODUCT_CATALOG 死配置（product-matching 为编译内置数据，工具零配置）；M4 属 REPORT 卡；M7 属 TCGA 卡；M8 两挂载卡补串行约束（本卡先落地）。建议 M5/M6 与 bundle README 散文 drift 一并采纳。预算恰等复核：productionFiles 8 = 3 新包 + bundle package.json + 4 预设；writingAgents 4 = 3 实现者 + 架构师。"
+  },
+  "smallestAlternative": "只接 topic-recommendation 一个引擎（用户例子里的“推荐方向”来源），查重筛查与产品匹配留到下期",
+  "stopConditions": [
+    "套路目录快照 manifest 校验失败或格式不符——停手报告，不伪造数据",
+    "PubMed 摘要读取需要 ctx.web 之外的依赖（新网络能力）——停手报告",
+    "任何实现者需要改账本外文件——停手报告，架构师裁决",
+    "筛查规则需要改 research-rules 库本身——停手报告（库已验收，改它另立卡）",
+    "串行约束（M8）：本卡架构师所属挂载行先于 TCGA-MOUNT-001 落地；TCGA-MOUNT-001 在本卡验收后重冻结基线再施工"
+  ],
+  "taskId": "JUDGE-WIRE-001",
+  "title": "判断层三引擎接线：route-screening / topic-recommendation / product-matching 工具化并挂载四预设",
+  "userConfirmation": "2026-10-14 用户批准批次 1 派工单，并指定实现者模型 GLM-5.3-flash（沿用 WAVE2 指定）",
+  "userQuestion": "批次 1 派工单批准吗？批准我就注册计划、冻结基线、绑定子 agent 开工。",
+  "userVisibleResult": "全库调研时模型可额外调用三个判断工具：逐路线绿/黄/红查重筛查（带 PMID）、Top3 套路推荐、产品推荐；乳腺癌场景的“查重+建议”层数据来源就位",
+  "whyNotSmaller": "用户的乳腺癌验收场景每行 verdict 同时需要查重（screening）、方向推荐（topic）、产品匹配（product）三件；只接一件则 verdict 报告的“建议”列缺数据源，端到端场景不成立"
+}

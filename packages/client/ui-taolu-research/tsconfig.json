@@ -90,10 +90,16 @@
       "path": "../../taolu/tool-mr"
     },
     {
+      "path": "../../taolu/tool-nhanes-dictionary"
+    },
+    {
       "path": "../../taolu/tool-network-pharmacology"
     },
     {
       "path": "../../taolu/tool-qa"
+    },
+    {
+      "path": "../../taolu/tool-scheme-generate"
     }
   ]
 }

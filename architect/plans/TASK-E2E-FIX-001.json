@@ -1,0 +1,158 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "tsx 探针输出 E2E_OK 与渲染文本（含漏斗计数）",
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "对真实 MIMIC 库跑通 runFeasibility 完整代码路径（脓毒症+年龄18-89+住院≥24h，ICU 基线），返回带 executed 计数的漏斗而非报错"
+    },
+    {
+      "evidence": "tsx 探针输出：drug 模式三分面 + disease + reaction 均返回真实计数",
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "对真实 FAERS 库用工具的真实 SQL 计划跑 drug（布洛芬）/disease/reaction 三种模式，全部返回结果；无超时"
+    },
+    {
+      "evidence": "vitest run tool-mimic 输出",
+      "id": "S3",
+      "layer": "L1",
+      "scenario": "tool-mimic 全部测试转绿，含新增的整数编码知识库用例"
+    },
+    {
+      "evidence": "pgrep/断言四份 preset 的 faers requestTimeoutMs=300000 且 config.spec 类校验不拒绝",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "四个预设的 FAERS requestTimeoutMs 与新上限一致，启动时校验通过"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "knowledge-base.ts 的 diseaseEntries 接受安全整数编码（String 化）；头部注释更新",
+      "evidence": "diff",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "knowledge-base.spec.ts 新增整数编码用例",
+      "evidence": "diff",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "wire.ts CONFIG_CEILINGS.requestTimeoutMs 提至 300000（注释记测量依据）；四预设 FAERS 行 requestTimeoutMs 30000→300000",
+      "evidence": "diff ×5",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "跑 MIMIC 全量测试 + 真实双库 e2e 探针",
+      "evidence": "vitest 与探针输出",
+      "id": "A4",
+      "owner": "architect"
+    },
+    {
+      "action": "Agent Note 三件套",
+      "evidence": "三个新文件",
+      "id": "A5",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 6,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-mimic/src/knowledge-base.ts",
+      "purpose": "diseaseEntries 接受裸整数编码（String 化），与部署文件实况一致"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-mimic/tests/knowledge-base.spec.ts",
+      "purpose": "整数编码用例"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/wire.ts",
+      "purpose": "CONFIG_CEILINGS.requestTimeoutMs 120000→300000（实测 drug 模式三查询≈100s）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml",
+      "purpose": "FAERS requestTimeoutMs 30000→300000"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml",
+      "purpose": "同上"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-10-taolu-e2e-blockers.md",
+      "purpose": "Agent Note：知识库整数编码 + FAERS 超时上限"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-10-taolu-e2e-blockers.zh.md",
+      "purpose": "中文译本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-10-taolu-e2e-blockers.i18n.yaml",
+      "purpose": "配对记录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "self-with-probe-evidence",
+    "status": "accepted",
+    "summary": "两处缺陷均由真实探针实证：知识库校验拒绝部署实况文件（裸整数编码，实测 168 个）；FAERS drug 模式三查询实测≈100s 超出现行 30s 上限。超时上限提升有测量依据；探针将复核修复后端到端通过。"
+  },
+  "smallestAlternative": "不修真，改用文档说明\"暂不支持\"",
+  "stopConditions": [
+    "修复后 e2e 探针仍失败且原因超出已诊断范围：停止并报告",
+    "MIMIC 漏斗实测超过 30s：先报告数据，由用户决定是否再提 statementTimeoutMs"
+  ],
+  "taskId": "TASK-E2E-FIX-001",
+  "title": "修复端到端最后两个阻断点：知识库整数编码 + FAERS 超时上限",
+  "userConfirmation": "用户已授权方案 B（修通链路+尽量补全）",
+  "userQuestion": "探针实证：修好凭据与握手后，MIMIC 工具仍因知识库校验拒绝部署实况的 ICD 文件（裸整数编码）而全败；FAERS drug 模式三分面查询实测约 100s，超出现行 30s 调用上限必超时。",
+  "userVisibleResult": "MIMIC 预检能在部署的 ICD 码表上跑通完整漏斗；FAERS 预检对常见药名不再因 30s 上限超时失败。",
+  "whyNotSmaller": "两个缺陷各自独立阻断一次真实调用，缺一仍全线失败。"
+}

@@ -1,0 +1,167 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "架构师亲读 diff",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "技能四段齐备；名册/工具对应表纳入三件判断工具并标注“以工具目录为准”；verdict 行格式有明文模板"
+    },
+    {
+      "evidence": "门禁输出",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "正副本 diff 恰为归属说明行；note-format 与 pairing 门禁绿；gen-tool-catalog --check 退出 0"
+    },
+    {
+      "evidence": "vitest 输出（先红后绿）",
+      "id": "S3",
+      "layer": "L1",
+      "scenario": "tool-research-report 新增 skill 结构 spec 对 full-library-research 正本断言四段/frontmatter/verdict 格式节（entry-composition 不加载技能文件，不作本卡证据）"
+    },
+    {
+      "evidence": "真实会话转录",
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "乳腺癌端到端真跑（批次 2，架构师执行）：每库 verdict 行含可行性/查重/建议/证据锚点四要素"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "改写 full-library-research 正本为三层漏斗（新工具名以工具目录实际存在为准；Top3 进 conclusion 的从简口径写明）",
+      "evidence": "四段齐备；verdict 行格式写入「怎么做」",
+      "id": "E1",
+      "owner": "impl-report"
+    },
+    {
+      "action": "同步会话侧副本；diff 恰为归属说明行",
+      "evidence": "diff 输出仅归属行",
+      "id": "E2",
+      "owner": "impl-report"
+    },
+    {
+      "action": "tool-research-report 的 summary/conclusion 描述补 verdict 行格式 + 新增 skill 结构 spec；重生成工具目录三件套；同步 skills README 流程行",
+      "evidence": "包内 vitest 绿（含 skill 结构断言）；schema 字段零变化；gen-tool-catalog --check 退出 0",
+      "id": "E3",
+      "owner": "impl-report"
+    },
+    {
+      "action": "Agent Note 三件套",
+      "evidence": "note-format/pairing 门禁绿",
+      "id": "E4",
+      "owner": "impl-report"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 1,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-report",
+      "path": "assets/taolu/skills/full-library-research.md",
+      "purpose": "正本改写为三层漏斗：逐库可行性 → 路线筛查/套路推荐（taolu_route_screening / taolu_topic_recommendation / taolu_product_match，名册外辅助，以工具目录实际存在为准）→ 每库 verdict 行（固定格式：可行性；查重；建议；证据）→ 整轮一次 taolu_research_report；Top3 压进 conclusion 的从简口径写明"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-report",
+      "path": ".agents/skills/full-library-research/SKILL.md",
+      "purpose": "会话侧派生副本同步，差异仅归属说明行"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-report",
+      "path": "packages/taolu/tool-research-report/",
+      "purpose": "仅限：summary/conclusion 字段的模型可见描述补 verdict 行格式规约 + 对应测试更新 + 新增 skill 结构 spec（先例 tool-tcga/tests/skill.spec.ts）；信封 schema 字段与上界一律不动"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-report",
+      "path": "docs/tool-catalog.md",
+      "purpose": "生成物重生成（verify-tool-catalog 门禁逐字内嵌工具描述）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-report",
+      "path": "docs/tool-catalog.zh.md",
+      "purpose": "中文配对重生成"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-report",
+      "path": "docs/tool-catalog.i18n.yaml",
+      "purpose": "配对记录重记"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-report",
+      "path": "assets/taolu/skills/README.md",
+      "purpose": "流程一行话同步为三层漏斗口径（复审 M5）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-report",
+      "path": "assets/taolu/skills/README.zh.md",
+      "purpose": "中文配对"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-report",
+      "path": "assets/taolu/skills/README.i18n.yaml",
+      "purpose": "配对记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-report",
+      "path": ".agents/notes/implemented/feature/2026-10-14-research-report-verdict.md",
+      "purpose": "Agent Note 三件套（EN）：文本规约 vs 结构化字段的取舍记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-report",
+      "path": ".agents/notes/implemented/feature/2026-10-14-research-report-verdict.zh.md",
+      "purpose": "Agent Note 三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-report",
+      "path": ".agents/notes/implemented/feature/2026-10-14-research-report-verdict.i18n.yaml",
+      "purpose": "Agent Note 三件套（配对记录）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "独立只读复审子代理 cf61d317（read-only）",
+    "status": "accepted",
+    "summary": "首轮 changes-required，必改与建议全部采纳：M4 补 docs/tool-catalog 生成物三件套（verify-tool-catalog 逐字内嵌描述）；M5 补 skills README 流程行（含 zh 与配对）；M6 S3 证据改实——entry-composition 不加载技能文件属空证据，改为 tool-research-report 新增 skill 结构 spec。复审员亲证“信封不动”成立（WIRE_BOUNDS 对文本零格式约束）、正副本 diff 声称属实；Top3 压进 1000 字符 conclusion 的从简口径写进技能。预算恰等：productionFiles 1 / writingAgents 1。"
+  },
+  "smallestAlternative": "只改技能文件、不动工具描述——被否风险：模型可见约束弱一半；工具 schema 的 summary 描述是模型落笔前的最后一道提示",
+  "stopConditions": [
+    "需要改信封 schema 字段或上界才能承载 verdict——停手报告，重新规划（结构化 verdict 另立卡）",
+    "发现客户端卡片需要联动改动——停手报告",
+    "三判断工具名与本卡不一致（实现侧改名）——停手报告，以 JUDGE-WIRE-001 落地的名字为准回改"
+  ],
+  "taskId": "REPORT-V2-001",
+  "title": "全库调研 verdict 格式：三层漏斗技能改写 + 报告行格式规约（信封不动）",
+  "userConfirmation": "2026-10-14 用户批准批次 1 派工单；乳腺癌例子定位为“理解业务逻辑用，不完美”，逐库口径以 architect/specs/research-business-logic.md 为准",
+  "userQuestion": "批次 1 派工单批准吗？",
+  "userVisibleResult": "全库调研报告的每库行从“状态汇报”升级为“verdict 行”：可行性+查重+建议+证据锚点；综合结论携带 Top3 套路推荐（从简口径）；格式由技能规约与工具描述双轨约束",
+  "whyNotSmaller": "信封 schema 不变是本卡的刻意取舍（客户端卡片/对账逻辑零回归）；verdict 格式落在 summary/conclusion 文本规约 + 工具描述，已是可交付的最小集"
+}

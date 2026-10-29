@@ -1,0 +1,195 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "template-standardize.spec.ts 对应用例通过",
+      "id": "AC-1",
+      "layer": "L1",
+      "scenario": "GSFM 金样例全流程：raw docx + 映射 → 引擎产出标准化 docx，六道门全绿（含 run 拆分命中与自引用规则）；非空段数不变"
+    },
+    {
+      "evidence": "等价性用例通过",
+      "id": "AC-2",
+      "layer": "L1",
+      "scenario": "G5 等价性验证：剥离槽位后的原文纯文本 ≡ 剥离占位符后的新文本（逐字节）——证明除槽位外零改动"
+    },
+    {
+      "evidence": "反例用例三条通过",
+      "id": "AC-3",
+      "layer": "L1",
+      "scenario": "门真的拦：坏映射三连——词典外变量 / 计数不符 / 残留未替换——引擎分别以点名错误非零退出，不产出文件"
+    },
+    {
+      "evidence": "技能文件 + 词典审查",
+      "id": "AC-4",
+      "layer": "L2",
+      "scenario": "技能文件符合 assets/taolu/skills 既有格式（中文单文件），流程含六门升级通道与待入典机制；词典 v1 覆盖规范词表变量 + GSFM 增量（训练集/验证集数据集）+ 数据质量要求词表引用"
+    },
+    {
+      "evidence": "命令真实输出",
+      "id": "AC-5",
+      "layer": "L1",
+      "scenario": "门禁：引擎 spec 全绿、根 typecheck 无新增错误、锁文件仅新增 jszip 根 devDep（已在依赖树内）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "词典 v1（template-vars.json）：变量 + 模式规则 + 数据质量要求词表引用",
+      "dependsOn": [],
+      "evidence": "spec 词典完整性用例通过",
+      "id": "T1",
+      "owner": "impl-tpl-std"
+    },
+    {
+      "action": "引擎 CLI（template-standardize.ts）：run-aware 替换 + 六道门 + 审计报告",
+      "dependsOn": [
+        "T1"
+      ],
+      "evidence": "AC-1/AC-2/AC-3 用例通过",
+      "id": "T2",
+      "owner": "impl-tpl-std"
+    },
+    {
+      "action": "GSFM 金样例夹具 + 引擎 spec",
+      "dependsOn": [
+        "T2"
+      ],
+      "evidence": "AC-1/AC-3 证据",
+      "id": "T3",
+      "owner": "impl-tpl-std"
+    },
+    {
+      "action": "技能文件 template-standardize.md + skills README 双语更新",
+      "dependsOn": [
+        "T2"
+      ],
+      "evidence": "AC-4 审查通过",
+      "id": "T4",
+      "owner": "impl-tpl-std"
+    },
+    {
+      "action": "Agent Note 三件套 + 门禁 + 锁文件核验",
+      "dependsOn": [
+        "T3",
+        "T4"
+      ],
+      "evidence": "AC-5 输出",
+      "id": "T5",
+      "owner": "impl-tpl-std"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 7,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-tpl-std",
+      "path": "scripts/template-standardize.ts",
+      "purpose": "引擎 CLI：输入原始 docx + 映射 json + 词典，run-aware 替换（GSFM 验证过的算法），六道自检门，产出标准化 docx + 审计报告；门红点名退出不产出"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-tpl-std",
+      "path": "scripts/template-vars.json",
+      "purpose": "变量词典 v1：{{}}变量（含新增训练集/验证集数据集）+ 方括号标记模式 + GSExxx 等识别规则 + 数据质量要求词表引用；来源 TEMPLATE_SPEC + GSFM 案例"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tpl-std",
+      "path": "package.json",
+      "purpose": "根 devDependencies 加 jszip（已在依赖树内，docx-preview 传递依赖，锁文件预期零 churn）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tpl-std",
+      "path": "pnpm-lock.yaml",
+      "purpose": "仅新增根 devDep jszip 条目；大面积重写即停止条件"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-tpl-std",
+      "path": "assets/taolu/skills/template-standardize.md",
+      "purpose": "业务技能（中文单文件，同目录先例）：全自动流程 = 提取→词典识别槽位→产出映射→调引擎→门绿出片/门红升级；含待入典机制与数据要求标签建议步骤"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tpl-std",
+      "path": "assets/taolu/skills/README.md",
+      "purpose": "技能清单补条目（英）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tpl-std",
+      "path": "assets/taolu/skills/README.zh.md",
+      "purpose": "技能清单补条目（中）"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-tpl-std",
+      "path": "scripts/template-standardize.spec.ts",
+      "purpose": "引擎规格：GSFM 金样例正反用例（全绿路径 + 三条坏映射拦截 + 等价性验证）"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-tpl-std",
+      "path": "scripts/fixtures/template-standardize/gsfm-raw.docx",
+      "purpose": "金样例夹具：用户提供的 GSFM 原始模板副本"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-tpl-std",
+      "path": ".agents/notes/implemented/feature/2026-10-08-template-standardize-skill.md",
+      "purpose": "Agent Note（英）：全自动设计原则（门硬人兜底）、三方分工、词典与飞书方案库/填充自动化的承接"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-tpl-std",
+      "path": ".agents/notes/implemented/feature/2026-10-08-template-standardize-skill.zh.md",
+      "purpose": "Agent Note（中）"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-tpl-std",
+      "path": ".agents/notes/implemented/feature/2026-10-08-template-standardize-skill.i18n.yaml",
+      "purpose": "Agent Note 双语配对"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "架构师自审通过（2026-10-08）：①用户明确定调：技能出发点纯 AI 自主、人只兜底、倾向全自动；②设计响应为确定性引擎+六道自检门+升级通道——自主性由机器自证而非信任 AI 输出；③替换算法已在 GSFM 实战验证（含 run 拆分、自引用替换两个坑）；④词典 v1 是校准期产物，升级件喂词典是预期机制；⑤jszip 已在依赖树（docx-preview 传递依赖），根 devDep 预期零 churn。"
+  },
+  "smallestAlternative": "纯指令型 skill（无引擎），agent 每次临时写脚本执行。",
+  "stopConditions": [
+    "锁文件出现非 jszip 的大面积重写 → 停止并报告",
+    "六道门在 GSFM 金样例上无法全绿 → 停止并报告（引擎能力不足）",
+    "词典 v1 无法表达某类槽位 → 报告并入典讨论，不硬造变量",
+    "需要改 packages/ 或客户端代码 → 超范围停止",
+    "兄弟任务预存在红不修"
+  ],
+  "taskId": "TASK-TPL-STD-001",
+  "title": "模板标准化：全自动引擎 + 词典 + 技能沉淀",
+  "userConfirmation": "2026-10-08 用户明示：三步范式（AI标准化模板→AI调研→AI生成方案）中先做稳第一步；技能出发点纯 AI 自主、人只兜底、倾向全自动。GSFM docx 已作为首个金样例提供。",
+  "userQuestion": "模板标准化沉淀为纯 AI 自主的技能（人只兜底）",
+  "userVisibleResult": "研发给一份原始方案 docx，技能全自动产出：标准化 docx（占位符替换、格式保留）+ 映射审计报告；六道自检门全绿即交付，门红或低置信才升级人工；新槽位类型走待入典机制沉淀进词典。",
+  "whyNotSmaller": "纯指令型 skill 每次临时写脚本，正是用户要消除的“手动/不稳定”；确定性引擎是全自动可信的前提。"
+}

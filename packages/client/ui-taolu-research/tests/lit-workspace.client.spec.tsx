@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TAOLU_LIT_STRUCTURE_REFUSALS } from '@deepseek-ai/dsh-tool-literature/src/constants.ts'
 import { relationSchema } from '@deepseek-ai/dsh-tool-literature/src/wire.ts'
-import type { TaoluLitEvidenceLevel } from '@deepseek-ai/dsh-tool-literature/types'
+import type { TaoluLitEvidenceLevel, TaoluLitPlanRecord } from '@deepseek-ai/dsh-tool-literature/types'
 import {
   LitWorkspace, LitResearchPanel, composeDecomposeRequest, composeExecuteRequest, composeExpandRequest,
   omittedTerms, type LitWorkspaceProps, type LitResearchPanelProps,
@@ -34,8 +34,28 @@ const ADD_SLOT = 'Add slot'
 const RESET_QUERY = 'Restore the assembled expression'
 const BUSY = 'The conversation composer already holds a draft or attachments, and this panel will not overwrite it. Clear the composer first, or send from there.'
 
-/** The assembled expression of the default plan fixture. */
-const ASSEMBLED = litPlanValue().query as string
+/** A three-slot plan that exactly matches the draft fixture rather than its two-slot plan default. */
+function matchingPlan(): TaoluLitPlanRecord {
+  const base = litPlan()
+  const relations: ('OR' | 'AND')[] = ['OR', 'AND']
+  return {
+    ...base,
+    input: {
+      ...base.input,
+      terms: [base.input.terms[0]!, { text: '肝癌', translated: 'Liver cancer' }, base.input.terms[1]!],
+      relations,
+    },
+    plan: litPlanValue({
+      relations,
+      slots: [litPlanSlot(), litPlanSlot({ term: '肝癌', translated: 'Liver cancer', expansions: ['Liver cancer'] }), litPlanSlot({
+        term: '中医', translated: 'Traditional Chinese Medicine', expansions: ['Traditional Chinese Medicine', 'TCM'],
+      })],
+      query: '(("Breast cancer"[Title/Abstract] OR "Liver cancer"[Title/Abstract]) AND ("Traditional Chinese Medicine"[Title/Abstract] OR "TCM"[Title/Abstract]))',
+    }),
+  }
+}
+
+const ASSEMBLED = matchingPlan().plan!.query as string
 
 /**
  * Render the workspace over one projection.
@@ -197,7 +217,9 @@ describe('step 1: decomposing the topic', () => {
     press(DECOMPOSE)
 
     expect(onSubmitRequest).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert').textContent).toBe('Enter a research topic first.')
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Enter a research topic first, or fill the term slots in the builder (they stand in for the topic).',
+    )
   })
 
   it('accepts a topic of exactly the bound and refuses one character more', () => {
@@ -302,7 +324,7 @@ describe('step 2: the builder', () => {
   })
 
   it('shows the assembled expression and takes a hand edit as the authoritative text', () => {
-    const onSubmitRequest = mount({ projection: litProjection({ draft: litDraft(), plan: litPlan() }) })
+    const onSubmitRequest = mount({ projection: litProjection({ draft: litDraft(), plan: matchingPlan() }) })
 
     expect(valueOf(QUERY_BOX)).toBe(ASSEMBLED)
 
@@ -317,7 +339,7 @@ describe('step 2: the builder', () => {
   })
 
   it('restores the assembled expression when the hand edit is dropped', () => {
-    mount({ projection: litProjection({ draft: litDraft(), plan: litPlan() }) })
+    mount({ projection: litProjection({ draft: litDraft(), plan: matchingPlan() }) })
 
     type(QUERY_BOX, 'hand written')
     press(RESET_QUERY)
@@ -371,15 +393,34 @@ describe('step 3: expanding the term slots', () => {
     expect(screen.getByRole('alert').textContent).toBe('Give every term slot a text before expanding the topic.')
   })
 
-  it('refuses to relay without a topic to relay', () => {
+  it('submits with the slot texts as the topic when the drafting step was skipped', () => {
     const onSubmitRequest = mount()
 
     press(ADD_SLOT)
     type('Term slot 1', '乳腺癌')
+    press(ADD_SLOT)
+    type('Term slot 2', '中医')
+    press(EXPAND)
+
+    expect(onSubmitRequest).toHaveBeenCalledExactlyOnceWith(composeExpandRequest({
+      topic: '乳腺癌、中医',
+      slots: ['乳腺癌', '中医'],
+      relations: ['AND'],
+      omit: [],
+    }, enSeat))
+  })
+
+  it('refuses to expand with neither a topic nor a filled slot', () => {
+    const onSubmitRequest = mount()
+
+    press(ADD_SLOT)
+    type('Term slot 1', '   ')
     press(EXPAND)
 
     expect(onSubmitRequest).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert').textContent).toBe('Enter a research topic first.')
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Enter a research topic first, or fill the term slots in the builder (they stand in for the topic).',
+    )
   })
 
   it('states that a single slot carries no operator at all', () => {
@@ -403,6 +444,20 @@ describe('step 3: expanding the term slots', () => {
     expect(onSubmitRequest.mock.calls[0]?.[0] as string).toContain('关系：（无）')
   })
 
+  it('expands three hand-filled slots without submitting an execution', () => {
+    const submit = mount()
+    for (const [index, slot] of ['中医', '乳腺癌', '临床'].entries()) {
+      press(ADD_SLOT)
+      type(`Term slot ${String(index + 1)}`, slot)
+    }
+    press(EXPAND)
+
+    expect(submit).toHaveBeenCalledExactlyOnceWith(composeExpandRequest({
+      topic: '中医、乳腺癌、临床', slots: ['中医', '乳腺癌', '临床'], relations: ['AND', 'AND'], omit: [],
+    }, enSeat))
+    expect(submit.mock.calls[0]?.[0] as string).not.toContain('taolu_literature_execute_query')
+  })
+
   it('states an interrupted expansion segment as unreported work', () => {
     mount({
       projection: litProjection({ draft: litDraft(), plan: litPlan({ status: 'running', plan: undefined }) }),
@@ -414,7 +469,7 @@ describe('step 3: expanding the term slots', () => {
 
   it('relays the confirmed structure and its disabled terms verbatim', () => {
     const onSubmitRequest = mount({
-      projection: litProjection({ draft: litDraft(), plan: litPlan() }),
+      projection: litProjection({ draft: litDraft(), plan: matchingPlan() }),
     })
 
     press('Disable TCM')
@@ -432,7 +487,7 @@ describe('step 3: expanding the term slots', () => {
   })
 
   it('puts a disabled term back by relaying the remaining disabled list', () => {
-    const onSubmitRequest = mount({ projection: litProjection({ draft: litDraft(), plan: litPlan() }) })
+    const onSubmitRequest = mount({ projection: litProjection({ draft: litDraft(), plan: matchingPlan() }) })
 
     press('Disable TCM')
     press('Restore TCM')
@@ -449,15 +504,15 @@ describe('step 3: expanding the term slots', () => {
   })
 
   it('presents every slot of the settled plan with its concept, proposal, and terms', () => {
-    mount({ projection: litProjection({ draft: litDraft(), plan: litPlan() }) })
+    mount({ projection: litProjection({ draft: litDraft(), plan: matchingPlan() }) })
 
     expect(screen.getByText('Slot 1: 乳腺癌')).toBeTruthy()
-    expect(screen.getByText('Slot 2: 中医')).toBeTruthy()
-    expect(screen.getAllByText('Resolved')).toHaveLength(2)
+    expect(screen.getByText('Slot 3: 中医')).toBeTruthy()
+    expect(screen.getAllByText('Resolved')).toHaveLength(3)
     expect(screen.getByText('English concept: Breast cancer')).toBeTruthy()
     expect(screen.getByText('Proposed synonyms: breast carcinoma')).toBeTruthy()
     expect(screen.getByText('Proposed MeSH terms: Breast Neoplasms')).toBeTruthy()
-    expect(screen.getAllByText('Expansion terms in the expression (each can be disabled):')).toHaveLength(2)
+    expect(screen.getAllByText('Expansion terms in the expression (each can be disabled):')).toHaveLength(3)
     expect(screen.getByRole('button', { name: 'Disable Breast cancer' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Disable TCM' })).toBeTruthy()
     // A slot that proposed no MeSH term states none rather than an empty list.
@@ -518,7 +573,7 @@ describe('step 3: expanding the term slots', () => {
     const { rerender } = render(
       <LitWorkspace
         running
-        projection={litProjection({ draft: litDraft(), plan: litPlan() })}
+        projection={litProjection({ draft: litDraft(), plan: matchingPlan() })}
         composerFree
         onSubmitRequest={vi.fn()}
         t={enSeat}
@@ -565,7 +620,7 @@ describe('step 3: expanding the term slots', () => {
 
 describe('step 4: confirming the expression', () => {
   it('submits the assembled expression verbatim when it is untouched', () => {
-    const onSubmitRequest = mount({ projection: litProjection({ draft: litDraft(), plan: litPlan() }) })
+    const onSubmitRequest = mount({ projection: litProjection({ draft: litDraft(), plan: matchingPlan() }) })
 
     press(CONFIRM)
 
@@ -575,12 +630,73 @@ describe('step 4: confirming the expression', () => {
     expect(submitted).toContain(ASSEMBLED)
   })
 
+  it('invalidates the automatic query after edits to a slot, relation, topic, or disabled terms', () => {
+    const change = [
+      () => type('Term slot 2', '临床'),
+      () => pick('Relation 1', 'NOT'),
+      () => type(TOPIC_FIELD, '中医乳腺癌临床'),
+      () => press('Disable TCM'),
+    ]
+    for (const modify of change) {
+      cleanup()
+      const submit = mount({ projection: litProjection({ draft: litDraft(), plan: matchingPlan() }) })
+      expect(valueOf(QUERY_BOX)).toBe(ASSEMBLED)
+      modify()
+      expect(valueOf(QUERY_BOX)).toBe('')
+      expect(screen.getByText(/old assembled expression cannot be confirmed/)).toBeTruthy()
+      press(CONFIRM)
+      expect(submit.mock.calls.some(([request]) => (request as string).includes('taolu_literature_execute_query'))).toBe(false)
+      expect(screen.getByRole('alert').textContent).toContain('Expand again')
+    }
+  })
+
+  it('keeps a late plan response invalid until it matches the edited builder', () => {
+    const submit = vi.fn<(request: string) => void>()
+    const props = { running: true, composerFree: true, onSubmitRequest: submit, t: enSeat }
+    const draft = litDraft()
+    const { rerender } = render(<LitWorkspace {...props} projection={litProjection({ draft })} />)
+    type('Term slot 2', '临床')
+    press(EXPAND)
+    expect(submit.mock.calls[0]?.[0]).toContain('taolu_literature_expand_plan')
+    rerender(<LitWorkspace {...props} projection={litProjection({ draft, plan: matchingPlan() })} />)
+    expect(valueOf(QUERY_BOX)).toBe('')
+    press(CONFIRM)
+    expect(submit).toHaveBeenCalledTimes(1)
+
+    const plan = matchingPlan()
+    const fresh = {
+      ...plan,
+      input: {
+        ...plan.input,
+        terms: plan.input.terms.map((term, index) => index === 1 ? { ...term, text: '临床' } : term),
+      },
+      plan: { ...plan.plan!, query: 'clinical[Title/Abstract]' },
+    }
+    rerender(<LitWorkspace {...props} projection={litProjection({ draft, plan: fresh })} />)
+    expect(valueOf(QUERY_BOX)).toBe('clinical[Title/Abstract]')
+    press(CONFIRM)
+    expect(submit.mock.calls[1]?.[0]).toBe(composeExecuteRequest({ topic: LIT_TOPIC, query: 'clinical[Title/Abstract]' }, enSeat))
+  })
+
+  it('keeps a hand-written query after structural changes and submits only on explicit confirmation', () => {
+    const submit = mount({ projection: litProjection({ draft: litDraft(), plan: matchingPlan() }) })
+    type(QUERY_BOX, '  (A OR B) AND C  ')
+    type('Term slot 2', '临床')
+    expect(valueOf(QUERY_BOX)).toBe('  (A OR B) AND C  ')
+    expect(screen.getByText(/structure changed.*hand-written query is preserved/i)).toBeTruthy()
+    expect(submit).not.toHaveBeenCalled()
+    press(CONFIRM)
+    expect(submit).toHaveBeenCalledExactlyOnceWith(composeExecuteRequest({ topic: LIT_TOPIC, query: '  (A OR B) AND C  ' }, enSeat))
+  })
+
   it('refuses to confirm without a topic, and without an expression', () => {
     const onSubmitRequest = mount()
 
     press(CONFIRM)
     expect(onSubmitRequest).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert').textContent).toBe('Enter a research topic first.')
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Enter a research topic first, or fill the term slots in the builder (they stand in for the topic).',
+    )
 
     type(TOPIC_FIELD, LIT_TOPIC)
     press(CONFIRM)
@@ -605,7 +721,7 @@ describe('the composer guard', () => {
   it('refuses every one of the four submits while the composer holds something', () => {
     const onSubmitRequest = mount({
       composerFree: false,
-      projection: litProjection({ draft: litDraft(), plan: litPlan() }),
+      projection: litProjection({ draft: litDraft(), plan: matchingPlan() }),
     })
 
     type(TOPIC_FIELD, LIT_TOPIC)
@@ -829,7 +945,7 @@ describe('LitWorkspace reading', () => {
   })
 
   it('renders the same reading in the Chinese dictionary, over the whole flow', () => {
-    mount({ projection: litProjection({ draft: litDraft(), plan: litPlan(), run: litRun() }), t: zhSeat })
+    mount({ projection: litProjection({ draft: litDraft(), plan: matchingPlan(), run: litRun() }), t: zhSeat })
 
     expect(screen.getByText('文献计量学')).toBeTruthy()
     expect(screen.getByText('① 拆解主题词')).toBeTruthy()
@@ -880,7 +996,7 @@ describe('LitResearchPanel', () => {
   it('reads the taoluLit projection and submits through the Session composer', () => {
     const setDraft = vi.fn()
     const submit = vi.fn()
-    const projection = litProjection({ draft: litDraft(), plan: litPlan(), run: litRun() })
+    const projection = litProjection({ draft: litDraft(), plan: matchingPlan(), run: litRun() })
     const props = {
       sessionId: 'session-1',
       useSession: ((selector: (value: { running: boolean }) => unknown) => selector({ running: true })),

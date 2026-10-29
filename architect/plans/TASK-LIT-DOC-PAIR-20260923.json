@@ -1,0 +1,86 @@
+{
+  "taskId": "TASK-LIT-DOC-PAIR-20260923",
+  "title": "文献扩词 README 双语校验记录",
+  "intentType": "cleanup",
+  "userQuestion": "补齐已批准的文献扩词改动中的双语 README 记录，不更改业务行为。",
+  "userVisibleResult": "文献工具与工作台的中英文 README 保持一致，并更新对应哈希记录；不修改无关 NHANES 工具。",
+  "userConfirmation": "用户已批准文献扩词实施方案中的中英双语文档同步；这是因原任务账本漏列记录文件而独立登记的文档校验收尾。",
+  "smallestAlternative": "仅对已变更的两对 README 重录现有 sidecar，不碰 README 内容或其它文件。",
+  "whyNotSmaller": "源 README 内容已改，未录对应 sidecar 会让翻译配对门禁失败。",
+  "fileLedger": [
+    {
+      "path": "packages/taolu/tool-literature/README.i18n.yaml",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "重录英文和中文 README 对应版本"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "docs",
+      "purpose": "重录英文和中文客户端 README 对应版本"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "action": "读取现有双语 sidecar 并冻结其指纹",
+      "owner": "docs",
+      "evidence": "baseline"
+    },
+    {
+      "id": "A2",
+      "action": "按配对工具只重录两份 sidecar",
+      "owner": "docs",
+      "dependsOn": [
+        "A1"
+      ],
+      "evidence": "verify-translation-pairing --write targeted"
+    },
+    {
+      "id": "A3",
+      "action": "独立 scope_check 检查无越界更改",
+      "owner": "docs",
+      "dependsOn": [
+        "A2"
+      ],
+      "evidence": "scope_check"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "Host README 中英内容与对应 sidecar 摘要一致",
+      "evidence": "verify-translation-pairing Host"
+    },
+    {
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "Client README 中英内容与对应 sidecar 摘要一致",
+      "evidence": "verify-translation-pairing Client"
+    },
+    {
+      "id": "S3",
+      "layer": "L4",
+      "scenario": "不改 README 正文、其它用户工作或目录生成器",
+      "evidence": "scope_check"
+    }
+  ],
+  "stopConditions": [
+    "如果需要修复 README 内容，回到原任务账本而不扩大本任务文件范围",
+    "任何越界修改立即停止"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 0,
+    "productionFiles": 0,
+    "writingAgents": 1
+  },
+  "planReview": null
+}

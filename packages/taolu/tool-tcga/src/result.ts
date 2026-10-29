@@ -7,9 +7,10 @@
  * and privacy-classification statements are separate required fields, and the
  * constructor refuses a result that would carry either without the other —
  * the authorization statement grants patient-row access while this tool
- * reports file-level metadata only, and the classification statement says the
- * privacy classification is undecided; merging them into one "not returned
- * because not authorized" sentence is exactly what they must not say.
+ * reports file-level metadata only, and the classification statement records
+ * the user-confirmed restricted classification; merging them into one "not
+ * returned because not authorized" sentence is exactly what they must not
+ * say.
  *
  * `meta` is the only channel a client reads for structured file facts: the
  * tool result text is model-facing prose. The envelope is the settled result

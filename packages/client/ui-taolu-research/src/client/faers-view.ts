@@ -8,7 +8,7 @@
  */
 
 import type {
-  TaoluFaersPresentedRun, TaoluFaersPresentedStatus, TaoluFaersProjection,
+  FaersFilters, FaersMode, FaersSection, TaoluFaersPresentedRun, TaoluFaersPresentedStatus, TaoluFaersProjection,
 } from '@deepseek-ai/dsh-tool-faers/types'
 import type { TaoluResearchKey } from './locales.ts'
 
@@ -82,6 +82,71 @@ export const FAERS_SECTION_KEYS = {
   indication: 'faers.facet.indication',
   drug: 'faers.facet.drug',
 } as const satisfies Record<'reaction_soc' | 'reaction_pt' | 'indication' | 'drug', TaoluResearchKey>
+
+/** The precheck modes the tool declares, in the selector's order. */
+export const FAERS_MODES = ['drug', 'disease', 'reaction'] as const satisfies readonly FaersMode[]
+
+/** Localized label key for every precheck mode the selector offers. */
+export const FAERS_MODE_KEYS = {
+  drug: 'faers.mode.drug',
+  disease: 'faers.mode.disease',
+  reaction: 'faers.mode.reaction',
+} as const satisfies Record<FaersMode, TaoluResearchKey>
+
+/** Quote one CSV cell when it carries a comma, quote, or line break. */
+function csvCell(value: string): string {
+  return /[",\n\r]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value
+}
+
+/**
+ * Serialize one facet family as CSV, BOM-prefixed so a spreadsheet opens the
+ * UTF-8 text without mojibake. Labels are record data and stay verbatim.
+ * @param section - the facet family to serialize.
+ * @param header - the localized header cells for the label and count columns.
+ * @returns the CSV text, CRLF-delimited, starting with the BOM.
+ */
+export function faersSectionCsv(section: FaersSection, header: { label: string; count: string }): string {
+  const lines = [
+    `${csvCell(header.label)},${csvCell(header.count)}`,
+    ...section.buckets.map(bucket => `${csvCell(bucket.label)},${String(bucket.reportCount)}`),
+  ]
+  return `﻿${lines.join('\r\n')}\r\n`
+}
+
+/** Localized label key for every filter dimension the page offers. */
+const FILTER_DIM_KEYS = {
+  sex: 'faers.filters.dim.sex',
+  age: 'faers.filters.dim.age',
+  years: 'faers.filters.dim.years',
+  countries: 'faers.filters.dim.countries',
+  routes: 'faers.filters.dim.routes',
+  doseForms: 'faers.filters.dim.doseForms',
+  indication: 'faers.filters.dim.indication',
+} as const satisfies Record<string, TaoluResearchKey>
+
+/**
+ * The one-line summary of the filters one run carried, for the input section.
+ * Values are wire data and stay verbatim; only the dimension names localize.
+ * @param filters - the run's validated filters.
+ * @param t - the workspace's translate thunk.
+ * @returns the ` · `-joined dimension summary.
+ */
+export function faersFiltersSummary(
+  filters: FaersFilters,
+  t: (key: TaoluResearchKey) => string,
+): string {
+  const parts: string[] = []
+  if (filters.sex !== undefined) parts.push(`${t(FILTER_DIM_KEYS.sex)}=${filters.sex}`)
+  if (filters.ageMin !== undefined || filters.ageMax !== undefined) {
+    parts.push(`${t(FILTER_DIM_KEYS.age)}=${String(filters.ageMin ?? '')}–${String(filters.ageMax ?? '')}`)
+  }
+  if (filters.years !== undefined) parts.push(`${t(FILTER_DIM_KEYS.years)}=${filters.years.join(', ')}`)
+  if (filters.countries !== undefined) parts.push(`${t(FILTER_DIM_KEYS.countries)}=${filters.countries.join(', ')}`)
+  if (filters.routes !== undefined) parts.push(`${t(FILTER_DIM_KEYS.routes)}=${filters.routes.join(', ')}`)
+  if (filters.doseForms !== undefined) parts.push(`${t(FILTER_DIM_KEYS.doseForms)}=${filters.doseForms.join(', ')}`)
+  if (filters.indication !== undefined) parts.push(`${t(FILTER_DIM_KEYS.indication)}=${filters.indication}`)
+  return parts.join(' · ')
+}
 
 /** The explanation keys the presented statuses carry. */
 const STATUS_DETAIL_KEYS: Partial<Record<TaoluFaersPresentedStatus, TaoluResearchKey>> = {

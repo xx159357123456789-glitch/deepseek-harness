@@ -1,0 +1,182 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest 输出与退出码",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "entry-composition.spec.ts：四预设会话均能解析 taolu_tcga_availability"
+    },
+    {
+      "evidence": "vitest 输出 + diff",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "tool-tcga 包测试全绿；结果声明文本与技能正本均与用户确认稿逐字一致"
+    },
+    {
+      "evidence": "真实会话转录",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "乳腺癌端到端真跑（批次 2）：tcga 行 verdict 携带 BRCA 文件级证据与双声明"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "隐私分级措辞草案交用户确认（已完成：2026-10-14 用户确认）",
+      "evidence": "用户回复「A」",
+      "id": "E1",
+      "owner": "architect"
+    },
+    {
+      "action": "impl-tcga 改工具声明文本 + 技能正本两处 + 测试（红-first：测试先钉用户确认稿新措辞→红→改 constants 与 tcga.md→绿）",
+      "evidence": "包内 vitest 红转绿；diff 只见声明文本/技能两处/测试",
+      "id": "E2",
+      "owner": "impl-tcga"
+    },
+    {
+      "action": "架构师挂载四预设 + 依赖 + 组合断言 + 启动脚本 seed",
+      "evidence": "entry-composition.spec.ts 扩展后全绿",
+      "id": "E3",
+      "owner": "architect"
+    },
+    {
+      "action": "架构师补 frozen spec P14 分级记录 + 理解卡 G2 关闭标注",
+      "evidence": "diff 逐行核对",
+      "id": "E4",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 6,
+    "writingAgents": 2
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-tcga",
+      "path": "packages/taolu/tool-tcga/",
+      "purpose": "仅限：结果携带的隐私分级声明文本由“尚未登记”改为用户确认的分级措辞 + 对应测试更新；工具行为与 schema 不动"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-tcga",
+      "path": "assets/taolu/skills/tcga.md",
+      "purpose": "技能正本两处钉死旧口径（:24/:29）同步为用户确认措辞；挂载后工具结果与技能指令不得冲突（复审 M7）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tcga",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tcga-mount.md",
+      "purpose": "Agent Note 三件套（EN）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tcga",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tcga-mount.zh.md",
+      "purpose": "Agent Note 三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-tcga",
+      "path": ".agents/notes/implemented/feature/2026-10-14-tcga-mount.i18n.yaml",
+      "purpose": "Agent Note 三件套（配对记录）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml",
+      "purpose": "挂载：方案入口预设增 taolu-tcga 行（config 注入数据根目录环境变量，activation 只查非空）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml",
+      "purpose": "挂载：售后入口"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml",
+      "purpose": "挂载：售前入口"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml",
+      "purpose": "挂载：运营入口"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/package.json",
+      "purpose": "依赖登记 tool-tcga"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "组合断言扩展：RESEARCH_TOOL_NAMES 数组实际扩展（现 9 件，tcga 落地后为第 10 件）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "pnpm-lock.yaml",
+      "purpose": "锁文件更新"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/specs/frozen/product.md",
+      "purpose": "P14 补 TCGA 隐私分级记录（用户 2026-10-14 确认措辞）"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu.ps1",
+      "purpose": "启动脚本 seed TCGA 数据根目录环境变量"
+    },
+    {
+      "kind": "governance",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/specs/research-business-logic.md",
+      "purpose": "G2 缺口标注关闭"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "独立只读复审子代理 cf61d317（read-only）",
+    "status": "accepted",
+    "summary": "首轮 changes-required，必改全部采纳：M7 补 assets/taolu/skills/tcga.md（两处钉死旧口径，声明一改即冲突；.agents/skills 无副本只改正本）；M8 补串行约束（本卡在 JUDGE-WIRE-001 验收后重冻结基线再施工）。建议采纳：E2 补红-first。「第八件」小疵已按数组实况改写（现 9 件，tcga 为第 10 件）。用户措辞确认（2026-10-14）使原「未确认不验收」停手条件转为验收口径。预算恰等：productionFiles 6 / writingAgents 2。"
+  },
+  "smallestAlternative": "只挂工具不补分级记录——被否：P14 把分级记录列为放行患者级行的附带义务，挂载即放大使用面，义务必须先闭环",
+  "stopConditions": [
+    "挂载需要 tool-tcga 包新增 config 之外的改动——停手报告",
+    "TCGA 数据根目录在管理员机缺失——停手报告，挂载改记“未接入”",
+    "串行约束（M8）：本卡在 JUDGE-WIRE-001 验收后再冻结基线施工（两卡共享 7 文件：四预设/bundle package.json/entry-composition.spec.ts/pnpm-lock.yaml/start-taolu.ps1），并行施工会导致锁文件与 spec 数组文本冲突"
+  ],
+  "taskId": "TCGA-MOUNT-001",
+  "title": "TCGA 收口：隐私分级记录（O4）+ 四预设挂载 taolu_tcga_availability",
+  "userConfirmation": "2026-10-14 用户批准批次 1 派工单；隐私分级措辞用户已确认（2026-10-14）：「受限（患者级临床数据）——去标识化公开临床摘要（条码、出生/死亡天数、生命状态、用药名）；允许入库存储；工具与界面只出文件级元数据与聚合计数，患者级行不出界面、不进报告、不外发」",
+  "userQuestion": "批次 1 派工单批准吗？",
+  "userVisibleResult": "全库调研名册的 tcga 行从“未执行（未接入）”变为真实可查：四入口会话都能调用 taolu_tcga_availability，结果携带授权与隐私分级双声明；冻结规格 P14 补分级记录",
+  "whyNotSmaller": "挂载（4 预设+依赖+组合断言）与分级记录（工具声明+技能正本+frozen spec）是同一次“放行”的两半，分开会让仓库处于“已挂载但声明过期”的中间态"
+}

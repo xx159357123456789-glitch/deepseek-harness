@@ -1,0 +1,238 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "module-selection spec 先红（新 id/group 断言）→ 绿；entry-composition 组合测试绿",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "分组轴：module-selection 与客户端两侧 group 映射一致（四组：临床/组学/方案/其他调研）；表型推荐 id 在两侧注册且 label/description/glyph/locale 齐全；跨包恰等断言通过"
+    },
+    {
+      "evidence": "ModuleStrip spec 红绿输出",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "ModuleStrip 两级：一级条四组 + 二级条按组过滤（点临床→5 个、组学→3、方案→3 含表型、其他调研→1）；默认选第一组"
+    },
+    {
+      "evidence": "Navigator/Picker spec 红绿输出",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "ModuleNavigator/ModulePicker 两级分组呈现与 Strip 一致（同一分组数据源）；paletteGroups 按四组渲染"
+    },
+    {
+      "evidence": "bundle entry-composition 组合测试 + skill catalog 断言",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "表型推荐页可达：openers 表四处（Strip/Navigator/faces/inject）齐上新入口；页面调 qa_answer 预填表型场景；四预设默认全选下 phenotype-recommendation/phenotype-gene-source 两 skill 可达"
+    },
+    {
+      "evidence": "浏览器截图/走查记录",
+      "id": "S5",
+      "layer": "L4",
+      "scenario": "真机 3180：硬刷新 → 点一级切二级 → 开表型推荐页实问一轮（无凭据自弃）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "D1：五组轴改四组（drug-tox/misc 退役）+ group 字段双源一致 + 表型新 id 双侧注册 + spec 修订（含 :151 门控断言）",
+      "dependsOn": [],
+      "evidence": "module-selection 与客户端 spec 红绿",
+      "id": "D1",
+      "owner": "impl-module-groups"
+    },
+    {
+      "action": "D2：ModuleStrip 两级化 + locales + spec",
+      "dependsOn": [
+        "D1"
+      ],
+      "evidence": "ModuleStrip spec 红绿",
+      "id": "D2",
+      "owner": "impl-strip-groups"
+    },
+    {
+      "action": "D3：Navigator/Picker 两级呈现 + spec",
+      "dependsOn": [
+        "D1"
+      ],
+      "evidence": "Navigator/Picker spec 红绿",
+      "id": "D3",
+      "owner": "impl-navigator-groups"
+    },
+    {
+      "action": "D4：PhenotypeWorkspace 新页 + openers 四处 + KIND 常量 + slot 注册 + skills README 命中表",
+      "dependsOn": [
+        "D1",
+        "D2",
+        "D3"
+      ],
+      "evidence": "entry-composition 组合绿 + 新页 spec",
+      "id": "D4",
+      "owner": "impl-phenotype-page"
+    },
+    {
+      "action": "A1：总验收（vitest 全绿 + bundle 重建 + 重启 3180 + 真机走查 S1–S5）",
+      "dependsOn": [
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "evidence": "scope check + 浏览器记录",
+      "id": "A1",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 1,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 1,
+    "newSchedulers": 0,
+    "productionFiles": 9,
+    "writingAgents": 4
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-module-groups",
+      "path": "packages/taolu/module-selection/src/",
+      "purpose": "group 字段 + 四组映射 + 表型新 id"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-module-groups",
+      "path": "packages/taolu/module-selection/tests/",
+      "purpose": "恰等断言修订（含 :151 门控改写）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-module-groups",
+      "path": "packages/client/ui-taolu-research/src/client/modules.ts",
+      "purpose": "客户端侧分组轴改四组 + 表型新 id/label/description"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-module-groups",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleState.tsx",
+      "purpose": "MODULE_GLYPHS 新增表型项"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-strip-groups",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "分组 label zh/en + 表型文案（D2/D4 共用，归 D2 首写）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-strip-groups",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleStrip.tsx",
+      "purpose": "两级化：一级条 + 二级过滤"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-strip-groups",
+      "path": "packages/client/ui-taolu-research/tests/module-strip.client.spec.ts",
+      "purpose": "两级化 spec"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-navigator-groups",
+      "path": "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx",
+      "purpose": "导航两级呈现"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-navigator-groups",
+      "path": "packages/client/ui-taolu-research/src/client/ModulePicker.tsx",
+      "purpose": "选择器四组呈现"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-navigator-groups",
+      "path": "packages/client/ui-taolu-research/tests/",
+      "purpose": "Navigator/Picker spec"
+    },
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-phenotype-page",
+      "path": "packages/client/ui-taolu-research/src/client/PhenotypeWorkspace.tsx",
+      "purpose": "表型推荐右栏页（调 qa_answer 预填表型场景）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-phenotype-page",
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "purpose": "新页 slot 注册 + openers/faces/inject 三处同步"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-phenotype-page",
+      "path": "packages/client/ui-taolu-research/src/client/faces.ts",
+      "purpose": "注入面新增表型入口"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-phenotype-page",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "模块计数/页面登记三件套"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-phenotype-page",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "同上中文"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-phenotype-page",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "配对重录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-phenotype-page",
+      "path": "assets/taolu/skills/README.md",
+      "purpose": "技能树命中表登记表型模块归属"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-phenotype-page",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "四预设组合断言扩展（新模块/skill 可达）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "conclusion": "accepted（首轮复审 changes\r_required 五项必改已全部采纳进本计划：①分组轴单源化——改现有五组轴为四组而非新造；②账本扩围至复审点名的全部文件；③skill 迁出门控行为变化已声明并入验收场景 S4；④openers 四处\r/faces\r/KIND 常量\r/locales 逐处列名；⑤注册后冻结基线再派发）。",
+    "reviewer": "独立只读复审（subagent\r_fork 2026-09-25，亲读 modules.ts 双侧\r/ModuleStrip\r/Navigator\r/faces\r/index.ts\r/预设\r/skills README）",
+    "status": "accepted"
+  },
+  "smallestAlternative": "仅两级化不新增表型模块：被否——用户明示方案组含表型推荐，且其能力已存在（skill 已在）只缺注册面。",
+  "stopConditions": [
+    "module-selection 与客户端分组映射不一致即停",
+    "entry-composition 组合测试红即停",
+    "跨包恰等断言无法同卡修订时停下打报告"
+  ],
+  "taskId": "NAV-GROUPS-001",
+  "title": "两级模块导航 + 四组归类 + 表型推荐独立模块",
+  "userConfirmation": "用户 2026-09-25 逐项拍板：四组映射（临床 5/组学 3/方案 3 含新增表型推荐/其他调研 1）+ 表型独立模块形态 A（独立右栏页，复用 qa_* 工具）+ 计划表批准（\\\"批准\\\"）。",
+  "userQuestion": "右栏模块条上方增加一级分类（临床/组学/方案/其他调研），点一级过滤二级模块；方案组新增表型推荐独立模块。",
+  "userVisibleResult": "右栏顶部出现一级分类条，点临床只见临床五模块；方案组新增表型推荐页可直接问表型；侧栏与选择器同步两级呈现。",
+  "whyNotSmaller": "三处 UI 同步缺一处分叉；表型推荐是用户明示的新模块；分组轴单源化是复审强制，砍任何一项都构不成完整两级导航。"
+}

@@ -1,0 +1,77 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "vitest run tool-faers 输出",
+      "id": "S1",
+      "layer": "L1",
+      "scenario": "CONFIG_CEILINGS.maxRows=50 后 tool-faers 全套件转绿"
+    },
+    {
+      "evidence": "vitest 输出含该用例",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "maxRows=51 在激活期被拒绝且消息点名 50；maxRows=50 合法"
+    },
+    {
+      "evidence": "tsc --noEmit 退出码 0",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "tool-faers 类型检查通过"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "wire.ts：CONFIG_CEILINGS.maxRows 改为引用 WIRE_BOUNDS.facetValues（50）并注释语义",
+      "evidence": "diff",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "config.spec.ts：ceiling 期望改 50；facet 一致性用例改为上限语义",
+      "evidence": "diff + vitest",
+      "id": "A2",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 1,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/wire.ts",
+      "purpose": "CONFIG_CEILINGS.maxRows 收敛为 facetValues（50），上限与 wire 一致"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/config.spec.ts",
+      "purpose": "上限断言改为 50"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "self",
+    "status": "accepted",
+    "summary": "FIX-003 实施中发现双上限不自洽（200 vs facet 50），收敛为单一上限更诚实；spec 基线 fixture 随之上限值即合法。"
+  },
+  "smallestAlternative": "保留 200 安全上限 + 另加一致性规则（两个数字两个含义，易误读）",
+  "stopConditions": [
+    "kit 内其他对 maxRows=200 的钉住失败：停止并排查"
+  ],
+  "taskId": "TASK-E2E-FIX-004",
+  "title": "FAERS maxRows 上限与 facet wire 上界收敛为同一值",
+  "userConfirmation": "随方案 B 授权覆盖",
+  "userQuestion": "FIX-003 实施中发现 maxRows 存在两个不自洽的上限（200 与 facet 50），需要收敛。",
+  "userVisibleResult": "maxRows 只有一个上限（50），配置超出即激活期报错。",
+  "whyNotSmaller": "FIX-003 的方案在该发现下不成立，必须收敛。"
+}

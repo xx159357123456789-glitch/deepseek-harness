@@ -1,8 +1,10 @@
-/* The scheme-design workspace: the template library beside the picked
-   template's variables. Thin dividers, semantic tokens only, and the amber
-   caution alias reserved for the one line that states why nothing is
-   generated. Geometry and type sizes are the same literals every sibling
-   workspace of the column shares, so the six pages match. */
+/* The scheme-design workspace: a three-step guided flow — the requirements
+   form, the template picker dialog, and the picked template's fill view.
+   Semantic tokens only: the product's moss hairlines draw the seams, the sage
+   sidebar family marks the selected chips and cards, and the amber caution
+   alias is reserved for the over-budget badge and the line that states why
+   nothing is generated. Geometry and type sizes are the same literals every
+   sibling workspace of the column shares, so the pages match. */
 
 .page {
   display: flex;
@@ -16,15 +18,14 @@
 .controls {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   padding: 12px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  border-bottom: 0.5px solid var(--dsw-specific-taolu-hairline-soft);
 }
 
 .controlsTitle {
   margin: 0;
-  font-size: var(--dsw-font-xs-strong-13-font-size);
-  font-weight: var(--dsw-font-xs-strong-13-font-weight);
+  font: var(--dsw-specific-taolu-title-panel);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -35,132 +36,415 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-/* The library and the picked template share one row while the column has the
-   width for it; the detail pane is the scroll region, so the headings stay. */
-.library {
-  display: flex;
-  flex-direction: row;
-  min-height: 0;
-  flex: 1 1 auto;
-}
-
-.groups {
+/* The requirements form: the scroll region of the first view. */
+.form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  flex: 0 0 46%;
-  min-width: 0;
+  gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 12px;
   overflow-y: auto;
-  border-right: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.fieldBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fieldHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fieldName {
+  font: var(--dsw-specific-taolu-title-card);
+  color: var(--dsw-alias-label-primary);
+}
+
+.fieldHint {
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-specific-taolu-label-micro);
+  text-align: right;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 5px 12px;
+  border: 0.5px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--dsw-specific-sidebar-nav-item-active-accent);
+}
+
+.chipSelected {
+  border-color: var(--dsw-specific-sidebar-nav-item-active-accent);
+  background: var(--dsw-specific-sidebar-fill);
+  color: var(--dsw-specific-sidebar-nav-item-active-accent);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+}
+
+/* The combination the picked modules add up to, restated where they are picked. */
+.combo {
+  margin: 0;
+  padding: 7px 10px;
+  border: 0.5px dashed var(--dsw-specific-sidebar-nav-item-active-accent);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-specific-sidebar-nav-item-active-accent);
+  overflow-wrap: anywhere;
+}
+
+/* The campaign dropdown's trigger, drawn at the Input's own height and
+   hairline so the form's controls read as one family. */
+.activityTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.activityTrigger:hover {
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.activityValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The honesty line under the dropdown when the picked campaign records no
+   template yet. */
+.activityHint {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.budgetRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.budgetInput {
+  width: 120px;
+  flex: none;
+}
+
+.budgetUnit {
+  flex: none;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.budgetNote {
+  min-width: 0;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-specific-taolu-label-micro);
+}
+
+/* The count of matching routines and the verb that opens the picker. */
+.matchbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-top: 0.5px solid var(--dsw-specific-taolu-hairline-soft);
+}
+
+.matchCount {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* The picker dialog, widened past the primitive's default so the card list
+   and the preview column sit side by side. */
+.pickerDialog {
+  width: min(820px, 100%);
+}
+
+/* The picker's two columns: the scrollable card list, then the preview. */
+.pickerBody {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  max-height: 60vh;
+}
+
+/* The picker dialog's card list. */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover {
+  border-color: var(--dsw-specific-sidebar-nav-item-active-accent);
+}
+
+.cardSelected {
+  border-color: var(--dsw-specific-sidebar-nav-item-active-accent);
+  background: var(--dsw-alias-bg-layer-2);
+  box-shadow: var(--dsw-specific-taolu-card-shadow);
+}
+
+/* An over-budget card dims but stays pickable: the badge says why. */
+.cardOver {
+  opacity: 0.62;
+}
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cardTitle {
+  min-width: 0;
+  font: var(--dsw-specific-taolu-title-card);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+.cardPrice {
+  flex: none;
+  font: var(--dsw-specific-taolu-title-card);
+  color: var(--dsw-specific-sidebar-nav-item-active-accent);
+  white-space: nowrap;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.tagStrong {
+  background: var(--dsw-specific-sidebar-fill);
+  color: var(--dsw-specific-sidebar-nav-item-active-accent);
+  font-weight: var(--dsw-font-xxxs-strong-11-font-weight);
+}
+
+.tagOk {
+  background: var(--dsw-specific-sidebar-fill);
+  color: var(--dsw-specific-sidebar-nav-item-active-accent);
+}
+
+.tagWarn {
+  background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-state-warn-primary);
+  font-weight: var(--dsw-font-xxxs-strong-11-font-weight);
+}
+
+.cardFile {
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-tertiary);
+  overflow-wrap: anywhere;
+}
+
+/* The preview column while no card is picked: a dashed well with one hint. */
+.previewEmpty {
+  flex: 0 0 46%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 12px;
+  border: 0.5px dashed var(--dsw-specific-taolu-hairline);
+  border-radius: 10px;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.previewEmptyText {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+  text-align: center;
+}
+
+/* The preview column for the picked card: the candidate title over the
+   original `.docx` render, in a scroll region sized for reading rather than
+   skimming. */
+.preview {
+  flex: 0 0 46%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-specific-taolu-hairline-soft);
+  border-radius: 10px;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-layer-1);
+  overflow-y: auto;
+}
+
+.previewTitle {
+  margin: 0;
+  font: var(--dsw-specific-taolu-title-card);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+/* The document region under the title: the status line while the fetch and
+   render run, then the pages docx-preview draws, scaled to this column's
+   width. The rendered DOM keeps the library's own inline styling; the column
+   only gives it room and recovers the scaled layout height. */
+.previewDocument {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 0;
+}
+
+.previewStatus {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* The rendered document's host. The component's fit-to-width transform scales
+   from the reading start, and the inline height it sets recovers the layout
+   box the unscaled pages would otherwise keep, because transform changes no
+   layout size. */
+.previewDocx {
+  width: 100%;
+  min-width: 0;
+  transform-origin: top left;
+}
+
+/* The fill view. */
+.backRow {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px 0;
+}
+
+.backLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dsw-alias-brand-primary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.fillBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+/* The picked template's identity card. */
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  border: 0.5px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-specific-taolu-card-shadow);
+}
+
+.identityTitle {
+  margin: 0;
+  font: var(--dsw-specific-taolu-title-card);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
 }
 
 .markerGroup {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.groupHeading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-}
-
-.groupName {
-  font-size: var(--dsw-font-xxs-strong-12-font-size);
-  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
-  color: var(--dsw-alias-label-secondary);
-  overflow-wrap: anywhere;
-}
-
-.groupCount {
-  flex: none;
-  font-size: var(--dsw-font-xxxs-11-font-size);
-  color: var(--dsw-alias-label-tertiary);
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.template {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 4px 6px;
-  border: 0.5px solid transparent;
-  border-radius: 6px;
-  background: none;
-  color: var(--dsw-alias-label-primary);
-  font-family: inherit;
-  font-size: var(--dsw-font-xxs-12-font-size);
-  text-align: left;
-  cursor: pointer;
-}
-
-.template:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-.templateSelected {
-  border-color: var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-interactive-bg-active);
-}
-
-.templateName {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.templateLevel2 {
-  flex: none;
-  font-size: var(--dsw-font-xxxs-11-font-size);
-  color: var(--dsw-alias-label-tertiary);
-}
-
-/* The picked template's variables: the scroll region of the page. */
-.detailPane {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 12px;
-  overflow-y: auto;
-}
-
-.detailTitle {
-  margin: 0;
-  font-size: var(--dsw-font-xs-strong-13-font-size);
-  font-weight: var(--dsw-font-xs-strong-13-font-weight);
-  color: var(--dsw-alias-label-primary);
-  overflow-wrap: anywhere;
-}
-
 .sectionTitle {
   padding: 0;
-  font-size: var(--dsw-font-xxs-strong-12-font-size);
-  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
-  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-specific-taolu-title-card);
+  color: var(--dsw-alias-label-primary);
 }
 
 .fields {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .field {
@@ -174,6 +458,34 @@
   font-size: var(--dsw-font-xxs-12-font-size);
   color: var(--dsw-alias-label-secondary);
   overflow-wrap: anywhere;
+}
+
+/* The note beside a variable the requirements form already answered. */
+.carried {
+  margin-left: 6px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-specific-sidebar-nav-item-active-accent);
+}
+
+/* The two collapsed folds: the AI markers and the template's own metadata. */
+.fold {
+  border: 0.5px solid var(--dsw-specific-taolu-hairline-soft);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.foldSummary {
+  padding: 8px 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+.foldBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 12px 10px;
 }
 
 /* One marker an AI pass would draft: stated, with no control to type into. */
@@ -205,24 +517,57 @@
   color: var(--dsw-alias-state-warn-primary);
 }
 
-.empty {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 12px;
-}
-
-.emptyTitle {
-  margin: 0;
-  font-size: var(--dsw-font-xs-strong-13-font-size);
-  color: var(--dsw-alias-label-primary);
-}
-
 .generate {
   display: flex;
   flex-direction: column;
   gap: 6px;
   align-items: flex-start;
   padding-top: 8px;
-  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  border-top: 0.5px solid var(--dsw-specific-taolu-hairline-soft);
+}
+
+/* The generation status block: the latest `taoluScheme` run's state, then the
+   settled draft's path and self-check summary. Drawn as the same card family
+   the identity block belongs to. */
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  border: 0.5px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-specific-taolu-card-shadow);
+}
+
+/* The artifact path line: the path wraps anywhere so a long Windows path
+   stays readable, and the copy verb sits beside it. */
+.pathRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pathText {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* The self-check summary list: one line per fact the engine's report states. */
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
 }

@@ -41,7 +41,7 @@ describe('the tcga skill file (V4)', () => {
 
   it('carries the three never-say rules', () => {
     expect(SKILL_TEXT).toContain('绝不返回患者级行')
-    expect(SKILL_TEXT).toContain('绝不声称隐私分级已完成')
+    expect(SKILL_TEXT).toContain('绝不声称患者级行可以出界面')
     expect(SKILL_TEXT).toContain('绝不说报告文件数')
     // The file-count qualifier the tool's own text carries is echoed here.
     expect(SKILL_TEXT).toContain('可行样本量')

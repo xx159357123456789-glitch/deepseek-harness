@@ -1,0 +1,234 @@
+/* The phenotype-recommendation screening workbench: the header, the filter
+   bar (search, sheet chips, tumor-only toggle, the batch 核对 verb, the
+   research-all verb), the selection bar with its combine-mode chips, the
+   stats line, and the minimal candidate rows with their selectors. Semantic
+   token aliases only; geometry and type sizes are the literals the column's
+   sibling pages share. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--dsw-font-xs-strong-13-font-size);
+  font-weight: var(--dsw-font-xs-strong-13-font-weight);
+  color: var(--dsw-alias-label-primary);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 140px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: var(--dsw-font-xs-13-font-size);
+}
+
+.chip {
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  /* Full-round: pair with corner-shape per the theme's round-corner rule. */
+  corner-shape: round;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+/* The active sheet: the same filled primary the column's verbs draw with. */
+.chipOn {
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  border-color: var(--dsw-alias-button-primary-fill);
+}
+
+.toggle {
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  /* Full-round: pair with corner-shape per the theme's round-corner rule. */
+  corner-shape: round;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+.toggleOn {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-border-l2);
+}
+
+/* The batch 核对 verb: the filter bar's primary action. */
+.checkAll {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-size: var(--dsw-font-xs-13-font-size);
+  font-weight: var(--dsw-font-xs-strong-13-font-weight);
+  cursor: pointer;
+}
+
+.checkAll:disabled {
+  background: var(--dsw-alias-button-primary-dimmed);
+  color: var(--dsw-alias-label-tertiary);
+  cursor: not-allowed;
+}
+
+/* 一键调研 stays the secondary, ghost-styled verb beside the primary check. */
+.researchAll {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xs-13-font-size);
+  cursor: pointer;
+}
+
+.researchAll:disabled {
+  color: var(--dsw-alias-label-tertiary);
+  cursor: not-allowed;
+}
+
+.selectionBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.selectedCount {
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-primary);
+}
+
+.combineChip {
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  /* Full-round: pair with corner-shape per the theme's round-corner rule. */
+  corner-shape: round;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  cursor: pointer;
+}
+
+/* The active combine mode: the same filled primary the sheet chips draw with. */
+.combineChipOn {
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  border-color: var(--dsw-alias-button-primary-fill);
+}
+
+.attention {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.stats {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One candidate: the phenotype name and its selector, nothing else. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+}
+
+.rowName {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--dsw-font-xs-strong-13-font-size);
+  font-weight: var(--dsw-font-xs-strong-13-font-weight);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+/* The row selector: a plain square box, filled primary while checked. */
+.select {
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 4px;
+  background: var(--dsw-alias-bg-layer-1);
+  cursor: pointer;
+}
+
+.select:checked {
+  background: var(--dsw-alias-button-primary-fill);
+  border-color: var(--dsw-alias-button-primary-fill);
+}

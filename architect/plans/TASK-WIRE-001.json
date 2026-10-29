@@ -1,0 +1,136 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "pwsh 干跑输出 + env 键名清单 + 控制台与三份日志（taolu-prod.log/watchdog.log/taolu-3180.log）全文检索密码值均无命中",
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "干净 pwsh 运行 import-taolu-db-env.ps1 后进程环境含 MIMIC_PG_* 与 FAERS_PG_* 全部 10 个变量；控制台与三份落盘日志均不含任何密码值"
+    },
+    {
+      "evidence": "探针脚本输出两个库名与 server version；任一失败即停止",
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "用导入后的环境按 tool-faers/tool-mimic 本地模式契约分别对 faers、mimic 两库执行只读探针 SELECT current_database()，均返回正确库名"
+    },
+    {
+      "evidence": "干跑输出与缺失路径场景的警告文本",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "干跑 watchdog.ps1 的 Set-TaoluEnvironment 后本进程环境含两套凭据；dotenv 路径不存在时只警告不抛错"
+    },
+    {
+      "evidence": "构造的 -Command 字符串全文检索两套密码值均无命中",
+      "id": "S4",
+      "layer": "L4",
+      "scenario": "start-taolu-production.ps1 生成的子进程 -Command 字符串不含任何凭据值（只含 dotenv 文件路径）"
+    },
+    {
+      "evidence": "Format-Hex 首三字节 EF BB BF + powershell.exe 解析返回码 0",
+      "id": "S5",
+      "layer": "L2",
+      "scenario": "三个被改 .ps1 与新脚本均为 UTF-8 with BOM，且 Windows PowerShell 5.1 能无解析错误加载"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "编写 import-taolu-db-env.ps1：-Path 参数（默认老项目 .env.local），按第一个 = 切分、跳过空行/#注释、去首尾引号，白名单只导入 (MIMIC_PG|FAERS_PG)_(HOST|PORT|USER|PASSWORD|DATABASE)，不回显值，文件缺失只警告",
+      "evidence": "新文件内容 + 干跑输出",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "start-taolu.ps1 接入：启动前调用导入器，保留原警告作兜底；不改 start-taolu.utf8bom.ps1（它是 run-taolu-daemon.ps1 生成的副本）",
+      "evidence": "diff + 干跑",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "start-taolu-production.ps1 接入：父进程导入做预检；子进程 -Command 串改为子进程内调用导入器脚本",
+      "evidence": "diff + 构造命令串检索密码无命中",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "watchdog.ps1 Set-TaoluEnvironment 接入导入器（仅追加一行调用，不动用户在途改动）",
+      "evidence": "diff + 函数级干跑",
+      "id": "A4",
+      "owner": "architect"
+    },
+    {
+      "action": "README.md 记录凭据来源与导入行为；显式声明 local-service/start-local.ps1 出范围（客户机部署入口，办公内网库不可达）",
+      "evidence": "diff",
+      "id": "A5",
+      "owner": "architect"
+    },
+    {
+      "action": "全部新/改 .ps1 保持 UTF-8 BOM 并用 powershell.exe 做 5.1 语法解析检查；密码值反向 grep 三份运行日志",
+      "evidence": "字节检查 + 解析输出 + grep 无命中",
+      "id": "A6",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 4,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "add",
+      "owner": "architect",
+      "path": "architect/launch/import-taolu-db-env.ps1",
+      "purpose": "共享 dotenv 导入器：白名单导入 MIMIC_PG_*/FAERS_PG_* 十变量到进程环境，不回显值、缺文件只警告"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu.ps1",
+      "purpose": "开发启动器：启动前调用导入器（保留原缺凭据警告兑底）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu-production.ps1",
+      "purpose": "生产启动器：父进程导入预检；子进程命令串改为自行调导入器，密码不上命令行"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/watchdog.ps1",
+      "purpose": "看门狗 Set-TaoluEnvironment 接入导入器，自动拉起路径同样带凭据"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/README.md",
+      "purpose": "记录凭据来源、导入行为与 local-service 出范围声明"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "independent-subagent-review",
+    "status": "accepted",
+    "summary": "独立复审 accepted：方案正确性、安全闭环、验收可执行性均通过；四项实施注记已吸收（日志反向 grep、local-service 出范围声明、不改 utf8bom 生成副本、按第一个 = 切分解析）。"
+  },
+  "smallestAlternative": "让操作者手工 $env: 设置十个变量后再启动",
+  "stopConditions": [
+    "dotenv 文件缺失或任一数据库不可达：停止并报告，不静默跳过",
+    "需要改动 packages/ 或 presets/ 下任何文件：停止，重新注册新任务",
+    "需要把凭据值写进仓库内任何文件：停止，等用户决定"
+  ],
+  "taskId": "TASK-WIRE-001",
+  "title": "MIMIC/FAERS 数据库凭据注入启动链路",
+  "userConfirmation": "用户在本会话选择方案 B（修通链路+尽量补全功能），并已知悉凭据从 D:\\claude\\gongzuotai\\gongzuotai\\.env.local 读入启动环境、不写进仓库、不回显。",
+  "userQuestion": "SaaS 平台临床分组下 MIMIC/FAERS 板块点\"开始预检\"必失败：工具要求 MIMIC_PG_*/FAERS_PG_* 进程环境变量，但三个启动入口从不注入。",
+  "userVisibleResult": "产品经任一路径（生产脚本/看门狗/开发脚本）启动后，MIMIC 与 FAERS 预检不再因 CONFIGURATION 缺凭据失败，能真正连上 192.168.100.134 的两个 PostgreSQL 库。",
+  "whyNotSmaller": "三条启动路径（生产、看门狗、开发）都会拉起产品进程，漏一条就留一条无凭据路径；共享导入器避免三处各写一遍解析逻辑。"
+}

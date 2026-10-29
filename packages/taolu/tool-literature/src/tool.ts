@@ -734,7 +734,7 @@ export function renderDraftResult(value: TaoluLitDraftResult): string {
  */
 export function renderPlanResult(value: TaoluLitPlanResult): string {
   const lines = [
-    '扩展已完成；本步不执行任何检索。',
+    '模型英文扩展词为提案；本步未核验 MeSH 候选词，也不执行任何检索。',
     '',
     `主题：${value.topic}`,
     `检索式（左结合拼装，待用户确认，可在 Query box 手改）：${value.query === null ? '（未生成：存在未解析词槽）' : value.query}`,
@@ -745,7 +745,7 @@ export function renderPlanResult(value: TaoluLitPlanResult): string {
     const relation = value.relations[index]
     if (relation !== undefined) lines.push(`- 关系 ${String(index + 1)}：${relation}`)
     const terms = slot.resolution === 'unresolved'
-      ? '（未解析：无策展译名，也未取得可核验的英文主题词；不会向 PubMed 发送中文原词）'
+      ? '（未解析：没有可用英文候选词；不会向 PubMed 发送中文原词）'
       : slot.expansions.map(expansion => `"${expansion}"[Title/Abstract]`).join(' OR ')
     lines.push(`- 词槽 ${String(index + 1)}：${slot.term} -> ${terms}`)
   }
@@ -882,11 +882,17 @@ export function applyTaoluLitTool(
       description: 'Expand each confirmed term slot into the English terms a PubMed search can use, and assemble the '
         + 'confirmed structure into one expression. Relay the structure the user confirmed on the panel exactly: never '
         + 'rewrite a slot, add or drop a slot, change a relation, or "improve" an operator, and never call this tool '
-        + 'before the user has confirmed the structure. This tool runs no PubMed search. A curated English entry for a '
-        + 'slot\'s own text replaces the translation, synonyms, and MeSH terms proposed for that slot. A slot whose '
-        + 'English terms cannot be resolved is reported as unresolved and is never searched as Han text; report that to '
-        + 'the user instead of translating it yourself. `omit` disables individual expansion terms, matched exactly and '
-        + 'case-sensitively after trimming; an entry that matches nothing is reported back in unmatchedOmit. The '
+        + 'before the user has confirmed the structure. This tool runs no PubMed search. For each confirmed slot, '
+        + 'propose an accurate English term in `translated`, with relevant English synonyms and possible MeSH heading '
+        + 'candidates. For a compound slot, every candidate must retain all its core concepts: do not replace a '
+        + 'musculoskeletal ultrasound slot with ultrasound alone, imaging in general, or an unrelated term. For a '
+        + 'single method, propose names and closely related forms of that method, not diseases it can study; for a '
+        + 'disease or topic, avoid generic parent categories and unrelated practices. Keep proposals distinct, and do '
+        + 'not write a boolean query yourself. These are unverified model proposals, not validated MeSH headings. '
+        + 'Propose an English translation for a non-English slot; if none is available, leave it unresolved rather than '
+        + 'sending Han text to PubMed. Valid English proposals take precedence; the existing curated entry supplies '
+        + 'terms only when the slot has no searchable English proposal. `omit` disables individual expansion terms, matched exactly '
+        + 'and case-sensitively after trimming; an entry that matches nothing is reported back in unmatchedOmit. The '
         + 'returned expression is left-associative and fully parenthesized: it cannot express a right-nested group such '
         + `as A OR (B AND C), and such a request must be hand-written in the Query box and passed verbatim to ${TAOLU_LIT_EXECUTE_TOOL_NAME}.`,
       parameters: {
@@ -902,9 +908,9 @@ export function applyTaoluLitTool(
             additionalProperties: false,
             properties: {
               text: { type: 'string', required: true, description: 'The term slot exactly as the user confirmed it.' },
-              translated: { type: 'string', description: 'English term proposed for this slot, when the slot text is not English.' },
-              synonyms: { type: 'array', items: { type: 'string' }, description: 'Up to 8 English synonyms proposed for this slot.' },
-              meshTerms: { type: 'array', items: { type: 'string' }, description: 'Up to 8 MeSH terms proposed for this slot.' },
+              translated: { type: 'string', description: 'Proposed English search term for this slot; supply one for non-English text when possible. Preserve all core factors of a compound term.' },
+              synonyms: { type: 'array', items: { type: 'string' }, description: 'Up to 8 distinct English alternatives retaining every core factor of this slot.' },
+              meshTerms: { type: 'array', items: { type: 'string' }, description: 'Up to 8 candidate English MeSH headings, not verified against the MeSH catalog. Preserve all core factors.' },
             },
           },
           required: true,

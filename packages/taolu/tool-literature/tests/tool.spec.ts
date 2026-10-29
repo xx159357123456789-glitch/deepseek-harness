@@ -583,22 +583,27 @@ describe('the drafting tool', () => {
 })
 
 describe('the expansion tool', () => {
-  it('expands the relayed structure, assembles the expression, and issues no request', async () => {
-    const ctx = await mountTools()
+  it('expands proposed terms locally, assembles the confirmed relations, and issues zero requests', async () => {
+    const stub = stubWeb(() => { throw new Error('expansion must not fetch') })
+    const ctx = await mountTools(stub.web)
     const result = await execute(ctx, TAOLU_LIT_EXPAND_TOOL_NAME, {
-      topic: '乳腺癌和中医',
-      terms: [{ text: '乳腺癌' }, { text: '中医' }],
+      topic: '肌骨超声和罕见肌病',
+      terms: [
+        { text: '肌骨超声', translated: 'Musculoskeletal ultrasound', synonyms: ['Musculoskeletal sonography'] },
+        { text: '罕见肌病', translated: 'Rare myopathy' },
+      ],
       relations: ['AND'],
       omit: [],
     })
     expect(result.isError).toBe(false)
     const value = result.value as unknown as TaoluLitPlanResult
     expect(value.query).toBe(
-      '(("Breast cancer"[Title/Abstract] OR "breast carcinoma"[Title/Abstract] OR "breast neoplasm"[Title/Abstract] OR "Breast Neoplasms"[Title/Abstract])'
-      + ' AND ("Traditional Chinese Medicine"[Title/Abstract] OR "Chinese medicine"[Title/Abstract] OR "TCM"[Title/Abstract] OR "Medicine, Chinese Traditional"[Title/Abstract]))',
+      '(("Musculoskeletal ultrasound"[Title/Abstract] OR "Musculoskeletal sonography"[Title/Abstract])'
+      + ' AND ("Rare myopathy"[Title/Abstract]))',
     )
     expect(result.meta).toMatchObject({ tool: TAOLU_LIT_EXPAND_TOOL_NAME, metaVersion: TAOLU_LIT_META_VERSION })
-    expect(renderPlanResult(value)).toContain('本步不执行任何检索')
+    expect(renderPlanResult(value)).toContain('本步未核验 MeSH 候选词，也不执行任何检索')
+    expect(stub.requests).toHaveLength(0)
     await ctx.fiber.dispose()
   })
 
@@ -625,18 +630,21 @@ describe('the expansion tool', () => {
     await ctx.fiber.dispose()
   })
 
-  it('marks a Han slot with no English term unresolved rather than searching it', async () => {
-    const ctx = await mountTools()
+  it('blocks the entire query when a Chinese slot has no English candidate, with zero requests', async () => {
+    const stub = stubWeb(() => { throw new Error('expansion must not fetch') })
+    const ctx = await mountTools(stub.web)
     const result = await execute(ctx, TAOLU_LIT_EXPAND_TOOL_NAME, {
-      topic: '医用大麻',
-      terms: [{ text: '医用大麻' }],
-      relations: [],
+      topic: '医用大麻和肌骨超声',
+      terms: [{ text: '医用大麻' }, { text: '肌骨超声', translated: 'Musculoskeletal ultrasound' }],
+      relations: ['AND'],
     })
     expect(result.isError).toBe(false)
     const value = result.value as unknown as TaoluLitPlanResult
-    expect(value.slots).toEqual([{ term: '医用大麻', translated: null, expansions: [], resolution: 'unresolved' }])
+    expect(value.slots[0]).toEqual({ term: '医用大麻', translated: null, expansions: [], resolution: 'unresolved' })
+    expect(value.slots[1]?.resolution).toBe('resolved')
     expect(value.query).toBeNull()
     expect(renderPlanResult(value)).toContain('未解析')
+    expect(stub.requests).toHaveLength(0)
     await ctx.fiber.dispose()
   })
 
@@ -646,6 +654,10 @@ describe('the expansion tool', () => {
     expect(description).toContain('Relay the structure the user confirmed on the panel exactly')
     expect(description).toContain('never call this tool before the user has confirmed the structure')
     expect(description).toContain('This tool runs no PubMed search')
+    expect(description).toContain('every candidate must retain all its core concepts')
+    expect(description).toContain('unverified model proposals, not validated MeSH headings')
+    expect(description).toContain('do not write a boolean query yourself')
+    expect(description).toContain('curated entry supplies terms only when the slot has no searchable English proposal')
     expect(description).toContain('left-associative')
     expect(description).toContain('A OR (B AND C)')
     await ctx.fiber.dispose()

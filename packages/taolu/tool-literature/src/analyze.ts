@@ -9,7 +9,7 @@
  * quoting and field scoping of one term, the deduplication and subset removal
  * of a term group, the bibliometric conjunction, the candidate-seed filter, and
  * the ratio and coverage bounds that read the pre-check. The drafting rules —
- * structure normalization, curated override, `omit`, and left-associative
+ * structure normalization, proposal-first expansion, `omit`, and left-associative
  * assembly — are this capability's own, and they are the only place an
  * expression is built. Nothing here performs I/O;
  * {@link import('./pubmed.ts')} owns every request, and nothing here decides a
@@ -286,13 +286,13 @@ export function normalizeOmitEntries(omit: readonly string[]): string[] {
 /**
  * Expand one relayed plan into searchable English terms and one expression.
  *
- * A curated entry for a slot's subject text replaces every proposal that slot
- * carried, because the curated table is reviewed and a proposal is not. A
- * candidate term carrying Han text is never searchable and is dropped from the
- * slot's expansions, whatever else the slot resolves to; a slot left with no
- * expansion at all is marked `unresolved` rather than sent as Han text or
- * silently removed from the structure. `omit` then removes terms from within
- * their slots only: the slots and the operators between them keep their length
+ * English terms proposed for a slot take precedence; a curated entry supplies
+ * terms only when the model supplied no searchable English proposal. A candidate
+ * carrying Han text is never searchable and is dropped from the slot's
+ * expansions; a slot left with no expansion is marked `unresolved` rather than
+ * sent as Han text or silently removed from the structure. This step does not
+ * verify proposed MeSH candidates. `omit` removes terms from within their slots
+ * only: the slots and the operators between them keep their length
  * and order, and a slot that loses every expansion this way is refused instead
  * of becoming an empty conjunct.
  * @param input - the expansion call's arguments.
@@ -313,23 +313,29 @@ export function expandPlan(input: TaoluLitPlanArgs, maxTopicChars: number): Taol
   const slots: TaoluLitPlanSlot[] = []
   for (const [index, term] of structure.terms.entries()) {
     const proposal = input.terms[index] as TaoluLitPlanTerm
-    const curated = CURATED_TOPIC_TRANSLATIONS[term.toLocaleLowerCase('en-US')]
-    const proposedConcept = curated?.translatedKeyword ?? proposal.translated?.trim() ?? ''
-    const concept = proposedConcept !== '' ? proposedConcept : (containsCjk(term) ? '' : term)
-    const synonyms = curated?.synonyms ?? proposal.synonyms ?? []
-    const meshTerms = curated?.meshTerms ?? proposal.meshTerms ?? []
+    const proposedConcept = proposal.translated?.trim() ?? ''
+    const proposedSynonyms = proposal.synonyms ?? []
+    const proposedMeshTerms = proposal.meshTerms ?? []
     const position = index + 1
-    for (const value of [concept, ...synonyms, ...meshTerms]) {
+    for (const value of [proposedConcept, ...proposedSynonyms, ...proposedMeshTerms]) {
       if (value.trim().length > WIRE_BOUNDS.term) {
         return refused('TERM_TOO_LONG', `term slot ${String(position)} proposes a term longer than ${String(WIRE_BOUNDS.term)} characters`)
       }
     }
-    if (synonyms.length > WIRE_BOUNDS.proposalTerms || meshTerms.length > WIRE_BOUNDS.proposalTerms) {
+    if (proposedSynonyms.length > WIRE_BOUNDS.proposalTerms || proposedMeshTerms.length > WIRE_BOUNDS.proposalTerms) {
       return refused(
         'TERMS_OUT_OF_BOUNDS',
         `term slot ${String(position)} proposes at most ${String(WIRE_BOUNDS.proposalTerms)} synonyms and ${String(WIRE_BOUNDS.proposalTerms)} MeSH terms`,
       )
     }
+    const proposed = [proposedConcept, ...proposedSynonyms, ...proposedMeshTerms]
+    const hasEnglishProposal = proposed.some(value => value.trim() !== '' && !containsCjk(value))
+    const curated = hasEnglishProposal ? undefined : CURATED_TOPIC_TRANSLATIONS[term.toLocaleLowerCase('en-US')]
+    const concept = hasEnglishProposal
+      ? (proposedConcept !== '' && !containsCjk(proposedConcept) ? proposedConcept : (containsCjk(term) ? '' : term))
+      : (curated?.translatedKeyword ?? (containsCjk(term) ? '' : term))
+    const synonyms = curated?.synonyms ?? proposedSynonyms
+    const meshTerms = curated?.meshTerms ?? proposedMeshTerms
     // The group's single subset pass: a term a longer comma-bearing term
     // extends never reaches the expression twice.
     const searchable = removeSubsetTerms([concept, ...synonyms, ...meshTerms].filter(value => !containsCjk(value)))

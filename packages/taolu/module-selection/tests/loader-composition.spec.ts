@@ -35,7 +35,7 @@ import * as ModuleSelection from '../src/index.ts'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 
 /** The skills this composition contributes: two gated, one outside every module. */
-const SKILLS = ['gbd', 'literature', 'nhanes'] as const
+const SKILLS = ['gbd', 'literature', 'tcga'] as const
 
 /** The exact scope row this spec pins on the model-facing section. */
 const GBD_ROW = '- GBD 数据库 (gbd): knowledge source 部署 GBD 分类工作簿 + PubMed; '
@@ -190,14 +190,14 @@ describe('real Loader composition', () => {
     expect(system).toContain('its skills must not be loaded, and its tools must not be called')
 
     // The catalog was replaced by one carrying the visible skills alone.
-    expect(catalogPublications(agent)).toEqual([[...SKILLS], ['gbd', 'nhanes']])
+    expect(catalogPublications(agent)).toEqual([[...SKILLS], ['gbd', 'tcga']])
     const replaced = agent.session.snapshotEvents().findLast(event => event.type === 'user/message' && event.data.source.kind === 'skill-catalog')
     expect(replaced?.type === 'user/message' && replaced.data.source.kind === 'skill-catalog' && replaced.data.source.update).toBe(true)
     // The replacement the model received carries the visible skills alone; the
     // earlier, fuller catalog stays in the history behind it.
     const carried = (adapter.requests[1]?.messages ?? []).map(message => textOf(message))
     const replacement = carried.find(text => text.includes('The available skill catalog changed'))
-    expect(replacement).toContain('nhanes description')
+    expect(replacement).toContain('tcga description')
     expect(replacement).not.toContain('literature description')
 
     // The loader refuses a filtered skill through the executor, and still loads
@@ -212,7 +212,7 @@ describe('real Loader composition', () => {
     const outside = await loaded.tools.execute({
       callId: ToolCallId('scope-outside'),
       name: 'skill',
-      arguments: { name: 'nhanes' },
+      arguments: { name: 'tcga' },
       agent,
       signal: new AbortController().signal,
     })

@@ -1,6 +1,6 @@
 /**
- * `@deepseek-ai/dsh-taolu-module-selection`: which of the taolu workbench's ten
- * research modules a session covers.
+ * `@deepseek-ai/dsh-taolu-module-selection`: which of the taolu workbench's
+ * twelve research modules a session covers.
  *
  * The selection is logged state, not process state. `/modules <all|id,id,…>`
  * replaces the whole selection, the `taolu/modules` event records it, and the
@@ -45,7 +45,7 @@ import { parseModuleSelection, renderModuleSection, sameModuleSelection, TAOLU_S
 import { taoluModulesProjectionDefinition } from './projection.ts'
 
 // The public surface is the plugin protocol plus the module vocabulary it
-// decides on: a reader that has to name a module, list the ten, or type the
+// decides on: a reader that has to name a module, list the twelve, or type the
 // `taoluModules` wire value reads it here, because this package publishes no
 // separate types-only outlet.
 export {
@@ -54,11 +54,12 @@ export {
   renderModuleSection,
   sameModuleSelection,
   taoluModule,
+  TAOLU_MODULE_GROUPS,
   TAOLU_MODULE_IDS,
   TAOLU_MODULES,
   TAOLU_SKILL_MODULES,
 } from './modules.ts'
-export type { ModuleSelection, TaoluModule, TaoluModuleId } from './modules.ts'
+export type { ModuleSelection, TaoluModule, TaoluModuleGroup, TaoluModuleId } from './modules.ts'
 export {
   taoluModulesProjectionDefinition,
 } from './projection.ts'

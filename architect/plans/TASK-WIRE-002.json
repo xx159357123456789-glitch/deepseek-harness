@@ -1,0 +1,110 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "探针输出：环境注入后 fangan 预设四工具挂载通过（实际证据为 3180 入口不再报错）",
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "重启后 3180 入口页四个模式都能建会话，无 agent-preset/invalid 报错"
+    },
+    {
+      "evidence": "pwsh 干跑输出",
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "干跑 Set-TaoluEnvironment 后 TCGA_DATA_DIR 与 TAOLU_TOPIC_CATALOG_SNAPSHOT 在进程环境就位"
+    },
+    {
+      "evidence": "powershell.exe 解析零错误 + BOM 在位",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "三个脚本保持 UTF-8 BOM 且 PS 5.1 解析通过"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "watchdog.ps1 Set-TaoluEnvironment 注入 TCGA_DATA_DIR 与 TAOLU_TOPIC_CATALOG_SNAPSHOT（带存在性警告）",
+      "evidence": "diff + 干跑",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "start-taolu-production.ps1 同步注入（含子进程命令串）",
+      "evidence": "diff",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "start-taolu.ps1 同步注入（顺带补上 NHANES 路径缺口）",
+      "evidence": "diff",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "README 文件清单/凭据节补充新变量",
+      "evidence": "diff",
+      "id": "A4",
+      "owner": "architect"
+    },
+    {
+      "action": "重启 3180 并验证入口",
+      "evidence": "浏览器实测截图与日志",
+      "id": "A5",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 3,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/watchdog.ps1",
+      "purpose": "注入 TCGA_DATA_DIR 与 TAOLU_TOPIC_CATALOG_SNAPSHOT"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu-production.ps1",
+      "purpose": "同上（含子进程）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/start-taolu.ps1",
+      "purpose": "同上，并补 TAOLU_NHANES_DICT_PATH 缺口"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "architect/launch/README.md",
+      "purpose": "新增两个变量的说明"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "evidence-based-self-review",
+    "status": "accepted",
+    "summary": "两个路径都已实测存在；预设行已在磁盘上（用户 2026-10-14 的挂载决定），注入缺口是部署侧唯一差的东西。"
+  },
+  "smallestAlternative": "从预设里摘下两个新工具（摘掉用户刚挂的能力，不可接受）",
+  "stopConditions": [
+    "任一路径不存在：停止并报告，不静默跳过",
+    "重启后入口仍报错且原因超出这两个变量：停止并报告"
+  ],
+  "taskId": "TASK-WIRE-002",
+  "title": "启动链路补注 TCGA 与话题推荐两个新工具的部署路径",
+  "userConfirmation": "用户要求保持 3180 可用（\"掉了，你重新拉起\"）且正在实测新能力",
+  "userQuestion": "用户在预设里挂了 taolu-tcga 与 taolu-topic-recommendation（2026-10-14 的挂载决定），但启动链路不注入它们必填的 TCGA_DATA_DIR / TAOLU_TOPIC_CATALOG_SNAPSHOT，3180 重启后入口建会话即败。",
+  "userVisibleResult": "3180 重启后四个入口都能建会话，两个新工具在部署里可挂载。",
+  "whyNotSmaller": "预设已挂载，注入是唯一缺口。"
+}

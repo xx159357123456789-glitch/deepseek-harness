@@ -102,9 +102,9 @@ export function authMd5(salt: Buffer): Buffer {
   return authRequest(5, salt)
 }
 
-/** The SASL request listing one mechanism set (cstrings, end at the body). */
+/** The SASL request listing one mechanism set (cstrings plus the list terminator, as a real server sends). */
 export function authSasl(mechanisms: string[]): Buffer {
-  return authRequest(10, Buffer.concat(mechanisms.map(mechanism => cstring(mechanism))))
+  return authRequest(10, Buffer.concat([...mechanisms.map(mechanism => cstring(mechanism)), Buffer.alloc(1)]))
 }
 
 /** A ParameterStatus message. */
@@ -205,18 +205,23 @@ export function scramServerFirst(clientFirst: string): { serverFirst: string; se
  * Verify one client-final message the way a real server would, and build the
  * matching server-final signature.
  * @param password - the password the server's role record holds.
+ * @param clientFirstBare - the client-first message with its gs2 header
+ * stripped (`n=,r=…`), exactly as RFC 5802 places it in the auth message.
  * @param serverFirst - the server-first message of this exchange.
  * @param clientFinal - the client's `c=biws,r=…,p=…` message.
  * @returns whether the proof verified and the server-final text.
  */
 export function scramVerifyServerSide(
   password: string,
+  clientFirstBare: string,
   serverFirst: string,
   clientFinal: string,
 ): { proofValid: boolean; serverFinal: string } {
   const serverNonce = /r=([^,]+)/u.exec(serverFirst)?.[1] ?? ''
   const withoutProof = `c=biws,r=${serverNonce}`
-  const authMessage = `${serverFirst},${withoutProof}`
+  // RFC 5802: auth message = client-first-bare + server-first + client-final
+  // prefix. Every conforming server applies exactly this formula.
+  const authMessage = `${clientFirstBare},${serverFirst},${withoutProof}`
   const saltedPassword = pbkdf2Sync(password, SCRAM_SESSION.salt, SCRAM_SESSION.iterations, 32, 'sha256')
   const clientKey = createHmac('sha256', saltedPassword).update('Client Key', 'utf8').digest()
   const storedKey = createHash('sha256').update(clientKey).digest()

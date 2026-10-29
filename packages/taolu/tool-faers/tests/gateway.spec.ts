@@ -51,7 +51,7 @@ afterEach(() => {
 })
 
 describe('runSignalPrecheck gateway mode', () => {
-  it('requests the encoded keyword from {gatewayUrl}/api/faers/search and passes a 200 body through unchanged', async () => {
+  it('POSTs the mode and keyword as JSON to {gatewayUrl}/api/faers/search and passes a 200 record through', async () => {
     const fetchMock = vi.fn(async (_url?: unknown, _init?: unknown) => jsonResponse(200, gatewayRecord('阿司匹林 aspirin')))
     vi.stubGlobal('fetch', fetchMock)
     const outcome = await runSignalPrecheck(
@@ -61,9 +61,46 @@ describe('runSignalPrecheck gateway mode', () => {
       new AbortController().signal,
     )
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    const url = fetchMock.mock.calls[0]?.[0]
-    expect(url).toBe('http://127.0.0.1:3180/api/faers/search?q=' + encodeURIComponent('阿司匹林 aspirin'))
+    const [url, init] = fetchMock.mock.calls[0] as [string, { method: string; body: string }]
+    expect(url).toBe('http://127.0.0.1:3180/api/faers/search')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body)).toMatchObject({ mode: 'drug', query: '阿司匹林 aspirin' })
     expect(outcome).toEqual({ kind: 'settled', record: gatewayRecord('阿司匹林 aspirin') })
+  })
+
+  it('forwards validated filters in the POST body, and none when absent', async () => {
+    const fetchMock = vi.fn(async (_url?: unknown, _init?: unknown) => jsonResponse(200, gatewayRecord('ibuprofen')))
+    vi.stubGlobal('fetch', fetchMock)
+    await runSignalPrecheck(
+      { mode: 'drug', query: 'ibuprofen', filters: { sex: 'Female', years: ['2023'] } },
+      gatewayConfig(),
+      {},
+      new AbortController().signal,
+    )
+    const [, withFilters] = fetchMock.mock.calls[0] as [string, { body: string }]
+    expect(JSON.parse(withFilters.body)).toMatchObject({
+      mode: 'drug', query: 'ibuprofen', filters: { sex: 'Female', years: ['2023'] },
+    })
+
+    await runSignalPrecheck(
+      { mode: 'reaction', query: 'headache' },
+      gatewayConfig(),
+      {},
+      new AbortController().signal,
+    )
+    const [, plain] = fetchMock.mock.calls[1] as [string, { body: string }]
+    expect(JSON.parse(plain.body)).toEqual({ mode: 'reaction', query: 'headache' })
+  })
+
+  it('settles a 200 body that is not a readable record as GATEWAY_ERROR', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, { not: 'a record' })))
+    const outcome = await runSignalPrecheck(
+      { mode: 'drug', query: 'aspirin' },
+      gatewayConfig(),
+      {},
+      new AbortController().signal,
+    )
+    expect(outcome).toMatchObject({ kind: 'failure', code: 'GATEWAY_ERROR' })
   })
 
   it('maps the gateway\'s 400 INVALID_INPUT payload to a GATEWAY_ERROR failure carrying the gateway code', async () => {

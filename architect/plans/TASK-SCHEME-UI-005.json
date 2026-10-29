@@ -1,0 +1,192 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "scheme-catalog.client.spec.ts 对应用例通过",
+      "id": "AC-1",
+      "layer": "L1",
+      "scenario": "活动词表纯函数：16 个真实活动 + 默认「全部活动」；选「express-14day」只留 14DAY 组 13 份；选其余任一活动 → 0 匹配；「全部」不过滤；与模块芯片/搜索三者叠加"
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 对应用例通过",
+      "id": "AC-2",
+      "layer": "L2",
+      "scenario": "下拉交互：默认全部活动；单选切换；选无模板活动时下拉下方显示「该活动暂无已录入模板」且「选择模板」禁用；选回 14DAY 后匹配恢复 13 个可开弹窗"
+    },
+    {
+      "evidence": "verify-client-ui-i18n 通过 + 双语用例",
+      "id": "AC-3",
+      "layer": "L2",
+      "scenario": "文案纪律：活动名按飞书原文 verbatim 渲染（不进字典不翻译，先例=level1 目录名）；下拉 aria/「全部活动」/空态提示等界面文案进 en+zh 字典经 t 渲染"
+    },
+    {
+      "evidence": "scheme-workspace.client.spec.tsx 保留用例通过",
+      "id": "AC-4",
+      "layer": "L2",
+      "scenario": "行为边界不变：除 GET /scheme-templates/* 外零请求、无提交；一级表单其他字段与后续流程不变"
+    },
+    {
+      "evidence": "命令真实输出",
+      "id": "AC-5",
+      "layer": "L1",
+      "scenario": "门禁：本包 vitest 全绿、tsc -b 本包 exit 0、verify-client-ui-i18n 无新增报错、bundle 重建"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "scheme-catalog.ts：活动词表常量（16 项稳定 id+飞书原文名）、条目活动 facet、匹配条件从 expressOnly 布尔改为 activity id",
+      "dependsOn": [],
+      "evidence": "AC-1 用例通过",
+      "id": "E1",
+      "owner": "impl-scheme-activity"
+    },
+    {
+      "action": "SchemeWorkspace.tsx：Switch 换成 Button+Menu 下拉（参照 ui-primitives Menu 用法）",
+      "dependsOn": [
+        "E1"
+      ],
+      "evidence": "AC-2 用例通过",
+      "id": "E2",
+      "owner": "impl-scheme-activity"
+    },
+    {
+      "action": "locales.ts：下拉相关文案 en+zh；CSS：下拉样式",
+      "dependsOn": [
+        "E2"
+      ],
+      "evidence": "AC-3 证据",
+      "id": "E3",
+      "owner": "impl-scheme-activity"
+    },
+    {
+      "action": "测试/文档/Agent Note 同步",
+      "dependsOn": [
+        "E2"
+      ],
+      "evidence": "AC-4 用例通过",
+      "id": "E4",
+      "owner": "impl-scheme-activity"
+    },
+    {
+      "action": "门禁 + bundle 重建",
+      "dependsOn": [
+        "E4"
+      ],
+      "evidence": "AC-5 输出",
+      "id": "E5",
+      "owner": "impl-scheme-activity"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 4,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-activity",
+      "path": "packages/client/ui-taolu-research/src/client/scheme-catalog.ts",
+      "purpose": "活动词表常量（16 项，稳定 id + 飞书原文名，来源注明飞书字段定义快照并过滤是/否脏值）；条目活动 facet（express-14day | null）；匹配从 expressOnly 改为按 activity id（全部=不过滤，无映射活动=零匹配）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-activity",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.tsx",
+      "purpose": "活动开关换成单选下拉（Button + ui-primitives Menu，参照包内 Menu 用例）；默认全部活动；无模板活动选中时的提示与按钮禁用"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-activity",
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.module.css",
+      "purpose": "下拉触发按钮与提示样式，仅语义令牌"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-scheme-activity",
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "purpose": "全部活动/下拉 aria/空态提示等键 en+zh；清理 Switch 残留死键"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-scheme-activity",
+      "path": "packages/client/ui-taolu-research/tests/scheme-catalog.client.spec.ts",
+      "purpose": "活动词表与匹配纯函数用例"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-scheme-activity",
+      "path": "packages/client/ui-taolu-research/tests/scheme-workspace.client.spec.tsx",
+      "purpose": "下拉交互用例；原 Switch 用例改写；边界用例保留"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-activity",
+      "path": "packages/client/ui-taolu-research/README.md",
+      "purpose": "方案设计段落：活动下拉与诚实映射（英）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-activity",
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "purpose": "方案设计段落：活动下拉与诚实映射（中）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-scheme-activity",
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "purpose": "README 双语配对哈希重录"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-activity",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-activity-dropdown.md",
+      "purpose": "Agent Note（英）：词表来源、诚实映射原则、飞书方案库（006）将带显式活动标签的承接关系"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-activity",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-activity-dropdown.zh.md",
+      "purpose": "Agent Note（中）"
+    },
+    {
+      "kind": "governance",
+      "operation": "add",
+      "owner": "impl-scheme-activity",
+      "path": ".agents/notes/implemented/feature/2026-10-08-scheme-activity-dropdown.i18n.yaml",
+      "purpose": "Agent Note 双语配对"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "architect",
+    "status": "accepted",
+    "summary": "架构师自审通过（2026-10-08）：①用户拍板选项 A（全量词表+诚实映射，其余活动零匹配提示）；②词表来源已实测：飞书字段定义 18 选项过滤是/否脏值得 16 项，快照在 .artifacts/scheme-ui-mockup/taolu-vocab.json；③下拉控件有 ui-primitives Menu 先例可用，不写新公共控件；④活动名 verbatim 渲染遵循 level1 目录名先例，不污染双语字典。"
+  },
+  "smallestAlternative": "把 Switch 换成写死几项活动的下拉，不接飞书词表。",
+  "stopConditions": [
+    "Menu primitive 不满足单选下拉形态（无 selectedId/onSelect） → 停止并报告，不硬改 ui-primitives",
+    "词表与飞书字段定义快照不一致（快照过期） → 停止并重新拉取核对",
+    "需要改 ui-primitives 或其他包 → 停止并上报"
+  ],
+  "taskId": "TASK-SCHEME-UI-005",
+  "title": "活动套路改为飞书全词表单选下拉",
+  "userConfirmation": "2026-10-08 用户明示「活动套路太少了，目前只有极速交付14DAY，根据飞书“活动套路”列补全，做成下拉项」；映射选项 A（全量词表+诚实映射）经用户拍板；下拉单选+全部活动为用户默认确认。",
+  "userQuestion": "活动套路按飞书词表补全并做成下拉项",
+  "userVisibleResult": "一级表单的\"活动套路\"从单个开关变为下拉选择：含\"全部活动\"默认项和飞书 16 个真实活动（极速交付三档、618、各期会员日等）；选\"极速交付-14DAY\"筛出 14DAY 组 13 份模板，选其他活动诚实提示\"该活动暂无已录入模板\"。",
+  "whyNotSmaller": "词表不完整就等于没做（用户痛点就是\"太少\"）；词表必须来自飞书正本快照，手写几项会很快过期。"
+}

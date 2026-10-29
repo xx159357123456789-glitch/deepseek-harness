@@ -1,0 +1,139 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "先红后绿的 spec 输出",
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "entry-composition spec 断言组合出的 fetch 提供方 maxBodyChars ≥ 筛查工具预设上界（1,048,576）"
+    },
+    {
+      "evidence": "人工 diff 复核 + verify-md-links",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "名册表 bibliometrics 行工具名与工具目录真实名字一致；正副本 diff 恰为归属行"
+    },
+    {
+      "evidence": ".artifacts/batch2/ 二次运行信封对比",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "架构师重跑乳腺癌探针：路线筛查 OVER_BOUND 条数从 12 降到 0（或仅剩真实网络原因）；文献计量库真实执行。n=1 单次运行局限写明：不证明其它主题/时刻收敛"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "确诊并落证：真实 PubMed efetch 响应字节数实测 + 提供方上限读取，证据写进交付报告",
+      "evidence": "诊断证据（实测字节数 vs 100,000 上限）",
+      "id": "E1",
+      "owner": "impl-screening-fix"
+    },
+    {
+      "action": "组合级修复 + 断言先红后绿（先加 entry-composition 上界断言→红→改 cordis.patch.yml→绿）",
+      "evidence": "红输出落报告正文 + 绿输出",
+      "id": "E2",
+      "owner": "impl-screening-fix"
+    },
+    {
+      "action": "O12 名册修正 + 副本同步 + README 部署前提记录",
+      "evidence": "diff 清单 + verify-md-links",
+      "id": "E3",
+      "owner": "impl-screening-fix"
+    },
+    {
+      "action": "Agent Note 三件套",
+      "evidence": "note-format/pairing 门禁对本笔记零违规",
+      "id": "E4",
+      "owner": "impl-screening-fix"
+    },
+    {
+      "action": "架构师验收后真跑复验（乳腺癌探针重跑）",
+      "evidence": "探针二次运行信封对比（n=1 单次运行，只证明该失败形态在该次运行消失）",
+      "id": "E5",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 2,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-screening-fix",
+      "path": "packages/taolu/tool-route-screening/",
+      "purpose": "O15 确诊落证（真实 PubMed 响应字节数 vs 提供方上限的证据入报告）；README 记录部署前提（fetch 提供方 maxBodyChars 须 ≥ 本工具 pubmedMaxResponseChars）；src 预期零改动——若诊断证明必须改 src，按停手条件报告"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-screening-fix",
+      "path": "packages/bundle/taolu-web/cordis.patch.yml",
+      "purpose": "O15 修复本体：taolu-web 补丁重述 web-fetch-http 行 config（maxBodyChars 提至 2,000,000，覆盖工具 1,048,576 上界；maxResponseBytes 5MB 默认不变），先例即本文件对 webserver/connection 的重述"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-screening-fix",
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "purpose": "组合级断言：组合出的 fetch 提供方 maxBodyChars ≥ 筛查工具的 pubmedMaxResponseChars（修复前红、修复后绿的执行级证据）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-screening-fix",
+      "path": "assets/taolu/skills/full-library-research.md",
+      "purpose": "O12：名册表 bibliometrics 行工具名改为真实三步链（decompose_topic → expand_plan → execute_query）；全库轮次中确认门的口径按架构师裁定写入（裁定：用户发起的整轮调研指令即视为对三步链的一次性授权，三步顺序执行，检索式随证据给出——与文献技能的交互式面板确认是两种场景的各自口径）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-screening-fix",
+      "path": ".agents/skills/full-library-research/SKILL.md",
+      "purpose": "副本同步，diff 恰为归属说明行（人工 diff 复核，无执行门禁）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-screening-fix",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-14-screening-over-bound.md",
+      "purpose": "Agent Note 三件套（EN）：根因（提供方默认 100k vs 工具 1MB）、配置修复、tool-gbd 同型隐患的顺带消除、拒掉的 per-request 路径（需改共享 web seam）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-screening-fix",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-14-screening-over-bound.zh.md",
+      "purpose": "三件套（ZH）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-screening-fix",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-14-screening-over-bound.i18n.yaml",
+      "purpose": "三件套（配对记录）"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "独立只读复审子代理 a7e7d050（read-only）",
+    "status": "accepted",
+    "summary": "首轮 changes-required，两项必改全部采纳：F1 删去 per-request 处方（必然触发停手条件的路径不留作候选，仅保留停手条款）；F2 采纳第四条更优路径并钉死为本卡唯一处方（taolu-web patch 重述 web-fetch-http 的 maxBodyChars，cordis 配置本职用法、零共享包改动），账本补 cordis.patch.yml 与 entry-composition.spec.ts 两条。F4 采纳：O12 purpose 不再预判确认门——架构师裁定（整轮调研指令即授权）后写入。F5 采纳：S3 写明 n=1 局限；S2 证据改人工 diff+verify-md-links；skill.spec.ts 条件条目删除（已核实不钉名册内容）。F3 信息采纳：tool-gbd 同型隐患记入 Agent Note（本卡配置修复顺带覆盖其潜伏场景）。预算恰等复审：productionFiles 2 / writingAgents 1。"
+  },
+  "smallestAlternative": "只修 O12（一行）——被否：O15 不修则查重层在真实场景持续空转",
+  "stopConditions": [
+    "配置上调后仍 OVER_BOUND 或诊断指向需要 per-request 控制（改共享 web seam）——停手报告，另立卡",
+    "需要把截断响应当完整读取（放宽诚实性）——拒绝，停手报告",
+    "包 src 需要逻辑改动才能修——停手报告（本卡预期零 src 改动）"
+  ],
+  "taskId": "SCREENING-FIX-001",
+  "title": "真跑缺陷修复：路线筛查大响应超提供方上限（O15）+ 文献名册名失实（O12）",
+  "userConfirmation": "2026-10-14 用户回 A：现在修 O15 + O12",
+  "userQuestion": "这两个缺陷现在修吗？",
+  "userVisibleResult": "全库调研的查重段在真实 PubMed 大响应下正常出绿/黄/红（乳腺癌回合 12/14 失败的形态消失）；文献计量库在全库轮次中真实执行三步链并产出计数",
+  "whyNotSmaller": "O15 根因是组合级配置上界错位（提供方 10 万字符 < 工具 100 万字符），最小修复是部署配置一行；O12 是名册文本，搭车不扩面"
+}

@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-09-23-literature-llm-term-expansion.md
+2026-09-23-literature-llm-term-expansion.md: 9efba8e1ee6c8a4e4b39e97d0198c8b50c4683eb
+2026-09-23-literature-llm-term-expansion.zh.md: 2edc467c8db55104f4884627740c5981f93b566d

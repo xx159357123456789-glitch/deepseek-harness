@@ -176,7 +176,7 @@ export function applyTaoluResearchReportTool(ctx: Context): () => void {
             library: { type: 'string', required: true, enum: [...TAOLU_RESEARCH_LIBRARIES], description: 'The library this entry reports.' },
             status: { type: 'string', required: true, enum: ['完成', '部分完成', '失败', '未执行'], description: 'How far this round got: 完成 | 部分完成 | 失败 | 未执行.' },
             evidenceCount: { type: 'integer', required: true, description: `Evidence items this library contributed, 0..${String(WIRE_BOUNDS.evidenceCount)}.` },
-            summary: { type: 'string', required: true, description: `What this library's research established, 1..${String(WIRE_BOUNDS.summary)} characters.` },
+            summary: { type: 'string', required: true, description: `What this library's research established, 1..${String(WIRE_BOUNDS.summary)} characters. A library that ran carries the fixed verdict line 可行性：…。查重：…。建议：…。证据：… — feasibility with its magnitude, the green/yellow/red duplication screening or 未执行（工具未接入） when the screening tool was absent, the do / do-not / differentiation recommendation, and evidence anchors (GSE accession, PMID, workbook line number, snapshot SHA-256); a failed or not-executed library states its gap plainly instead.` },
             reason: { type: 'string', description: `Why the library failed or was not executed; required for 失败 and 未执行, at most ${String(WIRE_BOUNDS.reason)} characters.` },
           },
         },
@@ -184,7 +184,7 @@ export function applyTaoluResearchReportTool(ctx: Context): () => void {
       conclusion: {
         type: 'string',
         required: true,
-        description: `The cross-library conclusion of the whole research round, 1..${String(WIRE_BOUNDS.conclusion)} characters.`,
+        description: `The cross-library conclusion of the whole research round, 1..${String(WIRE_BOUNDS.conclusion)} characters. When the round produced a Top-3 route recommendation, append it compressed — per route only 名称 + 一句差异化理由 + 价格/周期 — and omit the recommendation entirely when the recommendation tool was absent, stating that gap in limitations instead.`,
       },
       limitations: {
         type: 'array',

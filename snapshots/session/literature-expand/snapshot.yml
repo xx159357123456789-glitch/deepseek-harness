@@ -1,0 +1,8 @@
+version: 1
+scenario: literature-expand
+profile: headless
+composition: literature-expand
+recording: authored
+header:
+  class: literature-expand
+  pin: true

@@ -1,0 +1,220 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "tsx 探针输出：无筛选 ibuprofen 计数=206389，加 sex=Female 后显著变小且 ≤ 无筛选值，加 route=['oral'] 进一步收窄；disease 模式带 filters 以 INVALID_INPUT 拒绝",
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "真实 FAERS 库验证：drug 模式无筛选与基线一致；逐个筛选维度生效且单调收窄；非 drug 模式携带 filters 响亮拒绝"
+    },
+    {
+      "evidence": "vitest run tool-faers 输出",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "tool-faers 全部测试转绿：SQL 计划单测（哨兵/数组 JSON/谓词文本）、null 绑定编码、filters 校验拒绝路径、投影 input 回读"
+    },
+    {
+      "evidence": "探针 PR 输出 + tsc --noEmit 退出码 0",
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "null 绑定在真实库上生效（带 NULL 哨兵的语句返回与无筛选相同计数）；类型检查通过"
+    },
+    {
+      "evidence": "pnpm run doc-sync 中目录检查部分 或 gen-tool-catalog --check 输出",
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "工具目录重新生成后 --check 通过（含 faers 新参数段）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "postgres-client.ts：bindBody/query 支持 null 绑定（-1 长度），含测试",
+      "evidence": "diff + spec",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "types.ts + wire.ts：FaersFilters 类型与边界常量",
+      "evidence": "diff",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "sql.ts：drug 模式三语句加 7 维可选谓词（NULL 哨兵 + json_array_elements_text），文本保持编译期常量",
+      "evidence": "diff",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "tool.ts：filters 参数校验（仅 drug 模式、数组≤32、单项≤200 字符、年龄 0..120 min≤max）并传给计划器",
+      "evidence": "diff",
+      "id": "A4",
+      "owner": "architect"
+    },
+    {
+      "action": "projection.ts + wire.ts runSchema：input 可回读 filters（可选字段，不加 record 字段、不升 metaVersion）",
+      "evidence": "diff",
+      "id": "A5",
+      "owner": "architect"
+    },
+    {
+      "action": "测试：sql 计划/校验/投影/假服务器集成",
+      "evidence": "vitest 输出",
+      "id": "A6",
+      "owner": "architect"
+    },
+    {
+      "action": "README 双语 + 目录重生成 + Agent Note 三件套",
+      "evidence": "diff",
+      "id": "A7",
+      "owner": "architect"
+    },
+    {
+      "action": "真实库探针验证（S1/S3）",
+      "evidence": "探针输出",
+      "id": "A8",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 1,
+    "newSchedulers": 0,
+    "productionFiles": 6,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/postgres-client.ts",
+      "purpose": "bind 支持 null（-1 长度编码），NULL 哨兵的前提"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/sql.ts",
+      "purpose": "drug 模式三语句的 7 维可选谓词（编译期常量文本）"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/tool.ts",
+      "purpose": "filters 参数校验与传递"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/types.ts",
+      "purpose": "FaersFilters 类型"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/wire.ts",
+      "purpose": "filters 边界常量与 runSchema.input 可选 filters"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/projection.ts",
+      "purpose": "从调用参数回读 filters 供页面展示"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/postgres-client.spec.ts",
+      "purpose": "null 绑定用例"
+    },
+    {
+      "kind": "test",
+      "operation": "add",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/filters.spec.ts",
+      "purpose": "filters 校验与 SQL 计划单测"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.md",
+      "purpose": "filters 参数文档"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.zh.md",
+      "purpose": "中文同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/README.i18n.yaml",
+      "purpose": "配对记录"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/tool-catalog.md",
+      "purpose": "重新生成（faers 新参数段）"
+    },
+    {
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "docs/tool-catalog.zh.md",
+      "purpose": "重新生成中文版"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-10-faers-report-filters.md",
+      "purpose": "Agent Note"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-10-faers-report-filters.zh.md",
+      "purpose": "中文译本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/feature/2026-10-10-faers-report-filters.i18n.yaml",
+      "purpose": "配对记录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "evidence-based-self-review",
+    "status": "accepted",
+    "summary": "设计已由真实库探针钉死：相关列全为 varchar；sex 实测值为 Female/Male（不是旧 UI 的 M/F）；NULL 哨兵 + json_array_elements_text 模式已在真实库验证（null 时与无筛选同计数）；drug 模式基线计数 206389（ibuprofen）已记录。不升 metaVersion：filters 只进调用参数与 input 回读，结果记录不变。"
+  },
+  "smallestAlternative": "不移植筛选器（页面保持关键词+模式）",
+  "stopConditions": [
+    "带筛选查询在真实库上性能失控（单语句 >240s）：停止并报告实测数据",
+    "json_array_elements_text 或哨兵模式在该库版本不可用：停止",
+    "投影/记录格式需要破坏性变更：停止，重新规划",
+    "目录重生成卷入在途未完工包导致失败：记录差异，只手工同步 faers 段并报告"
+  ],
+  "taskId": "TASK-FAERS-TOOL-001",
+  "title": "FAERS 工具移植七维筛选器（仅 drug 模式，参数化常量 SQL）",
+  "userConfirmation": "用户要求\"尽量补全\"（方案 B），明确接受架构级改动",
+  "userQuestion": "老系统 FAERS 药物分析的核心价值是 7 维筛选（性别/年龄/国家/年度/给药途径/剂型/适应症），SaaS 工具只有关键词，筛选维度完全没有。",
+  "userVisibleResult": "taolu_faers_signal_precheck 的 drug 模式接受可选 filters：性别、年龄区间、上报年度、国家/地区、给药途径、剂型、适应症关键词；计数与分面都按筛选后人群统计；筛选值进耐久输入记录供页面回显。",
+  "whyNotSmaller": "筛选是老系统该板块的实质功能；不加则\"补全\"只剩皮毛。"
+}

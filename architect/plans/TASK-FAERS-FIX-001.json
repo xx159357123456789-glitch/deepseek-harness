@@ -1,0 +1,110 @@
+{
+  "acceptanceScenarios": [
+    {
+      "evidence": "探针输出：disease Breast cancer 返回合并后的 BREAST CANCER 条目（114214+25190=139404），无 INVALID_RESULT",
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "真实库 disease 模式跑 'Breast cancer' 与 'Hypertension'：不再报 buckets duplicated，大小写变体合并为一条且计数为两者之和"
+    },
+    {
+      "evidence": "vitest run tool-faers 输出",
+      "id": "S2",
+      "layer": "L1",
+      "scenario": "tool-faers 全套件转绿（含新增的归一分组用例）"
+    },
+    {
+      "evidence": "reaction 模式 headache 真实跑通（药名大小写变体合并）",
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "真实库 reaction 模式 'headache' 返回药名分面，无 INVALID_RESULT"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "action": "sql.ts 四条分面语句（含两条带筛选变体）改为 GROUP BY UPPER(...)、label=UPPER(...)",
+      "evidence": "diff",
+      "id": "A1",
+      "owner": "architect"
+    },
+    {
+      "action": "测试：新增大小写变体合并用例；更新被钉住的语句文本",
+      "evidence": "diff + vitest",
+      "id": "A2",
+      "owner": "architect"
+    },
+    {
+      "action": "真实库复验 disease/reaction 两模式",
+      "evidence": "探针输出",
+      "id": "A3",
+      "owner": "architect"
+    },
+    {
+      "action": "Agent Note 三件套",
+      "evidence": "三个新文件",
+      "id": "A4",
+      "owner": "architect"
+    }
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 1,
+    "writingAgents": 1
+  },
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/src/sql.ts",
+      "purpose": "分面查询按 UPPER 归一分组（与老系统一致），消除大小写重复标签"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "architect",
+      "path": "packages/taolu/tool-faers/tests/filters.spec.ts",
+      "purpose": "语句文本断言同步"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-10-faers-facet-case-normalization.md",
+      "purpose": "Agent Note"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-10-faers-facet-case-normalization.zh.md",
+      "purpose": "中文译本"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "architect",
+      "path": ".agents/notes/implemented/bug-fix/2026-10-10-faers-facet-case-normalization.i18n.yaml",
+      "purpose": "配对记录"
+    }
+  ],
+  "intentType": "production",
+  "planReview": {
+    "reviewer": "evidence-based-self-review",
+    "status": "accepted",
+    "summary": "真实库实证：'Breast cancer' 返回 46 行只有 33 个不重复大写标签，校验必拒；老系统以 GROUP BY UPPER 归一。修复与上游行为对齐。"
+  },
+  "smallestAlternative": "放宽校验器允许重复标签（会把同一术语两行并列展示，误导读者）",
+  "stopConditions": [
+    "归一后真实库验证仍失败且原因超出大小写问题：停止并报告"
+  ],
+  "taskId": "TASK-FAERS-FIX-001",
+  "title": "FAERS 分面查询按 UPPER 归一大小写（修 INVALID_RESULT duplicated）",
+  "userConfirmation": "用户展示了 disease 模式必败的截图并要求修复链路",
+  "userQuestion": "生产实例上 disease 模式对乳腺癌/高血压等常见词必报 INVALID_RESULT: buckets are duplicated——库里同一术语有大小写多写法，分组产生重复标签被校验拒绝。",
+  "userVisibleResult": "disease/reaction 模式对常见词正常出结果；同一术语的大小写变体合并为一条、计数为两者之和，与老系统口径一致。",
+  "whyNotSmaller": "bug 在 SQL 分组层，无更小修复点。"
+}

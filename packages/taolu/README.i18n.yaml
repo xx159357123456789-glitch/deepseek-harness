@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/taolu/README.md
-README.md: fb2adb3e0db1d3bd7c7668a5870b81334831a442
-README.zh.md: 9df2a15ba3c03843315dd58669b482c756f79c8d
+README.md: 90c950dc25951184ec236b925d12a33d465351dc
+README.zh.md: 0471937c5ebe53c336f67d462c87dd3cbbf5aefa

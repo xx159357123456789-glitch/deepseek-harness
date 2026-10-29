@@ -3,9 +3,10 @@
  *
  * Every suite that mounts this package's browser half now boots the entry
  * registration too, so each needs the Workspace UI's navigation verbs and the
- * AgentPresets Remote namespace present or the fiber would suspend. Suites that
- * exercise the entry step replace these with their own recording doubles; the
- * rest only need them to exist.
+ * two Remote namespaces the entry step reads — AgentPresets and the directory
+ * picker — present or the fiber would suspend. Suites that exercise the entry
+ * step replace these with their own recording doubles; the rest only need them
+ * to exist, so the picker double accepts by default and is never asserted on.
  */
 import { vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
@@ -31,6 +32,18 @@ export function provideEntryDependencies(ctx: Context, select?: AgentPresetsSele
       ? vi.fn(async () => ({ ok: true, value: '' }))
       : vi.fn(select),
   }
-  ctx.provide('remote', { agentPresets } as never)
+  // The directory-picker namespace the zero-Workspace provisioning reads. The
+  // reusing suites never render the entry surface, so these accepting defaults
+  // are inert; the entry suites drive their own recording doubles.
+  const directoryPicker = {
+    list: vi.fn(async () => ({
+      ok: true,
+      value: { path: '/home/user', home: '/home/user', crumbs: [], entries: [], truncated: false },
+    })),
+    createDirectory: vi.fn(async () => ({ ok: true, value: '/home/user/taolu-workspace' })),
+    pick: vi.fn(async () => ({ ok: true, value: null })),
+  }
+  ctx.provide('remote', { agentPresets, directoryPicker } as never)
   ctx.provide('remote.agentPresets', agentPresets as never)
+  ctx.provide('remote.directoryPicker', directoryPicker as never)
 }

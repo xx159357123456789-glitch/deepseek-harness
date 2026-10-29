@@ -30,7 +30,8 @@ import { parseFaersReportBuckets, reportCountFromCell, type FaersReportBucket } 
 import { resolveFaersConnection } from './env.ts'
 import { FaersPostgresConnection } from './postgres-client.ts'
 import { planFaersStatements } from './sql.ts'
-import type { FaersConfig, FaersMode, FaersSection, FaersSectionKind, FaersSignalPrecheckRecord } from './types.ts'
+import { faersFiltersSchema, faersResultMeta } from './wire.ts'
+import type { FaersConfig, FaersFilters, FaersMode, FaersSection, FaersSectionKind, FaersSignalPrecheckRecord } from './types.ts'
 
 /** A run that settled with a record, or with the stable failure that replaced it. */
 export type FaersOutcome<T> =
@@ -57,6 +58,34 @@ const MATCHING_LIMITATION = '药品名与适应症按模糊匹配，商品名、
  */
 function abortError(): DOMException {
   return new DOMException('the faers precheck was cancelled', 'AbortError')
+}
+
+/**
+ * Validate the optional `filters` argument of one call.
+ *
+ * Filters narrow the matched population of a `drug` call; the other modes keep
+ * their single-keyword read, so filters there are refused loudly rather than
+ * silently ignored. An absent or empty object plans the unfiltered statements.
+ * @param value - the raw argument value.
+ * @param mode - the call's precheck mode.
+ * @returns the validated filters, or `undefined` when the call carries none.
+ * @throws {FaersError} `INVALID_INPUT` naming the violated rule.
+ */
+export function parseFaersFilters(value: unknown, mode: FaersMode): FaersFilters | undefined {
+  if (value === undefined || value === null) return undefined
+  const parsed = faersFiltersSchema.safeParse(value)
+  if (!parsed.success) {
+    throw new FaersError('INVALID_INPUT', `the filters argument is invalid: ${parsed.error.issues[0]?.message ?? 'not the filters shape'}`)
+  }
+  const filters = parsed.data
+  if (Object.values(filters).every(field => field === undefined)) return undefined
+  if (mode !== 'drug') {
+    throw new FaersError('INVALID_INPUT', 'filters are accepted in drug mode only; disease and reaction take a keyword alone')
+  }
+  if (filters.ageMin !== undefined && filters.ageMax !== undefined && filters.ageMin > filters.ageMax) {
+    throw new FaersError('INVALID_INPUT', 'filters.ageMin must not exceed filters.ageMax')
+  }
+  return filters
 }
 
 /**
@@ -90,7 +119,7 @@ interface FaersQueryReading {
  * values without remounting the plugin. Only the configured prefix's five
  * variables are read. A non-empty `gatewayUrl` routes the call through the
  * taolu gateway instead, reading no credential and issuing one HTTP request.
- * @param args - the mode and the keyword the model supplied.
+ * @param args - the mode, the keyword, and the optional drug-mode filters the model supplied.
  * @param config - the validated deployment configuration.
  * @param env - the environment record to read credentials from.
  * @param signal - the caller's cancellation signal.
@@ -98,7 +127,7 @@ interface FaersQueryReading {
  * @throws {DOMException} `AbortError` when the caller aborted.
  */
 export async function runSignalPrecheck(
-  args: { mode: FaersMode; query: string },
+  args: { mode: FaersMode; query: string; filters?: unknown },
   config: FaersConfig,
   env: Readonly<Record<string, string | undefined>>,
   signal: AbortSignal,
@@ -109,9 +138,12 @@ export async function runSignalPrecheck(
     if (!FAERS_MODES.includes(args.mode)) {
       throw new FaersError('INVALID_INPUT', `the precheck mode must be one of ${FAERS_MODES.join(', ')}`)
     }
-    if (isGatewayMode(config)) return await runGatewayPrecheck(query, config, signal)
+    const filters = parseFaersFilters(args.filters, args.mode)
+    if (isGatewayMode(config)) {
+      return await runGatewayPrecheck({ mode: args.mode, query, filters }, config, signal)
+    }
     const connectionConfig = resolveFaersConnection(config, env)
-    const plans = planFaersStatements(args.mode, query, config.maxRows)
+    const plans = planFaersStatements(args.mode, query, config.maxRows, filters)
     const connection = await FaersPostgresConnection.connect(connectionConfig, signal, config.requestTimeoutMs)
     try {
       const readings: { sectionKind: FaersSectionKind | null; reading: FaersQueryReading }[] = []
@@ -162,23 +194,24 @@ async function gatewayErrorDetail(response: Response): Promise<string> {
 }
 
 /**
- * Run one remote-mode precheck: a single `GET
- * {gatewayUrl}/api/faers/search?q=` request whose 200 JSON body is the settled
- * record the gateway-side (local-mode) run produced.
+ * Run one remote-mode precheck: one `POST {gatewayUrl}/api/faers/search`
+ * request whose JSON body carries the mode, the keyword, and any filters, and
+ * whose 200 JSON body is the settled record the gateway-side (local-mode) run
+ * produced.
  *
  * The request races the caller's cancellation signal against the configured
  * `gatewayRequestTimeoutMs`; caller cancellation keeps the registry's abort
- * identity while a timeout settles as `TIMEOUT`. Any non-200 status or network
- * failure settles as `GATEWAY_ERROR` with the gateway's own code in the
- * message.
- * @param query - the trimmed keyword.
+ * identity while a timeout settles as `TIMEOUT`. Any non-200 status, network
+ * failure, or unreadable record settles as `GATEWAY_ERROR` with the gateway's
+ * own code in the message.
+ * @param args - the mode, the trimmed keyword, and the validated filters.
  * @param config - the validated configuration; `gatewayUrl` is non-empty.
  * @param signal - the caller's cancellation signal.
  * @returns the gateway's record, or the stable failure that replaced it.
  * @throws {DOMException} `AbortError` when the caller aborted.
  */
 async function runGatewayPrecheck(
-  query: string,
+  args: { mode: FaersMode; query: string; filters?: FaersFilters | undefined },
   config: FaersConfig,
   signal: AbortSignal,
 ): Promise<FaersOutcome<FaersSignalPrecheckRecord>> {
@@ -191,14 +224,27 @@ async function runGatewayPrecheck(
     controller.abort()
   }, config.gatewayRequestTimeoutMs ?? 60_000)
   try {
-    const url = `${config.gatewayUrl}/api/faers/search?q=${encodeURIComponent(query)}`
-    const response = await fetch(url, { signal: controller.signal })
+    const url = `${config.gatewayUrl}/api/faers/search`
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        mode: args.mode,
+        query: args.query,
+        ...(args.filters === undefined ? {} : { filters: args.filters }),
+      }),
+      signal: controller.signal,
+    })
     if (!response.ok) {
       return { kind: 'failure', code: 'GATEWAY_ERROR', message: `FAERS gateway answered ${String(response.status)} — ${await gatewayErrorDetail(response)}` }
     }
-    // The gateway runs this same package's local path; its 200 body is the
-    // canonical record, so it crosses as the settled result unchanged.
-    return { kind: 'settled', record: await response.json() as FaersSignalPrecheckRecord }
+    // The gateway runs this same package's local path; its 200 body should be
+    // the canonical record — validate rather than trust the wire.
+    const record = faersResultMeta(await response.json())
+    if (record === undefined) {
+      return { kind: 'failure', code: 'GATEWAY_ERROR', message: 'FAERS gateway returned a body that is not a readable FAERS record' }
+    }
+    return { kind: 'settled', record }
   } catch (error: unknown) {
     if (timedOut) {
       return { kind: 'failure', code: 'TIMEOUT', message: `FAERS gateway did not answer within ${String(config.gatewayRequestTimeoutMs ?? 60_000)}ms` }
@@ -447,7 +493,9 @@ export function applyTaoluFaersTool(ctx: Context, config: FaersConfig): () => vo
     description: 'Precheck a drug, indication, or preferred-term keyword against the deployment\'s FAERS '
       + 'PostgreSQL source and report adverse-event report counts: the distinct reports a drug name matches, '
       + 'and the report-count leaders among reactions (by preferred term and system organ class), indications, '
-      + 'or drugs. It returns counts of spontaneous reports only — never incidence rates, never evidence of '
+      + 'or drugs. `drug` mode accepts optional `filters` narrowing the counted population by sex, age band, '
+      + 'reporting years, reporter countries, administration routes, dose forms, or an indication keyword. '
+      + 'It returns counts of spontaneous reports only — never incidence rates, never evidence of '
       + 'causation — and a call that cannot reach the database fails instead of reporting zero.',
     parameters: {
       mode: {
@@ -461,6 +509,25 @@ export function applyTaoluFaersTool(ctx: Context, config: FaersConfig): () => vo
         type: 'string',
         required: true,
         description: `Keyword to precheck, at most ${String(config.maxQueryChars)} characters.`,
+      },
+      filters: {
+        type: 'object',
+        description: 'Optional population narrowing for `drug` mode only. Every field is optional; an absent '
+          + 'field filters nothing. `sex` is "Female" or "Male"; `ageMin`/`ageMax` are integer years 0–120 '
+          + '(min not above max); `years`, `countries`, `routes`, `doseForms` are string lists matched '
+          + 'case-insensitively (years verbatim); `indication` is a substring keyword on the drug\'s '
+          + 'indication terms.',
+        additionalProperties: false,
+        properties: {
+          sex: { type: 'string', enum: ['Female', 'Male'] },
+          ageMin: { type: 'integer', description: '0–120' },
+          ageMax: { type: 'integer', description: '0–120, not below ageMin' },
+          years: { type: 'array', items: { type: 'string' }, description: 'Reporting years, matched verbatim' },
+          countries: { type: 'array', items: { type: 'string' }, description: 'Reporter countries, case-insensitive' },
+          routes: { type: 'array', items: { type: 'string' }, description: 'Administration routes, case-insensitive' },
+          doseForms: { type: 'array', items: { type: 'string' }, description: 'Dose forms, case-insensitive' },
+          indication: { type: 'string', description: 'Indication keyword, substring match' },
+        },
       },
     },
     output: {
