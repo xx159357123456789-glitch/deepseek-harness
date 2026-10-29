@@ -56,7 +56,7 @@ describe('browser-local filesystem executor', () => {
     const started = Promise.withResolvers<void>()
     vi.mocked(f.writer.close).mockImplementation(async () => { started.resolve(); await closing.promise })
     let settled = false
-    const operation = executeLocalOperation(f.root, { kind: 'write', name: 'report.md', text: '结果' }, limits, () => {}, name).then(value => { settled = true; return value })
+    const operation = executeLocalOperation(f.root, { kind: 'write', name: 'report.md', text: '结果' }, limits, () => {}, name).then((value) => { settled = true; return value })
     await started.promise
     expect(settled).toBe(false)
     closing.resolve()

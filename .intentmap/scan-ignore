@@ -1,0 +1,26 @@
+# sqtl 扫描忽略清单(每行一个相对路径前缀)
+# 完整说明见 DSH-IntentMap/src/core/hash.ts 的 loadScanIgnore
+
+# 依赖与构建产物(pnpm monorepo)
+node_modules
+dist
+lib
+coverage
+.turbo
+
+# vendored 源码副本(有独立版本管理)
+vendor
+
+# 测试快照与构建缓存
+snapshots
+tsconfig.*.tsbuildinfo
+
+# 大型运行时与非源码目录
+native
+python
+.archives
+.artifacts
+.dsh-build
+.dsh-taolu-home
+.playwright-mcp
+logs

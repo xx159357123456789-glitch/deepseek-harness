@@ -198,8 +198,8 @@ function openPalette(props: Partial<ModuleNavigatorProps> = {}): void {
  * behaviour; that is measured in the running application.
  */
 async function settleFocus(): Promise<void> {
-  await new Promise<void>(resolve => { requestAnimationFrame(() => { resolve() }) })
-  await new Promise<void>(resolve => { requestAnimationFrame(() => { resolve() }) })
+  await new Promise<void>((resolve) => { requestAnimationFrame(() => { resolve() }) })
+  await new Promise<void>((resolve) => { requestAnimationFrame(() => { resolve() }) })
 }
 
 /** One element's text with runs of whitespace collapsed, the way it reads. */

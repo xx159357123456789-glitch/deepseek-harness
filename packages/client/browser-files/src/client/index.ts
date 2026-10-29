@@ -22,7 +22,7 @@ export const inject = ['remote', 'sessions', 'slots', 'locale']
 export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const disposeRemote = await ctx.remote.$mount(browserFilesRemote)
   let runtime: BrowserFilesRuntime | undefined
-  const ui = ctx.inject(['remote.browserFiles', 'slots', 'locale', 'sessions'], scope => {
+  const ui = ctx.inject(['remote.browserFiles', 'slots', 'locale', 'sessions'], (scope) => {
     const browser = globalThis as unknown as { showDirectoryPicker?: LocalDirectoryPicker }
     const picker = globalThis.isSecureContext && typeof browser.showDirectoryPicker === 'function'
       ? browser.showDirectoryPicker.bind(globalThis)

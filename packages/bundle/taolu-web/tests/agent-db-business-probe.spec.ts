@@ -69,16 +69,16 @@ function summarize(name: string, raw: unknown): Row {
   const value = object(raw)
   if (name === MIMIC) return {
     status: value.status, verdict: value.verdict, finalCount: count(value.finalCount),
-    funnel: list(value.funnel).slice(0, 4).map(item => {
+    funnel: list(value.funnel).slice(0, 4).map((item) => {
       const step = object(item)
       return { criterionId: step.criterionId, count: count(step.count), executed: step.executed }
     }),
   }
   return {
     outcome: value.outcome, matchedReportCount: count(value.matchedReportCount),
-    sections: list(value.sections).slice(0, 2).map(item => {
+    sections: list(value.sections).slice(0, 2).map((item) => {
       const section = object(item)
-      return { kind: section.kind, buckets: list(section.buckets).slice(0, 50).map(bucket => {
+      return { kind: section.kind, buckets: list(section.buckets).slice(0, 50).map((bucket) => {
         const row = object(bucket)
         return { label: typeof row.label === 'string' ? row.label.slice(0, 300) : '', reportCount: count(row.reportCount) }
       }) }
@@ -144,7 +144,7 @@ describe.skipIf(!enabled)('real Agent database business probe (opt-in)', () => {
       await mkdir(privatePreset, { recursive: true })
       await copyFile(join(PRESET, 'preset.yml'), join(privatePreset, 'preset.yml'))
       const text = await readFile(join(PRESET, 'agent.cordis.yml'), 'utf8')
-      const rows = ['taolu-mimic', 'taolu-faers'].map(id => {
+      const rows = ['taolu-mimic', 'taolu-faers'].map((id) => {
         const match = text.match(new RegExp('^- id: ' + id + '\\r?\\n[\\s\\S]*?(?=^- id: |$(?![\\s\\S]))', 'm'))
         if (!match) throw new Error('private preset row missing: ' + id)
         return match[0].trimEnd()
@@ -175,12 +175,12 @@ describe.skipIf(!enabled)('real Agent database business probe (opt-in)', () => {
         sessionId: SessionId('agent-db-business-probe'),
         agentOptions: { provider: 'deepseek-official', model: 'deepseek-flash' },
         meta: { cwd: root, agentPreset: 'fangan' },
-        setup: async agentCtx => {
+        setup: async (agentCtx) => {
           const mounted = await runtime.agentPresets.mount(agentCtx, 'fangan')
           catalogue.mountedPreset = mounted.id
           agentCtx.tools.presentAs('native')
           installMask = () => { agentCtx.tools.restrict({ allow: [MIMIC, FAERS] }) }
-          agentCtx.tools.guard(exec => {
+          agentCtx.tools.guard((exec) => {
             const round = current(), expected = round?.library === 'MIMIC' ? MIMIC : FAERS
             let reason: string | undefined
             if (![MIMIC, FAERS].includes(exec.name) || exec.name !== expected) reason = 'unrequested business tool denied'
@@ -229,7 +229,7 @@ describe.skipIf(!enabled)('real Agent database business probe (opt-in)', () => {
         rounds.push(round)
         const messageOffset = agent.session.deriveMessages().length
         let detach: () => void = () => {}
-        const idle = new Promise<void>(resolve => { detach = runtime.on('agent/status', ({ agent: subject, status }) => {
+        const idle = new Promise<void>((resolve) => { detach = runtime.on('agent/status', ({ agent: subject, status }) => {
           if (subject === agent && status === 'idle') { detach(); resolve() }
         }) })
         try {

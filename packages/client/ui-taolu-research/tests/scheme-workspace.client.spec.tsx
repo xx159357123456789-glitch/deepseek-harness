@@ -629,7 +629,7 @@ describe('the picker preview column', () => {
     const gate = new Map<string, () => void>()
     fetchMock.mockImplementation((input: unknown) => {
       const url = String(input)
-      return new Promise<Response>(resolvePromise => {
+      return new Promise<Response>((resolvePromise) => {
         gate.set(url, () => { resolvePromise(okDocument(url)) })
       })
     })
@@ -658,7 +658,7 @@ describe('the picker preview column', () => {
     const settleFirst = gate.get(firstUrl)
     if (settleFirst === undefined) throw new Error('the first card\'s document was never requested')
     settleFirst()
-    await new Promise(resolvePromise => { setTimeout(resolvePromise, 0) })
+    await new Promise((resolvePromise) => { setTimeout(resolvePromise, 0) })
     expect(vi.mocked(renderAsync)).toHaveBeenCalledTimes(1)
     expect(within(column).queryByText(renderMarker(firstUrl))).toBeNull()
     expect(within(column).getByText(renderMarker(secondUrl))).toBeTruthy()
@@ -668,7 +668,7 @@ describe('the picker preview column', () => {
   it('ignores a render that settles after its pass was superseded, success and failure alike', async () => {
     // Every renderAsync call is held at its own gate, so the spec settles the
     // superseded passes only after the current pass exists.
-    const gates: Array<{ resolve: () => void, reject: (error: Error) => void }> = []
+    const gates: Array<{ resolve: () => void; reject: (error: Error) => void }> = []
     vi.mocked(renderAsync).mockImplementation(() => new Promise((resolvePromise, rejectPromise) => {
       gates.push({ resolve: () => { resolvePromise(undefined) }, reject: (error: Error) => { rejectPromise(error) } })
     }))
@@ -691,7 +691,7 @@ describe('the picker preview column', () => {
     // status flip, no failure copy.
     first.resolve()
     second.reject(new Error('late failure'))
-    await new Promise(resolvePromise => { setTimeout(resolvePromise, 0) })
+    await new Promise((resolvePromise) => { setTimeout(resolvePromise, 0) })
     expect(within(column).queryByRole('alert')).toBeNull()
 
     third.resolve()

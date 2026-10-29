@@ -45,7 +45,7 @@ export function ModuleStrip({ activeId, openers, t }: ModuleStripProps) {
   return (
     <>
       <nav className={css.strip} aria-label={t('strip.groups.aria')}>
-        {TAOLU_MODULE_GROUPS.map(candidate => {
+        {TAOLU_MODULE_GROUPS.map((candidate) => {
           const selected = candidate === group
           return (
             <button
@@ -61,7 +61,7 @@ export function ModuleStrip({ activeId, openers, t }: ModuleStripProps) {
         })}
       </nav>
       <nav className={css.strip} aria-label={t('strip.aria')}>
-        {entries.map(module => {
+        {entries.map((module) => {
           const active = module.id === activeId
           return (
             <button

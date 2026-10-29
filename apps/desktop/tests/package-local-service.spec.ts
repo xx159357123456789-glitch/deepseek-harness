@@ -138,8 +138,8 @@ describe('assembleLocalServicePackage', () => {
     expect(script).toContain('Invoke-WebRequest')
     expect(readText(join(packageDir, '启动售前方案.bat'))).toContain('Unblock-File')
     expect(script).not.toContain("else { 'node' }")
-    expect(script).toContain("lib\\bin.js")
-    expect(script).toContain("--profile taolu")
+    expect(script).toContain('lib\\bin.js')
+    expect(script).toContain('--profile taolu')
     expect(script).not.toMatch(/卡 2|占位|TODO\(card-2\)/u)
     expect(readText(join(packageDir, 'scripts', 'local-service-key.ts'))).toContain('export')
     // The .bat must stay pure ASCII: cmd.exe parses batch files in the system

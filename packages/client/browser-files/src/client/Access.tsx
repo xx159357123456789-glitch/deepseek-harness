@@ -42,7 +42,7 @@ function OperationReview({ review, decide, revoke, t }: ReviewProps) {
       {operation.kind === 'read' && <p>{t('range', { offset: String(operation.offset), length: String(operation.length), encoding: operation.encoding })}</p>}
       <p className={css.warning}>{t(write ? 'writeWarning' : 'readWarning')}</p>
       {write && <><h3>{t('writePreview')}</h3><pre className={css.preview}>{operation.text}</pre></>}
-      <label className={css.acknowledgement}><input type="checkbox" checked={acknowledged} disabled={busy} onChange={event => { setAcknowledged(event.currentTarget.checked) }} />{t('acknowledge')}</label>
+      <label className={css.acknowledgement}><input type="checkbox" checked={acknowledged} disabled={busy} onChange={(event) => { setAcknowledged(event.currentTarget.checked) }} />{t('acknowledge')}</label>
     </Modal>
   )
 }
@@ -64,7 +64,7 @@ export function LocalFilesAccess({ sessionId, useLocalFiles, useInput, inputActi
   const choose = (mode: BrowserFileMode): void => {
     if (picking !== null) return
     setPicking(mode)
-    void authorize(mode).then(grant => { if (grant !== undefined) setManage(true) }).finally(() => { setPicking(null) })
+    void authorize(mode).then((grant) => { if (grant !== undefined) setManage(true) }).finally(() => { setPicking(null) })
   }
   const addDraft = (grant: BrowserFileGrant): void => {
     if (input.phase !== 'plain') { setDraftBusy(true); return }

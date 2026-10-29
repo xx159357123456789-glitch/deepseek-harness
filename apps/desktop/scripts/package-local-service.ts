@@ -72,7 +72,7 @@ export function assertServicePackage(dir: string): void {
   try {
     version = JSON.parse(readFileSync(join(dir, 'version.json'), 'utf8')) as Record<string, unknown>
   } catch (error) {
-    throw new Error(`local-service package: version.json is not valid JSON`, { cause: error })
+    throw new Error('local-service package: version.json is not valid JSON', { cause: error })
   }
   if (typeof version.version !== 'string' || version.localService !== true) {
     throw new Error('local-service package: version.json must carry { version: string, localService: true }')
@@ -90,7 +90,7 @@ export function buildPackagedStartScript(source: string): string {
     ["if ($RepoRoot -eq '') { $RepoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent }",
       "if ($RepoRoot -eq '') { $RepoRoot = $PSScriptRoot }"],
     ["[string] $DshRoot = '.\\dsh',", "[string] $DshRoot = '',"],
-    ["$DshRootAbs = if ([System.IO.Path]::IsPathRooted($DshRoot)) { $DshRoot } else { Join-Path (Get-Location) $DshRoot }",
+    ['$DshRootAbs = if ([System.IO.Path]::IsPathRooted($DshRoot)) { $DshRoot } else { Join-Path (Get-Location) $DshRoot }',
       "if ($DshRoot -eq '') { $DshRoot = Join-Path $PSScriptRoot 'dsh' }\n$DshRootAbs = if ([System.IO.Path]::IsPathRooted($DshRoot)) { $DshRoot } else { Join-Path $PSScriptRoot $DshRoot }"],
     ["        # 卡 2 打包占位：这里用 PATH 上的 node（开发机/打包机验证用）。\n        # 安装包布局约定为 $DshRootAbs\\node\\node.exe，卡 2 打包时切换为该路径。\n        $nodeExe = if (Test-Path (Join-Path $DshRootAbs 'node\\node.exe')) { Join-Path $DshRootAbs 'node\\node.exe' } else { 'node' }",
       "        # node.exe 位于包根 node\\（$DshRootAbs 指向 <包根>\\dsh，勿用错）。\n        $nodeExe = Join-Path $PSScriptRoot 'node\\node.exe'"],
@@ -98,18 +98,18 @@ export function buildPackagedStartScript(source: string): string {
     // the key-fetch block above); same package-root correction (2026-09-25 E2E).
     ["    $nodeExe = Join-Path $DshRootAbs 'node\\node.exe'",
       "    $nodeExe = Join-Path $PSScriptRoot 'node\\node.exe'"],
-    ["    # 卡 2 打包占位：CLI 入口路径按安装包布局约定为\n    #   & \"$DshRootAbs\\node\\node.exe\" \"$DshRootAbs\\<cli-entry>.js\" --port 3180 --host 127.0.0.1 --no-open\n    # 具体入口（如 packages 产物中的 CLI js）在卡 2 打包时落定；当前以注释占位。\n    Write-Host \"What if: 用 Start-Process（隐藏窗口、分离）启动 DSH：\"\n    Write-Host \"  可执行: $DshRootAbs\\node\\node.exe\"\n    Write-Host \"  入口: <DshRoot 内 CLI 入口 —— 卡 2 打包时落定>\"\n    Write-Host \"  参数: --host $BindHost --port $Port --no-open\"",
+    ['    # 卡 2 打包占位：CLI 入口路径按安装包布局约定为\n    #   & "$DshRootAbs\\node\\node.exe" "$DshRootAbs\\<cli-entry>.js" --port 3180 --host 127.0.0.1 --no-open\n    # 具体入口（如 packages 产物中的 CLI js）在卡 2 打包时落定；当前以注释占位。\n    Write-Host "What if: 用 Start-Process（隐藏窗口、分离）启动 DSH："\n    Write-Host "  可执行: $DshRootAbs\\node\\node.exe"\n    Write-Host "  入口: <DshRoot 内 CLI 入口 —— 卡 2 打包时落定>"\n    Write-Host "  参数: --host $BindHost --port $Port --no-open"',
       "    Write-Host \"What if: 用 Start-Process（隐藏窗口、分离）启动 DSH：\"\n    Write-Host \"  可执行: $(Join-Path $PSScriptRoot 'node\\node.exe')\"\n    Write-Host \"  入口: $CliEntry\"\n    Write-Host \"  参数: --profile taolu --host $BindHost --port $Port --no-open\""],
     ["    # 卡 2 打包占位：CLI 入口路径。布局约定：<DshRoot>\\cli\\<entry>.js，\n    # 打包时替换 $CliEntry 为实际入口文件（相对 $DshRootAbs）。\n    $CliEntry = Join-Path $DshRootAbs 'cli\\entry.js'   # TODO(card-2): 替换为打包落定的 CLI 入口",
       "    $CliEntry = Join-Path $DshRootAbs 'node_modules\\@deepseek-ai\\dsh\\lib\\bin.js'"],
-    ["    # 安装包内 DSH 根目录（占位：.\\dsh，卡 2 打包时替换为实际布局约定）",
-      "    # 安装包内 DSH 根目录（默认：包内 dsh\\，脚本所在目录）"],
-    ["    # 仓库根（scripts/local-service-key.ts 所在仓库；留空 = 脚本目录上两级，\n    # 卡 2 打包时替换为安装包内该模块的实际路径）",
-      "    # 仓库根（scripts/local-service-key.ts 的父目录；留空 = 包根目录）"],
-    ["        Write-Host \"❌ 未找到 $nodeExe —— 安装包布局尚未就位（卡 2 打包时落定），无法启动 DSH。\"",
-      "        Write-Host \"❌ 未找到 $nodeExe —— 安装包不完整，无法启动 DSH。\""],
-    ["        Write-Host \"❌ 未找到 CLI 入口 $CliEntry（卡 2 打包时落定）。\"",
-      "        Write-Host \"❌ 未找到 CLI 入口 $CliEntry —— 安装包不完整。\""],
+    ['    # 安装包内 DSH 根目录（占位：.\\dsh，卡 2 打包时替换为实际布局约定）',
+      '    # 安装包内 DSH 根目录（默认：包内 dsh\\，脚本所在目录）'],
+    ['    # 仓库根（scripts/local-service-key.ts 所在仓库；留空 = 脚本目录上两级，\n    # 卡 2 打包时替换为安装包内该模块的实际路径）',
+      '    # 仓库根（scripts/local-service-key.ts 的父目录；留空 = 包根目录）'],
+    ['        Write-Host "❌ 未找到 $nodeExe —— 安装包布局尚未就位（卡 2 打包时落定），无法启动 DSH。"',
+      '        Write-Host "❌ 未找到 $nodeExe —— 安装包不完整，无法启动 DSH。"'],
+    ['        Write-Host "❌ 未找到 CLI 入口 $CliEntry（卡 2 打包时落定）。"',
+      '        Write-Host "❌ 未找到 CLI 入口 $CliEntry —— 安装包不完整。"'],
   ]
   let script = source
   for (const [from, to] of replacements) {

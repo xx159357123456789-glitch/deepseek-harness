@@ -9,7 +9,7 @@ import type { LocalFilesView } from '../src/client/store.ts'
 /** Resolve on a real viewing-source transition, not on a fixed sleep. */
 async function state(runtime: BrowserFilesRuntime, predicate: (view: LocalFilesView) => boolean): Promise<void> {
   if (predicate(runtime.view.getSnapshot())) return
-  await new Promise<void>(resolve => { const release = runtime.view.subscribe(() => { if (predicate(runtime.view.getSnapshot())) { release(); resolve() } }) })
+  await new Promise<void>((resolve) => { const release = runtime.view.subscribe(() => { if (predicate(runtime.view.getSnapshot())) { release(); resolve() } }) })
 }
 function fixture() {
   const sessionId = 'session-local' as SessionId
@@ -31,7 +31,7 @@ function fixture() {
         while (!ended) {
           const frame = frames.shift()
           if (frame !== undefined) { yield frame; continue }
-          await new Promise<void>(resolve => { wake = resolve })
+          await new Promise<void>((resolve) => { wake = resolve })
         }
       } finally { signal.removeEventListener('abort', stop) }
     },

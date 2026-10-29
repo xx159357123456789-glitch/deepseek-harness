@@ -41,7 +41,7 @@ const SKILLS = ['gbd', 'literature', 'tcga'] as const
 const GBD_ROW = '- GBD 数据库 (gbd): knowledge source 部署 GBD 分类工作簿 + PubMed; '
   + 'skills gbd; tools taolu_gbd_feasibility.'
 
-let roots: string[] = []
+const roots: string[] = []
 let context: Context | undefined
 
 afterEach(async () => {

@@ -362,46 +362,46 @@ function TemplatePicker({ open, matches, candidate, budgetTenths, combo, onCandi
   readonly onClose: () => void
   readonly t: SchemeT
 }) {  return (
-    <Modal
-      open={open}
-      title={t('scheme.match.pick')}
-      closeLabel={t('scheme.picker.close')}
-      description={t('scheme.picker.summary', { combo, n: String(matches.length) })}
-      // `noUncheckedIndexedAccess` types the class lookup as possibly absent;
-      // the sheet always carries it, and clsx treats the empty string as nothing.
-      /* v8 ignore next -- a local class is always emitted, so the empty-string arm is type-level only */
-      className={css.pickerDialog ?? ''}
-      onClose={onClose}
-      footer={(
-        <>
-          <Button variant="ghost" size="md" onClick={onClose}>{t('scheme.picker.back')}</Button>
-          {candidate === undefined
-            ? <Button variant="primary" size="md" disabled>{t('scheme.picker.confirm')}</Button>
-            : (
-              <Button variant="primary" size="md" onClick={() => { onConfirm(candidate) }}>
-                {t('scheme.picker.confirm')}
-              </Button>
-            )}
-        </>
-      )}
-    >
-      <div className={css.pickerBody}>
-        <ul className={css.cards}>
-          {matches.map(match => (
-            <PickerCard
-              key={match.entry.template.id}
-              match={match}
-              selected={candidate?.template.id === match.entry.template.id}
-              budgetTenths={budgetTenths}
-              onCandidate={onCandidate}
-              t={t}
-            />
-          ))}
-        </ul>
-        <CandidatePreview candidate={candidate} t={t} />
-      </div>
-    </Modal>
-  )
+  <Modal
+    open={open}
+    title={t('scheme.match.pick')}
+    closeLabel={t('scheme.picker.close')}
+    description={t('scheme.picker.summary', { combo, n: String(matches.length) })}
+    // `noUncheckedIndexedAccess` types the class lookup as possibly absent;
+    // the sheet always carries it, and clsx treats the empty string as nothing.
+    /* v8 ignore next -- a local class is always emitted, so the empty-string arm is type-level only */
+    className={css.pickerDialog ?? ''}
+    onClose={onClose}
+    footer={(
+      <>
+        <Button variant="ghost" size="md" onClick={onClose}>{t('scheme.picker.back')}</Button>
+        {candidate === undefined
+          ? <Button variant="primary" size="md" disabled>{t('scheme.picker.confirm')}</Button>
+          : (
+            <Button variant="primary" size="md" onClick={() => { onConfirm(candidate) }}>
+              {t('scheme.picker.confirm')}
+            </Button>
+          )}
+      </>
+    )}
+  >
+    <div className={css.pickerBody}>
+      <ul className={css.cards}>
+        {matches.map(match => (
+          <PickerCard
+            key={match.entry.template.id}
+            match={match}
+            selected={candidate?.template.id === match.entry.template.id}
+            budgetTenths={budgetTenths}
+            onCandidate={onCandidate}
+            t={t}
+          />
+        ))}
+      </ul>
+      <CandidatePreview candidate={candidate} t={t} />
+    </div>
+  </Modal>
+)
 }
 
 /**
@@ -511,11 +511,11 @@ function CandidateDocument({ relativePath, t }: {
     const observer = new globalThis.ResizeObserver(refit)
     observer.observe(container)
     fetch(url)
-      .then(response => {
+      .then((response) => {
         if (!response.ok) throw new Error(`GET ${url} answered ${String(response.status)}`)
         return response.arrayBuffer()
       })
-      .then(async buffer => {
+      .then(async (buffer) => {
         if (stale) return
         await renderAsync(buffer, container, undefined, { inWrapper: false })
         if (stale) return
