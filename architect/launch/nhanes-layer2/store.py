@@ -16,6 +16,7 @@ import duckdb
 import pandas as pd
 
 RSS_CEILING_B = 308_465_664  # 294.1767 MiB; full-process budget, not swap
+IBM_FLOAT_ZERO = 5.397605346934028e-79  # pandas.read_sas XPORT hex-zero sentinel
 DUCKDB_MEM_LIMIT = "192MiB"
 DUCKDB_THREADS = 1
 DEFAULT_CHUNK_ROWS = 1500
@@ -61,9 +62,19 @@ def import_file(con, xpt_path: Path, table_name: str, chunk_rows: int = DEFAULT_
     peak = 0
     total_rows = 0
     columns = []
-    reader = pd.read_sas(str(xpt_path), format="xport", chunksize=chunk_rows)
+    reader = pd.read_sas(
+        str(xpt_path), format="xport", chunksize=chunk_rows, encoding="latin-1"
+    )
     for i, chunk in enumerate(reader):
         chunk = chunk.reset_index(drop=True)
+        # pandas.read_sas decodes XPORT IBM-370 hex float zero as the
+        # subnormal sentinel 5.397605346934028e-79; pyreadstat decodes the
+        # same bytes as IEEE 0.0. Normalise at the storage boundary so the
+        # database stores true zero (V5: zero-weight rows must be queryable
+        # as zero), not the decode artefact.
+        chunk = chunk.replace(IBM_FLOAT_ZERO, 0.0)
+        # With encoding="latin-1" pandas yields str for character columns,
+        # matching pyreadstat; str columns have no bytes to normalise here.
         chunk[SOURCE_ROW_COL] = range(total_rows, total_rows + len(chunk))
         peak = _check_budget(peak)
         if i == 0:

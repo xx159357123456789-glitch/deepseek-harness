@@ -113,6 +113,7 @@ The package holds the Service Definition, Provider, and Consumer roles of one ca
 | [`src/index.ts`](src/index.ts) | Plugin entry: `Config`, activation checks, tool and projection registration |
 | [`src/analyze.ts`](src/analyze.ts) | Draft normalization, curated resolution, `omit`, expression assembly, candidate seeds, coverage judgement |
 | [`src/pubmed.ts`](src/pubmed.ts) | Search and summary steps, the one retry owner, response bounds |
+| [`src/doi-verify.ts`](src/doi-verify.ts) | DOI verification and CrossRef citation lookup helpers, ported from the Open-Science literature-review kernel |
 | [`src/tool.ts`](src/tool.ts) | The three tool schemas, the run outcome, model-facing text, presentation |
 | [`src/projection.ts`](src/projection.ts) | The `taoluLit` three-segment fold and the running/interrupted reading |
 | [`src/result.ts`](src/result.ts) | The persisted envelopes and the failure-to-status mapping |

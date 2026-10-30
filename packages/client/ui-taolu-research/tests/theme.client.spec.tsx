@@ -87,6 +87,7 @@ async function bench() {
       ctx.slots.installLocale(locale)
       ctx.provide('sidebarRightTabs', { register: (_definition: SidebarRightTabDefinition) => () => {} } as never)
       ctx.provide('sidebarRight', { openTab: () => {} } as never)
+      ctx.provide('layout', { selectPanel: () => {} } as never)
       provideEntryDependencies(ctx)
       ctx.provide('theme', theme)
     },

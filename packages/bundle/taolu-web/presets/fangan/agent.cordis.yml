@@ -152,7 +152,7 @@
     gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     dataRoot: !!js process.env.TAOLU_NETPHARM_DATA_ROOT ?? ''
     maxFileBytes: 8388608
-    maxRows: 20000
+    maxRows: 5000
     maxQueryChars: 200
     maxMatches: 50
     requestTimeoutMs: 120000
@@ -200,7 +200,7 @@
   config:
     gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
     connectionEnvPrefix: FAERS_PG
-    maxRows: 200
+    maxRows: 50
     maxQueryChars: 500
     requestTimeoutMs: 30000
 
@@ -246,6 +246,9 @@
 # submits the whole report here once, after the per-library rows have settled.
 # The row configures nothing — every bound is a protocol constant — and
 # registers the tool alone.
+- id: taolu-connector-bridge
+  name: '@deepseek-ai/dsh-connector-bridge'
+
 - id: taolu-research-report
   name: '@deepseek-ai/dsh-tool-research-report'
 
@@ -438,3 +441,12 @@
 
 - id: present
   name: '@deepseek-ai/dsh-tool-present'
+
+- id: taolu-code-exec
+  name: '@deepseek-ai/dsh-tool-code-exec'
+  config:
+    timeoutMs: 60000
+    maxCodeChars: 20000
+
+- id: taolu-science-package
+  name: '@deepseek-ai/dsh-science-package'

@@ -1,0 +1,58 @@
+{
+  "taskId": "CONNECTOR-BRIDGE-001",
+  "cwd": "D:/sqtl",
+  "head": "b911e26b4b47da7f0ca3b0685562cf5739fe96ad",
+  "porcelain": " M architect/audits/NHANES-L2-ACCEPTANCE.md\n M architect/launch/nhanes-layer2/cli.py\n M architect/launch/nhanes-layer2/store.py\n M architect/launch/nhanes-layer2/tests/test_fidelity.py\n M architect/launch/nhanes-layer2/verify.py\n M architect/specs/nhanes-layer2-plan.md\n M packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx\n M packages/client/ui-taolu-research/src/client/ResearchHistoryView.tsx\n M pnpm-lock.yaml\n?? .staging/__pycache__/d5_verify.cpython-314.pyc\n?? .staging/__pycache__/d5_verify_r2.cpython-314.pyc\n?? .staging/d5_report.json\n?? .staging/d5_verify.py\n?? .staging/d5_verify_r2.py\n?? .staging/probe.py\n?? .staging/probe2.py\n?? .staging/probe3.py\n?? architect/audits/OPENSCIENCE-EVALUATION.md\n?? architect/plans/CONNECTOR-BRIDGE-001.json\n?? packages/client/ui-taolu-research/src/client/ModuleWorkbench.module.css\n?? packages/client/ui-taolu-research/src/client/ModuleWorkbench.tsx\n?? packages/client/ui-taolu-research/src/client/ResearchHistoryPanel.module.css\n?? packages/client/ui-taolu-research/src/client/ResearchHistoryPanel.tsx\n?? packages/client/ui-taolu-research/src/client/ResearchHistoryPanelView.module.css\n?? packages/client/ui-taolu-research/src/client/WorkspaceNavigation.module.css\n?? packages/client/ui-taolu-research/src/client/WorkspaceNavigation.tsx\n?? packages/client/ui-taolu-research/src/client/history-panel.ts\n?? packages/client/ui-taolu-research/src/client/workbench-store.ts\n",
+  "allow": [
+    "packages/taolu/connector-bridge/",
+    "packages/bundle/taolu-web/presets/",
+    "architect/audits/CONNECTOR-BRIDGE-TEST-REPORT.md",
+    "architect/codemap.md"
+  ],
+  "fingerprints": {
+    "architect/audits/NHANES-L2-ACCEPTANCE.md": "3bd3c2e64e610655f0576df69bd2bdafc0637070",
+    "architect/launch/nhanes-layer2/cli.py": "9eb024ef9a1794b51430b56e7f022129a4e74c35",
+    "architect/launch/nhanes-layer2/store.py": "d4f1534e7a549a53800e7fade4195cc02b6a0375",
+    "architect/launch/nhanes-layer2/tests/test_fidelity.py": "f91851cde5a91357dc5feeeac67f10c41eb068eb",
+    "architect/launch/nhanes-layer2/verify.py": "f7f917c66ee8f8847e11754431fe2391091d007b",
+    "architect/specs/nhanes-layer2-plan.md": "0677e6c552ae640c8911ab6553bbdd6531934a2d",
+    "packages/client/ui-taolu-research/src/client/ModuleNavigator.tsx": "8d61c6cb26b34b8874a1089640991386636c0c8c",
+    "packages/client/ui-taolu-research/src/client/ResearchHistoryView.tsx": "21564c6e7b26473066451f956dbeedaf0c8c7f89",
+    "pnpm-lock.yaml": "6e14de8f2f6302d25752156627eda42e8822c130",
+    ".staging/__pycache__/d5_verify.cpython-314.pyc": "89f4bd49fca30a34e849793c4268d2d2255361df",
+    ".staging/__pycache__/d5_verify_r2.cpython-314.pyc": "2d9b15bba2bd37e8572490ab0737a3bd57e272d3",
+    ".staging/d5_report.json": "914cacf9040f0b4143a0c89d8796d8e424f99dc4",
+    ".staging/d5_verify.py": "8c48fe7eba9f48d1ee4ffed7e26b23b0e7f25bbf",
+    ".staging/d5_verify_r2.py": "cc8ca19c042f4a1b1bb5791035a37dbb94965c77",
+    ".staging/probe.py": "d5a1b026ab856bb38ddbc002cc898e1e47d0b615",
+    ".staging/probe2.py": "88ff06375449ec70d6f89a4f6ec9857c0d125168",
+    ".staging/probe3.py": "a2fa44f9d0b33669ff25a6a66483f6a19bc4d687",
+    "architect/audits/OPENSCIENCE-EVALUATION.md": "6551c841adffae4e31238fdabf09a7b574435b6d",
+    "packages/client/ui-taolu-research/src/client/ModuleWorkbench.module.css": "4df5cf458cec17cd2133eb3b68bda74bb451a5d4",
+    "packages/client/ui-taolu-research/src/client/ModuleWorkbench.tsx": "e3f0268b9a8c0c57ebd81867f98bc2a5e13a050a",
+    "packages/client/ui-taolu-research/src/client/ResearchHistoryPanel.module.css": "15666e95742262e15bbeaa2ae41f1ec718cc8bc8",
+    "packages/client/ui-taolu-research/src/client/ResearchHistoryPanel.tsx": "c3f6ef26a32209363d398974f928fafcdec72ca0",
+    "packages/client/ui-taolu-research/src/client/ResearchHistoryPanelView.module.css": "8e8e6a829b79fe3b223e71b37d03255add4db687",
+    "packages/client/ui-taolu-research/src/client/WorkspaceNavigation.module.css": "4b6fe546d304d0264c9b93a4bb93cb64187df55a",
+    "packages/client/ui-taolu-research/src/client/WorkspaceNavigation.tsx": "66a44a357d864a954c5cb66ad395154a2994f2c5",
+    "packages/client/ui-taolu-research/src/client/history-panel.ts": "345a13f846dfe965faf8e2853182ba5960430910",
+    "packages/client/ui-taolu-research/src/client/workbench-store.ts": "08b5d8b9303dd476a38ecf96e871fd53644dfc8b"
+  },
+  "externalFingerprints": {
+    "packages/taolu/connector-bridge/": {
+      "absent": true
+    },
+    "packages/bundle/taolu-web/presets/": {
+      "absent": true
+    },
+    "architect/audits/CONNECTOR-BRIDGE-TEST-REPORT.md": {
+      "absent": true
+    },
+    "architect/codemap.md": {
+      "sha256": "a41a092af28bd84e2d2bd3174ed907e82fd9d75effa40e33928454bd095f08ec"
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\CONNECTOR-BRIDGE-001.json",
+  "planDigest": "1b7b0989cd010e08c646d0424a07c4eb7859bd86e1c96ac53501262e2c1c86ee",
+  "createdAt": "2026-10-29T13:45:29.321Z"
+}

@@ -1,0 +1,17 @@
+.history { min-width: 0; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.title { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: var(--dsw-font-xxxs-11-font-size); line-height: var(--dsw-font-xxxs-11-line-height); font-weight: 500; letter-spacing: .08em; }
+.back { padding: 6px 0; border: 0; background: none; color: var(--dsw-alias-brand-primary); font-size: var(--dsw-font-xxs-12-font-size); cursor: pointer; }
+.back:focus-visible,.row:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 3px; }
+.empty { margin: 20px 0; color: var(--dsw-alias-label-secondary); font-size: var(--dsw-font-xs-13-font-size); line-height: 1.8; }
+.list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.row { display: flex; align-items: flex-start; gap: 16px; width: 100%; padding: 22px 4px; border: 0; border-bottom: 0.5px solid var(--dsw-specific-taolu-hairline); background: transparent; color: var(--dsw-alias-label-primary); text-align: start; cursor: pointer; }
+.row:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.marker { flex: none; width: 6px; height: 6px; margin-top: 9px; border-radius: 50%; corner-shape: round; background: var(--dsw-alias-brand-primary); }
+.content { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; }
+.topic { font: var(--dsw-specific-taolu-title-card); font-size: 18px; line-height: 1.6; overflow-wrap: anywhere; }
+.conclusion { display: -webkit-box; overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: var(--dsw-font-xs-13-font-size); line-height: 1.9; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.meta { color: var(--dsw-alias-label-tertiary); font-size: var(--dsw-font-xxxs-11-font-size); line-height: var(--dsw-font-xxxs-11-line-height); }
+.arrow { flex: none; margin-top: 4px; color: var(--dsw-alias-brand-primary); font-size: 18px; }
+.dialog { width: min(700px, calc(100vw - 40px)); }
+.dialogContent { max-height: min(75vh, 700px); overflow-y: auto; }

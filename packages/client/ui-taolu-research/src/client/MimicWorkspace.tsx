@@ -58,7 +58,7 @@ export interface MimicWorkspaceProps extends PropsLocale<'taoluResearch'> {
 
 /** Full props of the page: the tab's runtime share and the locale seat. */
 export type MimicResearchPanelProps =
-  PropsRuntime<'sidebar.right.pane.tab'>
+  PropsRuntime<'taolu.workbench.module'>
   & PropsLocale<'taoluResearch'>
 
 /** The coded criterion kinds the tool contract accepts. */

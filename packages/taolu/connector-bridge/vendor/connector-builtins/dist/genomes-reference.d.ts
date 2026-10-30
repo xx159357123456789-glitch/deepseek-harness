@@ -1,0 +1,41 @@
+import type { ToolContext, ToolDescriptor } from '@aipoch/connector-core';
+type RecordMap = Record<string, unknown>;
+export type AssemblyInfo = {
+    accession: string;
+    current_accession: string;
+    paired_accession: string | null;
+    tax_id: number;
+    organism_name: string;
+    common_name: string | null;
+    assembly_name: string | null;
+    synonym: string | null;
+    assembly_level: string | null;
+    assembly_status: string | null;
+    assembly_type: string | null;
+    refseq_category: string | null;
+    release_date: string | null;
+    paired_assembly: RecordMap | null;
+};
+export type SequenceAlias = {
+    assembly_accession: string;
+    chr_name: string | null;
+    ucsc_style_name: string | null;
+    sequence_name: string | null;
+    refseq_accession: string | null;
+    genbank_accession: string | null;
+    length: number;
+    assembly_unit: string | null;
+    assigned_molecule_location_type: string | null;
+    role: string | null;
+};
+export type SequenceAliasReport = {
+    assembly_accession: string;
+    n_sequences: number;
+    upstream_total_count: number;
+    sequences: SequenceAlias[];
+};
+export declare function getAssemblyInfo(ctx: ToolContext, value: unknown): Promise<AssemblyInfo>;
+export declare function getSequenceAliases(ctx: ToolContext, value: unknown, query?: unknown): Promise<SequenceAliasReport>;
+export declare function filterSequenceAliases(rows: SequenceAlias[], query: string | null): SequenceAlias[];
+export declare const GENOMES_REFERENCE_TOOLS: ToolDescriptor[];
+export {};

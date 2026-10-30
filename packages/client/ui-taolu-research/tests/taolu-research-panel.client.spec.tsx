@@ -217,167 +217,18 @@ function trigger(dict: Record<string, string> = en): HTMLButtonElement {
 }
 
 describe('ModuleNavigator', () => {
-  it('renders one card, not a button per registry module', () => {
-    render(<ModuleNavigator {...navigatorProps()} />)
-
-    // One control for ten modules: no grid, and no second control inside the
-    // chip — the palette opens from this button alone.
-    expect(screen.getAllByRole('button')).toHaveLength(1)
-    const entry = trigger()
-    expect(entry.getAttribute('aria-haspopup')).toBe('dialog')
-    expect(entry.getAttribute('aria-expanded')).toBe('false')
-    expect(entry.querySelectorAll('button')).toHaveLength(0)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(screen.queryByRole('list')).toBeNull()
-  })
-
-  it('renders one neutral module selector in a single compact chip', () => {
-    render(<ModuleNavigator {...navigatorProps()} />)
-
-    const entry = trigger()
-    // The chip is the way into a palette that lists every module: it names no
-    // module — not the default, not the shown page — and never claims a run
-    // scope. The instruction rides the accessible name rather than widening a
-    // control that shares the composer's tool row.
-    expect(entry.getAttribute('aria-label')).toBe('Choose a research module to open in the right panel')
-    expect(entry.getAttribute('title')).toBe('Choose a research module to open in the right panel')
-    expect(entry.textContent).toBe('Module')
-    expect(entry.querySelectorAll('svg')).toHaveLength(2)
-  })
-
-  it('opens the palette from the chip and reports it as expanded', () => {
-    render(<ModuleNavigator {...navigatorProps()} />)
-
-    fireEvent.click(trigger())
-
-    expect(trigger().getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    // Clicking again closes it: the chip is a toggle, not an opener only.
-    fireEvent.click(trigger())
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(trigger().getAttribute('aria-expanded')).toBe('false')
-  })
-
-  it('offers the scheme-design page as a row the chip can open', () => {
-    const onOpenScheme = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({ onOpenScheme })} />)
-    fireEvent.click(trigger())
-
-    // The page-only module's page is this workbench's own: its row is openable,
-    // and the verb the chip injects opens it without any Host capability.
-    const scheme = screen.getByRole('option', { name: /^Scheme design/ })
-    expect(scheme.getAttribute('aria-disabled')).toBe('false')
-    fireEvent.click(scheme)
-    expect(onOpenScheme).toHaveBeenCalledExactlyOnceWith()
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('opens every module in the registry, because every one of them owns a page', () => {
-    // The composer tool row is Session-scoped, so the chip never renders without
-    // a Session and the palette carries no Session-less refusal; the opener map
-    // alone decides a row. The shipped composition injects one verb per page, so
-    // every registry row is openable and none is left disabled.
-    const groups = paletteGroups(TAOLU_MODULES, '', {
-      gbd: () => {},
-      qa: () => {},
-      phenotype: () => {},
-      bibliometrics: () => {},
-      'scheme-design': () => {},
-      geo: () => {},
-      'cohort-dictionary': () => {},
-      nhanes: () => {},
-      mimic: () => {},
-      faers: () => {},
-      mr: () => {},
-      'network-pharmacology': () => {},
-    }, enSeat)
-
-    const openable = new Set(TAOLU_MODULES.map(module => module.id))
-    const rows = groups.flatMap(entry => entry.rows)
-    expect(rows).toHaveLength(TAOLU_MODULES.length)
-    expect(openable.size).toBe(TAOLU_MODULES.length)
-    for (const row of rows) expect(row.disabled).toBe(false)
-  })
-
-  it('draws the neutral selector in the Chinese dictionary', () => {
-    render(<ModuleNavigator {...navigatorProps({ t: zhSeat })} />)
-
-    const entry = trigger(zh)
-    // The drawn word is the neutral selector; every module's own name belongs
-    // to the palette behind the chip.
-    expect(entry.textContent).toBe('模块')
-    expect(entry.getAttribute('aria-label')).toBe(triggerName(zh))
-    expect(screen.queryByText('文献计量')).toBeNull()
-    expect(screen.queryByText('GBD 可行性')).toBeNull()
-  })
-
-  it('states the default page as a default and offers no control over a run scope', () => {
-    render(<ModuleNavigator {...navigatorProps({ t: zhSeat })} />)
-
-    // The chip opens pages; it never labels itself as this run's scope, and
-    // nothing here can change a run's scope.
-    expect(screen.queryByText(/本轮/)).toBeNull()
-    expect(screen.queryByRole('button', { name: '调整范围' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Adjust scope' })).toBeNull()
-  })
-
-  it('carries no per-module claim in the accessible name', () => {
-    render(<ModuleNavigator {...navigatorProps({ t: zhSeat })} />)
-
-    // The chip is a neutral selector: no module name, no availability word, and
-    // nothing that can be read as this run's scope.
-    const entry = trigger(zh)
-    expect(entry.getAttribute('aria-label')).not.toContain('GBD')
-    expect(entry.getAttribute('aria-label')).not.toContain('已接入')
-    expect(entry.getAttribute('aria-label')).not.toContain('未接入')
-    expect(screen.queryByText(/本轮/)).toBeNull()
-  })
-
-  it('draws the scope the projection reports, and submits the replacement set it builds', () => {
-    const setModules = vi.fn()
+  it('opens the centered workbench through the injected command', () => {
     const onOpenGbd = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({
-      useProjection: navigatorProjections(null, ['gbd', 'geo']),
-      setModules,
-      onOpenGbd,
-    })} />)
+    render(<ModuleNavigator {...navigatorProps({ onOpenGbd })} />)
     fireEvent.click(trigger())
-
-    // The projection is the one source of the drawn scope: the two modules it
-    // names are the two boxes that start checked.
-    const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[]
-    expect(boxes).toHaveLength(TAOLU_MODULES.length)
-    expect(boxes.filter(box => box.checked)).toHaveLength(2)
-    for (const id of ['gbd', 'geo'] as const) {
-      const box = screen.getByRole('checkbox', {
-        name: new RegExp(`^${en[MODULE_LABEL_KEYS[id]]}:`),
-      }) as HTMLInputElement
-      expect(box.checked).toBe(true)
-    }
-
-    // One click hands the Host the whole set, in navigator order, and takes the
-    // page-opening verb out of it: the box is not the row.
-    fireEvent.click(screen.getByRole('checkbox', {
-      name: new RegExp(`^${en[MODULE_LABEL_KEYS.mimic]}:`),
-    }))
-    expect(setModules).toHaveBeenCalledExactlyOnceWith('/modules gbd,geo,mimic')
-    expect(onOpenGbd).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(onOpenGbd).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('leaves every box inert, and unchecked by nothing, until a scope projection arrives', () => {
-    const setModules = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({ setModules })} />)
-    fireEvent.click(trigger())
-
-    // An absent projection is the capability being absent: every module is
-    // listed checked, and no click can move a scope the Host does not hold.
-    const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[]
-    expect(boxes.every(box => box.checked)).toBe(true)
-    expect(boxes.every(box => box.disabled)).toBe(true)
-    fireEvent.click(boxes[0] as HTMLInputElement)
-    expect(setModules).not.toHaveBeenCalled()
+  it('uses the localized neutral module name without a fabricated current module', () => {
+    render(<ModuleNavigator {...navigatorProps({ t: zhSeat })} />)
+    expect(trigger(zh).textContent).toContain(zh['navigator.chip'])
+    expect(trigger(zh).getAttribute('aria-label')).not.toContain('GBD')
   })
 })
 

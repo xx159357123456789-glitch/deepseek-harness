@@ -62,7 +62,7 @@ export interface LitWorkspaceProps extends PropsLocale<'taoluResearch'> {
 
 /** Full props of the page: the tab's runtime share and the locale seat. */
 export type LitResearchPanelProps =
-  PropsRuntime<'sidebar.right.pane.tab'>
+  PropsRuntime<'taolu.workbench.module'>
   & PropsLocale<'taoluResearch'>
 
 /**

@@ -78,3 +78,32 @@ D:\sqtl\                                 ← DSH 上游骨架（根 63 项不可
 2. **交付时**：架构师 `git -c core.quotepath=false status --porcelain` 逐条核对——既核越界，也核落位；乱放 = 验收阻断项，退回整改。
 3. **同步**：验收通过的动作里，若出现新目录类型 / 新模块包 / 新资产分类，架构师**当场更新本图**（codemap 与现实永不脱节）。长期不更新视为架构师失职。
 4. **禁区**：DEC-045 的根骨架 63 项永远不是落位选项；DSH 骨架目录（docs/vendor/benchmarks/native/python/website/examples/patches）不落产品文件。
+
+## Open-Science 连接器桥接导航
+
+- 入口：packages/taolu/connector-bridge/src/index.ts（Cordis 插件，export apply）；131 个工具以 taolu_<module>_<id> 注册，模块 id 消解上游重名。首批 20 个连接器（临床试验/药物/通路/变异/文献等），enabledConnectors 可扩展到 80。
+- vendor/：connector-core（引擎+注册表）和 connector-builtins（80 连接器编译产物）的 Apache-2.0 vendored 副本，经 file: 依赖 + createRequire 加载。上游源码 D:/opsc/（只读）。
+- schema 窄化（src/schema.ts）：注册表 JSON Schema 子集剔 anyOf/allOf 后由引擎 ajv 全量校验原始 schema，只放宽模型侧提示不放宽执行约束。
+- 独立审查（GLM-5.3-flash）：[CONNECTOR-BRIDGE-TEST-REPORT.md](audits/CONNECTOR-BRIDGE-TEST-REPORT.md)——结论可接受，P2-1 mountConnectors 死代码导出待整改，P2-2 默认 REAL-composition 测试待补。
+- 四预设已接线（agent.cordis.yml 各加 connector-bridge 行）；组合测试 entry-composition.spec.ts 18/18 绿。
+
+## Open-Science 四阶段并行植入导航
+
+### 阶段1 领域 Know-how
+- 5 个四段式 skill：assets/taolu/skills/{literature-review,indication-dossier,bibliometrics,figure-composer,paper-narrative}.md（README 三处已登记）
+- DOI 验证 + 撤稿检测：packages/taolu/tool-literature/src/doi-verify.ts（verifyDois/crossrefLookup，移植 opsc kernel.py）；11 新测试
+
+### 阶段2 R/Python 执行环境
+- packages/taolu/tool-code-exec/：taolu_code_run({language:'python'|'r',code}) → {stdout,stderr,exitCode,durationMs}
+- 沙箱：临时目录 cwd、POSIX ulimit -v 内存上限、超时 SIGKILL、env 剥离代理与凭据、输出截断 100KB、缺解释器响亮失败；20 测试
+
+### 阶段3 溯源 provenance
+- MIMIC/FAERS/GBD 三包结果与 output schema 统一加 provenance {sourceId,query,queriedAt,dataVersion,toolName}；字段复用已有值；每包 provenance.spec.ts
+
+### 阶段4 .science 研究包
+- packages/taolu/science-package/：exportSciencePackage（version=1 JSON + SHA-256 产物清单）与 importSciencePackage（版本校验）；taolu_science_export / taolu_science_import 两工具；6 roundtrip 测试
+
+### 集成验收
+- 四阶段合并测试 48 files / 664 tests 全绿
+- scope check 6 个范围外文件均为并行会话遗留（NHANES 层2、UI settings、vitest 临时 json），非本任务四编码员产物
+- 待后续：四包接入 cordis.yml 预设行 + Loader REAL-composition 测试（需另行卡）

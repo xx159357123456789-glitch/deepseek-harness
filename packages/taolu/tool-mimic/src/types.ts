@@ -84,6 +84,22 @@ export interface TaoluMimicFeasibilityResult {
   verdict: CohortCountVerdict
   threshold: { operator: 'gt'; value: 1000 }
   observedAt: string
+  /** Where this result's counts came from: source, request, time, and version. */
+  provenance: TaoluMimicProvenance
+}
+
+/** The provenance block every settled MIMIC result carries. */
+export interface TaoluMimicProvenance {
+  /** Stable identity of the queried MIMIC source. */
+  sourceId: string
+  /** The cohort definition id this run executed. */
+  query: string
+  /** When the counts were observed, ISO-8601. */
+  queriedAt: string
+  /** Declared version of the queried source. */
+  dataVersion: string
+  /** Producing tool name. */
+  toolName: string
 }
 
 /**

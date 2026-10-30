@@ -134,20 +134,10 @@
 
 # ── settings removal ────────────────────────────────────────────────────────
 
-# This product ships fully pre-configured, so its settings surface is removed
-# rather than emptied: no reachable entry point, and no `$DSH_HOME/settings.yaml`
-# able to override the model route, the preset default, or any plugin row above.
-# Rows are disabled, never deleted, because dsh-base and dsh-web-app are shared
-# layers and a row absent from an overlay silently reappears the day a
-# composition above this one is reordered.
-#
-# `ui-settings` and `ui-agent-preset` deliberately stay. The first is the sole
-# provider of `settingsScope`/`settingsSchema`, which theme, locale, chat,
-# conversation, and permission hard-inject — disabling it leaves those fibers
-# pending with no timeout and no error. The second's picker and session-header
-# label are how a session states which entry it runs, not settings features.
+# This product exposes native General settings and Agent presets, plus the
+# OpenScience and Skills sections. Models and plugin management stay hidden.
 - id: ui-settings-general
-  disabled: true
+  disabled: false
 
 - id: ui-settings-models
   disabled: true
@@ -158,11 +148,18 @@
 - id: ui-settings-plugins
   disabled: true
 
-# The user-settings document provider itself (dsh-base's `settings` row,
-# `@deepseek-ai/dsh-settings-file`). Without a provider, every settings-namespace
-# consumer keeps the value its own composition entry supplies.
+# The settings document persists General preferences, connector selection, and
+# explicit privacy choices. Uploads are opt-in, including feedback-triggered OTel.
 - id: settings
-  disabled: true
+  disabled: false
+
+- id: session-log-deepseek
+  config:
+    enabled: false
+
+- id: session-telemetry-otel
+  config:
+    mode: DISABLED
 
 # Product surface removals (user decision 2026-09-13): the session header must
 # not expose the machine's filesystem or developer tooling to the end user.

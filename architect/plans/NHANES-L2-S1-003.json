@@ -1,0 +1,284 @@
+{
+  "taskId": "NHANES-L2-S1-003",
+  "title": "NHANES S1 全量扩充至 12 发布分组",
+  "intentType": "production",
+  "userQuestion": "v1.0.0交付后是否扩充S1全量？",
+  "userConfirmation": "用户2026-10-30直接回复“S1 全量补齐”，确认在已交付2017-2018基础上补齐其余11个发布分组。",
+  "userVisibleResult": "云端releases/v2.0.0含全部12发布分组五大组件忠实可查询表（133旧表+新表全量verify pass），v1.0.0保留可回退，CURRENT切换至v2.0.0。",
+  "smallestAlternative": "仅补部分高频周期或维持v1.0.0。",
+  "whyNotSmaller": "用户明确要S1全量；资源实测充足（磁盘余28.2GB，估算总占用8GB内）。",
+  "roadmap": {
+    "goal": "按冻结清单补齐11个新发布分组，与既有库合并发布v2.0.0。",
+    "milestones": [
+      {
+        "id": "M1S1",
+        "userVisibleResult": "11分组官方清单核对冻结（撤回/受限/路径变体/去重标注）。"
+      },
+      {
+        "id": "M2S1",
+        "userVisibleResult": "机器清单生成，新链接集合摘要与冻结值一致。"
+      },
+      {
+        "id": "M3S1",
+        "userVisibleResult": "新分组分批下载入库，逐表verify pass。"
+      },
+      {
+        "id": "M4S1",
+        "userVisibleResult": "全库（旧133+新表）verify 100% pass。"
+      },
+      {
+        "id": "M5S1",
+        "userVisibleResult": "独立测试员抽样核验+只读+重跑+隔离恢复通过。"
+      },
+      {
+        "id": "M6S1",
+        "userVisibleResult": "v2.0.0发布CURRENT切换，v1.0.0保留。"
+      }
+    ]
+  },
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "owner": "test-nhanes-s2",
+      "action": "M1'-S1：逐周期抓取11分组五组件datapage.aspx，产出配对清单（撤回/受限/变体/去重标注）。",
+      "dependsOn": [],
+      "evidence": "逐分组行数+链接+异常清单，父会话冻结摘要。"
+    },
+    {
+      "id": "X1",
+      "owner": "impl-nhanes-s2",
+      "action": "M2'-S1：扩展fetch-manifest支持多周期，生成机器清单（is_reference+dedup），摘要=冻结值。",
+      "dependsOn": [
+        "T1"
+      ],
+      "evidence": "verify-links exit0摘要一致。"
+    },
+    {
+      "id": "X2",
+      "owner": "impl-nhanes-s2",
+      "action": "M3'-S1：分批下载新分组原件+入库，逐表verify。",
+      "dependsOn": [
+        "X1"
+      ],
+      "evidence": "每批receipts+verify结果；磁盘<10GB停。"
+    },
+    {
+      "id": "X3",
+      "owner": "impl-nhanes-s2",
+      "action": "M4'-S1：全库verify（133旧+新）100% pass。",
+      "dependsOn": [
+        "X2"
+      ],
+      "evidence": "full_library_verify_v2.jsonl全pass。"
+    },
+    {
+      "id": "T2",
+      "owner": "test-nhanes-s2",
+      "action": "M5'-S1：独立抽样核验+只读拒写+重跑+隔离恢复。",
+      "dependsOn": [
+        "X3"
+      ],
+      "evidence": "acceptance/s1/报告。"
+    },
+    {
+      "id": "X4",
+      "owner": "impl-nhanes-s2",
+      "action": "M6'-S1：v2.0.0发布切CURRENT，v1.0.0保留。",
+      "dependsOn": [
+        "T2"
+      ],
+      "evidence": "只读验证+发布清单。"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "architect/launch/nhanes-layer2/requirements.txt",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "S1扩充：多周期目录解析、清单生成、下载入库、验证；保真边界不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/cli.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "S1扩充：多周期目录解析、清单生成、下载入库、验证；保真边界不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/catalog.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "S1扩充：多周期目录解析、清单生成、下载入库、验证；保真边界不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/download.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "S1扩充：多周期目录解析、清单生成、下载入库、验证；保真边界不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/store.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "S1扩充：多周期目录解析、清单生成、下载入库、验证；保真边界不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/verify.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s2",
+      "purpose": "S1扩充：多周期目录解析、清单生成、下载入库、验证；保真边界不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/test_pipeline.py",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "多周期清单/下载/去重测试更新。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/test_fidelity.py",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "保真测试维持。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/fixtures/",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "impl-nhanes-s2",
+      "purpose": "合成夹具。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/README.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "使用说明随v2.0.0更新。"
+    },
+    {
+      "path": "architect/specs/nhanes-layer2-plan.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "完整计划含S1扩充节。"
+    },
+    {
+      "path": "architect/specs/nhanes-cloud-evaluation.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "范围同步。"
+    },
+    {
+      "path": "architect/specs/nhanes-data-cleaning-guide.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "清洗职责不变。"
+    },
+    {
+      "path": "architect/codemap.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "导航同步。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-S2-PREFLIGHT.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "M1记录。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-S2-MANIFEST.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "2017-2018清单（不变，新分组清单另记）。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-ACCEPTANCE.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "验收记录延续。"
+    },
+    {
+      "path": "architect/tasks/NHANES-L2-S2-001.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "历史卡。"
+    },
+    {
+      "path": "architect/tasks/NHANES-L2-S2-002.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "历史卡。"
+    },
+    {
+      "path": "architect/tasks/NHANES-L2-S1-003.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "003执行卡。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-S1-MANIFESTS.md",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "11个新分组清单核对记录。"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 6,
+    "writingAgents": 2,
+    "newPublicInterfaces": 1,
+    "newBusinessStates": 3,
+    "newPersistentArtifacts": 3,
+    "newModelCalls": 0,
+    "newSchedulers": 0
+  },
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L3",
+      "scenario": "M1'/M2'：11分组清单核对冻结，机器摘要=冻结值；撤回/受限/去重显式标注。",
+      "evidence": "分组清单记录+摘要+异常单列。"
+    },
+    {
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "M3'/M4'：新表逐表verify pass（严格），全库100% pass；P_与_J重叠并存不合并。",
+      "evidence": "verify jsonl+批次receipts+RSS峰值。"
+    },
+    {
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "M5'：独立抽样+只读+重跑+隔离恢复；M6'：v2.0.0发布只读验证，v1.0.0可回退。",
+      "evidence": "acceptance报告+发布后只读probe。"
+    }
+  ],
+  "stopConditions": [
+    "需要账本外文件或路径时停止。",
+    "新分组清单摘要不一致时停止报差异。",
+    "磁盘余量<10GiB或RSS超308465664B暂停。",
+    "P_与_J重叠数据不得自动合并或去重删行。",
+    "M5独立验收前不发布v2.0.0不切CURRENT。",
+    "共享字典跨周期重复按首次纳入去重并记录，不重复存储。"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "GLM-5.3-flash 执行员95d61dd5-0ab7-40ae-a8e6-7d6088e21bc8",
+    "summary": "002全流程（清单冻结→分批入库→独立验收→发布）已由同一执行员与测试员跑通并交付v1.0.0；003为同一链路的周期扩充，代码与环境复用，保真与验收口径不变。"
+  }
+}

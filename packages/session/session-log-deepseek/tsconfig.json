@@ -24,6 +24,9 @@
       "path": "../../llm/deepseek-llm-api-extensions"
     },
     {
+      "path": "../../settings/settings"
+    },
+    {
       "path": "../../runtime-diagnostics/invariants"
     }
   ]

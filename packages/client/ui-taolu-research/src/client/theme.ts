@@ -30,16 +30,16 @@ export const THEME_SOURCE = '@deepseek-ai/dsh-client-ui-taolu-research'
  */
 export const TAOLU_THEME_TOKENS: ThemeTokenOverrides = {
   // Content base: warm white, lifted rather than neutral-cool.
-  '--dsw-alias-bg-base': { light: 'rgb(253, 251, 246)', dark: 'rgb(24, 22, 19)' },
+  '--dsw-alias-bg-base': { light: 'rgb(251, 252, 248)', dark: 'rgb(24, 30, 25)' },
   // The layer ladder steps down in lightness rather than hovering at near-white:
   // a dialog draws its surface on `bg-overlay` and its controls on a layer
   // token, so two tokens within a couple of units of each other leave the
   // controls without a visible edge (see the contrast regression in
   // `tests/theme.client.spec.tsx`).
   '--dsw-alias-bg-layer-1': { light: 'rgb(255, 255, 255)', dark: 'rgb(33, 31, 27)' },
-  '--dsw-alias-bg-layer-2': { light: 'rgb(246, 242, 233)', dark: 'rgb(40, 37, 33)' },
-  '--dsw-alias-bg-layer-3': { light: 'rgb(238, 234, 223)', dark: 'rgb(47, 44, 39)' },
-  '--dsw-alias-bg-overlay': { light: 'rgb(255, 255, 255)', dark: 'rgb(47, 44, 39)' },
+  '--dsw-alias-bg-layer-2': { light: 'rgb(240, 243, 233)', dark: 'rgb(37, 45, 37)' },
+  '--dsw-alias-bg-layer-3': { light: 'rgb(227, 235, 216)', dark: 'rgb(47, 57, 45)' },
+  '--dsw-alias-bg-overlay': { light: 'rgb(252, 253, 248)', dark: 'rgb(35, 43, 35)' },
 
   // The dialog's control boundaries. The design system draws controls with 4–16%
   // black hairlines, which on a white dialog is a ratio near 1.1:1: the controls
@@ -68,8 +68,8 @@ export const TAOLU_THEME_TOKENS: ThemeTokenOverrides = {
   // hover state names a static color of its own and is restated here.
   // The dark scheme paints primary fills light with near-black ink, so its teal
   // is the light end of the same hue rather than the deep fill light uses.
-  '--dsw-alias-brand-primary': { light: 'rgb(15, 92, 92)', dark: 'rgb(94, 205, 194)' },
-  '--dsw-alias-button-primary-hover': { light: 'rgb(11, 74, 74)', dark: 'rgb(120, 219, 209)' },
+  '--dsw-alias-brand-primary': { light: 'rgb(33, 93, 64)', dark: 'rgb(145, 194, 133)' },
+  '--dsw-alias-button-primary-hover': { light: 'rgb(25, 73, 49)', dark: 'rgb(165, 211, 151)' },
 
   // The product's own hairlines. The design system's `--dsw-alias-border-*`
   // ladder carries controls to the AA ratio, which is what a dialog's inputs
@@ -103,5 +103,5 @@ export const TAOLU_THEME_TOKENS: ThemeTokenOverrides = {
   // do. ui-sidebar-right owns the rules that fold that chrome away behind this
   // one token; a product that keeps the column's generic chrome sets nothing
   // and every control draws as the design system ships it.
-  '--dsw-rightbar-chrome-display': { light: 'none', dark: 'none' },
+  '--dsw-rightbar-chrome-display': { light: 'flex', dark: 'flex' },
 }

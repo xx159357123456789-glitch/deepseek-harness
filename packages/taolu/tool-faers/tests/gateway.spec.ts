@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { runSignalPrecheck } from '../src/tool.ts'
 import { isGatewayMode } from '../src/config.ts'
+import { FAERS_TOOL_NAME } from '../src/constants.ts'
 import type { FaersConfig, FaersSignalPrecheckRecord } from '../src/types.ts'
 
 /** One settled record the gateway hands back on 200. */
@@ -25,6 +26,13 @@ function gatewayRecord(query: string): FaersSignalPrecheckRecord {
     retrievedAt: '2026-09-23T08:00:00.000Z',
     conclusion: '结论行。',
     limitations: ['限制行'],
+  provenance: {
+    sourceId: 'FAERS',
+    query: 'aspirin',
+    queriedAt: '2026-09-23T08:00:00.000Z',
+    dataVersion: '16.2 (fake)',
+    toolName: FAERS_TOOL_NAME,
+  },
   }
 }
 

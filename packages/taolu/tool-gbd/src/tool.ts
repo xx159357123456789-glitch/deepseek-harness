@@ -21,6 +21,7 @@ import type {
   TaoluGbdConfig,
   TaoluGbdMatch,
   TaoluGbdQueryRecord,
+  TaoluGbdProvenance,
   TaoluGbdReadingScope,
   TaoluGbdResult,
 } from './types.ts'
@@ -283,6 +284,24 @@ function tableResult(
     matches,
     ...settled.queries.length === 0 ? {} : { queries: settled.queries },
     readingScope: settled.readingScope,
+    provenance: provenanceOf(topic, workbook, settled.queries.at(-1)?.retrievedAt),
+  }
+}
+
+/**
+ * The provenance block every settled result carries.
+ * @param topic - the request text this run checked.
+ * @param workbook - the workbook this run read.
+ * @param queriedAt - the literature query's settle time, when one settled.
+ * @returns the provenance block.
+ */
+function provenanceOf(topic: string, workbook: TaoluGbdWorkbook, queriedAt: string | undefined): TaoluGbdProvenance {
+  return {
+    sourceId: workbook.workbook,
+    query: topic,
+    queriedAt: queriedAt ?? workbook.modifiedAt,
+    dataVersion: workbook.modifiedAt,
+    toolName: TAOLU_GBD_TOOL_NAME,
   }
 }
 
@@ -299,6 +318,7 @@ function noMatch(topic: string, workbook: TaoluGbdWorkbook): TaoluGbdResult {
       ...tableLimitations(workbook),
     ],
     readingScope: 'none',
+    provenance: provenanceOf(topic, workbook, undefined),
   }
 }
 
@@ -451,6 +471,18 @@ const outputSchema = {
     matches: { type: 'array', items: evidenceRowSchema },
     queries: { type: 'array', items: querySpec },
     readingScope: { type: 'string', required: true, enum: ['titles-abstracts', 'titles-only', 'search-result-count', 'none'] },
+    provenance: {
+      type: 'object',
+      required: true,
+      additionalProperties: false,
+      properties: {
+        sourceId: { type: 'string', required: true },
+        query: { type: 'string', required: true },
+        queriedAt: { type: 'string', required: true },
+        dataVersion: { type: 'string', required: true },
+        toolName: { type: 'string', required: true },
+      },
+    },
   },
 } as const
 

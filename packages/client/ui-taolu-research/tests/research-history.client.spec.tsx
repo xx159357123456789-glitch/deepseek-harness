@@ -13,10 +13,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ChatConversationViewNode } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import type { ReactNode } from 'react'
 import {
-  ResearchHistoryView, withResearchHistory,
-  type ResearchHistoryViewProps, type TaoluPaneBodyProps,
+  ResearchHistoryView,
+  type ResearchHistoryViewProps,
 } from '../src/client/ResearchHistoryView.tsx'
 import { zh, type TaoluResearchT } from '../src/client/locales.ts'
 import { RESEARCH_CARD_KIND, type ResearchCardChatData } from '../src/client/research-card.ts'
@@ -113,8 +112,8 @@ function chatHook(nodes: readonly ChatConversationViewNode[]): ResearchHistoryVi
  * @param nodes - the nodes the Chat target holds.
  * @returns the composed props both components accept.
  */
-function paneProps(nodes: readonly ChatConversationViewNode[]): TaoluPaneBodyProps {
-  return { useChat: chatHook(nodes), t: zhSeat } as unknown as TaoluPaneBodyProps
+function paneProps(nodes: readonly ChatConversationViewNode[]): ResearchHistoryViewProps {
+  return { useChat: chatHook(nodes), t: zhSeat } as unknown as ResearchHistoryViewProps
 }
 
 /** Every rendered history row as its Turn, in render order. */
@@ -156,7 +155,7 @@ describe('the history strip as a reader sees it', () => {
   it('lists the session cards newest first', () => {
     render(<ResearchHistoryView {...paneProps([OLDER, NEWER])} />)
 
-    expect(screen.getByText(zh['history.title']!)).toBeTruthy()
+    expect(screen.getByText(zh['history.recent']!)).toBeTruthy()
     expect(renderedTurns()).toEqual(['2', '1'])
     expect(screen.getByText('肺癌 全库调研')).toBeTruthy()
     expect(screen.getByText('乳腺癌 全库调研')).toBeTruthy()
@@ -168,8 +167,8 @@ describe('the history strip as a reader sees it', () => {
     fireEvent.click(document.querySelector('[data-history-turn="1"]') as HTMLElement)
 
     expect(screen.getByText(zh['history.dialogTitle']!)).toBeTruthy()
-    expect(screen.getByText('先做的那一次')).toBeTruthy()
-    expect(screen.queryByText('后做的那一次')).toBeNull()
+    expect(screen.getAllByText('先做的那一次')).toHaveLength(2)
+    expect(screen.queryByRole('dialog')?.textContent).not.toContain('后做的那一次')
   })
 
   it('closes the reopened snapshot through the dialog own control', () => {
@@ -178,7 +177,7 @@ describe('the history strip as a reader sees it', () => {
     fireEvent.click(document.querySelector('[data-history-turn="1"]') as HTMLElement)
     fireEvent.click(screen.getByLabelText(zh['history.dialogClose']!))
 
-    expect(screen.queryByText('先做的那一次')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(renderedTurns()).toEqual(['2', '1'])
   })
 
@@ -190,22 +189,10 @@ describe('the history strip as a reader sees it', () => {
   })
 })
 
-describe('the wrapped page body', () => {
-  /** A stand-in page body: it renders through the pane props the seat hands it. */
-  function Page({ t }: TaoluPaneBodyProps): ReactNode {
-    return <p>{t('page.aria')}</p>
-  }
-
-  it('renders the page first and the history last, so the column bottom carries it', () => {
-    const Wrapped = withResearchHistory(Page)
-    render(<Wrapped {...paneProps([OLDER])} />)
-
-    const root = document.querySelector('[data-research-page]') as HTMLElement
-    const children = [...root.children]
-
-    expect(children).toHaveLength(2)
-    expect(children[0]?.textContent).toBe(zh['page.aria'])
-    expect(children[1]?.hasAttribute('data-research-history')).toBe(true)
-    expect(renderedTurns()).toEqual(['1'])
+describe('history filtering', () => {
+  it('filters by topic and conclusion without changing the underlying records', () => {
+    render(<ResearchHistoryView {...paneProps([OLDER, NEWER])} filter={text => text.includes('肺癌')} />)
+    expect(renderedTurns()).toEqual(['2'])
+    expect(screen.queryByText('乳腺癌 全库调研')).toBeNull()
   })
 })

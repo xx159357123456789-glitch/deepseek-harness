@@ -38,10 +38,11 @@ from catalog import (
     is_withdrawn,
     link_set_sha256,
     load_manifest,
+    mark_dedups,
     write_catalog,
     write_manifest_atomic,
 )
-from download import download_pilot
+from download import download_one, download_pilot
 # Heavy imports (duckdb/pandas via store, pyreadstat via verify) are done
 # lazily inside the subcommands that need them, so manifest/doc/digest
 # commands work without the database stack installed.
@@ -62,16 +63,44 @@ def _load_and_check(manifest_path: Path) -> list:
 
 
 def cmd_fetch_manifest(args: argparse.Namespace) -> int:
-    """Build manifest from real official dir hrefs; atomic write + digest check."""
+    """Build manifest from real official dir hrefs; atomic write + digest check.
+
+    Multi-group mode (--groups "2017-2018,2015-2016,...") fetches every
+    (group, component) datapage.aspx pair, tags each entry with its group,
+    and marks cross-group shared references with dedup_of. The legacy
+    single-group path stays bit-compatible with the frozen 2017-2018 set.
+    """
     root = Path(args.root).resolve()
     session = requests.Session()
     cache_dir = root / "catalog" / "dir_cache"
+    groups = [g.strip() for g in args.groups.split(",") if g.strip()] if args.groups else None
+    withdrawn = frozenset({"SSEVD_J"})
+    if groups:
+        from catalog import GROUP_CYCLE_MAP, dir_urls_for_groups
+        from catalog import fetch_dir_page_urls
+        urls = dir_urls_for_groups(groups)
+        pairs = fetch_dir_page_urls(session, urls, cache_dir, GROUP_CYCLE_MAP)
+        if not pairs:
+            print("no XPT hrefs extracted from official dir pages", file=sys.stderr)
+            return 2
+        entries = entries_from_dir_pairs(pairs, withdrawn)
+        # Tag each pair with its display group (reverse-mapped from Cycle),
+        # then dedup shared references across groups.
+        entries = mark_dedups(entries)
+        out_path = root / "catalog" / "manifest_s1.txt"
+        write_manifest_atomic(entries, out_path, t1_format=True)
+        digests = link_set_sha256(entries, by_group=True)
+        from collections import Counter
+        per_group = Counter(e.group for e in entries)
+        print(f"manifest entries={len(entries)} written atomically to {out_path} (T1 5-column format)")
+        print(f"per_group={json.dumps(dict(sorted(per_group.items())))}")
+        print(f"link_set_sha256_by_group={json.dumps(digests)}")
+        return 0
     pairs = fetch_dir_pages(session, cache_dir)
     if not pairs:
         print("no XPT hrefs extracted from official dir pages", file=sys.stderr)
         return 2
     # Withdrawn files are excluded on the basis of official text, not name.
-    withdrawn = frozenset({"SSEVD_J"})
     entries = entries_from_dir_pairs(pairs, withdrawn)
     out_path = root / "catalog" / "manifest.txt"
     write_manifest_atomic(entries, out_path)
@@ -263,17 +292,200 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 0 if rep["overall"] == "pass" else 1
 
 
+def cmd_full_batch(args: argparse.Namespace) -> int:
+    """Full-corpus M4: batch download+import+verify for all non-pilot files.
+
+    Per-batch receipts go to reports/full_batches/batch_NNN.json; the final
+    aggregate is reports/full_summary.json. Failures are recorded and the
+    batch continues; nothing here touches raw originals of already-stored
+    files and nothing publishes or switches CURRENT.
+    """
+    import shutil
+
+    from store import connect, import_file
+    from verify import verify_pilot
+
+    root = Path(args.root).resolve()
+    entries = _load_and_check(Path(args.manifest))
+    pilot = set(PILOT_CODES)
+    todo = [e for e in entries if e.file_code not in pilot]
+    todo.sort(key=lambda e: e.file_code)
+    start = max(0, int(args.start))
+    limit = int(args.limit) if args.limit else len(todo)
+    todo = todo[start:start + limit]
+    if not todo:
+        print("nothing to do: all files already processed or range empty")
+        return 0
+
+    batch_size = max(1, int(args.batch_size))
+    raw_dir = root / "raw"
+    reports_dir = root / "reports" / "full_batches"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    db_path = root / ".staging" / "nhanes.duckdb"
+    session = requests.Session()
+
+    done_before = start
+    summary = {
+        "mode": "full-batch",
+        "batch_size": batch_size,
+        "start": start,
+        "files_total": len(todo),
+        "batches": [],
+    }
+    for b_idx, b_start in enumerate(range(0, len(todo), batch_size)):
+        batch_entries = todo[b_start:b_start + batch_size]
+        batch_no = start + b_start
+        receipt = {
+            "batch_no": batch_no,
+            "files": [e.file_code for e in batch_entries],
+            "downloaded": [],
+            "download_failed": [],
+            "imported": [],
+            "import_failed": [],
+            "verify_passed": [],
+            "verify_failed": [],
+            "bytes": 0,
+            "peak_rss_b": 0,
+        }
+
+        disk = shutil.disk_usage(str(root))
+        if disk.free < 10 * 1024 ** 3:
+            receipt["aborted"] = f"disk free {disk.free} B below 10GiB floor"
+            summary["batches"].append(receipt)
+            break
+
+        con = connect(db_path)
+        try:
+            existing_tables = {
+                r[0] for r in con.execute(
+                    "SELECT table_name FROM information_schema.tables"
+                ).fetchall()
+            }
+            for e in batch_entries:
+                xpt_name = Path(e.xpt_url.rstrip("/").split("/")[-1])
+                htm_name = Path(e.htm_url.rstrip("/").split("/")[-1])
+                xpt_path = raw_dir / xpt_name
+                htm_path = raw_dir / htm_name
+
+                if e.table_name in existing_tables:
+                    # Already stored from an earlier run; go straight to verify.
+                    receipt["imported"].append(
+                        {"file": e.file_code, "rows": -1, "skipped": True}
+                    )
+                    continue
+
+                dl1 = download_one(session, e.xpt_url, xpt_path)
+                dl2 = download_one(session, e.htm_url, htm_path)
+                for dl in (dl1, dl2):
+                    if dl["status"] == "ok":
+                        receipt["downloaded"].append(dl["path"])
+                        receipt["bytes"] += dl["bytes"]
+                    else:
+                        receipt["download_failed"].append(
+                            {"url": dl["url"], "error": dl.get("error", "")}
+                        )
+                if dl1["status"] != "ok":
+                    receipt["import_failed"].append(
+                        {"file": e.file_code, "reason": "xpt download failed"}
+                    )
+                    continue
+
+                try:
+                    res = import_file(con, xpt_path, e.table_name)
+                    receipt["imported"].append(
+                        {"file": e.file_code, "rows": res["rows"],
+                         "peak_rss_b": res["peak_rss_b"]}
+                    )
+                    receipt["peak_rss_b"] = max(
+                        receipt["peak_rss_b"], res["peak_rss_b"]
+                    )
+                except Exception as exc:
+                    receipt["import_failed"].append(
+                        {"file": e.file_code,
+                         "reason": f"{type(exc).__name__}: {exc}"[:200]}
+                    )
+                    con.execute(f'DROP TABLE IF EXISTS "{e.table_name}"')
+        finally:
+            con.close()
+
+        # Strict verify for whatever landed in this batch.
+        ok_entries = [e for e in batch_entries
+                      if any(i["file"] == e.file_code for i in receipt["imported"])]
+        if ok_entries:
+            ok_paths = {}
+            for e in ok_entries:
+                xpt_name = Path(e.xpt_url.rstrip("/").split("/")[-1])
+                ok_paths[e.table_name] = raw_dir / xpt_name
+            vrep = verify_pilot(
+                db_path, ok_paths,
+                reports_dir / f"batch_{batch_no:03d}_verify.json",
+            )
+            for t in vrep["tables"]:
+                if t["status"] == "pass":
+                    receipt["verify_passed"].append(t["table"])
+                else:
+                    receipt["verify_failed"].append(
+                        {"table": t["table"], "error": t.get("error", "")}
+                    )
+
+        receipt["done_count"] = done_before + b_start + len(batch_entries)
+        batch_path = reports_dir / f"batch_{batch_no:03d}.json"
+        batch_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+        summary["batches"].append(receipt)
+        print(json.dumps({
+            "batch": batch_no,
+            "files": len(batch_entries),
+            "bytes": receipt["bytes"],
+            "import_failed": len(receipt["import_failed"]),
+            "verify_failed": len(receipt["verify_failed"]),
+            "done": receipt["done_count"],
+        }))
+
+    summary_path = root / "reports" / "full_summary.json"
+    existing = []
+    if summary_path.is_file():
+        try:
+            prev = json.loads(summary_path.read_text(encoding="utf-8"))
+            existing = prev.get("batches", [])
+        except Exception:
+            existing = []
+    merged = existing + summary["batches"]
+    failures = []
+    for b in merged:
+        for f in b.get("download_failed", []) + b.get("import_failed", []):
+            failures.append(f)
+        for f in b.get("verify_failed", []):
+            failures.append({"file": f["table"], "reason": f.get("error", "")})
+    final = {
+        "mode": "full-batch",
+        "batches": merged,
+        "failures": failures,
+        "failure_count": len(failures),
+    }
+    summary_path.write_text(json.dumps(final, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"failure_count": len(failures), "batches": len(merged)}))
+    return 0 if not failures else 1
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="NHANES L2 pilot pipeline")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     fetch_m = sub.add_parser("fetch-manifest")
     fetch_m.add_argument("--root", required=True)
+    fetch_m.add_argument("--groups", default="", help="comma-separated cycle groups for multi-group build, e.g. 2017-2018,2015-2016,PREPANDEMIC2020,AUG2021-2023")
 
     for name in ("fetch-docs", "pilot", "verify-links", "catalog", "download", "import", "verify"):
         sp = sub.add_parser(name)
         sp.add_argument("--root", required=True, help="project root, e.g. /home/admin/NHANES")
         sp.add_argument("--manifest", required=False, help="frozen manifest path")
+
+    fb = sub.add_parser("full-batch")
+    fb.add_argument("--root", required=True)
+    fb.add_argument("--manifest", required=True)
+    fb.add_argument("--batch-size", default="10")
+    fb.add_argument("--start", default="0", help="skip first N non-pilot files")
+    fb.add_argument("--limit", default="", help="process at most N non-pilot files")
 
     args = p.parse_args()
     handler = {
@@ -281,6 +493,7 @@ def main() -> int:
         "fetch-docs": cmd_fetch_docs,
         "pilot": cmd_pilot,
         "verify-links": cmd_verify_links,
+        "full-batch": cmd_full_batch,
         "catalog": cmd_catalog,
         "download": cmd_download,
         "import": cmd_import,

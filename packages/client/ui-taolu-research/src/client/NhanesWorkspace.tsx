@@ -44,7 +44,7 @@ export interface NhanesWorkspaceProps extends PropsLocale<'taoluResearch'> {
 
 /** Full props of the page: the tab's runtime share and the locale seat. */
 export type NhanesResearchPanelProps =
-  PropsRuntime<'sidebar.right.pane.tab'>
+  PropsRuntime<'taolu.workbench.module'>
   & PropsLocale<'taoluResearch'>
 
 /**

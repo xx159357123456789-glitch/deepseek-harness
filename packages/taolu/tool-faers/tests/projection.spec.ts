@@ -35,6 +35,13 @@ function record(overrides: Partial<FaersSignalPrecheckRecord> = {}): FaersSignal
     retrievedAt: '2026-01-01T00:00:00Z',
     conclusion: 'aspirin 命中 42 份报告；报告计数不是发生率，也不是因果证据。',
     limitations: ['报告计数是自发呈报的计数，不等于发生率，也不构成因果证据。'],
+  provenance: {
+    sourceId: 'FAERS',
+    query: 'aspirin',
+    queriedAt: '2026-01-01T00:00:00Z',
+    dataVersion: '16.2',
+    toolName: FAERS_TOOL_NAME,
+  },
     ...overrides,
   }
 }

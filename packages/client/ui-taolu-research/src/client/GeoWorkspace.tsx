@@ -60,7 +60,7 @@ export interface GeoWorkspaceProps extends PropsLocale<'taoluResearch'> {
 
 /** Full props of the page: the tab's runtime share and the locale seat. */
 export type GeoResearchPanelProps =
-  PropsRuntime<'sidebar.right.pane.tab'>
+  PropsRuntime<'taolu.workbench.module'>
   & PropsLocale<'taoluResearch'>
 
 /**

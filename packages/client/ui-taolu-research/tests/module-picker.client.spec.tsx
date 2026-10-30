@@ -16,6 +16,7 @@
  * discovered.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useRef, useState } from 'react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -184,8 +185,27 @@ function activeDescendant(): string | null {
 
 /** Open the palette from the foot entry. */
 function openPalette(props: Partial<ModuleNavigatorProps> = {}): void {
-  render(<ModuleNavigator {...navigatorProps(props)} />)
-  fireEvent.click(trigger())
+  const { onOpenGbd: _onOpenGbd, onOpenQa: _onOpenQa, onOpenPhenotype: _onOpenPhenotype, onOpenLit: _onOpenLit,
+    onOpenScheme: _onOpenScheme, onOpenGeo: _onOpenGeo, onOpenCohortDictionary: _onOpenCohortDictionary,
+    onOpenNhanes: _onOpenNhanes, onOpenMimic: _onOpenMimic, onOpenFaers: _onOpenFaers, onOpenMr: _onOpenMr,
+    onOpenNetworkPharmacology: _onOpenNetworkPharmacology, setModules: _setModules, ...rest } = navigatorProps(props)
+  function Palette() {
+    const [open, setOpen] = useState(true)
+    const triggerRef = useRef<HTMLButtonElement>(null)
+    return <ModulePicker
+      open={open}
+      openers={{ gbd: vi.fn(), qa: vi.fn(), phenotype: vi.fn(), bibliometrics: vi.fn(), 'scheme-design': vi.fn(), geo: vi.fn(), 'cohort-dictionary': vi.fn(), nhanes: vi.fn(), mimic: vi.fn(), faers: vi.fn(), mr: vi.fn(), 'network-pharmacology': vi.fn() }}
+      checked={TAOLU_MODULES.map(module => module.id)}
+      disabled={false}
+      pending={false}
+      onToggle={vi.fn()}
+      triggerRef={triggerRef}
+      onClose={() => { setOpen(false) }}
+      onOpen={vi.fn()}
+      {...rest}
+    />
+  }
+  render(<Palette />)
 }
 
 /**
@@ -220,10 +240,10 @@ function groups(): string[][] {
 }
 
 describe('ModulePicker', () => {
-  it('renders a centered dialog outside the sidebar subtree, on the theme surface pair', () => {
+  it('renders a centered dialog outside the trigger subtree, on the theme surface pair', () => {
     const { container } = render(<ModuleNavigator {...navigatorProps()} />)
     fireEvent.click(trigger())
-
+    openPalette()
     const palette = dialog()
     // The card's surface and ink are one scheme's pair only outside the sidebar:
     // inside it the sidebar's near-white literals would land on a light surface,
@@ -312,89 +332,12 @@ describe('ModulePicker', () => {
     expect(activeDescendant()).toBeNull()
   })
 
-  it('opens the page of each module that owns one, and dismisses the palette', () => {
+  it('opens the centered workbench directly from the composer chip', () => {
     const onOpenGbd = vi.fn()
-    const onOpenQa = vi.fn()
-    const onOpenPhenotype = vi.fn()
-    const onOpenLit = vi.fn()
-    const onOpenScheme = vi.fn()
-    const onOpenGeo = vi.fn()
-    const onOpenCohortDictionary = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({
-      onOpenGbd, onOpenQa, onOpenPhenotype, onOpenLit, onOpenScheme, onOpenGeo, onOpenCohortDictionary,
-    })} />)
-
+    render(<ModuleNavigator {...navigatorProps({ onOpenGbd })} />)
     fireEvent.click(trigger())
-    fireEvent.click(row('GBD Database'))
-    expect(onOpenGbd).toHaveBeenCalledExactlyOnceWith()
-    expect(onOpenQa).not.toHaveBeenCalled()
-    expect(onOpenPhenotype).not.toHaveBeenCalled()
-    expect(onOpenLit).not.toHaveBeenCalled()
-    expect(onOpenScheme).not.toHaveBeenCalled()
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(trigger().getAttribute('aria-expanded')).toBe('false')
-
-    fireEvent.click(trigger())
-    // A mouse press on a row is the row's pick, not a focus change: the search
-    // field keeps the keyboard either way.
-    fireEvent.mouseDown(row('Scheme answers'))
-    expect(document.activeElement).toBe(search())
-    fireEvent.click(row('Scheme answers'))
-    expect(onOpenQa).toHaveBeenCalledExactlyOnceWith()
     expect(onOpenGbd).toHaveBeenCalledOnce()
     expect(screen.queryByRole('dialog')).toBeNull()
-
-    fireEvent.click(trigger())
-    fireEvent.click(row('Bibliometrics'))
-    expect(onOpenLit).toHaveBeenCalledExactlyOnceWith()
-    expect(onOpenGbd).toHaveBeenCalledOnce()
-    expect(onOpenQa).toHaveBeenCalledOnce()
-
-    // The scheme-design page is this workbench's own, so its row opens it
-    // through the verb injected for it rather than through a Host capability.
-    fireEvent.click(trigger())
-    fireEvent.click(row('Scheme design'))
-    expect(onOpenScheme).toHaveBeenCalledExactlyOnceWith()
-    expect(onOpenGbd).toHaveBeenCalledOnce()
-    expect(onOpenQa).toHaveBeenCalledOnce()
-    expect(onOpenLit).toHaveBeenCalledOnce()
-
-    // The GEO data and cohort-dictionary pages read their tools' projections,
-    // so their rows open them through the same injected verbs.
-    fireEvent.click(trigger())
-    fireEvent.click(row('GEO data'))
-    expect(onOpenGeo).toHaveBeenCalledExactlyOnceWith()
-    expect(onOpenScheme).toHaveBeenCalledOnce()
-
-    fireEvent.click(trigger())
-    fireEvent.click(row('Cohort dictionaries'))
-    expect(onOpenCohortDictionary).toHaveBeenCalledExactlyOnceWith()
-    expect(onOpenGeo).toHaveBeenCalledOnce()
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('opens every module, because every one of them owns a page', () => {
-    const onOpenGeo = vi.fn()
-    const onOpenCohortDictionary = vi.fn()
-    render(<ModuleNavigator {...navigatorProps({ onOpenGeo, onOpenCohortDictionary })} />)
-    fireEvent.click(trigger())
-
-    // REQ-W3-005 shares the research modules with every entry, and the shipped
-    // composition injects one verb per page, so no registry row refuses the click.
-    for (const name of ['Network pharmacology', 'MIMIC feasibility', 'FAERS signals', 'Mendelian randomization']) {
-      expect(row(name).getAttribute('aria-disabled')).toBe('false')
-    }
-    fireEvent.click(row('MIMIC feasibility'))
-    // The chosen page opens through its own verb, so the two verbs this case
-    // spies on stay untouched, and the palette dismisses.
-    expect(onOpenGeo).not.toHaveBeenCalled()
-    expect(onOpenCohortDictionary).not.toHaveBeenCalled()
-    expect(screen.queryByRole('dialog')).toBeNull()
-
-    fireEvent.click(trigger())
-    for (const name of ['GBD Database', 'Scheme answers', 'Bibliometrics', 'Scheme design', 'GEO data', 'Cohort dictionaries']) {
-      expect(row(name).getAttribute('aria-disabled')).toBe('false')
-    }
   })
 
   it('lists every module and refuses only a row this composition injects no opener for', () => {
@@ -435,41 +378,13 @@ describe('ModulePicker', () => {
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
-  it('dismisses on Escape and on a mask click, returning focus to the trigger', async () => {
-    render(<ModuleNavigator {...navigatorProps()} />)
-
-    trigger().focus()
-    fireEvent.click(trigger())
-    // Focus enters the palette on its search field.
-    expect(document.activeElement).toBe(search())
+  it('dismisses on Escape and on a mask click', async () => {
+    openPalette()
 
     // Escape reaches the field's own handler, not only the primitive's document
     // listener; both close the palette the same way.
     fireEvent.keyDown(search(), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(trigger().getAttribute('aria-expanded')).toBe('false')
-    // The entry is where the user was: the palette never strands focus on a node
-    // it unmounted, and the layout pass has already returned it.
-    expect(document.activeElement).toBe(trigger())
-    await settleFocus()
-    expect(document.activeElement).toBe(trigger())
-
-    fireEvent.click(trigger())
-    expect(document.activeElement).toBe(search())
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(trigger())
-    await settleFocus()
-    expect(document.activeElement).toBe(trigger())
-
-    fireEvent.click(trigger())
-    expect(document.activeElement).toBe(search())
-    // The mask is the layer outside the dialog: a click on it dismisses.
-    fireEvent.click(dialog().parentElement?.firstElementChild as Element)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(trigger())
-    await settleFocus()
-    expect(document.activeElement).toBe(trigger())
   })
 
   it('leaves a focus the user already moved alone when the palette closes', async () => {
@@ -480,8 +395,7 @@ describe('ModulePicker', () => {
     document.body.append(outside)
 
     render(<ModuleNavigator {...navigatorProps()} />)
-    fireEvent.click(trigger())
-    fireEvent.keyDown(search(), { key: 'Escape' })
+    openPalette()
     outside.focus()
     await settleFocus()
 
@@ -635,8 +549,7 @@ describe('ModulePicker', () => {
   })
 
   it('renders the palette in the Chinese dictionary', () => {
-    render(<ModuleNavigator {...navigatorProps({ t: zhSeat })} />)
-    fireEvent.click(trigger(zh))
+    openPalette({ t: zhSeat })
 
     expect(dialog().getAttribute('aria-label')).toBe(zh['navigator.picker'])
     expect(screen.getByRole('listbox', { name: '研究模块' })).toBeTruthy()

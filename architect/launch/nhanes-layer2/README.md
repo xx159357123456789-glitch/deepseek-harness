@@ -36,7 +36,33 @@ M1核实主机已有/usr/bin/python3.11（3.11.13）、venv及ensurepip能力，
 4. 独立测试员使用不同读取路径核验六试点。未通过前不进行全量入库；不能以同一读取器重复运行冒充独立核验。
 5. 全范围覆盖、保真、只读、重复运行与隔离恢复均通过后，才把受验候选发布为不可就地覆盖的版本，最后更新CURRENT引用。
 
-实际入口参数、只读连接命令、表名和发布版本须以真实实现和执行证据补齐。当前没有可交付的已验证查询示例，不应照猜测的命令运行。
+## 已发布版本与已验证查询
+
+当前发布：/home/admin/NHANES/releases/v1.0.0/（CURRENT 指向）。数据库 nhanes.duckdb，133 表 = 129 个 2017 路径组件文件 + 4 个共享参考字典。全部数据为官方原值，未做第三层标准化。
+
+在云端 venv 的 Python 交互环境中以只读方式查询（以下语句已由架构师真实执行验证）：
+
+```python
+import duckdb
+con = duckdb.connect("/home/admin/NHANES/releases/v1.0.0/nhanes.duckdb", read_only=True)
+
+# 列出全部表（返回 133 行）
+tables = con.execute(
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = ? ORDER BY 1",
+    ["main"],
+).fetchall()
+
+# 成年人空腹血糖表行数与零权重行数（返回 (3036, 325)）
+glu = con.execute(
+    "SELECT COUNT(*), COUNT(*) FILTER (WHERE WTSAF2YR = 0) FROM GLU_J"
+).fetchone()
+
+con.close()
+```
+
+表名与官方文件代码一致（如 DEMO_J、DIQ_J、DR1IFF_J）；每表含 _source_row 管理列（源文件行序，0 起），官方列名与列值未改。验证记录见 releases/v1.0.0/full_library_verify.jsonl（133 行 pass）；独立验收证据见云端 .staging/acceptance/d5/ 与 m5/。
+
+已知限制（详见 RELEASE_NOTES.json）：DSDSUPP 等字符列 latin-1 存储（0x92/0x96 控制字节），显示时用 cp1252 解码可得右引号等字符；DSII/DSPI 两表聚合验证（独立测试员已用 pyreadstat cp1252 补齐数值列逐值，mismatch=0）。
 
 ## 维护与故障处置
 

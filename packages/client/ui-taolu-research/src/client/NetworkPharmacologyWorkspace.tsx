@@ -46,7 +46,7 @@ export interface NetworkPharmacologyWorkspaceProps extends PropsLocale<'taoluRes
 
 /** Full props of the page: the tab's runtime share and the locale seat. */
 export type NetworkPharmacologyResearchPanelProps =
-  PropsRuntime<'sidebar.right.pane.tab'>
+  PropsRuntime<'taolu.workbench.module'>
   & PropsLocale<'taoluResearch'>
 
 /**

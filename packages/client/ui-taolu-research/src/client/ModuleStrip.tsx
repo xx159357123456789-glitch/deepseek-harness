@@ -82,7 +82,7 @@ export function ModuleStrip({ activeId, openers, t }: ModuleStripProps) {
 
 /** Props every pane body accepts: the seat runtime, copy, and the strip's verbs. */
 type PaneProps =
-  PropsRuntime<'sidebar.right.pane.tab'>
+  PropsRuntime<'taolu.workbench.module'>
   & PropsLocale<'taoluResearch'>
   & Partial<InjectFace<TaoluNavigatorInjected>>
 

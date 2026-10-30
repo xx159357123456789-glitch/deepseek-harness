@@ -187,6 +187,7 @@ async function bench(selectCalls: SelectCall[], options: {
     pickDirectory: vi.fn(async () => '/proj'),
   } as never)
   runtime.ctx.provide('sidebarRightTabs', { register: () => () => {} } as never)
+  runtime.ctx.provide('layout', { selectPanel: vi.fn() } as never)
   runtime.ctx.provide('sidebarRight', { openTab: vi.fn() } as never)
   const agentPresets = {
     select: vi.fn(async (sessionId: SessionId, presetId: string) => {
@@ -276,7 +277,8 @@ describe('the entry step over the real registration', () => {
       pickDirectory: vi.fn(async () => null),
     } as never)
     runtime.ctx.provide('sidebarRightTabs', { register: () => () => {} } as never)
-    runtime.ctx.provide('sidebarRight', { openTab: vi.fn() } as never)
+    runtime.ctx.provide('layout', { selectPanel: vi.fn() } as never)
+  runtime.ctx.provide('sidebarRight', { openTab: vi.fn() } as never)
     const agentPresets = {
       select: vi.fn(async () => ({
         ok: false,

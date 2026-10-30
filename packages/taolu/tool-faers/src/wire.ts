@@ -136,6 +136,13 @@ export const faersRecordSchema: z.ZodType<FaersSignalPrecheckRecord> = z.object(
   retrievedAt: z.string().min(1).max(WIRE_BOUNDS.timestamp),
   conclusion: z.string().min(1).max(WIRE_BOUNDS.conclusion),
   limitations: z.array(z.string().min(1).max(WIRE_BOUNDS.limitation)).min(1).max(WIRE_BOUNDS.limitationLines),
+  provenance: z.object({
+    sourceId: z.string().max(WIRE_BOUNDS.snapshotText),
+    query: z.string().min(1).max(WIRE_BOUNDS.keyword),
+    queriedAt: z.string().min(1).max(WIRE_BOUNDS.timestamp),
+    dataVersion: z.string().max(WIRE_BOUNDS.serverVersion),
+    toolName: z.string().min(1).max(WIRE_BOUNDS.snapshotText),
+  }).strict(),
 }).strict()
 
 /**

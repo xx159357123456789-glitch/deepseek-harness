@@ -1,0 +1,1152 @@
+【T1 / NHANES-L2-S1-003 M1-S1: 11分组×5组件官方目录核对（紧凑版，取代上一条 eff28476 超长版）】
+方法: 与M1-2017核对相同(pwsh Invoke-WebRequest UseBasicParsing, 完整HTML内存解析, 逐行实际href配对)。55页全HTTP=200, 抓取于2026-10-29(UTC), 每分组5次FETCH时间戳见完整版(196KB, 需要可向我索取)。配对总行数=1538。
+Cycle参数实测: 常规9组=原始区间名(1999-2000等); 疫情前=Cycle=2017-2020(P_前缀文件); 2021-2023组=Cycle=2021-2023(_L后缀文件)。显示名"2017-March 2020"和"August 2021-August 2023"URL不生效。
+URL基址(只写一次): https://wwwn.cdc.gov
+
+### 1) 分组×组件配对数+路径前缀+页面大小合计
+格式: 周期|组件|配对数|前缀(相对/公共/之后)|XPT页面大小合计(GB级文件单列)
+1999-2000|Demographics|1|1999/DataFiles|0MB
+1999-2000|Dietary|8|1999/DataFiles|0MB
+1999-2000|Examination|17|1999/DataFiles|0MB
+1999-2000|Laboratory|54|1999/DataFiles|0MB
+1999-2000|Questionnaire|44|1999/DataFiles+1988/DataFiles|0MB
+2001-2002|Demographics|1|2001/DataFiles|0MB
+2001-2002|Dietary|8|2001/DataFiles+1999/DataFiles|0MB
+2001-2002|Examination|17|2001/DataFiles|0MB
+2001-2002|Laboratory|74|2001/DataFiles+1999/DataFiles|0MB
+2001-2002|Questionnaire|45|2001/DataFiles+1988/DataFiles|0MB
+2003-2004|Demographics|1|2003/DataFiles|0MB
+2003-2004|Dietary|15|2003/DataFiles+1999/DataFiles|0MB
+2003-2004|Examination|19|2003/DataFiles+|0MB
+2003-2004|Laboratory|76|2003/DataFiles+1999/DataFiles|0MB
+2003-2004|Questionnaire|45|2003/DataFiles+1988/DataFiles|0MB
+2005-2006|Demographics|1|2005/DataFiles|0MB
+2005-2006|Dietary|15|2005/DataFiles+1999/DataFiles|0MB
+2005-2006|Examination|13|2005/DataFiles+|0MB
+2005-2006|Laboratory|65|2005/DataFiles|0MB
+2005-2006|Questionnaire|44|2005/DataFiles+1988/DataFiles|0MB
+2007-2008|Demographics|1|2007/DataFiles|0MB
+2007-2008|Dietary|15|2007/DataFiles+1999/DataFiles|0MB
+2007-2008|Examination|14|2007/DataFiles+|0MB
+2007-2008|Laboratory|61|2007/DataFiles|0MB
+2007-2008|Questionnaire|45|2007/DataFiles+1988/DataFiles|0MB
+2009-2010|Demographics|1|2009/DataFiles|0MB
+2009-2010|Dietary|16|2009/DataFiles+1999/DataFiles|0MB
+2009-2010|Examination|15|2009/DataFiles+|0MB
+2009-2010|Laboratory|66|2009/DataFiles+2007/DataFiles|0MB
+2009-2010|Questionnaire|46|2009/DataFiles+1988/DataFiles|0MB
+2011-2012|Demographics|1|2011/DataFiles|0MB
+2011-2012|Dietary|15|2011/DataFiles+1999/DataFiles|0MB
+2011-2012|Examination|22|2011/DataFiles+|0MB
+2011-2012|Laboratory|74|2011/DataFiles+2007/DataFiles|0MB
+2011-2012|Questionnaire|44|2011/DataFiles+1988/DataFiles|0MB
+2013-2014|Demographics|1|2013/DataFiles|0MB
+2013-2014|Dietary|14|2013/DataFiles+1999/DataFiles|0MB
+2013-2014|Examination|34|2013/DataFiles+|0MB
+2013-2014|Laboratory|96|2013/DataFiles|0MB
+2013-2014|Questionnaire|44|2013/DataFiles+1988/DataFiles|0MB
+2015-2016|Demographics|1|2015/DataFiles|0MB
+2015-2016|Dietary|14|2015/DataFiles+1999/DataFiles|0MB
+2015-2016|Examination|11|2015/DataFiles|0MB
+2015-2016|Laboratory|85|2015/DataFiles|0MB
+2015-2016|Questionnaire|41|2015/DataFiles+1988/DataFiles|0MB
+2017-2020|Demographics|1|2017/DataFiles|0MB
+2017-2020|Dietary|14|2017/DataFiles+1999/DataFiles|0MB
+2017-2020|Examination|11|2017/DataFiles|0MB
+2017-2020|Laboratory|51|2017/DataFiles|0MB
+2017-2020|Questionnaire|39|2017/DataFiles+1988/DataFiles|0MB
+2021-2023|Demographics|1|2021/DataFiles|0MB
+2021-2023|Dietary|10|2021/DataFiles+1999/DataFiles|0MB
+2021-2023|Examination|4|2021/DataFiles|0MB
+2021-2023|Laboratory|32|2021/DataFiles|0MB
+2021-2023|Questionnaire|35|2021/DataFiles|0MB
+
+### 2) 完整配对清单(压缩: 共同前缀逐分组只写一次)
+1999-2000|Demographics|prefix=/Nchs/Data/Nhanes/Public/1999/DataFiles(XPT+HTM同目录:是)|DEMO
+1999-2000|Dietary|prefix=/Nchs/Data/Nhanes/Public/1999/DataFiles(XPT+HTM同目录:是)|DRXIFF,DRXTOT,DRXFMT,DSBI,DSII,DSPI,DSQFILE1,DSQFILE2
+1999-2000|Examination|prefix=/Nchs/Data/Nhanes/Public/1999/DataFiles(XPT+HTM同目录:是)|AUX1,AUXAR,AUXTYM,BAX,BIX,BPX,BMX,CVX,LEXABPI,LEXPN,MSX,OHXDENT,OHXPERIO,OHXREF,SEQ,TB,VIX
+1999-2000|Laboratory|prefix=/Nchs/Data/Nhanes/Public/1999/DataFiles(XPT+HTM同目录:是)|SSAFB_A,LAB16,SSAMH_A,SSDFS_A,SSANA_A,SSANA2_A,LAB06,SSCAFE_A,LAB05,LAB13AM,LAB13,LAB25,LAB11,LAB17,SSCYST_A,SSCMV_A,SSCMVG_A,SSUCSH_A,LAB28POC,PH,SSFOL_A,SSCARD_A,LAB10,L02HPA_A,L02HBS,LAB02,LAB09,SSHSV1_A,SSTROP_A,LAB03,LAB07,LAB20,LAB19,LAB22,LAB06HM,SSOL_A,SSMGMS_A,SSMUMP_A,SSNORO_A,SSBNP_A,SSPFC_A,LAB26PP,PHPYPA,LAB10AM,UC,SSCHL_A,LAB18,TELO_A,LAB18T4,TFA_A,SSTFR_A,SSVARI_A,LAB04,LAB21
+1999-2000|Questionnaire|前缀混合, 逐条:
+  Questionnaire|ACQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/ACQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/ACQ.htm
+  Questionnaire|ALQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/ALQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/ALQ.htm
+  Questionnaire|RXQ_ANA|/Nchs/Data/Nhanes/Public/1999/DataFiles/RXQ_ANA.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/RXQ_ANA.htm
+  Questionnaire|AUQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/AUQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/AUQ.htm
+  Questionnaire|BAQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/BAQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/BAQ.htm
+  Questionnaire|BPQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/BPQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/BPQ.htm
+  Questionnaire|CDQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/CDQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/CDQ.htm
+  Questionnaire|CFQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/CFQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/CFQ.htm
+  Questionnaire|HSQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/HSQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/HSQ.htm
+  Questionnaire|DEQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/DEQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DEQ.htm
+  Questionnaire|DIQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/DIQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DIQ.htm
+  Questionnaire|DBQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/DBQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DBQ.htm
+  Questionnaire|DUQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/DUQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DUQ.htm
+  Questionnaire|ECQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/ECQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/ECQ.htm
+  Questionnaire|FSQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/FSQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/FSQ.htm
+  Questionnaire|HIQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/HIQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/HIQ.htm
+  Questionnaire|HUQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/HUQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/HUQ.htm
+  Questionnaire|HOQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/HOQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/HOQ.htm
+  Questionnaire|IMQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/IMQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/IMQ.htm
+  Questionnaire|KIQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/KIQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/KIQ.htm
+  Questionnaire|MCQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/MCQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/MCQ.htm
+  Questionnaire|CIQMDEP|/Nchs/Data/Nhanes/Public/1999/DataFiles/CIQMDEP.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/CIQMDEP.htm
+  Questionnaire|CIQGAD|/Nchs/Data/Nhanes/Public/1999/DataFiles/CIQGAD.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/CIQGAD.htm
+  Questionnaire|CIQPANIC|/Nchs/Data/Nhanes/Public/1999/DataFiles/CIQPANIC.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/CIQPANIC.htm
+  Questionnaire|MPQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/MPQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/MPQ.htm
+  Questionnaire|OCQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/OCQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/OCQ.htm
+  Questionnaire|OHQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/OHQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/OHQ.htm
+  Questionnaire|OSQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/OSQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/OSQ.htm
+  Questionnaire|PUQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/PUQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/PUQ.htm
+  Questionnaire|PAQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/PAQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/PAQ.htm
+  Questionnaire|PAQIAF|/Nchs/Data/Nhanes/Public/1999/DataFiles/PAQIAF.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/PAQIAF.htm
+  Questionnaire|PFQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/PFQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/PFQ.htm
+  Questionnaire|RXQ_RX|/Nchs/Data/Nhanes/Public/1999/DataFiles/RXQ_RX.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/RXQ_RX.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|RHQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/RHQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/RHQ.htm
+  Questionnaire|RDQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/RDQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/RDQ.htm
+  Questionnaire|SXQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/SXQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SXQ.htm
+  Questionnaire|SMQMEC|/Nchs/Data/Nhanes/Public/1999/DataFiles/SMQMEC.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SMQMEC.htm
+  Questionnaire|SMQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/SMQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SMQ.htm
+  Questionnaire|SMQFAM|/Nchs/Data/Nhanes/Public/1999/DataFiles/SMQFAM.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SMQFAM.htm
+  Questionnaire|SSQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSQ.htm
+  Questionnaire|TBQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/TBQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/TBQ.htm
+  Questionnaire|VIQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/VIQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/VIQ.htm
+  Questionnaire|WHQ|/Nchs/Data/Nhanes/Public/1999/DataFiles/WHQ.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/WHQ.htm
+2001-2002|Demographics|prefix=/Nchs/Data/Nhanes/Public/2001/DataFiles(XPT+HTM同目录:是)|DEMO_B
+2001-2002|Dietary|前缀混合, 逐条:
+  Dietary|DRXIFF_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/DRXIFF_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/DRXIFF_B.htm
+  Dietary|DRXTOT_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/DRXTOT_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/DRXTOT_B.htm
+  Dietary|DRXFMT_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/DRXFMT_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/DRXFMT_B.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|DSQ1_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/DSQ1_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/DSQ1_B.htm
+  Dietary|DSQ2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/DSQ2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/DSQ2_B.htm
+2001-2002|Examination|prefix=/Nchs/Data/Nhanes/Public/2001/DataFiles(XPT+HTM同目录:是)|AUX_B,AUXAR_B,AUXTYM_B,BAX_B,BIX_B,BPX_B,BMX_B,CVX_B,DXX_2_B,LEXAB_B,LEXPN_B,MSX_B,OHXDEN_B,OHXPRL_B,OHXPRU_B,OHXREF_B,VIX_B
+2001-2002|Laboratory|前缀混合, 逐条:
+  Laboratory|L16_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L16_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L16_B.htm
+  Laboratory|SSAMH_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSAMH_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSAMH_B.htm
+  Laboratory|SSDFS_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSDFS_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSDFS_A.htm
+  Laboratory|SSANA_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA_A.htm
+  Laboratory|SSANA2_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA2_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA2_A.htm
+  Laboratory|L34_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L34_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L34_B.htm
+  Laboratory|SSBFR_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSBFR_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSBFR_B.htm
+  Laboratory|L06_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06_B.htm
+  Laboratory|L06_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06_2_B.htm
+  Laboratory|SSCAFE_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCAFE_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCAFE_B.htm
+  Laboratory|SSCA_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCA_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCA_B.htm
+  Laboratory|SSCGA_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCGA_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCGA_B.htm
+  Laboratory|L05_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L05_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L05_B.htm
+  Laboratory|L13AM_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L13AM_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L13AM_B.htm
+  Laboratory|L13_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L13_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L13_B.htm
+  Laboratory|L13_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L13_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L13_2_B.htm
+  Laboratory|L25_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L25_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L25_B.htm
+  Laboratory|L25_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L25_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L25_2_B.htm
+  Laboratory|L11_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L11_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L11_2_B.htm
+  Laboratory|L11_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L11_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L11_B.htm
+  Laboratory|L16_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L16_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L16_2_B.htm
+  Laboratory|SSCYST_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCYST_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCYST_B.htm
+  Laboratory|SSCMV_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCMV_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCMV_B.htm
+  Laboratory|SSCMVG_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSCMVG_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSCMVG_A.htm
+  Laboratory|SSUCSH_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSUCSH_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSUCSH_A.htm
+  Laboratory|L28POC_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L28POC_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L28POC_B.htm
+  Laboratory|L39_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L39_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L39_2_B.htm
+  Laboratory|L39_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L39_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L39_B.htm
+  Laboratory|PH_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/PH_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/PH_B.htm
+  Laboratory|SSCARD_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSCARD_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSCARD_A.htm
+  Laboratory|L10_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L10_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L10_B.htm
+  Laboratory|L10_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L10_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L10_2_B.htm
+  Laboratory|L02HPA_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L02HPA_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L02HPA_B.htm
+  Laboratory|L02HBS_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L02HBS_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L02HBS_B.htm
+  Laboratory|L02_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L02_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L02_B.htm
+  Laboratory|L09_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L09_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L09_B.htm
+  Laboratory|SSHSV1_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSHSV1_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSHSV1_B.htm
+  Laboratory|SSTROP_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSTROP_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSTROP_A.htm
+  Laboratory|L03_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L03_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L03_B.htm
+  Laboratory|SSHE4_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSHE4_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSHE4_B.htm
+  Laboratory|L06UIO_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06UIO_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06UIO_B.htm
+  Laboratory|L40FE_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L40FE_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L40FE_B.htm
+  Laboratory|L20_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L20_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L20_B.htm
+  Laboratory|L19_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L19_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L19_B.htm
+  Laboratory|L19_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L19_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L19_2_B.htm
+  Laboratory|L06HM_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06HM_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06HM_B.htm
+  Laboratory|L35_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L35_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L35_B.htm
+  Laboratory|SSOL_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSOL_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSOL_B.htm
+  Laboratory|SSMGMS_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSMGMS_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSMGMS_B.htm
+  Laboratory|SSMUMP_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSMUMP_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSMUMP_B.htm
+  Laboratory|SSPCB_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSPCB_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSPCB_B.htm
+  Laboratory|SSBNP_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSBNP_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSBNP_A.htm
+  Laboratory|SSNO3P_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSNO3P_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSNO3P_B.htm
+  Laboratory|L26PP_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L26PP_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L26PP_B.htm
+  Laboratory|SSPST_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSPST_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSPST_B.htm
+  Laboratory|PHPYPA_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/PHPYPA_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/PHPYPA_B.htm
+  Laboratory|L10AM_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L10AM_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L10AM_B.htm
+  Laboratory|PFC_POOL|/Nchs/Data/Nhanes/Public/2001/DataFiles/PFC_POOL.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/PFC_POOL.htm
+  Laboratory|UC_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/UC_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/UC_B.htm
+  Laboratory|L11PSA_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L11PSA_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L11PSA_B.htm
+  Laboratory|L11P_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L11P_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L11P_2_B.htm
+  Laboratory|SSCHL_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCHL_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSCHL_B.htm
+  Laboratory|L40_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L40_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L40_B.htm
+  Laboratory|L40_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L40_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L40_2_B.htm
+  Laboratory|L36_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L36_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L36_B.htm
+  Laboratory|TELO_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/TELO_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/TELO_B.htm
+  Laboratory|L40T4_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L40T4_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L40T4_B.htm
+  Laboratory|SSNH4THY|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSNH4THY.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSNH4THY.htm
+  Laboratory|L17_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L17_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L17_B.htm
+  Laboratory|SSTFR_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSTFR_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSTFR_B.htm
+  Laboratory|SSVARI_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSVARI_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSVARI_B.htm
+  Laboratory|L06VIT_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06VIT_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L06VIT_B.htm
+  Laboratory|VIT_2_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/VIT_2_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/VIT_2_B.htm
+  Laboratory|L04VOC_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/L04VOC_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/L04VOC_B.htm
+2001-2002|Questionnaire|前缀混合, 逐条:
+  Questionnaire|ACQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/ACQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/ACQ_B.htm
+  Questionnaire|ALQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/ALQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/ALQ_B.htm
+  Questionnaire|RXQANA_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/RXQANA_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/RXQANA_B.htm
+  Questionnaire|AUQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/AUQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/AUQ_B.htm
+  Questionnaire|BAQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/BAQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/BAQ_B.htm
+  Questionnaire|BPQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/BPQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/BPQ_B.htm
+  Questionnaire|CDQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/CDQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/CDQ_B.htm
+  Questionnaire|CFQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/CFQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/CFQ_B.htm
+  Questionnaire|HSQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/HSQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/HSQ_B.htm
+  Questionnaire|DEQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/DEQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/DEQ_B.htm
+  Questionnaire|DIQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/DIQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/DIQ_B.htm
+  Questionnaire|DBQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/DBQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/DBQ_B.htm
+  Questionnaire|DUQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/DUQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/DUQ_B.htm
+  Questionnaire|ECQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/ECQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/ECQ_B.htm
+  Questionnaire|FSQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/FSQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/FSQ_B.htm
+  Questionnaire|HIQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/HIQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/HIQ_B.htm
+  Questionnaire|HCQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/HCQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/HCQ_B.htm
+  Questionnaire|HUQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/HUQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/HUQ_B.htm
+  Questionnaire|HOQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/HOQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/HOQ_B.htm
+  Questionnaire|IMQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/IMQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/IMQ_B.htm
+  Questionnaire|KIQ_U_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/KIQ_U_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/KIQ_U_B.htm
+  Questionnaire|MCQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/MCQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/MCQ_B.htm
+  Questionnaire|CIQDEP_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/CIQDEP_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/CIQDEP_B.htm
+  Questionnaire|CIQGAD_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/CIQGAD_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/CIQGAD_B.htm
+  Questionnaire|CIQPAN_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/CIQPAN_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/CIQPAN_B.htm
+  Questionnaire|MPQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/MPQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/MPQ_B.htm
+  Questionnaire|OCQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/OCQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/OCQ_B.htm
+  Questionnaire|OHQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/OHQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/OHQ_B.htm
+  Questionnaire|OSQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/OSQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/OSQ_B.htm
+  Questionnaire|PUQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/PUQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/PUQ_B.htm
+  Questionnaire|PAQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/PAQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/PAQ_B.htm
+  Questionnaire|PAQIAF_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/PAQIAF_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/PAQIAF_B.htm
+  Questionnaire|PFQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/PFQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/PFQ_B.htm
+  Questionnaire|RXQ_RX_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/RXQ_RX_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/RXQ_RX_B.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|KIQ_P_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/KIQ_P_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/KIQ_P_B.htm
+  Questionnaire|RHQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/RHQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/RHQ_B.htm
+  Questionnaire|RDQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/RDQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/RDQ_B.htm
+  Questionnaire|SXQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SXQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SXQ_B.htm
+  Questionnaire|SMQMEC_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SMQMEC_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SMQMEC_B.htm
+  Questionnaire|SMQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SMQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SMQ_B.htm
+  Questionnaire|SMQFAM_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SMQFAM_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SMQFAM_B.htm
+  Questionnaire|SSQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/SSQ_B.htm
+  Questionnaire|VIQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/VIQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/VIQ_B.htm
+  Questionnaire|WHQ_B|/Nchs/Data/Nhanes/Public/2001/DataFiles/WHQ_B.xpt|/Nchs/Data/Nhanes/Public/2001/DataFiles/WHQ_B.htm
+2003-2004|Demographics|prefix=/Nchs/Data/Nhanes/Public/2003/DataFiles(XPT+HTM同目录:是)|DEMO_C
+2003-2004|Dietary|前缀混合, 逐条:
+  Dietary|DR1IFF_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DR1IFF_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DR1IFF_C.htm
+  Dietary|DR2IFF_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DR2IFF_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DR2IFF_C.htm
+  Dietary|DR1TOT_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DR1TOT_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DR1TOT_C.htm
+  Dietary|DR2TOT_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DR2TOT_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DR2TOT_C.htm
+  Dietary|DRXFCD_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DRXFCD_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DRXFCD_C.htm
+  Dietary|DRXMCD_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DRXMCD_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DRXMCD_C.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|DSQ1_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DSQ1_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DSQ1_C.htm
+  Dietary|DSQ2_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DSQ2_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DSQ2_C.htm
+  Dietary|FOODLK_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/FOODLK_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/FOODLK_C.htm
+  Dietary|VARLK_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/VARLK_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/VARLK_C.htm
+  Dietary|FFQDC_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/FFQDC_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/FFQDC_C.htm
+  Dietary|FFQRAW_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/FFQRAW_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/FFQRAW_C.htm
+2003-2004|Examination|前缀混合, 逐条:
+  Examination|AUX_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/AUX_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/AUX_C.htm
+  Examination|AUXAR_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/AUXAR_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/AUXAR_C.htm
+  Examination|AUXTYM_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/AUXTYM_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/AUXTYM_C.htm
+  Examination|BAX_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/BAX_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/BAX_C.htm
+  Examination|BIX_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/BIX_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/BIX_C.htm
+  Examination|BPX_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/BPX_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/BPX_C.htm
+  Examination|BMX_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/BMX_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/BMX_C.htm
+  Examination|CVX_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/CVX_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/CVX_C.htm
+  Examination|DEX_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DEX_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DEX_C.htm
+  Examination|DXXAG_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DXXAG_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DXXAG_C.htm
+  Examination|LEXAB_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/LEXAB_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/LEXAB_C.htm
+  Examination|LEXPN_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/LEXPN_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/LEXPN_C.htm
+  Examination|OHXADD_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXADD_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXADD_C.htm
+  Examination|OHXDEN_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXDEN_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXDEN_C.htm
+  Examination|OHXPRL_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXPRL_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXPRL_C.htm
+  Examination|OHXPRU_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXPRU_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXPRU_C.htm
+  Examination|OHXREF_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXREF_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHXREF_C.htm
+  Examination|PAXRAW_C||/Nchs/Data/Nhanes/Public/2003/DataFiles/PAXRAW_C.htm
+  Examination|VIX_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/VIX_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/VIX_C.htm
+2003-2004|Laboratory|前缀混合, 逐条:
+  Laboratory|L06AGE_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06AGE_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06AGE_C.htm
+  Laboratory|L16_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L16_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L16_C.htm
+  Laboratory|SSAMH_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSAMH_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSAMH_C.htm
+  Laboratory|L06UAS_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06UAS_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06UAS_C.htm
+  Laboratory|SSDFS_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSDFS_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSDFS_A.htm
+  Laboratory|SSANA_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA_A.htm
+  Laboratory|SSANA2_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA2_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA2_A.htm
+  Laboratory|L34_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L34_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L34_C.htm
+  Laboratory|L28PBE_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L28PBE_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L28PBE_C.htm
+  Laboratory|L06BMT_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06BMT_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06BMT_C.htm
+  Laboratory|L05_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L05_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L05_C.htm
+  Laboratory|L13AM_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L13AM_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L13AM_C.htm
+  Laboratory|L13_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L13_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L13_C.htm
+  Laboratory|L25_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L25_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L25_C.htm
+  Laboratory|L06COT_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06COT_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06COT_C.htm
+  Laboratory|SSQFEV_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSQFEV_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSQFEV_C.htm
+  Laboratory|L11_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L11_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L11_C.htm
+  Laboratory|SSCMV_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSCMV_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSCMV_C.htm
+  Laboratory|SSCMVG_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSCMVG_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSCMVG_A.htm
+  Laboratory|SSUCSH_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSUCSH_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSUCSH_A.htm
+  Laboratory|L28DFP_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L28DFP_C.htm
+  Laboratory|L24EPH_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L24EPH_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L24EPH_C.htm
+  Laboratory|SSEBV_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSEBV_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSEBV_C.htm
+  Laboratory|L39EPP_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L39EPP_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L39EPP_C.htm
+  Laboratory|PH_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/PH_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/PH_C.htm
+  Laboratory|SSFA_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSFA_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSFA_C.htm
+  Laboratory|L06TFR_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06TFR_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06TFR_C.htm
+  Laboratory|L06NB_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06NB_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06NB_C.htm
+  Laboratory|SSCARD_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSCARD_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSCARD_A.htm
+  Laboratory|L10_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L10_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L10_C.htm
+  Laboratory|L02HPA_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L02HPA_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L02HPA_C.htm
+  Laboratory|L02HBS_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L02HBS_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L02HBS_C.htm
+  Laboratory|L02_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L02_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L02_C.htm
+  Laboratory|SSHCVR_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSHCVR_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSHCVR_C.htm
+  Laboratory|L09_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L09_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L09_C.htm
+  Laboratory|SSTROP_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSTROP_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSTROP_A.htm
+  Laboratory|L03_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L03_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L03_C.htm
+  Laboratory|L52SER_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L52SER_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L52SER_C.htm
+  Laboratory|L37SWA_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L37SWA_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L37SWA_C.htm
+  Laboratory|L37SWR_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L37SWR_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L37SWR_C.htm
+  Laboratory|L06UIO_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06UIO_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06UIO_C.htm
+  Laboratory|L40FE_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L40FE_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L40FE_C.htm
+  Laboratory|L20_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L20_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L20_C.htm
+  Laboratory|L19_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L19_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L19_C.htm
+  Laboratory|SSMEL_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSMEL_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSMEL_C.htm
+  Laboratory|L06UHG_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06UHG_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06UHG_C.htm
+  Laboratory|L06HM_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06HM_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06HM_C.htm
+  Laboratory|L35_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L35_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L35_C.htm
+  Laboratory|L06MH_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06MH_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06MH_C.htm
+  Laboratory|SSOL_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSOL_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSOL_C.htm
+  Laboratory|SSMGMS_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSMGMS_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSMGMS_C.htm
+  Laboratory|SSMUMP_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSMUMP_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSMUMP_C.htm
+  Laboratory|L28NPB_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L28NPB_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L28NPB_C.htm
+  Laboratory|SSNORO_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSNORO_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSNORO_C.htm
+  Laboratory|SSBNP_A|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSBNP_A.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/SSBNP_A.htm
+  Laboratory|L26OPD_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L26OPD_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L26OPD_C.htm
+  Laboratory|L04PER_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L04PER_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L04PER_C.htm
+  Laboratory|L26UPP_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L26UPP_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L26UPP_C.htm
+  Laboratory|L24PP_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L24PP_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L24PP_C.htm
+  Laboratory|L28OCP_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L28OCP_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L28OCP_C.htm
+  Laboratory|L24PH_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L24PH_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L24PH_C.htm
+  Laboratory|L06PHY_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06PHY_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06PHY_C.htm
+  Laboratory|L10AM_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L10AM_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L10AM_C.htm
+  Laboratory|L31PAH_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L31PAH_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L31PAH_C.htm
+  Laboratory|L24PFC_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L24PFC_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L24PFC_C.htm
+  Laboratory|UC_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/UC_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/UC_C.htm
+  Laboratory|L11PSA_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L11PSA_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L11PSA_C.htm
+  Laboratory|SSCHL_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSCHL_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSCHL_C.htm
+  Laboratory|L40_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L40_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L40_C.htm
+  Laboratory|L36_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L36_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L36_C.htm
+  Laboratory|L17_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L17_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L17_C.htm
+  Laboratory|SSVARI_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSVARI_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSVARI_C.htm
+  Laboratory|L45VIT_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L45VIT_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L45VIT_C.htm
+  Laboratory|L43_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L43_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L43_C.htm
+  Laboratory|L06VIT_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06VIT_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L06VIT_C.htm
+  Laboratory|L04VOC_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/L04VOC_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/L04VOC_C.htm
+2003-2004|Questionnaire|前缀混合, 逐条:
+  Questionnaire|ACQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/ACQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/ACQ_C.htm
+  Questionnaire|ALQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/ALQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/ALQ_C.htm
+  Questionnaire|RXQANA_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/RXQANA_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/RXQANA_C.htm
+  Questionnaire|AUQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/AUQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/AUQ_C.htm
+  Questionnaire|BAQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/BAQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/BAQ_C.htm
+  Questionnaire|BPQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/BPQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/BPQ_C.htm
+  Questionnaire|CDQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/CDQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/CDQ_C.htm
+  Questionnaire|HSQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/HSQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/HSQ_C.htm
+  Questionnaire|DEQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DEQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DEQ_C.htm
+  Questionnaire|DIQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DIQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DIQ_C.htm
+  Questionnaire|DBQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DBQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DBQ_C.htm
+  Questionnaire|DUQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/DUQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/DUQ_C.htm
+  Questionnaire|ECQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/ECQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/ECQ_C.htm
+  Questionnaire|FSQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/FSQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/FSQ_C.htm
+  Questionnaire|HIQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/HIQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/HIQ_C.htm
+  Questionnaire|HCQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/HCQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/HCQ_C.htm
+  Questionnaire|HUQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/HUQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/HUQ_C.htm
+  Questionnaire|HOQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/HOQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/HOQ_C.htm
+  Questionnaire|IMQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/IMQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/IMQ_C.htm
+  Questionnaire|KIQ_U_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/KIQ_U_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/KIQ_U_C.htm
+  Questionnaire|MCQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/MCQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/MCQ_C.htm
+  Questionnaire|CIQDEP_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/CIQDEP_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/CIQDEP_C.htm
+  Questionnaire|CIQGAD_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/CIQGAD_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/CIQGAD_C.htm
+  Questionnaire|CIQPAN_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/CIQPAN_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/CIQPAN_C.htm
+  Questionnaire|MPQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/MPQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/MPQ_C.htm
+  Questionnaire|OCQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/OCQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/OCQ_C.htm
+  Questionnaire|OHQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/OHQ_C.htm
+  Questionnaire|OSQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/OSQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/OSQ_C.htm
+  Questionnaire|PUQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/PUQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/PUQ_C.htm
+  Questionnaire|PAQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/PAQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/PAQ_C.htm
+  Questionnaire|PAQIAF_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/PAQIAF_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/PAQIAF_C.htm
+  Questionnaire|PFQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/PFQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/PFQ_C.htm
+  Questionnaire|RXQ_RX_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/RXQ_RX_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/RXQ_RX_C.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|KIQ_P_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/KIQ_P_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/KIQ_P_C.htm
+  Questionnaire|PSQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/PSQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/PSQ_C.htm
+  Questionnaire|RHQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/RHQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/RHQ_C.htm
+  Questionnaire|RDQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/RDQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/RDQ_C.htm
+  Questionnaire|SXQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SXQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SXQ_C.htm
+  Questionnaire|SMQMEC_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SMQMEC_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SMQMEC_C.htm
+  Questionnaire|SMQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SMQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SMQ_C.htm
+  Questionnaire|SMQFAM_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SMQFAM_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SMQFAM_C.htm
+  Questionnaire|SSQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/SSQ_C.htm
+  Questionnaire|VIQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/VIQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/VIQ_C.htm
+  Questionnaire|WHQ_C|/Nchs/Data/Nhanes/Public/2003/DataFiles/WHQ_C.xpt|/Nchs/Data/Nhanes/Public/2003/DataFiles/WHQ_C.htm
+2005-2006|Demographics|prefix=/Nchs/Data/Nhanes/Public/2005/DataFiles(XPT+HTM同目录:是)|DEMO_D
+2005-2006|Dietary|前缀混合, 逐条:
+  Dietary|DR1IFF_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DR1IFF_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DR1IFF_D.htm
+  Dietary|DR2IFF_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DR2IFF_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DR2IFF_D.htm
+  Dietary|DR1TOT_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DR1TOT_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DR1TOT_D.htm
+  Dietary|DR2TOT_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DR2TOT_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DR2TOT_D.htm
+  Dietary|DRXFCD_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DRXFCD_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DRXFCD_D.htm
+  Dietary|DRXMCD_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DRXMCD_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DRXMCD_D.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|DSQ1_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DSQ1_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DSQ1_D.htm
+  Dietary|DSQ2_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DSQ2_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DSQ2_D.htm
+  Dietary|FOODLK_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/FOODLK_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/FOODLK_D.htm
+  Dietary|VARLK_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/VARLK_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/VARLK_D.htm
+  Dietary|FFQDC_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/FFQDC_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/FFQDC_D.htm
+  Dietary|FFQRAW_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/FFQRAW_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/FFQRAW_D.htm
+2005-2006|Examination|前缀混合, 逐条:
+  Examination|AUX_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/AUX_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/AUX_D.htm
+  Examination|AUXAR_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/AUXAR_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/AUXAR_D.htm
+  Examination|AUXTYM_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/AUXTYM_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/AUXTYM_D.htm
+  Examination|BPX_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/BPX_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/BPX_D.htm
+  Examination|BMX_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/BMX_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/BMX_D.htm
+  Examination|DXXAG_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DXXAG_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DXXAG_D.htm
+  Examination|DXXFEM_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DXXFEM_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DXXFEM_D.htm
+  Examination|DXXSPN_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DXXSPN_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DXXSPN_D.htm
+  Examination|OPXFDT_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/OPXFDT_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/OPXFDT_D.htm
+  Examination|OPXRET_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/OPXRET_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/OPXRET_D.htm
+  Examination|OHX_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/OHX_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/OHX_D.htm
+  Examination|PAXRAW_D||/Nchs/Data/Nhanes/Public/2005/DataFiles/PAXRAW_D.htm
+  Examination|VIX_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/VIX_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/VIX_D.htm
+2005-2006|Laboratory|prefix=/Nchs/Data/Nhanes/Public/2005/DataFiles(XPT+HTM同目录:是)|AMDGYD_D,ALB_CR_D,AL_IGE_D,ALDUST_D,UAS_D,BFRPOL_D,PBCD_D,CHLMDA_D,HDL_D,TRIGLY_D,TCHOL_D,CBC_D,COT_D,CRP_D,EPH_D,SSEBV_D,EPP_D,FASTQX_D,FERTIN_D,FOLATE_D,GHB_D,HEPA_D,HEPB_S_D,HEPBD_D,HEPC_D,HSV_D,HIV_D,HCY_D,HPVSER_D,HPVSRM_D,HPVSWR_D,UIO_D,FETIB_D,IHG_D,UHG_D,UHM_D,PCBPOL_D,OGTT_D,OPD_D,PTH_D,WPIN_D,PERNT_D,CARB_D,UPP_D,PP_D,PSTPOL_D,PHTHTE_D,PHYTO_D,GLU_D,PAH_D,DOXPOL_D,PFC_D,POOLTF_D,UCPREG_D,PSA_D,SSSAL_D,BIOPRO_D,TFR_D,VITAEC_D,B12_D,VIT_B6_D,VIC_D,SSUVOC_D,VOCWB_D,VOC_D
+2005-2006|Questionnaire|前缀混合, 逐条:
+  Questionnaire|ACQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/ACQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/ACQ_D.htm
+  Questionnaire|ALQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/ALQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/ALQ_D.htm
+  Questionnaire|AGQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/AGQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/AGQ_D.htm
+  Questionnaire|AUQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/AUQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/AUQ_D.htm
+  Questionnaire|BPQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/BPQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/BPQ_D.htm
+  Questionnaire|BHQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/BHQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/BHQ_D.htm
+  Questionnaire|CDQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/CDQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/CDQ_D.htm
+  Questionnaire|HSQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/HSQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/HSQ_D.htm
+  Questionnaire|DEQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DEQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DEQ_D.htm
+  Questionnaire|DIQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DIQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DIQ_D.htm
+  Questionnaire|DBQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DBQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DBQ_D.htm
+  Questionnaire|DUQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DUQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DUQ_D.htm
+  Questionnaire|ECQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/ECQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/ECQ_D.htm
+  Questionnaire|FSQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/FSQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/FSQ_D.htm
+  Questionnaire|HIQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/HIQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/HIQ_D.htm
+  Questionnaire|HCQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/HCQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/HCQ_D.htm
+  Questionnaire|HUQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/HUQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/HUQ_D.htm
+  Questionnaire|HOQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/HOQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/HOQ_D.htm
+  Questionnaire|IMQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/IMQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/IMQ_D.htm
+  Questionnaire|KIQ_U_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/KIQ_U_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/KIQ_U_D.htm
+  Questionnaire|MCQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/MCQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/MCQ_D.htm
+  Questionnaire|DPQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/DPQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/DPQ_D.htm
+  Questionnaire|OCQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/OCQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/OCQ_D.htm
+  Questionnaire|OHQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/OHQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/OHQ_D.htm
+  Questionnaire|OSQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/OSQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/OSQ_D.htm
+  Questionnaire|PUQMEC_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/PUQMEC_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/PUQMEC_D.htm
+  Questionnaire|PAQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/PAQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/PAQ_D.htm
+  Questionnaire|PAQIAF_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/PAQIAF_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/PAQIAF_D.htm
+  Questionnaire|PFQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/PFQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/PFQ_D.htm
+  Questionnaire|RXQ_RX_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/RXQ_RX_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/RXQ_RX_D.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|KIQ_P_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/KIQ_P_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/KIQ_P_D.htm
+  Questionnaire|PSQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/PSQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/PSQ_D.htm
+  Questionnaire|RHQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/RHQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/RHQ_D.htm
+  Questionnaire|RDQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/RDQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/RDQ_D.htm
+  Questionnaire|SXQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/SXQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/SXQ_D.htm
+  Questionnaire|SLQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/SLQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/SLQ_D.htm
+  Questionnaire|SMQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/SMQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/SMQ_D.htm
+  Questionnaire|SMQFAM_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/SMQFAM_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/SMQFAM_D.htm
+  Questionnaire|SMQRTU_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/SMQRTU_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/SMQRTU_D.htm
+  Questionnaire|SSQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/SSQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/SSQ_D.htm
+  Questionnaire|VIQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/VIQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/VIQ_D.htm
+  Questionnaire|WHQ_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/WHQ_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/WHQ_D.htm
+  Questionnaire|WHQMEC_D|/Nchs/Data/Nhanes/Public/2005/DataFiles/WHQMEC_D.xpt|/Nchs/Data/Nhanes/Public/2005/DataFiles/WHQMEC_D.htm
+2007-2008|Demographics|prefix=/Nchs/Data/Nhanes/Public/2007/DataFiles(XPT+HTM同目录:是)|DEMO_E
+2007-2008|Dietary|前缀混合, 逐条:
+  Dietary|DR1IFF_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DR1IFF_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DR1IFF_E.htm
+  Dietary|DR2IFF_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DR2IFF_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DR2IFF_E.htm
+  Dietary|DR1TOT_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DR1TOT_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DR1TOT_E.htm
+  Dietary|DR2TOT_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DR2TOT_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DR2TOT_E.htm
+  Dietary|DRXFCD_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DRXFCD_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DRXFCD_E.htm
+  Dietary|DRXMCD_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DRXMCD_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DRXMCD_E.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|DS1IDS_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DS1IDS_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DS1IDS_E.htm
+  Dietary|DS2IDS_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DS2IDS_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DS2IDS_E.htm
+  Dietary|DS1TOT_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DS1TOT_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DS1TOT_E.htm
+  Dietary|DS2TOT_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DS2TOT_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DS2TOT_E.htm
+  Dietary|DSQIDS_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DSQIDS_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DSQIDS_E.htm
+  Dietary|DSQTOT_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DSQTOT_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DSQTOT_E.htm
+2007-2008|Examination|前缀混合, 逐条:
+  Examination|AUX_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/AUX_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/AUX_E.htm
+  Examination|AUXAR_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/AUXAR_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/AUXAR_E.htm
+  Examination|AUXTYM_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/AUXTYM_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/AUXTYM_E.htm
+  Examination|BPX_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/BPX_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/BPX_E.htm
+  Examination|BMX_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/BMX_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/BMX_E.htm
+  Examination|DXXFEM_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DXXFEM_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DXXFEM_E.htm
+  Examination|DXXSPN_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DXXSPN_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DXXSPN_E.htm
+  Examination|ENX_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/ENX_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/ENX_E.htm
+  Examination|OPXFDT_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/OPXFDT_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/OPXFDT_E.htm
+  Examination|OPXRET_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/OPXRET_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/OPXRET_E.htm
+  Examination|OHX_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/OHX_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/OHX_E.htm
+  Examination|SPX_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/SPX_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/SPX_E.htm
+  Examination|SPXRAW_E||/Nchs/Data/Nhanes/Public/2007/DataFiles/SPXRAW_E.htm
+  Examination|VIX_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/VIX_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/VIX_E.htm
+2007-2008|Laboratory|prefix=/Nchs/Data/Nhanes/Public/2007/DataFiles(XPT+HTM同目录:是)|ALB_CR_E,APOB_E,UAS_E,UAM_E,BFRPOL_E,PBCD_E,CHLMDA_E,HDL_E,TRIGLY_E,TCHOL_E,CBC_E,COTNAL_E,CRP_E,DEET_E,EPH_E,SSEBV_E,FASTQX_E,FERTIN_E,FOLATE_E,FOLFMS_E,GHB_E,HEPA_E,HEPB_S_E,HEPBD_E,SSHCV_E,HEPC_E,HSV_E,HIV_E,HPVSER_E,HPVSWR_E,UIO_E,SSKL_E,IHG_E,UHG_E,UHM_E,PCBPOL_E,OGTT_E,OPD_E,PERNT_E,CARB_E,UPP_E,PP_E,PSTPOL_E,PHTHTE_E,PHYTO_E,GLU_E,PAH_E,DOXPOL_E,PFC_E,POOLTF_E,UCPREG_E,PSA_E,UPHOPM_E,BIOPRO_E,THYROD_E,TFR_E,SSUSG_E,VIT_B6_E,VOCWB_E,VOCMWB_E,VOC_E
+2007-2008|Questionnaire|前缀混合, 逐条:
+  Questionnaire|ACQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/ACQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/ACQ_E.htm
+  Questionnaire|AQQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/AQQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/AQQ_E.htm
+  Questionnaire|ALQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/ALQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/ALQ_E.htm
+  Questionnaire|AUQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/AUQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/AUQ_E.htm
+  Questionnaire|BPQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/BPQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/BPQ_E.htm
+  Questionnaire|BHQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/BHQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/BHQ_E.htm
+  Questionnaire|CDQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/CDQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/CDQ_E.htm
+  Questionnaire|CBQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/CBQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/CBQ_E.htm
+  Questionnaire|CBQPFA_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/CBQPFA_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/CBQPFA_E.htm
+  Questionnaire|CBQPFC_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/CBQPFC_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/CBQPFC_E.htm
+  Questionnaire|HSQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/HSQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/HSQ_E.htm
+  Questionnaire|DIQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DIQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DIQ_E.htm
+  Questionnaire|DBQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DBQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DBQ_E.htm
+  Questionnaire|DUQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DUQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DUQ_E.htm
+  Questionnaire|ECQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/ECQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/ECQ_E.htm
+  Questionnaire|FSQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/FSQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/FSQ_E.htm
+  Questionnaire|HIQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/HIQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/HIQ_E.htm
+  Questionnaire|HCQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/HCQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/HCQ_E.htm
+  Questionnaire|HUQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/HUQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/HUQ_E.htm
+  Questionnaire|HOQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/HOQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/HOQ_E.htm
+  Questionnaire|IMQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/IMQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/IMQ_E.htm
+  Questionnaire|INQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/INQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/INQ_E.htm
+  Questionnaire|KIQ_U_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/KIQ_U_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/KIQ_U_E.htm
+  Questionnaire|MCQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/MCQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/MCQ_E.htm
+  Questionnaire|DPQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/DPQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/DPQ_E.htm
+  Questionnaire|OCQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/OCQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/OCQ_E.htm
+  Questionnaire|OHQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/OHQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/OHQ_E.htm
+  Questionnaire|OSQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/OSQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/OSQ_E.htm
+  Questionnaire|PUQMEC_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/PUQMEC_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/PUQMEC_E.htm
+  Questionnaire|PAQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/PAQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/PAQ_E.htm
+  Questionnaire|PFQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/PFQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/PFQ_E.htm
+  Questionnaire|RXQ_RX_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/RXQ_RX_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/RXQ_RX_E.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|KIQ_P_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/KIQ_P_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/KIQ_P_E.htm
+  Questionnaire|RHQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/RHQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/RHQ_E.htm
+  Questionnaire|RDQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/RDQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/RDQ_E.htm
+  Questionnaire|SXQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/SXQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/SXQ_E.htm
+  Questionnaire|SLQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/SLQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/SLQ_E.htm
+  Questionnaire|SMQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/SMQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/SMQ_E.htm
+  Questionnaire|SMQFAM_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/SMQFAM_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/SMQFAM_E.htm
+  Questionnaire|SMQRTU_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/SMQRTU_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/SMQRTU_E.htm
+  Questionnaire|SSQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/SSQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/SSQ_E.htm
+  Questionnaire|VIQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/VIQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/VIQ_E.htm
+  Questionnaire|WHQ_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/WHQ_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/WHQ_E.htm
+  Questionnaire|WHQMEC_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/WHQMEC_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/WHQMEC_E.htm
+2009-2010|Demographics|prefix=/Nchs/Data/Nhanes/Public/2009/DataFiles(XPT+HTM同目录:是)|DEMO_F
+2009-2010|Dietary|前缀混合, 逐条:
+  Dietary|DR1IFF_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DR1IFF_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DR1IFF_F.htm
+  Dietary|DR2IFF_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DR2IFF_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DR2IFF_F.htm
+  Dietary|DR1TOT_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DR1TOT_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DR1TOT_F.htm
+  Dietary|DR2TOT_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DR2TOT_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DR2TOT_F.htm
+  Dietary|DRXFCD_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DRXFCD_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DRXFCD_F.htm
+  Dietary|DRXMCD_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DRXMCD_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DRXMCD_F.htm
+  Dietary|DTQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DTQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DTQ_F.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|DS1IDS_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DS1IDS_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DS1IDS_F.htm
+  Dietary|DS2IDS_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DS2IDS_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DS2IDS_F.htm
+  Dietary|DS1TOT_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DS1TOT_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DS1TOT_F.htm
+  Dietary|DS2TOT_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DS2TOT_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DS2TOT_F.htm
+  Dietary|DSQIDS_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DSQIDS_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DSQIDS_F.htm
+  Dietary|DSQTOT_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DSQTOT_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DSQTOT_F.htm
+2009-2010|Examination|前缀混合, 逐条:
+  Examination|ARX_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/ARX_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/ARX_F.htm
+  Examination|AUX_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/AUX_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/AUX_F.htm
+  Examination|AUXAR_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/AUXAR_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/AUXAR_F.htm
+  Examination|AUXTYM_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/AUXTYM_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/AUXTYM_F.htm
+  Examination|BPX_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/BPX_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/BPX_F.htm
+  Examination|BMX_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/BMX_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/BMX_F.htm
+  Examination|DXXFEM_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DXXFEM_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DXXFEM_F.htm
+  Examination|DXXSPN_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DXXSPN_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DXXSPN_F.htm
+  Examination|ENX_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/ENX_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/ENX_F.htm
+  Examination|FLXCLN_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/FLXCLN_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/FLXCLN_F.htm
+  Examination|OHXDEN_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/OHXDEN_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/OHXDEN_F.htm
+  Examination|OHXPER_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/OHXPER_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/OHXPER_F.htm
+  Examination|OHXREF_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/OHXREF_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/OHXREF_F.htm
+  Examination|SPX_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SPX_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SPX_F.htm
+  Examination|SPXRAW_F||/Nchs/Data/Nhanes/Public/2009/DataFiles/SPXRAW_F.htm
+2009-2010|Laboratory|前缀混合, 逐条:
+  Laboratory|ALB_CR_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/ALB_CR_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/ALB_CR_F.htm
+  Laboratory|APOB_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/APOB_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/APOB_F.htm
+  Laboratory|UAS_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/UAS_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/UAS_F.htm
+  Laboratory|BFRPOL_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/BFRPOL_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/BFRPOL_F.htm
+  Laboratory|PBCD_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PBCD_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PBCD_F.htm
+  Laboratory|CAFE_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/CAFE_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/CAFE_F.htm
+  Laboratory|CHLMDA_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/CHLMDA_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/CHLMDA_F.htm
+  Laboratory|HDL_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HDL_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HDL_F.htm
+  Laboratory|TRIGLY_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/TRIGLY_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/TRIGLY_F.htm
+  Laboratory|TCHOL_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/TCHOL_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/TCHOL_F.htm
+  Laboratory|CBC_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/CBC_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/CBC_F.htm
+  Laboratory|COTNAL_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/COTNAL_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/COTNAL_F.htm
+  Laboratory|CRP_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/CRP_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/CRP_F.htm
+  Laboratory|DEET_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DEET_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DEET_F.htm
+  Laboratory|EPH_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/EPH_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/EPH_F.htm
+  Laboratory|SSEBV_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSEBV_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSEBV_F.htm
+  Laboratory|FASTQX_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/FASTQX_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/FASTQX_F.htm
+  Laboratory|FERTIN_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/FERTIN_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/FERTIN_F.htm
+  Laboratory|FOLATE_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/FOLATE_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/FOLATE_F.htm
+  Laboratory|GHB_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/GHB_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/GHB_F.htm
+  Laboratory|HEPA_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPA_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPA_F.htm
+  Laboratory|HEPB_S_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPB_S_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPB_S_F.htm
+  Laboratory|HEPBD_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPBD_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPBD_F.htm
+  Laboratory|SSHCV_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/SSHCV_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/SSHCV_E.htm
+  Laboratory|HEPC_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPC_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPC_F.htm
+  Laboratory|HEPE_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPE_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HEPE_F.htm
+  Laboratory|HSV_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HSV_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HSV_F.htm
+  Laboratory|HIV_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HIV_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HIV_F.htm
+  Laboratory|HPVSER_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HPVSER_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HPVSER_F.htm
+  Laboratory|ORHPV_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/ORHPV_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/ORHPV_F.htm
+  Laboratory|HPVSWR_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HPVSWR_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HPVSWR_F.htm
+  Laboratory|SSHPV_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSHPV_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSHPV_F.htm
+  Laboratory|UIO_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/UIO_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/UIO_F.htm
+  Laboratory|SSKL_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSKL_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSKL_F.htm
+  Laboratory|MMRV_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/MMRV_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/MMRV_F.htm
+  Laboratory|IHG_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/IHG_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/IHG_F.htm
+  Laboratory|UHG_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/UHG_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/UHG_F.htm
+  Laboratory|UHM_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/UHM_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/UHM_F.htm
+  Laboratory|PCBPOL_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PCBPOL_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PCBPOL_F.htm
+  Laboratory|OGTT_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/OGTT_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/OGTT_F.htm
+  Laboratory|UCOSMO_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/UCOSMO_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/UCOSMO_F.htm
+  Laboratory|PERNT_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PERNT_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PERNT_F.htm
+  Laboratory|PP_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PP_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PP_F.htm
+  Laboratory|PSTPOL_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PSTPOL_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PSTPOL_F.htm
+  Laboratory|PHTHTE_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PHTHTE_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PHTHTE_F.htm
+  Laboratory|PHYTO_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PHYTO_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PHYTO_F.htm
+  Laboratory|GLU_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/GLU_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/GLU_F.htm
+  Laboratory|SSPOLI_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSPOLI_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSPOLI_F.htm
+  Laboratory|PAH_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PAH_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PAH_F.htm
+  Laboratory|DOXPOL_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DOXPOL_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DOXPOL_F.htm
+  Laboratory|PFC_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PFC_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PFC_F.htm
+  Laboratory|POOLTF_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/POOLTF_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/POOLTF_F.htm
+  Laboratory|UCPREG_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/UCPREG_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/UCPREG_F.htm
+  Laboratory|PSA_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PSA_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PSA_F.htm
+  Laboratory|UPHOPM_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/UPHOPM_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/UPHOPM_F.htm
+  Laboratory|BIOPRO_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/BIOPRO_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/BIOPRO_F.htm
+  Laboratory|THYROD_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/THYROD_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/THYROD_F.htm
+  Laboratory|TGEMA_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/TGEMA_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/TGEMA_F.htm
+  Laboratory|SSTOXO_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSTOXO_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SSTOXO_F.htm
+  Laboratory|TFA_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/TFA_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/TFA_F.htm
+  Laboratory|TFR_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/TFR_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/TFR_F.htm
+  Laboratory|UCFLOW_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/UCFLOW_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/UCFLOW_F.htm
+  Laboratory|VIT_B6_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/VIT_B6_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/VIT_B6_F.htm
+  Laboratory|VOCWB_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/VOCWB_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/VOCWB_F.htm
+  Laboratory|VOCMWB_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/VOCMWB_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/VOCMWB_F.htm
+  Laboratory|VOC_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/VOC_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/VOC_F.htm
+2009-2010|Questionnaire|前缀混合, 逐条:
+  Questionnaire|ACQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/ACQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/ACQ_F.htm
+  Questionnaire|AQQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/AQQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/AQQ_F.htm
+  Questionnaire|ALQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/ALQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/ALQ_F.htm
+  Questionnaire|ALQY_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/ALQY_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/ALQY_F.htm
+  Questionnaire|ARQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/ARQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/ARQ_F.htm
+  Questionnaire|AUQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/AUQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/AUQ_F.htm
+  Questionnaire|BPQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/BPQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/BPQ_F.htm
+  Questionnaire|BHQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/BHQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/BHQ_F.htm
+  Questionnaire|CDQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/CDQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/CDQ_F.htm
+  Questionnaire|CBQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/CBQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/CBQ_F.htm
+  Questionnaire|CBQPFA_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/CBQPFA_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/CBQPFA_F.htm
+  Questionnaire|CBQPFC_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/CBQPFC_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/CBQPFC_F.htm
+  Questionnaire|HSQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HSQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HSQ_F.htm
+  Questionnaire|DEQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DEQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DEQ_F.htm
+  Questionnaire|DIQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DIQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DIQ_F.htm
+  Questionnaire|DBQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DBQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DBQ_F.htm
+  Questionnaire|DUQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DUQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DUQ_F.htm
+  Questionnaire|ECQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/ECQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/ECQ_F.htm
+  Questionnaire|FSQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/FSQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/FSQ_F.htm
+  Questionnaire|HIQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HIQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HIQ_F.htm
+  Questionnaire|HCQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HCQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HCQ_F.htm
+  Questionnaire|HUQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HUQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HUQ_F.htm
+  Questionnaire|HOQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/HOQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/HOQ_F.htm
+  Questionnaire|IMQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/IMQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/IMQ_F.htm
+  Questionnaire|INQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/INQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/INQ_F.htm
+  Questionnaire|KIQ_U_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/KIQ_U_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/KIQ_U_F.htm
+  Questionnaire|MCQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/MCQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/MCQ_F.htm
+  Questionnaire|DPQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/DPQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/DPQ_F.htm
+  Questionnaire|OCQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/OCQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/OCQ_F.htm
+  Questionnaire|OHQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/OHQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/OHQ_F.htm
+  Questionnaire|OSQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/OSQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/OSQ_F.htm
+  Questionnaire|PUQMEC_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PUQMEC_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PUQMEC_F.htm
+  Questionnaire|PAQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PAQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PAQ_F.htm
+  Questionnaire|PFQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/PFQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/PFQ_F.htm
+  Questionnaire|RXQ_RX_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/RXQ_RX_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/RXQ_RX_F.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|RHQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/RHQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/RHQ_F.htm
+  Questionnaire|RDQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/RDQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/RDQ_F.htm
+  Questionnaire|SXQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SXQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SXQ_F.htm
+  Questionnaire|SLQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SLQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SLQ_F.htm
+  Questionnaire|SMQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SMQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SMQ_F.htm
+  Questionnaire|SMQFAM_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SMQFAM_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SMQFAM_F.htm
+  Questionnaire|SMQRTU_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/SMQRTU_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/SMQRTU_F.htm
+  Questionnaire|VTQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/VTQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/VTQ_F.htm
+  Questionnaire|WHQ_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/WHQ_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/WHQ_F.htm
+  Questionnaire|WHQMEC_F|/Nchs/Data/Nhanes/Public/2009/DataFiles/WHQMEC_F.xpt|/Nchs/Data/Nhanes/Public/2009/DataFiles/WHQMEC_F.htm
+2011-2012|Demographics|prefix=/Nchs/Data/Nhanes/Public/2011/DataFiles(XPT+HTM同目录:是)|DEMO_G
+2011-2012|Dietary|前缀混合, 逐条:
+  Dietary|DR1IFF_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DR1IFF_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DR1IFF_G.htm
+  Dietary|DR2IFF_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DR2IFF_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DR2IFF_G.htm
+  Dietary|DR1TOT_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DR1TOT_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DR1TOT_G.htm
+  Dietary|DR2TOT_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DR2TOT_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DR2TOT_G.htm
+  Dietary|DRXFCD_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DRXFCD_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DRXFCD_G.htm
+  Dietary|DRXMCD_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DRXMCD_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DRXMCD_G.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|DS1IDS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DS1IDS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DS1IDS_G.htm
+  Dietary|DS2IDS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DS2IDS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DS2IDS_G.htm
+  Dietary|DS1TOT_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DS1TOT_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DS1TOT_G.htm
+  Dietary|DS2TOT_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DS2TOT_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DS2TOT_G.htm
+  Dietary|DSQIDS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DSQIDS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DSQIDS_G.htm
+  Dietary|DSQTOT_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DSQTOT_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DSQTOT_G.htm
+2011-2012|Examination|前缀混合, 逐条:
+  Examination|AUX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/AUX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/AUX_G.htm
+  Examination|AUXAR_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/AUXAR_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/AUXAR_G.htm
+  Examination|AUXTYM_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/AUXTYM_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/AUXTYM_G.htm
+  Examination|BPX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/BPX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/BPX_G.htm
+  Examination|BMX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/BMX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/BMX_G.htm
+  Examination|DXXAG_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DXXAG_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DXXAG_G.htm
+  Examination|DXX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DXX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DXX_G.htm
+  Examination|ENX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/ENX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/ENX_G.htm
+  Examination|FLXCLN_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/FLXCLN_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/FLXCLN_G.htm
+  Examination|MGX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/MGX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/MGX_G.htm
+  Examination|OHXDEN_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/OHXDEN_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/OHXDEN_G.htm
+  Examination|OHXPER_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/OHXPER_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/OHXPER_G.htm
+  Examination|OHXREF_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/OHXREF_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/OHXREF_G.htm
+  Examination|PAXLUX_G||/Nchs/Data/Nhanes/Public/2011/DataFiles/PAXLUX_G.htm
+  Examination|PAXDAY_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAXDAY_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAXDAY_G.htm
+  Examination|PAXHD_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAXHD_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAXHD_G.htm
+  Examination|PAXHR_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAXHR_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAXHR_G.htm
+  Examination|PAXMIN_G||/Nchs/Data/Nhanes/Public/2011/DataFiles/PAXMIN_G.htm
+  Examination|PAX80_G||/Nchs/Data/Nhanes/Public/2011/DataFiles/PAX80_G.htm
+  Examination|SPX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SPX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SPX_G.htm
+  Examination|SPXRAW_G||/Nchs/Data/Nhanes/Public/2011/DataFiles/SPXRAW_G.htm
+  Examination|TBX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/TBX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/TBX_G.htm
+2011-2012|Laboratory|前缀混合, 逐条:
+  Laboratory|ALB_CR_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/ALB_CR_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/ALB_CR_G.htm
+  Laboratory|SSTOCA_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSTOCA_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSTOCA_G.htm
+  Laboratory|APOB_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/APOB_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/APOB_G.htm
+  Laboratory|UAS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UAS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UAS_G.htm
+  Laboratory|UASS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UASS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UASS_G.htm
+  Laboratory|SSDFS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSDFS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSDFS_G.htm
+  Laboratory|SSANA2_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSANA2_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSANA2_G.htm
+  Laboratory|BFRPOL_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/BFRPOL_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/BFRPOL_G.htm
+  Laboratory|PBCD_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PBCD_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PBCD_G.htm
+  Laboratory|CAFE_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CAFE_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CAFE_G.htm
+  Laboratory|CHLMDA_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CHLMDA_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CHLMDA_G.htm
+  Laboratory|HDL_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HDL_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HDL_G.htm
+  Laboratory|TRIGLY_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/TRIGLY_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/TRIGLY_G.htm
+  Laboratory|TCHOL_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/TCHOL_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/TCHOL_G.htm
+  Laboratory|CBC_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CBC_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CBC_G.htm
+  Laboratory|CUSEZN_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CUSEZN_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CUSEZN_G.htm
+  Laboratory|COTNAL_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/COTNAL_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/COTNAL_G.htm
+  Laboratory|CMV_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CMV_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CMV_G.htm
+  Laboratory|DEET_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DEET_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DEET_G.htm
+  Laboratory|EPH_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/EPH_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/EPH_G.htm
+  Laboratory|FASTQX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/FASTQX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/FASTQX_G.htm
+  Laboratory|FAS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/FAS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/FAS_G.htm
+  Laboratory|SSFR_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSFR_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSFR_G.htm
+  Laboratory|FOLATE_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/FOLATE_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/FOLATE_G.htm
+  Laboratory|FOLFMS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/FOLFMS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/FOLFMS_G.htm
+  Laboratory|GHB_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/GHB_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/GHB_G.htm
+  Laboratory|HEPA_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPA_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPA_G.htm
+  Laboratory|HEPB_S_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPB_S_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPB_S_G.htm
+  Laboratory|HEPBD_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPBD_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPBD_G.htm
+  Laboratory|SSHCV_E|/Nchs/Data/Nhanes/Public/2007/DataFiles/SSHCV_E.xpt|/Nchs/Data/Nhanes/Public/2007/DataFiles/SSHCV_E.htm
+  Laboratory|HEPC_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPC_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPC_G.htm
+  Laboratory|HEPE_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPE_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HEPE_G.htm
+  Laboratory|HSV_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HSV_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HSV_G.htm
+  Laboratory|HIV_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HIV_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HIV_G.htm
+  Laboratory|SSHOLO_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSHOLO_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSHOLO_G.htm
+  Laboratory|ORHPV_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/ORHPV_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/ORHPV_G.htm
+  Laboratory|HPVSWR_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HPVSWR_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HPVSWR_G.htm
+  Laboratory|UIO_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UIO_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UIO_G.htm
+  Laboratory|SSKL_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSKL_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSKL_G.htm
+  Laboratory|UHG_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UHG_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UHG_G.htm
+  Laboratory|IHGEM_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/IHGEM_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/IHGEM_G.htm
+  Laboratory|UHM_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UHM_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UHM_G.htm
+  Laboratory|UHMS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UHMS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UHMS_G.htm
+  Laboratory|MMA_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/MMA_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/MMA_G.htm
+  Laboratory|PCBPOL_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PCBPOL_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PCBPOL_G.htm
+  Laboratory|OGTT_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/OGTT_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/OGTT_G.htm
+  Laboratory|OPD_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/OPD_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/OPD_G.htm
+  Laboratory|UCOSMO_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UCOSMO_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UCOSMO_G.htm
+  Laboratory|PERNT_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PERNT_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PERNT_G.htm
+  Laboratory|PERNTS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PERNTS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PERNTS_G.htm
+  Laboratory|PP_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PP_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PP_G.htm
+  Laboratory|PSTPOL_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PSTPOL_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PSTPOL_G.htm
+  Laboratory|PHTHTE_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PHTHTE_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PHTHTE_G.htm
+  Laboratory|GLU_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/GLU_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/GLU_G.htm
+  Laboratory|PAH_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAH_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAH_G.htm
+  Laboratory|PAHS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAHS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAHS_G.htm
+  Laboratory|DOXPOL_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DOXPOL_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DOXPOL_G.htm
+  Laboratory|PFC_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PFC_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PFC_G.htm
+  Laboratory|POOLTF_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/POOLTF_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/POOLTF_G.htm
+  Laboratory|UCPREG_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UCPREG_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UCPREG_G.htm
+  Laboratory|UPHOPM_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UPHOPM_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UPHOPM_G.htm
+  Laboratory|BIOPRO_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/BIOPRO_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/BIOPRO_G.htm
+  Laboratory|THYROD_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/THYROD_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/THYROD_G.htm
+  Laboratory|TGEMA_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/TGEMA_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/TGEMA_G.htm
+  Laboratory|TST_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/TST_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/TST_G.htm
+  Laboratory|SSTOXO_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSTOXO_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SSTOXO_G.htm
+  Laboratory|TB_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/TB_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/TB_G.htm
+  Laboratory|UCFLOW_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UCFLOW_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UCFLOW_G.htm
+  Laboratory|VITB12_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/VITB12_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/VITB12_G.htm
+  Laboratory|VID_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/VID_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/VID_G.htm
+  Laboratory|UVOC_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UVOC_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UVOC_G.htm
+  Laboratory|UVOCS_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/UVOCS_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/UVOCS_G.htm
+  Laboratory|VOCWB_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/VOCWB_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/VOCWB_G.htm
+  Laboratory|VOCMWB_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/VOCMWB_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/VOCMWB_G.htm
+2011-2012|Questionnaire|前缀混合, 逐条:
+  Questionnaire|ACQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/ACQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/ACQ_G.htm
+  Questionnaire|ALQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/ALQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/ALQ_G.htm
+  Questionnaire|AUQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/AUQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/AUQ_G.htm
+  Questionnaire|BPQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/BPQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/BPQ_G.htm
+  Questionnaire|CDQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CDQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CDQ_G.htm
+  Questionnaire|CFQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CFQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CFQ_G.htm
+  Questionnaire|CBQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CBQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CBQ_G.htm
+  Questionnaire|CKQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CKQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CKQ_G.htm
+  Questionnaire|HSQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HSQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HSQ_G.htm
+  Questionnaire|DEQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DEQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DEQ_G.htm
+  Questionnaire|DIQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DIQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DIQ_G.htm
+  Questionnaire|DBQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DBQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DBQ_G.htm
+  Questionnaire|DUQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DUQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DUQ_G.htm
+  Questionnaire|ECQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/ECQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/ECQ_G.htm
+  Questionnaire|FSQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/FSQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/FSQ_G.htm
+  Questionnaire|HIQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HIQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HIQ_G.htm
+  Questionnaire|HCQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HCQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HCQ_G.htm
+  Questionnaire|HUQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HUQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HUQ_G.htm
+  Questionnaire|HOQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/HOQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/HOQ_G.htm
+  Questionnaire|IMQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/IMQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/IMQ_G.htm
+  Questionnaire|INQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/INQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/INQ_G.htm
+  Questionnaire|KIQ_U_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/KIQ_U_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/KIQ_U_G.htm
+  Questionnaire|MCQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/MCQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/MCQ_G.htm
+  Questionnaire|DPQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/DPQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/DPQ_G.htm
+  Questionnaire|OCQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/OCQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/OCQ_G.htm
+  Questionnaire|OHQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/OHQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/OHQ_G.htm
+  Questionnaire|PUQMEC_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PUQMEC_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PUQMEC_G.htm
+  Questionnaire|PAQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PAQ_G.htm
+  Questionnaire|PFQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/PFQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/PFQ_G.htm
+  Questionnaire|RXQ_RX_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/RXQ_RX_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/RXQ_RX_G.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|RXQASA_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/RXQASA_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/RXQASA_G.htm
+  Questionnaire|RHQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/RHQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/RHQ_G.htm
+  Questionnaire|RDQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/RDQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/RDQ_G.htm
+  Questionnaire|SXQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SXQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SXQ_G.htm
+  Questionnaire|SLQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SLQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SLQ_G.htm
+  Questionnaire|SMQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SMQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SMQ_G.htm
+  Questionnaire|SMQFAM_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SMQFAM_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SMQFAM_G.htm
+  Questionnaire|SMQRTU_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/SMQRTU_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/SMQRTU_G.htm
+  Questionnaire|CSQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/CSQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/CSQ_G.htm
+  Questionnaire|TBQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/TBQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/TBQ_G.htm
+  Questionnaire|VTQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/VTQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/VTQ_G.htm
+  Questionnaire|WHQ_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/WHQ_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/WHQ_G.htm
+  Questionnaire|WHQMEC_G|/Nchs/Data/Nhanes/Public/2011/DataFiles/WHQMEC_G.xpt|/Nchs/Data/Nhanes/Public/2011/DataFiles/WHQMEC_G.htm
+2013-2014|Demographics|prefix=/Nchs/Data/Nhanes/Public/2013/DataFiles(XPT+HTM同目录:是)|DEMO_H
+2013-2014|Dietary|前缀混合, 逐条:
+  Dietary|DR1IFF_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DR1IFF_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DR1IFF_H.htm
+  Dietary|DR2IFF_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DR2IFF_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DR2IFF_H.htm
+  Dietary|DR1TOT_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DR1TOT_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DR1TOT_H.htm
+  Dietary|DR2TOT_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DR2TOT_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DR2TOT_H.htm
+  Dietary|DRXFCD_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DRXFCD_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DRXFCD_H.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|DS1IDS_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DS1IDS_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DS1IDS_H.htm
+  Dietary|DS2IDS_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DS2IDS_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DS2IDS_H.htm
+  Dietary|DS1TOT_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DS1TOT_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DS1TOT_H.htm
+  Dietary|DS2TOT_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DS2TOT_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DS2TOT_H.htm
+  Dietary|DSQIDS_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DSQIDS_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DSQIDS_H.htm
+  Dietary|DSQTOT_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DSQTOT_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DSQTOT_H.htm
+2013-2014|Examination|前缀混合, 逐条:
+  Examination|BPX_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/BPX_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/BPX_H.htm
+  Examination|BMX_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/BMX_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/BMX_H.htm
+  Examination|DXXAAC_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXAAC_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXAAC_H.htm
+  Examination|DXXAG_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXAG_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXAG_H.htm
+  Examination|DXXFEM_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXFEM_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXFEM_H.htm
+  Examination|DXXFRX_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXFRX_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXFRX_H.htm
+  Examination|DXXL1_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXL1_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXL1_H.htm
+  Examination|DXXL2_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXL2_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXL2_H.htm
+  Examination|DXXL3_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXL3_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXL3_H.htm
+  Examination|DXXL4_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXL4_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXL4_H.htm
+  Examination|DXXSPN_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXSPN_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXSPN_H.htm
+  Examination|DXXT10_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT10_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT10_H.htm
+  Examination|DXXT11_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT11_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT11_H.htm
+  Examination|DXXT12_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT12_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT12_H.htm
+  Examination|DXXT4_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT4_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT4_H.htm
+  Examination|DXXT5_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT5_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT5_H.htm
+  Examination|DXXT6_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT6_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT6_H.htm
+  Examination|DXXT7_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT7_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT7_H.htm
+  Examination|DXXT8_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT8_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT8_H.htm
+  Examination|DXXT9_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT9_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXT9_H.htm
+  Examination|DXXVFA_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXVFA_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXXVFA_H.htm
+  Examination|DXX_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXX_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DXX_H.htm
+  Examination|FLXCLN_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/FLXCLN_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/FLXCLN_H.htm
+  Examination|MGX_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/MGX_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/MGX_H.htm
+  Examination|OHXDEN_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/OHXDEN_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/OHXDEN_H.htm
+  Examination|OHXPER_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/OHXPER_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/OHXPER_H.htm
+  Examination|OHXREF_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/OHXREF_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/OHXREF_H.htm
+  Examination|PAXLUX_H||/Nchs/Data/Nhanes/Public/2013/DataFiles/PAXLUX_H.htm
+  Examination|PAXDAY_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/PAXDAY_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/PAXDAY_H.htm
+  Examination|PAXHD_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/PAXHD_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/PAXHD_H.htm
+  Examination|PAXHR_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/PAXHR_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/PAXHR_H.htm
+  Examination|PAXMIN_H||/Nchs/Data/Nhanes/Public/2013/DataFiles/PAXMIN_H.htm
+  Examination|PAX80_H||/Nchs/Data/Nhanes/Public/2013/DataFiles/PAX80_H.htm
+  Examination|CSX_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/CSX_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/CSX_H.htm
+2013-2014|Laboratory|prefix=/Nchs/Data/Nhanes/Public/2013/DataFiles(XPT+HTM同目录:是)|AMDGYD_H,AMDGDS_H,ALB_CR_H,ALD_H,ALDS_H,SSTOCA_H,APOB_H,AA_H,AAS_H,UTAS_H,UTASS_H,UAS_H,UASS_H,BFRPOL_H,CAFE_H,CHLMDA_H,SSCT_H,HDL_H,TRIGLY_H,TCHOL_H,CBC_H,CUSEZN_H,COT_H,UCOT_H,UCOTS_H,DEET_H,ETHOX_H,ETHOXS_H,FASTQX_H,FAS_H,SSFLRT_H,FLDEP_H,FLDEW_H,FOLATE_H,FOLFMS_H,FORMAL_H,FORMAS_H,GHB_H,SSGLYP_H,HEPA_H,HEPBD_H,HEPB_S_H,SSHEPC_H,HEPC_H,HEPE_H,HSV_H,HCAA_H,HCAAS_H,HIV_H,ORHPV_H,HPVSWR_H,HPVP_H,INS_H,UIO_H,SSKL_H,PBCD_H,UHG_H,IHGEM_H,UM_H,UMS_H,MMA_H,PCBPOL_H,OGTT_H,PERNT_H,PERNTS_H,SSPFSU_H,SSPFAS_H,PFAS_H,SSPFAC_H,EPHPP_H,PSTPOL_H,PHTHTE_H,SSPHTE_H,GLU_H,DOXPOL_H,PAH_H,POOLTF_H,UCPREG_H,UPHOPM_H,SSSNFL_H,TST_H,BIOPRO_H,SSTERP_H,TGEMA_H,TSNA_H,SSTOXO_H,TRICH_H,UCFLOW_H,VITB12_H,VID_H,VNA_H,VNAS_H,UVOC_H,UVOCS_H,VOCWBS_H,VOCWB_H
+2013-2014|Questionnaire|前缀混合, 逐条:
+  Questionnaire|ACQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/ACQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/ACQ_H.htm
+  Questionnaire|ALQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/ALQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/ALQ_H.htm
+  Questionnaire|BPQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/BPQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/BPQ_H.htm
+  Questionnaire|CDQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/CDQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/CDQ_H.htm
+  Questionnaire|CFQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/CFQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/CFQ_H.htm
+  Questionnaire|CBQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/CBQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/CBQ_H.htm
+  Questionnaire|CKQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/CKQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/CKQ_H.htm
+  Questionnaire|HSQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/HSQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/HSQ_H.htm
+  Questionnaire|DEQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DEQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DEQ_H.htm
+  Questionnaire|DIQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DIQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DIQ_H.htm
+  Questionnaire|DBQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DBQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DBQ_H.htm
+  Questionnaire|DLQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DLQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DLQ_H.htm
+  Questionnaire|DUQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DUQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DUQ_H.htm
+  Questionnaire|ECQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/ECQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/ECQ_H.htm
+  Questionnaire|FSQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/FSQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/FSQ_H.htm
+  Questionnaire|HIQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/HIQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/HIQ_H.htm
+  Questionnaire|HEQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/HEQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/HEQ_H.htm
+  Questionnaire|HUQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/HUQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/HUQ_H.htm
+  Questionnaire|HOQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/HOQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/HOQ_H.htm
+  Questionnaire|IMQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/IMQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/IMQ_H.htm
+  Questionnaire|INQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/INQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/INQ_H.htm
+  Questionnaire|KIQ_U_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/KIQ_U_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/KIQ_U_H.htm
+  Questionnaire|MCQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/MCQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/MCQ_H.htm
+  Questionnaire|DPQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/DPQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/DPQ_H.htm
+  Questionnaire|OCQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/OCQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/OCQ_H.htm
+  Questionnaire|OHQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/OHQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/OHQ_H.htm
+  Questionnaire|OSQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/OSQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/OSQ_H.htm
+  Questionnaire|PUQMEC_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/PUQMEC_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/PUQMEC_H.htm
+  Questionnaire|PAQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/PAQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/PAQ_H.htm
+  Questionnaire|PFQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/PFQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/PFQ_H.htm
+  Questionnaire|RXQ_RX_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/RXQ_RX_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/RXQ_RX_H.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|RXQASA_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/RXQASA_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/RXQASA_H.htm
+  Questionnaire|RHQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/RHQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/RHQ_H.htm
+  Questionnaire|SXQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/SXQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/SXQ_H.htm
+  Questionnaire|SLQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/SLQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/SLQ_H.htm
+  Questionnaire|SMQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/SMQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/SMQ_H.htm
+  Questionnaire|SMQFAM_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/SMQFAM_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/SMQFAM_H.htm
+  Questionnaire|SMQRTU_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/SMQRTU_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/SMQRTU_H.htm
+  Questionnaire|SMQSHS_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/SMQSHS_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/SMQSHS_H.htm
+  Questionnaire|CSQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/CSQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/CSQ_H.htm
+  Questionnaire|VTQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/VTQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/VTQ_H.htm
+  Questionnaire|WHQ_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/WHQ_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/WHQ_H.htm
+  Questionnaire|WHQMEC_H|/Nchs/Data/Nhanes/Public/2013/DataFiles/WHQMEC_H.xpt|/Nchs/Data/Nhanes/Public/2013/DataFiles/WHQMEC_H.htm
+2015-2016|Demographics|prefix=/Nchs/Data/Nhanes/Public/2015/DataFiles(XPT+HTM同目录:是)|DEMO_I
+2015-2016|Dietary|前缀混合, 逐条:
+  Dietary|DR1IFF_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DR1IFF_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DR1IFF_I.htm
+  Dietary|DR2IFF_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DR2IFF_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DR2IFF_I.htm
+  Dietary|DR1TOT_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DR1TOT_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DR1TOT_I.htm
+  Dietary|DR2TOT_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DR2TOT_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DR2TOT_I.htm
+  Dietary|DRXFCD_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DRXFCD_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DRXFCD_I.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|DS1IDS_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DS1IDS_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DS1IDS_I.htm
+  Dietary|DS2IDS_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DS2IDS_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DS2IDS_I.htm
+  Dietary|DS1TOT_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DS1TOT_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DS1TOT_I.htm
+  Dietary|DS2TOT_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DS2TOT_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DS2TOT_I.htm
+  Dietary|DSQIDS_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DSQIDS_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DSQIDS_I.htm
+  Dietary|DSQTOT_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DSQTOT_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DSQTOT_I.htm
+2015-2016|Examination|prefix=/Nchs/Data/Nhanes/Public/2015/DataFiles(XPT+HTM同目录:是)|AUX_I,AUXAR_I,AUXTYM_I,AUXWBR_I,BPX_I,BMX_I,DXXAG_I,DXX_I,FLXCLN_I,OHXDEN_I,OHXREF_I
+2015-2016|Laboratory|prefix=/Nchs/Data/Nhanes/Public/2015/DataFiles(XPT+HTM同目录:是)|AMDGYD_I,ALB_CR_I,SSAGP_I,APOB_I,UADM_I,UTAS_I,UTASS_I,BFRPOL_I,CHLMDA_I,SSCT_I,SSCLTY_I,HDL_I,TRIGLY_I,TCHOL_I,CRCO_I,CBC_I,CUSEZN_I,COT_I,UCOT_I,UCOTS_I,DEET_I,SSDEET_I,ETHOX_I,FASTQX_I,FERTIN_I,SSFR_I,FLDEP_I,UFLDE_I,FLDEW_I,FOLATE_I,FOLFMS_I,FORMAL_I,GHB_I,SSGLYP_I,HEPA_I,HEPBD_I,HEPB_S_I,HEPC_I,HEPE_I,HSV_I,HSCRP_I,HIV_I,ORHPV_I,HPVP_I,HPVSWC_I,HPVSWR_I,INS_I,UIO_I,SSKL_I,PBCD_I,UHG_I,IHGEM_I,UM_I,UMS_I,SSMHHT_I,SSNEON_I,PCBPOL_I,OGTT_I,OPD_I,PERNT_I,PERNTS_I,PFAS_I,EPHPP_I,SSPT_I,PSTPOL_I,PHTHTE_I,GLU_I,DOXPOL_I,PAH_I,PAHS_I,POOLTF_I,UCPREG_I,UPHOPM_I,TST_I,UAS_I,UASS_I,BIOPRO_I,TFR_I,TRICH_I,UCFLOW_I,VID_I,UVOC_I,UVOCS_I,VOCWB_I,VOCWBS_I
+2015-2016|Questionnaire|前缀混合, 逐条:
+  Questionnaire|ACQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/ACQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/ACQ_I.htm
+  Questionnaire|ALQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/ALQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/ALQ_I.htm
+  Questionnaire|AUQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/AUQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/AUQ_I.htm
+  Questionnaire|BPQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/BPQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/BPQ_I.htm
+  Questionnaire|CDQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/CDQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/CDQ_I.htm
+  Questionnaire|CBQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/CBQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/CBQ_I.htm
+  Questionnaire|HSQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/HSQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/HSQ_I.htm
+  Questionnaire|DEQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DEQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DEQ_I.htm
+  Questionnaire|DIQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.htm
+  Questionnaire|DBQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DBQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DBQ_I.htm
+  Questionnaire|DLQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DLQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DLQ_I.htm
+  Questionnaire|DUQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DUQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DUQ_I.htm
+  Questionnaire|ECQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/ECQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/ECQ_I.htm
+  Questionnaire|FSQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/FSQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/FSQ_I.htm
+  Questionnaire|HIQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/HIQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/HIQ_I.htm
+  Questionnaire|HEQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/HEQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/HEQ_I.htm
+  Questionnaire|HUQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/HUQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/HUQ_I.htm
+  Questionnaire|HOQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/HOQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/HOQ_I.htm
+  Questionnaire|IMQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/IMQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/IMQ_I.htm
+  Questionnaire|INQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/INQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/INQ_I.htm
+  Questionnaire|KIQ_U_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/KIQ_U_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/KIQ_U_I.htm
+  Questionnaire|MCQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.htm
+  Questionnaire|DPQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/DPQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/DPQ_I.htm
+  Questionnaire|OCQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/OCQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/OCQ_I.htm
+  Questionnaire|OHQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/OHQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/OHQ_I.htm
+  Questionnaire|PUQMEC_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/PUQMEC_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/PUQMEC_I.htm
+  Questionnaire|PAQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/PAQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/PAQ_I.htm
+  Questionnaire|PFQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/PFQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/PFQ_I.htm
+  Questionnaire|RXQ_RX_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/RXQ_RX_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/RXQ_RX_I.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|RXQASA_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/RXQASA_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/RXQASA_I.htm
+  Questionnaire|RHQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/RHQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/RHQ_I.htm
+  Questionnaire|SXQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/SXQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/SXQ_I.htm
+  Questionnaire|SLQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/SLQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/SLQ_I.htm
+  Questionnaire|SMQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQ_I.htm
+  Questionnaire|SMQFAM_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQFAM_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQFAM_I.htm
+  Questionnaire|SMQRTU_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQRTU_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQRTU_I.htm
+  Questionnaire|SMQSHS_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQSHS_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQSHS_I.htm
+  Questionnaire|VTQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/VTQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/VTQ_I.htm
+  Questionnaire|WHQ_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/WHQ_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/WHQ_I.htm
+  Questionnaire|WHQMEC_I|/Nchs/Data/Nhanes/Public/2015/DataFiles/WHQMEC_I.xpt|/Nchs/Data/Nhanes/Public/2015/DataFiles/WHQMEC_I.htm
+2017-2020|Demographics|prefix=/Nchs/Data/Nhanes/Public/2017/DataFiles(XPT+HTM同目录:是)|P_DEMO
+2017-2020|Dietary|前缀混合, 逐条:
+  Dietary|P_DR1IFF|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DR1IFF.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DR1IFF.htm
+  Dietary|P_DR2IFF|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DR2IFF.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DR2IFF.htm
+  Dietary|P_DR1TOT|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DR1TOT.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DR1TOT.htm
+  Dietary|P_DR2TOT|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DR2TOT.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DR2TOT.htm
+  Dietary|P_DRXFCD|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DRXFCD.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DRXFCD.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|P_DS1IDS|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DS1IDS.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DS1IDS.htm
+  Dietary|P_DS2IDS|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DS2IDS.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DS2IDS.htm
+  Dietary|P_DS1TOT|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DS1TOT.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DS1TOT.htm
+  Dietary|P_DS2TOT|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DS2TOT.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DS2TOT.htm
+  Dietary|P_DSQIDS|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DSQIDS.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DSQIDS.htm
+  Dietary|P_DSQTOT|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DSQTOT.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DSQTOT.htm
+2017-2020|Examination|prefix=/Nchs/Data/Nhanes/Public/2017/DataFiles(XPT+HTM同目录:是)|P_AUX,P_AUXAR,P_AUXTYM,P_AUXWBR,P_BPXO,P_BMX,P_DXXFEM,P_DXXSPN,P_LUX,P_OHXDEN,P_OHXREF
+2017-2020|Laboratory|prefix=/Nchs/Data/Nhanes/Public/2017/DataFiles(XPT+HTM同目录:是)|P_ALB_CR,P_SSAGP,P_UTAS,P_UAS,P_HDL,P_TRIGLY,P_TCHOL,P_UCM,P_CRCO,P_CBC,P_COT,P_CMV,P_SSCMVA,P_SSEBVA,P_ETHOX,P_FASTQX,P_FERTIN,P_FR,P_SSFR,P_FOLATE,P_FOLFMS,P_GHB,P_HEPA,P_HEPB_S,P_HEPBD,P_HEPC,P_HEPE,P_HSCRP,P_IHGEM,P_INS,P_UIO,P_FETIB,P_PBCD,P_SSMMRV,P_UHG,P_UM,P_UNI,P_OPD,P_PERNT,P_PFAS,P_GLU,P_SSPOLI,P_TST,P_BIOPRO,P_TFR,P_UCFLOW,P_UCPREG,P_UVOC,P_UVOC2,P_SSUVCM,P_VOCWB
+2017-2020|Questionnaire|前缀混合, 逐条:
+  Questionnaire|P_ACQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ACQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ACQ.htm
+  Questionnaire|P_ALQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ALQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ALQ.htm
+  Questionnaire|P_AUQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_AUQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_AUQ.htm
+  Questionnaire|P_BPQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_BPQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_BPQ.htm
+  Questionnaire|P_CDQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_CDQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_CDQ.htm
+  Questionnaire|P_CBQPFA|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_CBQPFA.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_CBQPFA.htm
+  Questionnaire|P_CBQPFC|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_CBQPFC.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_CBQPFC.htm
+  Questionnaire|P_HSQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_HSQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_HSQ.htm
+  Questionnaire|P_DEQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEQ.htm
+  Questionnaire|P_DIQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DIQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DIQ.htm
+  Questionnaire|P_DBQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DBQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DBQ.htm
+  Questionnaire|P_ECQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ECQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ECQ.htm
+  Questionnaire|P_FSQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_FSQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_FSQ.htm
+  Questionnaire|P_HIQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_HIQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_HIQ.htm
+  Questionnaire|P_HEQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_HEQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_HEQ.htm
+  Questionnaire|P_HUQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_HUQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_HUQ.htm
+  Questionnaire|P_IMQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_IMQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_IMQ.htm
+  Questionnaire|P_INQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_INQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_INQ.htm
+  Questionnaire|P_KIQ_U|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_KIQ_U.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_KIQ_U.htm
+  Questionnaire|P_MCQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_MCQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_MCQ.htm
+  Questionnaire|P_DPQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DPQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DPQ.htm
+  Questionnaire|P_OCQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_OCQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_OCQ.htm
+  Questionnaire|P_OHQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_OHQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_OHQ.htm
+  Questionnaire|P_OSQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_OSQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_OSQ.htm
+  Questionnaire|P_PUQMEC|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PUQMEC.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PUQMEC.htm
+  Questionnaire|P_PAQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PAQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PAQ.htm
+  Questionnaire|P_PAQY|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PAQY.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PAQY.htm
+  Questionnaire|P_RXQ_RX|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_RXQ_RX.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_RXQ_RX.htm
+  Questionnaire|RXQ_DRUG|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt|/Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.htm
+  Questionnaire|P_RXQASA|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_RXQASA.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_RXQASA.htm
+  Questionnaire|P_RHQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_RHQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_RHQ.htm
+  Questionnaire|P_SLQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SLQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SLQ.htm
+  Questionnaire|P_SMQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQ.htm
+  Questionnaire|P_SMQFAM|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQFAM.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQFAM.htm
+  Questionnaire|P_SMQRTU|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQRTU.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQRTU.htm
+  Questionnaire|P_SMQSHS|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQSHS.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQSHS.htm
+  Questionnaire|P_VTQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_VTQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_VTQ.htm
+  Questionnaire|P_WHQ|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_WHQ.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_WHQ.htm
+  Questionnaire|P_WHQMEC|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_WHQMEC.xpt|/Nchs/Data/Nhanes/Public/2017/DataFiles/P_WHQMEC.htm
+2021-2023|Demographics|prefix=/Nchs/Data/Nhanes/Public/2021/DataFiles(XPT+HTM同目录:是)|DEMO_L
+2021-2023|Dietary|前缀混合, 逐条:
+  Dietary|DR1IFF_L|/Nchs/Data/Nhanes/Public/2021/DataFiles/DR1IFF_L.xpt|/Nchs/Data/Nhanes/Public/2021/DataFiles/DR1IFF_L.htm
+  Dietary|DR2IFF_L|/Nchs/Data/Nhanes/Public/2021/DataFiles/DR2IFF_L.xpt|/Nchs/Data/Nhanes/Public/2021/DataFiles/DR2IFF_L.htm
+  Dietary|DR1TOT_L|/Nchs/Data/Nhanes/Public/2021/DataFiles/DR1TOT_L.xpt|/Nchs/Data/Nhanes/Public/2021/DataFiles/DR1TOT_L.htm
+  Dietary|DR2TOT_L|/Nchs/Data/Nhanes/Public/2021/DataFiles/DR2TOT_L.xpt|/Nchs/Data/Nhanes/Public/2021/DataFiles/DR2TOT_L.htm
+  Dietary|DRXFCD_L|/Nchs/Data/Nhanes/Public/2021/DataFiles/DRXFCD_L.xpt|/Nchs/Data/Nhanes/Public/2021/DataFiles/DRXFCD_L.htm
+  Dietary|DSBI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.htm
+  Dietary|DSII|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.htm
+  Dietary|DSPI|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt|/Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.htm
+  Dietary|DSQIDS_L|/Nchs/Data/Nhanes/Public/2021/DataFiles/DSQIDS_L.xpt|/Nchs/Data/Nhanes/Public/2021/DataFiles/DSQIDS_L.htm
+  Dietary|DSQTOT_L|/Nchs/Data/Nhanes/Public/2021/DataFiles/DSQTOT_L.xpt|/Nchs/Data/Nhanes/Public/2021/DataFiles/DSQTOT_L.htm
+2021-2023|Examination|prefix=/Nchs/Data/Nhanes/Public/2021/DataFiles(XPT+HTM同目录:是)|BAX_L,BPXO_L,BMX_L,LUX_L
+2021-2023|Laboratory|prefix=/Nchs/Data/Nhanes/Public/2021/DataFiles(XPT+HTM同目录:是)|ALB_CR_L,AGP_L,BCHE_L,HDL_L,TRIGLY_L,TCHOL_L,CBC_L,COT_L,FASTQX_L,FAR_L,FERTIN_L,FOLATE_L,FFMR_L,GHB_L,HEPA_L,HEPB_S_L,HEPBD_L,HEPC_L,HEPE_L,HSCRP_L,INS_L,PBCD_L,IHGEM_L,PFAS_L,GLU_L,FOLFMS_L,TST_L,BIOPRO_L,TFR_L,UCPREG_L,VID_L,VOCWB_L
+2021-2023|Questionnaire|prefix=/Nchs/Data/Nhanes/Public/2021/DataFiles(XPT+HTM同目录:是)|AUQ_L,ACQ_L,ALQ_L,BAQ_L,BPQ_L,HSQ_L,DEQ_L,DIQ_L,DBQ_L,ECQ_L,FSQ_L,FNQ_L,HIQ_L,HEQ_L,HUQ_L,HOQ_L,IMQ_L,INQ_L,KIQ_U_L,MCQ_L,DPQ_L,OCQ_L,OHQ_L,PUQMEC_L,PAQ_L,PAQY_L,RXQ_RX_L,RXQASA_L,RHQ_L,SLQ_L,SMQ_L,SMQFAM_L,SMQRTU_L,VTQ_L,WHQ_L
+
+### 3) 异常单列
+[Withdrawn] 11分组未见
+[受限标记] 11分组未见
+[非XPT数据链接 11行, 全为Examination组RAW/FTP/ZIP, 不属S2 XPT范围]
+  2003-2004|Examination|PAXRAW_C|
+  2005-2006|Examination|PAXRAW_D|
+  2007-2008|Examination|SPXRAW_E|
+  2009-2010|Examination|SPXRAW_F|
+  2011-2012|Examination|PAXLUX_G|
+  2011-2012|Examination|PAXMIN_G|7.6 GB
+  2011-2012|Examination|PAX80_G|
+  2011-2012|Examination|SPXRAW_G|
+  2013-2014|Examination|PAXLUX_H|
+  2013-2014|Examination|PAXMIN_H|8.7 GB
+  2013-2014|Examination|PAX80_H|
+[路径变体(存于其他周期目录)] 13个文件码
+  DSBI | /Nchs/Data/Nhanes/Public/1999/DataFiles/DSBI.xpt | 出现于: 2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023
+  DSII | /Nchs/Data/Nhanes/Public/1999/DataFiles/DSII.xpt | 出现于: 2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023
+  DSPI | /Nchs/Data/Nhanes/Public/1999/DataFiles/DSPI.xpt | 出现于: 2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023
+  RXQ_DRUG | /Nchs/Data/Nhanes/Public/1988/DataFiles/RXQ_DRUG.xpt | 出现于: 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020
+  SSANA2_A | /Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA2_A.xpt | 出现于: 2001-2002,2003-2004
+  SSANA_A | /Nchs/Data/Nhanes/Public/1999/DataFiles/SSANA_A.xpt | 出现于: 2001-2002,2003-2004
+  SSBNP_A | /Nchs/Data/Nhanes/Public/1999/DataFiles/SSBNP_A.xpt | 出现于: 2001-2002,2003-2004
+  SSCARD_A | /Nchs/Data/Nhanes/Public/1999/DataFiles/SSCARD_A.xpt | 出现于: 2001-2002,2003-2004
+  SSCMVG_A | /Nchs/Data/Nhanes/Public/1999/DataFiles/SSCMVG_A.xpt | 出现于: 2001-2002,2003-2004
+  SSDFS_A | /Nchs/Data/Nhanes/Public/1999/DataFiles/SSDFS_A.xpt | 出现于: 2001-2002,2003-2004
+  SSHCV_E | /Nchs/Data/Nhanes/Public/2007/DataFiles/SSHCV_E.xpt | 出现于: 2009-2010,2011-2012
+  SSTROP_A | /Nchs/Data/Nhanes/Public/1999/DataFiles/SSTROP_A.xpt | 出现于: 2001-2002,2003-2004
+  SSUCSH_A | /Nchs/Data/Nhanes/Public/1999/DataFiles/SSUCSH_A.xpt | 出现于: 2001-2002,2003-2004
+[HTML缺失] 11分组未见
+
+### 4) 与既有133清单交集(建议首次纳入分组)
+共4个文件码在既有133清单中亦出现:
+  DSBI | 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023 | 首纳: 1999-2000
+  DSII | 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023 | 首纳: 1999-2000
+  DSPI | 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023 | 首纳: 1999-2000
+  RXQ_DRUG | 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020 | 首纳: 1999-2000
+
+### 5) 每分组XPT页面大小合计(官方页面记录, 未下载实测)
+1999-2000|0MB
+2001-2002|0MB
+2003-2004|0MB
+2005-2006|0MB
+2007-2008|0MB
+2009-2010|0MB
+2011-2012|0MB
+2013-2014|0MB
+2015-2016|0MB
+2017-2020|0MB
+2021-2023|0MB
+
+注: WHQ_J样式非问题(该文件不在11分组中, 属2017-2020 P_或_J). 11分组合计1538对; 2011-2012/2013-2014各有1个GB级PAXMIN文件, 单文件超7GB, 如需下载实盘需特别确认容量。完整196KB版可随时索取(t1_report.txt已存本地). 抓取时间戳55条+完整196KB清单文本在.t1_report.txt可读取。

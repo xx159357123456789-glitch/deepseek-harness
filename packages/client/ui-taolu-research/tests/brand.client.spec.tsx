@@ -22,7 +22,7 @@ import { BRAND_PRIORITY } from '../src/client/Brand.tsx'
 import { provideEntryDependencies } from './entry-dependencies.client.ts'
 
 const HERO_SEAT = 'conversation.hero.brand.mark'
-const PRODUCT_NAME = 'Taolu'
+const PRODUCT_NAME = 'SQTL'
 
 /**
  * Every brand cell's entry list, in seat order.
@@ -71,6 +71,7 @@ async function bench(options: { locale?: 'zh' | 'en'; incumbent?: boolean; late?
       ctx.slots.installLocale(locale)
       ctx.provide('sidebarRightTabs', { register: (_definition: SidebarRightTabDefinition) => () => {} } as never)
       ctx.provide('sidebarRight', { openTab: () => {} } as never)
+      ctx.provide('layout', { selectPanel: () => {} } as never)
       provideEntryDependencies(ctx)
     },
   })

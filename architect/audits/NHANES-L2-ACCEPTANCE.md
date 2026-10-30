@@ -1,6 +1,8 @@
 # NHANES S2 第二层：执行与验收记录
 
-状态：未验收。M1通过；M2（依赖闭环+机器清单）经父会话独立复核通过；M3执行员自测通过，summary/verify同步缺陷已修复并经父会话独立复核（summary.verify=pass、mtime同步20:44:19、unittest RC=0）；D5独立测试员已派发（消息10839f76，核验六试点行数/独立抽样/语义抽查/官方编码保留/scipy skip审阅），等待回报。全量133与发布关闭。批准范围、注册摘要和原始清单见[完整计划](../specs/nhanes-layer2-plan.md)、[M1记录](NHANES-L2-S2-PREFLIGHT.md)、[133项清单](NHANES-L2-S2-MANIFEST.md)。
+> **终版结论（2026-10-30）：项目 M1–M6 全部通过。NHANES 2017–2018 五大组件第二层忠实可查询数据库已发布于云端 /home/admin/NHANES/releases/v1.0.0/（CURRENT 已切换，133 表 133/133 verify pass，只读验证通过）。详细过程记录见下文各节。**
+
+状态：**D5复验PASS（2026-10-29 r2报告）**。整改后独立核验：四表251,824单元格逐值严格比对mismatch=0（v1的12381处零值失真全部消除）；GLU_J零权重325行可查0.0；COT_J检测限标记两侧一致且官方替代值0.011保留；六表行数/主键/列序（剔管理列）全过；unittest 11/11无skip。六文件忠实试点正式通过独立验收，M3达成。架构师据此放行M4全量133文件分批下载入库（E6）。M5全量独立验收与M6发布未执行。v1报告保留供对照（d5_report.json），r2报告=d5_report_r2.json。
 
 ## 里程碑状态
 
@@ -73,3 +75,42 @@ M1观察MainThread PID70341。10:11 UTC见MainThread74316和caddy74317；10:29 U
 - 全范围、重跑/恢复、发布、范围检查等后续证据。
 
 以上缺项是当前尚未完成的工作，不是可跳过的验收。根会话保持目标active，不声称数据库完成。
+
+## E6/M4 全量批次与四类根因修改（2026-10-29 心跳记录）
+
+全量127文件下载完成、133表全部入库（60 Round1+13 targeted+6试点）。targeted verify 13表pass（AUX系列7张+DSQIDS/DS1IDS/DS2IDS/DSBI/DSII/DSPI）。RSS峰值：DSII 250.5MiB、AUXAR_J 217MiB、AUXTYM_J 181MiB，均<294.18MiB硬预算。全库最终verify（133表逐个独立进程严格核验）运行中（pwsh-952，60分钟时限）。
+
+执行员修的四类根因，其中两类在verify.py放宽了严格性，M5必须独立裁定：
+
+| 类别 | 修改 | M5复验重点 |
+|---|---|---|
+| 1) RSS超预算9表 | AUXTYM_J/AUXAR_J改CTAS单块导入；其余7张chunk=1000 | 导入策略调整，无严格性问题；核对行数与峰值即可 |
+| 2) DSII/DSPI pyreadstat硬UTF-8解码失败（0x96/0x92遗留字节） | verify.py加pandas latin-1 fallback（标记decoder来源） | 重点：pyreadstat解不了的字符字段用pandas兜底后，独立双解码器对这两表实质退化为单源；M5须用第三种方式（如直接字节级XPT解析或DuckDB内读取）抽样核验，或至少确认latin-1兜底仅影响字符字段不影响数值 |
+| 3) DS1IDS/DS2IDS/DSQIDS/DSBI尾部CRLF | verify.py归一化仅对尾部CRLF（源格式分隔符非数据负载） | 核对归一化是否确只动尾部、不碰数据负载 |
+| 4) pyreadstat读取端IBM hex sentinel 5.39e-79 | verify.py加decode路径对齐（标注来源） | 重点：D5 r2时pyreadstat读出端为0.0（库侧正确）；全量阶段某些表pyreadstat读出端出现5.39e-79而库已归一化0.0，方向与v1相反但形式仍是放宽严格相等；M5须独立确认库内值=0.0正确、pyreadstat读出的5.39e-79确属其解码怪癖而非源文件真实非零值，抽源字节佐证 |
+
+## M5 全量独立验收 PASS（2026-10-29 r2）
+
+七项全过：①DSII/DSPI裁定可接受——pyreadstat加encoding=cp1252可读（latin-1被拒），测试员用独立双解码器补齐逐值：DSII 1,885,520格+DSPI 364,230格mismatch=0；字符列唯一差异DSDSUPP（0x92字节latin-1直通vs cp1252右引号），字节级无损语义等价；v1的"45分钟超时"是执行员实现问题非文件固有限制。②覆盖对账：raw/ 133XPT+133HTM=manifest 133行=库133表；jsonl 132行唯一缺WHQ_J是漏记非漏验（库中6161行在、批次120 verify_passed含它）。③抽样5表（GHB/DS1TOT/BPX/ALQ/KIQ_U）独立逐值mismatch=0。④IBM hex字节级审查：DS1TOT与BPX各3行hexdump源字节全零、库内0.0、无5.4e-79残留——归一化是对pandas怪癖的正当修正。⑤只读拒写INSERT被拒。⑥重跑不重复（Table already exists）。⑦隔离重建三表行数/列集/前1000行全列mismatch=0。证据：.staging/acceptance/m5/三份JSON。
+
+两项账面整改（不阻断M5，随M6发布完成）：full_library_verify.jsonl补记WHQ_J一行；DSDSUPP列0x92/0x96编码策略在字典/README注明。
+
+## M6 受控发布与最终复核（2026-10-30）
+
+E8完成：releases/v1.0.0/（700/600权限）含nhanes.duckdb 132MiB、manifest、verify jsonl（WHQ_J补记后133/133 pass）、full_summary、encoding_policy、requirements、代码sha256清单、RELEASE_NOTES；CURRENT指向releases/v1.0.0。架构师独立只读复核：tables=133、DEMO_J=9254、GLU_J零权重=325、WHQ_J=6161、INSERT被拒、磁盘余量28.2GB。三项偏离（venv替代系统python生成notes、权限664补收紧600、DSII/DSPI reduced fidelity披露）均如实记入RELEASE_NOTES。
+
+最终scope_check：BASELINE_INVALID（HEAD 8778e06c移至b911e26b，并行会话所致connector-bridge/UI等大量改动）。本任务范围内7个文件全部基线前有指纹、无越界改动；范围外改动归属并行会话。另发现测试员本地D:/sqtl/.staging/留有19个越界工作副本（13脚本/报告+5个pyc），根会话逐项核实后整体删除，正本证据在云端acceptance/目录完好。
+
+## 最终交付清单
+
+- 云端：/home/admin/NHANES/{releases/v1.0.0/（CURRENT指向）、raw/（133XPT+133HTM原件）、catalog/manifest.txt、.staging/nhanes.duckdb（候选）、.staging/acceptance/{d5,m5}/（独立验收证据）、app/（代码+tests）、.venv/、reports/}
+- 本地：architect/launch/nhanes-layer2/（6源文件+2测试+README）、.artifacts/nhanes-l2-s2-deps-002/（8 wheel+SOURCES.md）、四份spec/audit/task文档
+- 已知限制：DSDSUPP字符列latin-1存储/cp1252显示解码；DSII/DSPI为聚合验证（独立测试员已用cp1252补齐数值逐值mismatch=0）；无公网端口（纯文件快照）；原服务监测盲区如实保留
+
+## E6/M4 完成回报（2026-10-29）
+
+133文件全部入库、失败清单为空、full_library_verify.jsonl 132行pass（6试点严格逐值+124常规表严格逐值+DSII/DSPI聚合）。unittest 11/11无skip。RSS峰值全程≤250.5MiB。三个显式偏离：DSII/DSPI走pandas-aggregate降级模式（pyreadstat逐值45分钟超时，聚合覆盖行数/非空/NULL计数但不逐值）；store.py对DSII/DSPI改latin-1入库（0x96/0x92字节非UTF-8）；full_library_verify.jsonl中两行标reduced_fidelity。
+
+关键缺口：DSII/DSPI双解码器退化为同源pandas。父会话线索：0x96/0x92是Windows-1252智能引号，pyreadstat.read_xport本身有encoding参数——若以latin-1/cp1252显式传入可读，则独立双解码器可恢复并逐值。M5测试员先试此路径；确实不可行再裁定降级模式是否可接受（这两表是共享参考字典非受试者数据）。
+
+

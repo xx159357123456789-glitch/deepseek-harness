@@ -291,6 +291,7 @@ function composeRecord(
     : sections.some(section => section.buckets.length > 0)
   const truncated = sections.some(section => section.buckets.length === config.maxRows)
   const limitations = buildLimitations(config.maxRows, truncated, hasReading)
+  const retrievedAt = new Date().toISOString()
   return {
     tool: FAERS_TOOL_NAME,
     metaVersion: FAERS_META_VERSION,
@@ -305,9 +306,16 @@ function composeRecord(
       locator: `${connectionConfig.host}:${String(connectionConfig.port)}/${connectionConfig.database}`,
       version: serverVersion,
     }),
-    retrievedAt: new Date().toISOString(),
+    retrievedAt,
     conclusion: buildConclusion(mode, query, matchedReportCount, sections, hasReading),
     limitations,
+    provenance: {
+      sourceId: FAERS_SOURCE_ID,
+      query,
+      queriedAt: retrievedAt,
+      dataVersion: serverVersion,
+      toolName: FAERS_TOOL_NAME,
+    },
   }
 }
 
@@ -585,6 +593,18 @@ export function applyTaoluFaersTool(ctx: Context, config: FaersConfig): () => vo
           retrievedAt: { type: 'string', required: true },
           conclusion: { type: 'string', required: true },
           limitations: { type: 'array', required: true, items: { type: 'string' } },
+          provenance: {
+            type: 'object',
+            required: true,
+            additionalProperties: false,
+            properties: {
+              sourceId: { type: 'string', required: true },
+              query: { type: 'string', required: true },
+              queriedAt: { type: 'string', required: true },
+              dataVersion: { type: 'string', required: true },
+              toolName: { type: 'string', required: true },
+            },
+          },
         },
       },
       render: (_args, value) => [{ type: 'text', text: renderResult(value) }],

@@ -1,0 +1,124 @@
+{
+  "taskId": "CONNECTOR-BRIDGE-001",
+  "title": "Open-Science 连接器桥接插件：80 个科学数据源接入 DSH Agent",
+  "intentType": "production",
+  "userQuestion": "把 Open-Science 的连接器批量接入 Agent，做完让 GLM-5.3-flash 子代理做审查和端到端测试，可以吗？",
+  "userConfirmation": "用户直接指令\"可以，做完让测试的子agent做审查和端对端测试，要求是GLM-5.3-flash\"。",
+  "userVisibleResult": "Agent 获得约 80 个科学数据连接器，可通过自然语言直接查询。",
+  "smallestAlternative": "逐个移植 top-20 连接器",
+  "whyNotSmaller": "桥接一次到位。",
+  "roadmap": {
+    "goal": "Open-Science 连接器成为 Agent 工具",
+    "milestones": [
+      {
+        "id": "M1",
+        "userVisibleResult": "桥接插件完成，首批 20 连接器可用"
+      },
+      {
+        "id": "M2",
+        "userVisibleResult": "预设接线 + Agent 端到端通过"
+      },
+      {
+        "id": "M3",
+        "userVisibleResult": "GLM-5.3-flash 独立审查 + 测试报告"
+      }
+    ]
+  },
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "owner": "impl-connector-bridge",
+      "action": "M1：实现桥接插件 + vendored connector + 首批 20 连接器 + 聚焦测试",
+      "dependsOn": [],
+      "evidence": "vitest exit0"
+    },
+    {
+      "id": "A2",
+      "owner": "impl-connector-bridge",
+      "action": "M2：四预设接线 + 端到端探针",
+      "dependsOn": [
+        "A1"
+      ],
+      "evidence": "组合测试绿 + 探针通过"
+    },
+    {
+      "id": "A3",
+      "owner": "test-glm-reviewer",
+      "action": "M3：GLM-5.3-flash 独立审查 + e2e 测试 + 报告",
+      "dependsOn": [
+        "A2"
+      ],
+      "evidence": "报告文件 + 测试退出码"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/taolu/connector-bridge/",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-connector-bridge",
+      "purpose": "桥接插件"
+    },
+    {
+      "path": "packages/bundle/taolu-web/presets/",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-connector-bridge",
+      "purpose": "四预设接线"
+    },
+    {
+      "path": "architect/audits/CONNECTOR-BRIDGE-TEST-REPORT.md",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "test-glm-reviewer",
+      "purpose": "GLM 审查报告"
+    },
+    {
+      "path": "architect/codemap.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "导航"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 2,
+    "writingAgents": 3,
+    "newPublicInterfaces": 80,
+    "newBusinessStates": 0,
+    "newPersistentArtifacts": 1,
+    "newModelCalls": 8,
+    "newSchedulers": 0
+  },
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "插件加载，≥20 工具注册，校验正常",
+      "evidence": "vitest exit0"
+    },
+    {
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "Agent 自然语言真实调用连接器返回数据",
+      "evidence": "探针日志+tools/result"
+    },
+    {
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "GLM-5.3-flash 独立审查+e2e测试+报告",
+      "evidence": "报告+退出码"
+    }
+  ],
+  "stopConditions": [
+    "vendored 产物损坏→停",
+    "ajv 冲突→停",
+    "Agent 无法启动→停",
+    "P1 安全→停整改再测"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "architect",
+    "summary": "已侦察，分层实施+独立测试。"
+  }
+}

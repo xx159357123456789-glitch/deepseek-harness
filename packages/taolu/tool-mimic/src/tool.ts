@@ -36,7 +36,7 @@ import type { MimicSourceLike } from './source.ts'
 import type { KnowledgeBaseSnapshot, KnowledgeBaseReadPolicy } from './knowledge-base.ts'
 import type { FieldAvailability } from './availability.ts'
 import type { MimicConnectionConfig } from './pg-client.ts'
-import type { TaoluMimicConfig, TaoluMimicFeasibilityResult, TaoluMimicToolArgs } from './types.ts'
+import type { TaoluMimicConfig, TaoluMimicFeasibilityResult, TaoluMimicProvenance, TaoluMimicToolArgs } from './types.ts'
 import { mimicMetaFromValue, renderFeasibilityResult } from './result.ts'
 
 /** Everything one run needs beyond its request; injectable so specs script the source. */
@@ -196,6 +196,7 @@ async function runAgainstSource(
       verdict: 'unable_to_determine',
       threshold: { operator: 'gt', value: 1000 },
       observedAt,
+      provenance: provenanceOf(definition.id, deps.config, observedAt),
     }
   }
   const query = buildMimicCohortCountQuery(definition)
@@ -235,6 +236,7 @@ async function runAgainstSource(
     verdict: verdict.verdict,
     threshold: verdict.threshold,
     observedAt,
+    provenance: provenanceOf(definition.id, deps.config, observedAt),
   }
 }
 
@@ -251,6 +253,17 @@ function funnelIdentities(definition: CohortDefinitionInput): Array<{ criterionI
 
 function sourceSnapshot(config: TaoluMimicConfig): { id: string; locator: string; version: string } {
   return { id: config.sourceId, locator: config.sourceLocator, version: config.sourceVersion }
+}
+
+/** The provenance block every settled result carries: source, request, time, version. */
+function provenanceOf(cohortId: string, config: TaoluMimicConfig, observedAt: string): TaoluMimicProvenance {
+  return {
+    sourceId: config.sourceId,
+    query: cohortId,
+    queriedAt: observedAt,
+    dataVersion: config.sourceVersion,
+    toolName: TAOLU_MIMIC_TOOL_NAME,
+  }
 }
 
 function knowledgePolicy(config: TaoluMimicConfig): KnowledgeBaseReadPolicy {
@@ -382,6 +395,18 @@ const outputSchema = {
       },
     },
     observedAt: { type: 'string', required: true },
+    provenance: {
+      type: 'object',
+      required: true,
+      additionalProperties: false,
+      properties: {
+        sourceId: { type: 'string', required: true },
+        query: { type: 'string', required: true },
+        queriedAt: { type: 'string', required: true },
+        dataVersion: { type: 'string', required: true },
+        toolName: { type: 'string', required: true },
+      },
+    },
   },
 } as const
 

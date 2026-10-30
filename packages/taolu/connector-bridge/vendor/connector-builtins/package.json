@@ -1,0 +1,250 @@
+{
+  "name": "@aipoch/connector-builtins",
+  "version": "0.1.0",
+  "type": "commonjs",
+  "exports": {
+    "./alliance": {
+      "default": "./dist/alliance.js"
+    },
+    "./biomart": {
+      "default": "./dist/biomart.js"
+    },
+    "./biorxiv": {
+      "default": "./dist/biorxiv.js"
+    },
+    "./biosamples": {
+      "default": "./dist/biosamples.js"
+    },
+    "./cancer-models": {
+      "default": "./dist/cancer-models.js"
+    },
+    "./catalog": {
+      "default": "./dist/catalog.js"
+    },
+    "./cellguide": {
+      "default": "./dist/cellguide.js"
+    },
+    "./cellosaurus": {
+      "default": "./dist/cellosaurus.js"
+    },
+    "./cellxgene-discover": {
+      "default": "./dist/cellxgene-discover.js"
+    },
+    "./chembl": {
+      "default": "./dist/chembl.js"
+    },
+    "./chemistry": {
+      "default": "./dist/chemistry.js"
+    },
+    "./clinical-genomics-dgidb": {
+      "default": "./dist/clinical-genomics-dgidb.js"
+    },
+    "./clinical-genomics": {
+      "default": "./dist/clinical-genomics.js"
+    },
+    "./clinical-trials": {
+      "default": "./dist/clinical-trials.js"
+    },
+    "./clinpgx": {
+      "default": "./dist/clinpgx.js"
+    },
+    "./dailymed": {
+      "default": "./dist/dailymed.js"
+    },
+    "./drug-regulatory": {
+      "default": "./dist/drug-regulatory.js"
+    },
+    "./encori": {
+      "default": "./dist/encori.js"
+    },
+    "./expression": {
+      "default": "./dist/expression.js"
+    },
+    "./gdc": {
+      "default": "./dist/gdc.js"
+    },
+    "./genes-enrichr": {
+      "default": "./dist/genes-enrichr.js"
+    },
+    "./genes-gprofiler": {
+      "default": "./dist/genes-gprofiler.js"
+    },
+    "./genes-hgnc": {
+      "default": "./dist/genes-hgnc.js"
+    },
+    "./genes-ontology": {
+      "default": "./dist/genes-ontology.js"
+    },
+    "./genes-proteins": {
+      "default": "./dist/genes-proteins.js"
+    },
+    "./genes-reactome": {
+      "default": "./dist/genes-reactome.js"
+    },
+    "./genes-uniprot-mapping": {
+      "default": "./dist/genes-uniprot-mapping.js"
+    },
+    "./genes": {
+      "default": "./dist/genes.js"
+    },
+    "./genomes-blast": {
+      "default": "./dist/genomes-blast.js"
+    },
+    "./genomes-clustal": {
+      "default": "./dist/genomes-clustal.js"
+    },
+    "./genomes-ensembl": {
+      "default": "./dist/genomes-ensembl.js"
+    },
+    "./genomes-reference": {
+      "default": "./dist/genomes-reference.js"
+    },
+    "./genomes-ucsc": {
+      "default": "./dist/genomes-ucsc.js"
+    },
+    "./genomes": {
+      "default": "./dist/genomes.js"
+    },
+    "./hmmer": {
+      "default": "./dist/hmmer.js"
+    },
+    "./human-genetics": {
+      "default": "./dist/human-genetics.js"
+    },
+    "./humangenetics-eqtl": {
+      "default": "./dist/humangenetics-eqtl.js"
+    },
+    "./humangenetics-gwas": {
+      "default": "./dist/humangenetics-gwas.js"
+    },
+    "./humangenetics-phewas": {
+      "default": "./dist/humangenetics-phewas.js"
+    },
+    "./iedb": {
+      "default": "./dist/iedb.js"
+    },
+    "./interproscan": {
+      "default": "./dist/interproscan.js"
+    },
+    "./kegg": {
+      "default": "./dist/kegg.js"
+    },
+    "./literature-arxiv": {
+      "default": "./dist/literature-arxiv.js"
+    },
+    "./literature-doi": {
+      "default": "./dist/literature-doi.js"
+    },
+    "./literature-openalex": {
+      "default": "./dist/literature-openalex.js"
+    },
+    "./literature": {
+      "default": "./dist/literature.js"
+    },
+    "./molecule": {
+      "default": "./dist/molecule.js"
+    },
+    "./monarch": {
+      "default": "./dist/monarch.js"
+    },
+    "./ncbi": {
+      "default": "./dist/ncbi.js"
+    },
+    "./omics-archives": {
+      "default": "./dist/omics-archives.js"
+    },
+    "./omics-ena": {
+      "default": "./dist/omics-ena.js"
+    },
+    "./omics-geo-matrix": {
+      "default": "./dist/omics-geo-matrix.js"
+    },
+    "./omics-workbench": {
+      "default": "./dist/omics-workbench.js"
+    },
+    "./orphadata": {
+      "default": "./dist/orphadata.js"
+    },
+    "./pathway-commons": {
+      "default": "./dist/pathway-commons.js"
+    },
+    "./pdc": {
+      "default": "./dist/pdc.js"
+    },
+    "./protein-annotation": {
+      "default": "./dist/protein-annotation.js"
+    },
+    "./pubmed-pubtator": {
+      "default": "./dist/pubmed-pubtator.js"
+    },
+    "./pubmed": {
+      "default": "./dist/pubmed.js"
+    },
+    "./rate-limited-json": {
+      "default": "./dist/rate-limited-json.js"
+    },
+    "./regulation": {
+      "default": "./dist/regulation.js"
+    },
+    "./research-resources": {
+      "default": "./dist/research-resources.js"
+    },
+    "./rna-rnacentral": {
+      "default": "./dist/rna-rnacentral.js"
+    },
+    "./rna": {
+      "default": "./dist/rna.js"
+    },
+    "./rxnorm": {
+      "default": "./dist/rxnorm.js"
+    },
+    "./structures-alphafold": {
+      "default": "./dist/structures-alphafold.js"
+    },
+    "./structures-complexportal": {
+      "default": "./dist/structures-complexportal.js"
+    },
+    "./structures-emdb": {
+      "default": "./dist/structures-emdb.js"
+    },
+    "./structures-intact": {
+      "default": "./dist/structures-intact.js"
+    },
+    "./structures-pdb": {
+      "default": "./dist/structures-pdb.js"
+    },
+    "./structures": {
+      "default": "./dist/structures.js"
+    },
+    "./tcia": {
+      "default": "./dist/tcia.js"
+    },
+    "./variants-clinvar": {
+      "default": "./dist/variants-clinvar.js"
+    },
+    "./variants-dbsnp": {
+      "default": "./dist/variants-dbsnp.js"
+    },
+    "./variants-gnomad": {
+      "default": "./dist/variants-gnomad.js"
+    },
+    "./variants-mavedb": {
+      "default": "./dist/variants-mavedb.js"
+    },
+    "./variants": {
+      "default": "./dist/variants.js"
+    },
+    "./wikipathways": {
+      "default": "./dist/wikipathways.js"
+    },
+    "./zenodo": {
+      "default": "./dist/zenodo.js"
+    },
+    "./zinc": {
+      "default": "./dist/zinc.js"
+    },
+    "./molecule/render": {
+      "default": "./dist/molecule/render.js"
+    }
+  }
+}

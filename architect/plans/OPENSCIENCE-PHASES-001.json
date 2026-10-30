@@ -1,0 +1,175 @@
+{
+  "taskId": "OPENSCIENCE-PHASES-001",
+  "title": "Open-Science 四阶段并行植入",
+  "intentType": "production",
+  "userQuestion": "四阶段同步，GLM 编码+测试？",
+  "userConfirmation": "用户直接指令。",
+  "userVisibleResult": "Agent 获得四能力。",
+  "smallestAlternative": "串行",
+  "whyNotSmaller": "零交叉并行。",
+  "roadmap": {
+    "goal": "四能力并行",
+    "milestones": [
+      {
+        "id": "M1",
+        "userVisibleResult": "skill"
+      },
+      {
+        "id": "M2",
+        "userVisibleResult": "执行"
+      },
+      {
+        "id": "M3",
+        "userVisibleResult": "溯源"
+      },
+      {
+        "id": "M4",
+        "userVisibleResult": ".science"
+      }
+    ]
+  },
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "owner": "impl-knowhow",
+      "action": "M1：5 skill + DOI",
+      "dependsOn": [],
+      "evidence": "vitest exit0"
+    },
+    {
+      "id": "A2",
+      "owner": "impl-execenv",
+      "action": "M2：沙箱",
+      "dependsOn": [],
+      "evidence": "vitest exit0"
+    },
+    {
+      "id": "A3",
+      "owner": "impl-provenance",
+      "action": "M3：provenance",
+      "dependsOn": [],
+      "evidence": "vitest exit0"
+    },
+    {
+      "id": "A4",
+      "owner": "impl-sciencepkg",
+      "action": "M4：.science",
+      "dependsOn": [],
+      "evidence": "vitest exit0"
+    },
+    {
+      "id": "A5",
+      "owner": "architect",
+      "action": "集成",
+      "dependsOn": [
+        "A1",
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "evidence": "scope+e2e"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "assets/taolu/skills/",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-knowhow",
+      "purpose": "5 skill"
+    },
+    {
+      "path": "packages/taolu/tool-literature/",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-knowhow",
+      "purpose": "DOI"
+    },
+    {
+      "path": "packages/taolu/tool-code-exec/",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-execenv",
+      "purpose": "沙箱"
+    },
+    {
+      "path": "packages/taolu/tool-mimic/",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-provenance",
+      "purpose": "prov"
+    },
+    {
+      "path": "packages/taolu/tool-faers/",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-provenance",
+      "purpose": "prov"
+    },
+    {
+      "path": "packages/taolu/tool-gbd/",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-provenance",
+      "purpose": "prov"
+    },
+    {
+      "path": "packages/taolu/science-package/",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-sciencepkg",
+      "purpose": ".science"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 7,
+    "writingAgents": 4,
+    "newPublicInterfaces": 8,
+    "newBusinessStates": 0,
+    "newPersistentArtifacts": 4,
+    "newModelCalls": 0,
+    "newSchedulers": 0
+  },
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "skill 存在",
+      "evidence": "文件+vitest"
+    },
+    {
+      "id": "S2",
+      "layer": "L2",
+      "scenario": "沙箱安全",
+      "evidence": "vitest"
+    },
+    {
+      "id": "S3",
+      "layer": "L2",
+      "scenario": "prov 字段",
+      "evidence": "vitest"
+    },
+    {
+      "id": "S4",
+      "layer": "L2",
+      "scenario": "roundtrip",
+      "evidence": "vitest"
+    },
+    {
+      "id": "S5",
+      "layer": "L3",
+      "scenario": "集成",
+      "evidence": "scope+e2e"
+    }
+  ],
+  "stopConditions": [
+    "测试失败→停",
+    "安全→全停",
+    "冲突→仲裁"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "architect",
+    "summary": "四写者零交叉。"
+  }
+}

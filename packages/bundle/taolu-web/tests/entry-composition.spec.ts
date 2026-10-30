@@ -30,6 +30,7 @@ import { healProfilesModuleFallback, loadProfile, mountRootInclude } from '@deep
 import { dshHomePath, expandHomePath } from '@deepseek-ai/dsh-home-paths'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import { CONNECTOR_MODULES, loadConnectorDescriptors, TOOL_NAME_PREFIX } from '@deepseek-ai/dsh-connector-bridge'
 import { TAOLU_COHORT_TOOL_NAME } from '@deepseek-ai/dsh-tool-cohort-dictionary'
 import { FAERS_TOOL_NAME } from '@deepseek-ai/dsh-tool-faers'
 import { TAOLU_GBD_TOOL_NAME } from '@deepseek-ai/dsh-tool-gbd'
@@ -55,6 +56,7 @@ const PRESET_ROOT = fileURLToPath(new URL('../presets', import.meta.url))
 
 /** Tool packages the product's entries may compose, and nothing else may. */
 const PRODUCT_PACKAGES = [
+  '@deepseek-ai/dsh-connector-bridge',
   '@deepseek-ai/dsh-tool-cohort-dictionary',
   '@deepseek-ai/dsh-tool-faers',
   '@deepseek-ai/dsh-tool-gbd',
@@ -68,8 +70,14 @@ const PRODUCT_PACKAGES = [
   '@deepseek-ai/dsh-tool-research-report',
 ]
 
+/** The connector tools the bridge mounts for every entry with the default configuration. */
+const CONNECTOR_TOOL_NAMES: readonly string[] = Object.keys(CONNECTOR_MODULES).flatMap(
+  connector => loadConnectorDescriptors(connector).map(descriptor => TOOL_NAME_PREFIX + `${connector.replaceAll('-', '_')}_${descriptor.id}`),
+)
+
 /** The research tools REQ-W3-005 shares with every entry. */
 const RESEARCH_TOOL_NAMES: readonly string[] = [
+  ...CONNECTOR_TOOL_NAMES,
   TAOLU_COHORT_TOOL_NAME,
   FAERS_TOOL_NAME,
   TAOLU_GEO_DATASET_TOOL_NAME,
@@ -479,20 +487,17 @@ describe('the shipped layers', () => {
     expect(ctx.tools.schemas().map(schema => schema.name).filter(name => PRODUCT_TOOL_NAMES.includes(name))).toEqual([])
   })
 
-  it('keeps the settings rows disabled and the two retained rows active', () => {
+  it('keeps model and plugin settings hidden while enabling General, presets, and the settings document', () => {
     const byId = new Map(rows().map(row => [String(row.id), row]))
 
-    for (const id of ['ui-settings-general', 'ui-settings-models', 'ui-settings-plugin-inventory', 'ui-settings-plugins', 'settings']) {
+    for (const id of ['ui-settings-models', 'ui-settings-plugin-inventory', 'ui-settings-plugins']) {
       expect(byId.get(id)?.disabled, id).toBe(true)
     }
-    // `ui-settings` provides `settingsScope`/`settingsSchema`, which theme,
-    // locale, chat, conversation, and permission hard-inject: disabling it would
-    // leave those fibers pending with no error. `ui-agent-preset` is how a
-    // session states the entry it runs.
-    for (const id of ['ui-settings', 'ui-agent-preset']) {
+    for (const id of ['ui-settings-general', 'settings']) {
       expect(byId.get(id)?.disabled, id).toBe(false)
-      expect(byId.get(id)?.state, id).toBe(FIBER_ACTIVE)
     }
+    expect(ctx.settings.get('session-log-deepseek')).toEqual({ enabled: false })
+    expect(ctx.settings.get('session-telemetry-otel')).toEqual({ mode: 'DISABLED' })
   })
 })
 

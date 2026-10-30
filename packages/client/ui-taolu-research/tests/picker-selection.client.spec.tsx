@@ -24,6 +24,7 @@ import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type { TaoluModulesProjection } from '@deepseek-ai/dsh-taolu-module-selection'
 import { ModuleNavigator, type ModuleNavigatorProps } from '../src/client/ModuleNavigator.tsx'
+import { ModuleScopePicker } from '../src/client/ModuleScopePicker.tsx'
 import { MODULE_LABEL_KEYS, TAOLU_MODULES } from '../src/client/modules.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { en, zh } from '../src/client/locales.ts'
@@ -169,8 +170,9 @@ function navigatorProps(overrides: Partial<ModuleNavigatorProps> = {}): ModuleNa
 
 /** Open the palette from the chip. */
 function openPalette(props: Partial<ModuleNavigatorProps> = {}): void {
-  render(<ModuleNavigator {...navigatorProps(props)} />)
-  fireEvent.click(trigger())
+  const { setModules = vi.fn(), t = enSeat, useProjection = projectionHook(() => undefined) } = props
+  render(<ModuleScopePicker setModules={setModules} useProjection={useProjection} t={t} />)
+  fireEvent.click(screen.getByRole('button', { name: t('workbench.scope') }))
 }
 
 describe('the scope checkboxes', () => {
@@ -244,7 +246,7 @@ describe('the scope checkboxes', () => {
     expect(scopeLine()).toBe('11 of 12 modules checked')
     expect(onOpenGbd).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeTruthy()
-    expect(trigger().getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: en['workbench.scope'] })).toBeTruthy()
   })
 
   it('follows the Host once the submitted scope is recorded', () => {
@@ -254,11 +256,12 @@ describe('the scope checkboxes', () => {
     const withoutGbd: TaoluModulesProjection = { modules: ALL.filter(id => id !== 'gbd'), pending: false }
     const scope = { current: all }
     const setModules = vi.fn()
-    const view = render(<ModuleNavigator {...navigatorProps({
-      useProjection: projectionHook(() => scope.current),
-      setModules,
-    })} />)
-    fireEvent.click(trigger())
+    const view = render(<ModuleScopePicker
+      useProjection={projectionHook(() => scope.current)}
+      setModules={setModules}
+      t={enSeat}
+    />)
+    fireEvent.click(screen.getByRole('button', { name: en['workbench.scope'] }))
 
     fireEvent.click(boxOf('gbd'))
     expect(setModules).toHaveBeenCalledExactlyOnceWith(`/modules ${withoutGbd.modules.join(',')}`)
@@ -267,10 +270,11 @@ describe('the scope checkboxes', () => {
     // The Host records the submitted set and the projection moves: the echo has
     // nothing left to say, and the Host's value is what the boxes draw.
     scope.current = withoutGbd
-    view.rerender(<ModuleNavigator {...navigatorProps({
-      useProjection: projectionHook(() => scope.current),
-      setModules,
-    })} />)
+    view.rerender(<ModuleScopePicker
+      useProjection={projectionHook(() => scope.current)}
+      setModules={setModules}
+      t={enSeat}
+    />)
     expect(boxOf('gbd').checked).toBe(false)
     expect(scopeLine()).toBe('11 of 12 modules checked')
 
@@ -288,10 +292,11 @@ describe('the scope checkboxes', () => {
     // module the user never touched dropped as well. The echo has nothing left
     // to say: the Host's scope is the one every box draws.
     scope.current = { modules: ALL.filter(id => id !== 'gbd' && id !== 'faers'), pending: false }
-    view.rerender(<ModuleNavigator {...navigatorProps({
-      useProjection: projectionHook(() => scope.current),
-      setModules,
-    })} />)
+    view.rerender(<ModuleScopePicker
+      useProjection={projectionHook(() => scope.current)}
+      setModules={setModules}
+      t={enSeat}
+    />)
     expect(boxOf('mimic').checked).toBe(true)
     expect(boxOf('faers').checked).toBe(false)
     expect(scopeLine()).toBe('10 of 12 modules checked')
@@ -313,42 +318,19 @@ describe('the scope checkboxes', () => {
     expect(setModules).not.toHaveBeenCalled()
   })
 
-  it('keeps the row click opening the module page, with the box beside it', () => {
-    const onOpenGbd = vi.fn()
-    const setModules = vi.fn()
-    openPalette({
-      useProjection: projectionHook(() => ({ modules: [...ALL], pending: false })),
-      setModules,
-      onOpenGbd,
-    })
-
-    fireEvent.click(row('GBD Database'))
-    expect(onOpenGbd).toHaveBeenCalledExactlyOnceWith()
-    expect(setModules).not.toHaveBeenCalled()
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('keeps Enter opening the active row while the boxes carry their own key', () => {
-    const onOpenGbd = vi.fn()
-    const setModules = vi.fn()
-    openPalette({
-      useProjection: projectionHook(() => ({ modules: [...ALL], pending: false })),
-      setModules,
-      onOpenGbd,
-    })
-
-    const search = screen.getByRole('combobox')
-    fireEvent.keyDown(search, { key: 'Enter' })
-    expect(onOpenGbd).toHaveBeenCalledExactlyOnceWith()
-    expect(setModules).not.toHaveBeenCalled()
+  it('keeps scope rows separate from workspace navigation', () => {
+    openPalette({ useProjection: projectionHook(() => ({ modules: [...ALL], pending: false })) })
+    expect(row('GBD Database').getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
   it('names every box in the Chinese dictionary too', () => {
-    render(<ModuleNavigator {...navigatorProps({
-      useProjection: projectionHook(() => ({ modules: [...ALL], pending: false })),
-      t: zhSeat,
-    })} />)
-    fireEvent.click(screen.getByRole('button', { name: zh['navigator.chip.aria']! }))
+    render(<ModuleScopePicker
+      useProjection={projectionHook(() => ({ modules: [...ALL], pending: false }))}
+      setModules={vi.fn()}
+      t={zhSeat}
+    />)
+    fireEvent.click(screen.getByRole('button', { name: zh['workbench.scope'] }))
 
     const control = screen.getByRole('checkbox', { name: /^GBD 数据库：/ }) as HTMLInputElement
     expect(control.checked).toBe(true)
@@ -387,12 +369,17 @@ async function commandBench() {
       ctx.provide('locale', locale)
       ctx.slots.installLocale(locale)
       ctx.provide('sidebarRightTabs', { register: (_definition: SidebarRightTabDefinition) => () => {} } as never)
+      ctx.provide('layout', { selectPanel: () => {} } as never)
       ctx.provide('sidebarRight', { openTab: () => {} } as never)
       provideEntryDependencies(ctx)
     },
   })
   await runtime.declare({
     'sidebar.settings': { kind: 'single', scope: 'root' },
+    'sidebar.footer.action': { kind: 'list', scope: 'root' },
+    'sidebar.panellist': { kind: 'list', scope: 'root' },
+    'main': { kind: 'keyed', scope: 'root' },
+    'shell.overlay': { kind: 'list', scope: 'root' },
     'conversation.input.left': { kind: 'list', scope: 'session' },
     'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session' },
     'tool.call.toolview': { kind: 'keyed', scope: 'session' },

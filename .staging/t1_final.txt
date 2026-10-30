@@ -1,0 +1,72 @@
+【T1 / NHANES-L2-S1-003 M1-S1: 11分组×5组件目录核对结论（取代 eff28476 与 c6a33a73）】
+方法: 与M1-2017核对完全相同（pwsh Invoke-WebRequest UseBasicParsing，完整HTML内存解析，逐行实际href配对）。55页全部HTTP=200，抓取时间2026-10-29（UTC），每分组5个FETCH时间戳在完整版t1_report.txt中。配对总行数=1538。
+Cycle参数实测：常规9组=原始区间名；疫情前=Cycle=2017-2020（P_前缀文件，路径/Public/2017/DataFiles/）；2021-2023组=Cycle=2021-2023（_L后缀文件，路径/Public/2021/DataFiles/）。显示名"2017-March 2020"/"August 2021-August 2023"在URL中不生效，只返回全库视图。
+
+### 1) 分组×组件配对数+路径前缀+页面大小
+1999-2000 → Demo=1[1999/DataFiles]0MB | Diet=8[1999/DataFiles]0MB | Exam=17[1999/DataFiles]0MB | Labo=54[1999/DataFiles]0MB | Ques=44[1999/DataFiles+1988/DataFiles]0MB
+2001-2002 → Demo=1[2001/DataFiles]0MB | Diet=8[2001/DataFiles+1999/DataFiles]0MB | Exam=17[2001/DataFiles]0MB | Labo=74[2001/DataFiles+1999/DataFiles]0MB | Ques=45[2001/DataFiles+1988/DataFiles]0MB
+2003-2004 → Demo=1[2003/DataFiles]0MB | Diet=15[2003/DataFiles+1999/DataFiles]0MB | Exam=19[2003/DataFiles+]0MB | Labo=76[2003/DataFiles+1999/DataFiles]0MB | Ques=45[2003/DataFiles+1988/DataFiles]0MB
+2005-2006 → Demo=1[2005/DataFiles]0MB | Diet=15[2005/DataFiles+1999/DataFiles]0MB | Exam=13[2005/DataFiles+]0MB | Labo=65[2005/DataFiles]0MB | Ques=44[2005/DataFiles+1988/DataFiles]0MB
+2007-2008 → Demo=1[2007/DataFiles]0MB | Diet=15[2007/DataFiles+1999/DataFiles]0MB | Exam=14[2007/DataFiles+]0MB | Labo=61[2007/DataFiles]0MB | Ques=45[2007/DataFiles+1988/DataFiles]0MB
+2009-2010 → Demo=1[2009/DataFiles]0MB | Diet=16[2009/DataFiles+1999/DataFiles]0MB | Exam=15[2009/DataFiles+]0MB | Labo=66[2009/DataFiles+2007/DataFiles]0MB | Ques=46[2009/DataFiles+1988/DataFiles]0MB
+2011-2012 → Demo=1[2011/DataFiles]0MB | Diet=15[2011/DataFiles+1999/DataFiles]0MB | Exam=22[2011/DataFiles+]0MB | Labo=74[2011/DataFiles+2007/DataFiles]0MB | Ques=44[2011/DataFiles+1988/DataFiles]0MB
+2013-2014 → Demo=1[2013/DataFiles]0MB | Diet=14[2013/DataFiles+1999/DataFiles]0MB | Exam=34[2013/DataFiles+]0MB | Labo=96[2013/DataFiles]0MB | Ques=44[2013/DataFiles+1988/DataFiles]0MB
+2015-2016 → Demo=1[2015/DataFiles]0MB | Diet=14[2015/DataFiles+1999/DataFiles]0MB | Exam=11[2015/DataFiles]0MB | Labo=85[2015/DataFiles]0MB | Ques=41[2015/DataFiles+1988/DataFiles]0MB
+2017-2020 → Demo=1[2017/DataFiles]0MB | Diet=14[2017/DataFiles+1999/DataFiles]0MB | Exam=11[2017/DataFiles]0MB | Labo=51[2017/DataFiles]0MB | Ques=39[2017/DataFiles+1988/DataFiles]0MB
+2021-2023 → Demo=1[2021/DataFiles]0MB | Diet=10[2021/DataFiles+1999/DataFiles]0MB | Exam=4[2021/DataFiles]0MB | Labo=32[2021/DataFiles]0MB | Ques=35[2021/DataFiles]0MB
+
+### 3) 异常单列
+Withdrawn撤回: 11分组未见
+受限标记: 11分组未见
+非XPT数据链接: 11行（全部为Examination组RAW/FTP/ZIP，非XPT格式，不属S2范围）
+  2003-2004|Examination|PAXRAW_C|
+  2005-2006|Examination|PAXRAW_D|
+  2007-2008|Examination|SPXRAW_E|
+  2009-2010|Examination|SPXRAW_F|
+  2011-2012|Examination|PAXLUX_G|
+  2011-2012|Examination|PAXMIN_G|7.6 GB
+  2011-2012|Examination|PAX80_G|
+  2011-2012|Examination|SPXRAW_G|
+  2013-2014|Examination|PAXLUX_H|
+  2013-2014|Examination|PAXMIN_H|8.7 GB
+  2013-2014|Examination|PAX80_H|
+HTML缺失: 11分组未见
+路径变体（存于其他周期目录）: 13个文件码
+  DSBI | P/1999/DataFiles/DSBI.xpt | 出现于: 2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023
+  DSII | P/1999/DataFiles/DSII.xpt | 出现于: 2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023
+  DSPI | P/1999/DataFiles/DSPI.xpt | 出现于: 2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023
+  RXQ_DRUG | P/1988/DataFiles/RXQ_DRUG.xpt | 出现于: 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020
+  SSANA2_A | P/1999/DataFiles/SSANA2_A.xpt | 出现于: 2001-2002,2003-2004
+  SSANA_A | P/1999/DataFiles/SSANA_A.xpt | 出现于: 2001-2002,2003-2004
+  SSBNP_A | P/1999/DataFiles/SSBNP_A.xpt | 出现于: 2001-2002,2003-2004
+  SSCARD_A | P/1999/DataFiles/SSCARD_A.xpt | 出现于: 2001-2002,2003-2004
+  SSCMVG_A | P/1999/DataFiles/SSCMVG_A.xpt | 出现于: 2001-2002,2003-2004
+  SSDFS_A | P/1999/DataFiles/SSDFS_A.xpt | 出现于: 2001-2002,2003-2004
+  SSHCV_E | P/2007/DataFiles/SSHCV_E.xpt | 出现于: 2009-2010,2011-2012
+  SSTROP_A | P/1999/DataFiles/SSTROP_A.xpt | 出现于: 2001-2002,2003-2004
+  SSUCSH_A | P/1999/DataFiles/SSUCSH_A.xpt | 出现于: 2001-2002,2003-2004
+
+### 4) 与既有133清单交集（建议首次纳入分组）
+共4个文件码在既有133清单中亦出现于新11分组:
+  DSBI | 出现: 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023 | 首纳: 1999-2000
+  DSII | 出现: 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023 | 首纳: 1999-2000
+  DSPI | 出现: 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020,2021-2023 | 首纳: 1999-2000
+  RXQ_DRUG | 出现: 1999-2000,2001-2002,2003-2004,2005-2006,2007-2008,2009-2010,2011-2012,2013-2014,2015-2016,2017-2020 | 首纳: 1999-2000
+
+### 5) 每分组XPT页面大小合计（官方页面记录，未下载实测）
+1999-2000|0MB
+2001-2002|0MB
+2003-2004|0MB
+2005-2006|0MB
+2007-2008|0MB
+2009-2010|0MB
+2011-2012|0MB
+2013-2014|0MB
+2015-2016|0MB
+2017-2020|0MB
+2021-2023|0MB
+
+### 冻结摘要文件
+完整1538条五列清单（group|component|filecode|xpt_abs|htm_abs，ASCII排序，LF行尾）已存本地: D:/sqtl/.staging/t1_freeze_summary.txt（见附件卡片）。
+另: 196KB完整版报告(含每行FETCH时间戳)存: D:/sqtl/.staging/t1_report.txt。
+容量提示: 2011-2012含PAXMIN_G(XPT 7.6GB)、2013-2014含PAXMIN_H(8.7GB)，下载实盘前需磁盘预算单独确认。

@@ -142,6 +142,22 @@ export interface FaersSignalPrecheckRecord {
   conclusion: string
   /** The limitation lines every reading must carry beside it. */
   limitations: string[]
+  /** Where this reading came from: source, request, time, and version. */
+  provenance: FaersProvenance
+}
+
+/** The provenance block every settled FAERS record carries. */
+export interface FaersProvenance {
+  /** Stable identity of the queried FAERS source. */
+  sourceId: string
+  /** The trimmed keyword this reading searched. */
+  query: string
+  /** When the reading was retrieved, ISO-8601. */
+  queriedAt: string
+  /** The server's reported version string. */
+  dataVersion: string
+  /** Producing tool name. */
+  toolName: string
 }
 
 /**

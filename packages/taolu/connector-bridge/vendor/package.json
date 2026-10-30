@@ -1,0 +1,12 @@
+{
+  "name": "@aipoch-alias/vendor-alias",
+  "private": true,
+  "type": "commonjs",
+  "imports": {
+    "#vendor-core": "./connector-core/dist/index.js"
+  },
+  "dependencies": {
+    "@aipoch/connector-core": "file:connector-core",
+    "@aipoch/connector-builtins": "file:connector-builtins"
+  }
+}

@@ -1,0 +1,7 @@
+.navigation { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 0.5px solid var(--dsw-specific-taolu-hairline); }
+.item { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 8px 11px; border: 0; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-secondary); font-size: var(--dsw-font-xxs-12-font-size); line-height: 18px; text-align: start; cursor: pointer; }
+.item:hover { background: var(--dsw-specific-sidebar-nav-item-hover); color: var(--dsw-alias-label-primary); }
+.item.active { background: var(--dsw-specific-sidebar-nav-item-active); color: var(--dsw-alias-brand-primary); font-weight: 600; }
+.item:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.compact { align-items: center; }
+.compact .item { justify-content: center; width: 36px; padding: 8px; }

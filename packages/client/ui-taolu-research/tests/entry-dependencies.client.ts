@@ -22,6 +22,7 @@ export type AgentPresetsSelect = (sessionId: string, presetId: string) => Promis
  * @param select - preset-selection behavior; defaults to recording nothing and accepting.
  */
 export function provideEntryDependencies(ctx: Context, select?: AgentPresetsSelect): void {
+  ctx.provide('settingsScope', { describe: () => ({ getSnapshot: () => ({ status: 'ready', view: { namespaces: [], writable: true }, error: null }), subscribe: () => () => {}, ensure: async () => {}, acceptView: () => {} }) } as never)
   ctx.provide('uiWorkspace', {
     openWorkspace: vi.fn(async () => {}),
     startSession: vi.fn(),
@@ -43,7 +44,9 @@ export function provideEntryDependencies(ctx: Context, select?: AgentPresetsSele
     createDirectory: vi.fn(async () => ({ ok: true, value: '/home/user/taolu-workspace' })),
     pick: vi.fn(async () => ({ ok: true, value: null })),
   }
-  ctx.provide('remote', { agentPresets, directoryPicker } as never)
+  ctx.provide('remote', { agentPresets, directoryPicker, settings: {}, skills: {} } as never)
+  ctx.provide('remote.settings', {} as never)
+  ctx.provide('remote.skills', {} as never)
   ctx.provide('remote.agentPresets', agentPresets as never)
   ctx.provide('remote.directoryPicker', directoryPicker as never)
 }

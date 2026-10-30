@@ -113,6 +113,7 @@ kind: "package-reference"
 | [`src/index.ts`](src/index.ts) | 插件入口：`Config`、激活校验、工具与投影注册 |
 | [`src/analyze.ts`](src/analyze.ts) | 草案规范化、策展解析、`omit`、检索式拼装、候选种子、覆盖判定 |
 | [`src/pubmed.ts`](src/pubmed.ts) | 检索与摘要两步、唯一重试所有者、响应上限 |
+| [`src/doi-verify.ts`](src/doi-verify.ts) | DOI 核验与 CrossRef 引文查找助手，移植自 Open-Science literature-review kernel |
 | [`src/tool.ts`](src/tool.ts) | 三个工具的 schema、运行结果、面向模型的文本、呈现 |
 | [`src/projection.ts`](src/projection.ts) | `taoluLit` 三分段折叠与 running/interrupted 判定 |
 | [`src/result.ts`](src/result.ts) | 持久化信封与失败到状态的映射 |

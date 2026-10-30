@@ -20,6 +20,12 @@ scheme-qa-workflow（总调度：定顺序、定分派）
 │   └── scheme-design 模板库与变量核对 → 右栏「方案设计」页（assets/scheme/templates/，本轮不生成）
 ├── research 全库调研编排
 │   └── full-library-research    整轮多库调研：定范围 → 逐库调用 → 四态判定 → 终态一次 taolu_research_report
+├── presales-methodology 售前方法论（源自 Open-Science skills，四段式：何时用/怎么解读/绝不说什么/示例问句）
+│   ├── literature-review        文献综述：先检索后写作、DOI 核实、撤稿检查、对比式组织
+│   ├── indication-dossier       适应症档案：人群/流行病学/治疗/监管/试验 五阶段
+│   ├── bibliometrics            文献计量赛道初筛：确认检索式 → N → share=B/N 三档提示
+│   ├── figure-composer          单张多面板图：主张 → 面板骨架 → 合成 → 对抗评审
+│   └── paper-narrative          整篇图表叙事：简报 → 编辑评审 → 弧线收敛
 └── research-tools 数据工具（七件套，各有对应工具）
     cohort-dictionary / faers / geo / mimic / mr / network-pharmacology / nhanes
     gbd GBD 数据库分类核验 → 右栏「GBD 数据库」页（taolu_gbd_feasibility）
@@ -49,6 +55,9 @@ scheme-qa-workflow（总调度：定顺序、定分派）
 | Whether a candidate outcome GWAS exists | mr | taolu_mr_catalog_search | 候选结局 GWAS 目录（TAOLU_MR_CATALOG_DIR） |
 | How to find a CHARLS/CLHLS variable | cohort-dictionary | taolu_cohort_variable_search | CHARLS/CLHLS 变量字典目录（TAOLU_COHORT_DICT_DIR） |
 | Whether a herb or compound is in the asset directory | network-pharmacology | taolu_network_pharmacology_feasibility | 部署网络药理资产（TAOLU_NETPHARM_DATA_ROOT） |
+| What does the literature establish / where is the seminal paper | literature-review | CrossRef/doi.org DOI 核验（taolu_literature 工具链） | PubMed + CrossRef |
+| An indication's population, standard of care, and landmark trials | indication-dossier | PubMed / ClinicalTrials.gov / FDA（web） | 各公共来源 |
+| A methodology for one multi-panel figure or the whole-figure narrative | figure-composer / paper-narrative | figure-composer（单图）/ paper-narrative（整篇） | 方案模板与真实数据 |
 | How to read or restate a tool result | the matching research-tools skill | the matching tool | 该模块的权威数据（见上表对应行） |
 
 ## Session-level selection gating
@@ -65,7 +74,7 @@ Module → skill mapping:
 |---|---|
 | gbd | gbd |
 | qa | scheme-qa-workflow / question-extraction / intent-triage / knowledge-base-qa / research-ticket / phenotype-gene-source / phenotype-recommendation |
-| bibliometrics | literature |
+| bibliometrics | literature / bibliometrics |
 | scheme-design | scheme-design |
 | network-pharmacology | network-pharmacology |
 | geo | geo / geo-dataset-research |

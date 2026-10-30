@@ -33,6 +33,9 @@
       "path": "../ui-conversation"
     },
     {
+      "path": "../ui-layout"
+    },
+    {
       "path": "../ui-primitives"
     },
     {
@@ -61,6 +64,9 @@
     },
     {
       "path": "../../session/session-projection"
+    },
+    {
+      "path": "../../taolu/connector-bridge"
     },
     {
       "path": "../../taolu/module-selection"

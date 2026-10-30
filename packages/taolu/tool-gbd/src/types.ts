@@ -145,6 +145,22 @@ export interface TaoluGbdResult {
   queries?: TaoluGbdQueryRecord[]
   /** The widest reading scope across `queries`. */
   readingScope: TaoluGbdReadingScope
+  /** Where this result's evidence came from: workbook, request, time, and version. */
+  provenance: TaoluGbdProvenance
+}
+
+/** The provenance block every settled GBD result carries. */
+export interface TaoluGbdProvenance {
+  /** The workbook file name this run read. */
+  sourceId: string
+  /** The request text this run checked. */
+  query: string
+  /** When the literature query settled, ISO-8601; the workbook read time when no query settled. */
+  queriedAt: string
+  /** The workbook's declared modification time, ISO-8601. */
+  dataVersion: string
+  /** Producing tool name. */
+  toolName: string
 }
 
 /** The wire value one client reads for the `taoluGbd` projection key. */

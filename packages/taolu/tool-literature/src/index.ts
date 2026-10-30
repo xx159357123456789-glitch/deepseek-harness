@@ -31,6 +31,15 @@ import { applyTaoluLitTool } from './tool.ts'
 /** The plugin config schema the Loader validates a row's `config` against. */
 export { Config, MAX_PUBMED_RETRIES, PUBMED_EUTILS_BASE_URL } from './config.ts'
 export { TaoluLitError, type TaoluLitErrorCode } from './errors.ts'
+export {
+  DEFAULT_DOI_VERIFY_CONFIG,
+  crossrefLookup,
+  encodeDoiPath,
+  verifyDois,
+  type CrossrefLookup,
+  type DoiVerification,
+  type DoiVerifyConfig,
+} from './doi-verify.ts'
 /**
  * The three tool names this capability registers, in flow order — draft,
  * expand, run — beside the aggregate list a consumer iterates and
