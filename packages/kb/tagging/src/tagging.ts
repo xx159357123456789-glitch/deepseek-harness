@@ -48,8 +48,8 @@ export type KbRuleVerdict = { relevance: KbRelevance; reason: string } | null
 const AI_DIRECTION_TERMS = [
   // Chinese
   '人工智能', '大模型', '大语言模型', '机器学习', '深度学习', '神经网络', '提示词', '智能体',
-  '向量数据库', '检索增强', '微调', '预训练', '推理模型', '多模态', '科普', 'ai 应用', '编程',
-  '程序设计', '软件开发', '代码', '算法工程',
+  '向量数据库', '检索增强', '微调', '预训练', '推理模型', '多模态', '编程',
+  '程序设计', '软件开发', '算法工程',
   // English
   'ai', 'llm', 'large language model', 'machine learning', 'deep learning', 'neural network',
   'prompt', 'rag', 'retrieval', 'agent', 'fine-tun', 'transformer', 'embedding', 'vector database',
@@ -77,19 +77,25 @@ const COURSE_CONTEXT_TERMS = ['学习', '课', '年级', '教程', '讲解', '�
 function containsAny(text: string, terms: readonly string[]): string | null {
   const lowered = text.toLowerCase()
   for (const term of terms) {
+    // Short ASCII terms ('ai', 'gpt', 'rag') are word-boundary matched: as bare
+    // substrings they fire inside ordinary English words (certain, contain).
+    if (/^[a-z0-9]{1,4}$/.test(term)) {
+      if (new RegExp(`\\b${term}\\b`).test(lowered)) return term
+      continue
+    }
     if (lowered.includes(term)) return term
   }
   return null
 }
 
 /**
- * The rule pass. Order matters: a course-subject match in the title or topics
- * tags low (a math course mentioning "算法" once stays a math course), then an
- * AI-direction match tags high — the AI check reads the interpretation head
- * too, because English-language sources carry their AI signal there. Subject
- * words appearing only inside the interpretation do NOT tag low: a briefing
- * mentions many words, and 《炮轰AI科普乱象》 discussing 概率论 once is still
- * AI-direction material.
+ * The rule pass. Both verdicts read only the identity fields (title + topics)
+ * — never the interpretation. The briefing is model-generated against a
+ * template that asks "对 AI 应用开发者有什么用", so its prose carries the
+ * template's own vocabulary and tags nearly everything high (observed:
+ * example.com's briefing mentions AI 应用 once); subject words in a briefing
+ * must not tag low for the same reason. When the identity fields carry no
+ * confident signal, the caller falls back to one model call.
  * @returns the verdict, or null when no rule applies confidently.
  */
 export function classifyByRules(input: KbClassifyInput): KbRuleVerdict {
@@ -103,12 +109,9 @@ export function classifyByRules(input: KbClassifyInput): KbRuleVerdict {
   if (ambiguous !== null && containsAny(identity, COURSE_CONTEXT_TERMS) !== null) {
     return { relevance: 'low', reason: `课程类主题（标题/主题命中「${ambiguous}」与课程语境词），与用户的 AI 应用开发方向不直接相关` }
   }
-  // The AI verdict may read the interpretation head: an English-language
-  // source's Chinese briefing carries the AI-direction signal there.
-  const combined = `${identity}\n${input.interpretationHead}`
-  const aiTerm = containsAny(combined, AI_DIRECTION_TERMS)
+  const aiTerm = containsAny(identity, AI_DIRECTION_TERMS)
   if (aiTerm !== null) {
-    return { relevance: 'high', reason: `AI 方向主题（命中「${aiTerm}」），与用户的 AI 应用开发方向相关` }
+    return { relevance: 'high', reason: `AI 方向主题（标题/主题命中「${aiTerm}」），与用户的 AI 应用开发方向相关` }
   }
   return null
 }

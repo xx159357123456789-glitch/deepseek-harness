@@ -100,6 +100,11 @@ export class KbMemoryStore {
    * Record one memory. When `topic` is set, every current memory on the same
    * topic is marked superseded (pointing at the new entry) in the same
    * transaction — the correction is visible to the very next read.
+   *
+   * Source-composition guard: replacing a current entry of a DIFFERENT
+   * epistemic source requires `kind: 'correction'` with non-empty evidence.
+   * Without it, a model-inference entry could silently displace a user
+   * statement (or the reverse), which the three-way sourcing contract forbids.
    */
   addMemory(input: KbMemoryInput): KbMemoryRecord {
     const now = new Date().toISOString()
@@ -112,7 +117,19 @@ export class KbMemoryStore {
     `)
     this.db.exec('BEGIN')
     try {
-      if (input.topic !== undefined) supersede.run(memoryId, input.topic)
+      if (input.topic !== undefined) {
+        const currents = this.db
+          .prepare('SELECT DISTINCT source FROM memories WHERE topic = ? AND status = \'current\'')
+          .all(input.topic) as unknown as Array<{ source: string }>
+        const crossSource = currents.some(row => row.source !== input.source)
+        if (crossSource && (input.kind !== 'correction' || (input.evidence ?? '') === '')) {
+          throw new Error(
+            `kb memory: 跨来源替代被拒绝（现有来源 ${currents.map(row => row.source).join('/')} → 新来源 ${input.source}）；`
+            + '跨来源的替代必须 kind=correction 且附 evidence（原文依据）',
+          )
+        }
+        supersede.run(memoryId, input.topic)
+      }
       insert.run(
         memoryId,
         input.kind,
@@ -138,6 +155,15 @@ export class KbMemoryStore {
     const old = this.getMemory(oldMemoryId)
     if (old === null) throw new Error(`kb memory: unknown memory ${oldMemoryId}`)
     const topic = replacement.topic ?? old.topic ?? undefined
+    // The no-topic path bypasses addMemory's topic guard, so the same source-
+    // composition rule is enforced here for the exact-entry replacement.
+    if (old.source !== replacement.source
+      && (replacement.kind !== 'correction' || (replacement.evidence ?? '') === '')) {
+      throw new Error(
+        `kb memory: 跨来源更正被拒绝（原条目来源 ${old.source} → 新来源 ${replacement.source}）；`
+        + '跨来源的更正必须 kind=correction 且附 evidence（原文依据）',
+      )
+    }
     const stored = this.addMemory({ ...replacement, ...(topic === undefined ? {} : { topic }) })
     // addMemory superseded every current entry on the topic, which includes the
     // corrected entry when it carried the topic; an entry without a topic is

@@ -126,12 +126,39 @@ export function applyKbTools(ctx: Context, dataRoot: string): void {
       return `已记入（${stored.memoryId}，来源 ${source}）。当前生效记忆 ${active.length} 条；同主题旧记忆已自动替代。下一次回答即按新记忆执行。`
     },
   }))
+
+  ctx.tools.register(defineTool({
+    name: 'kb_memory_correct',
+    description: '按条目 id 显式更正一条个人记忆（修正既有记忆的错误表述）。更正必须附 evidence（用户原话或原文引文依据）；跨来源的更正（如以用户陈述替代模型推断）没有 evidence 会被拒绝。',
+    parameters: {
+      memoryId: { type: 'string', required: true, description: '要更正的记忆 id（mem- 开头）' },
+      content: { type: 'string', required: true, description: '更正后的内容，一句话' },
+      evidence: { type: 'string', required: true, description: '更正依据：用户原话或原文引文' },
+      kind: { type: 'string', description: '更正条目的类型；缺省 correction' },
+      source: { type: 'string', description: '来源；缺省 user-statement（用户亲口给的更正）' },
+      topic: { type: 'string', description: '主题键；缺省沿用被更正条目的主题' },
+    },
+    output: TEXT_OUTPUT,
+    // oxlint-disable-next-line typescript/require-await -- synchronous memory write under the Promise-returning contract
+    execute: async (args) => {
+      const source = assertOneOf(args.source ?? 'user-statement', ['user-statement', 'author-view', 'model-inference'], 'source') as KbMemorySource
+      const stored = memory.correctMemory(args.memoryId, {
+        kind: (args.kind === undefined ? 'correction' : assertOneOf(args.kind, ['preference', 'correction', 'fact', 'goal'], 'kind')) as KbMemoryKind,
+        source,
+        content: args.content,
+        evidence: args.evidence,
+        ...(args.topic !== undefined ? { topic: args.topic } : {}),
+      })
+      const active = memory.listActive()
+      return `已更正（新条目 ${stored.memoryId}，来源 ${source}；被更正条目已标 superseded 并保留）。当前生效记忆 ${active.length} 条，下一次回答即按更正执行。`
+    },
+  }))
 }
 
 /** Narrow a tool-supplied string to one of the allowed values, failing loud. */
 function assertOneOf(value: string, allowed: readonly string[], field: string): string {
   if (!allowed.includes(value)) {
-    throw new Error(`kb_memory_add: ${field} 必须是 ${allowed.join(' | ')} 之一，收到「${value}」`)
+    throw new Error(`kb_memory_*: ${field} 必须是 ${allowed.join(' | ')} 之一，收到「${value}」`)
   }
   return value
 }

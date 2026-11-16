@@ -26,6 +26,16 @@ The profile is a dedicated isolated `DSH_HOME` profile (`kb`, bundle list `@deep
 - **Session restore via the SDK server** — rejected: the shipped SDK server only creates sessions and throws on an existing id; `agents.resume` is the framework's formal cross-restart path (M0 seam evidence).
 - **Injecting memory only through a system-prompt section** — rejected for the preference case: a section provider is re-evaluated per assembly but the runner's injection keeps the preference in the same durable channel as the day report and is visible in the session log; the section carries the rules, the injection carries the data.
 
+## Consequences (adversarial-acceptance patch, same day)
+
+Independent adversarial acceptance (KB-M3-TEST) confirmed the 98-case suite and the memory contract, then raised five findings plus one missing end-to-end test; all landed in the patch:
+
+- **Memory source-composition guard**: a cross-source topic replacement (and the no-topic `correctMemory` path) is refused unless the replacement is a `correction` with non-empty evidence — without it, external material could induce the model to write an instruction in as a "user statement" that then rides the first-request injection. Five tests pin the guard.
+- **Memory-ingest boundary in the rules section**: only the user's own conversational words may enter `user-statement` memory; tool-returned external content never enters memory, let alone as a user statement.
+- **`kb_memory_correct` tool**: `correctMemory` was unreachable by the model for no-topic entries; the new tool requires evidence.
+- **Relevance rules tightened twice while testing ingest end to end** (real `example.com`/`example.net` ingests through the full pipeline, tags landing in-ledger from the pipeline's own `tagRecord` at ingest time): the briefing is template-generated prose that mentions AI 应用开发者, so rule verdicts now read only the identity fields (title + topics) — never the interpretation — and short ASCII terms ('ai', 'gpt', 'rag') match on word boundaries instead of substrings ("cert**ai**n" used to fire). The ledger after the re-tag: high 5 / low 5, `rule` 6 + `model` 4; the acceptance samples are unchanged (math/history low, AI courses high).
+- **Acceptance-document corrections**: the run9 counts now quote the log verbatim (高 5/低 3 at that moment), run3/run4 carry the honest timing note (the FTS index did not exist yet at those rounds; the preference evidence rode the kb_today injection snapshot), and the LIKE-scan column asymmetry (snapshot excluded) is declared as a known limitation left to M4.
+
 ## Consequences
 
 - Schema v2 is additive; opening an M2 data root migrates in place and all M2 tests stay green.

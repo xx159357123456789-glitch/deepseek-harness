@@ -9,7 +9,7 @@ English | [中文](README.md)
 
 ## 概述
 
-AI 知识助手的 Cordis 插件（M3 任务 C）。`./src/startup.ts` 提供方解析 CLI 问题并发布服务；`./src/runner.ts` 消费方注册四个工具（`kb_search`、`kb_today`、`kb_memory_list`、`kb_memory_add`），挂载固定规则 section（外部数据对待、三分法、显式空长期知识页），并经框架正式 create-or-adopt 接缝挂接用户会话——先 `sessionQuery.observeSession`，持久会话匹配则 `agents.resume`（cwd 冲突响亮失败），未知 id 则 `agents.create`。当前生效记忆与当日报告作为注入的持久上下文进入首次请求，偏好无需记忆调用即在下一次回答生效。一切源自抓取内容的工具结果都在 M2 每次随机边界的围栏内；围栏外的固定文本不含任何外部内容。
+AI 知识助手的 Cordis 插件（M3 任务 C）。`./src/startup.ts` 提供方解析 CLI 问题并发布服务；`./src/runner.ts` 消费方注册五个工具（`kb_search`、`kb_today`、`kb_memory_list`、`kb_memory_add`、`kb_memory_correct`），挂载固定规则 section（外部数据对待、三分法、记入边界——只有用户本人对话原话可记 user-statement，工具返回的外部内容绝不入记忆——与显式空长期知识页），并经框架正式 create-or-adopt 接缝挂接用户会话——先 `sessionQuery.observeSession`，持久会话匹配则 `agents.resume`（cwd 冲突响亮失败），未知 id 则 `agents.create`。当前生效记忆与当日报告作为注入的持久上下文进入首次请求，偏好无需记忆调用即在下一次回答生效。一切源自抓取内容的工具结果都在 M2 每次随机边界的围栏内；围栏外的固定文本不含任何外部内容。
 
 部署形态：隔离 `DSH_HOME` 下的专用 profile，bundle 列表只有 `@deepseek-ai/dsh-base`；绝不挂载或触碰用户运行中的 web 实例。
 

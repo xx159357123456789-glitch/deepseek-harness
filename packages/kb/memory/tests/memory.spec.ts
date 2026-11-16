@@ -74,6 +74,78 @@ describe('correction with source evidence', () => {
   })
 })
 
+describe('source-composition guard (cross-source replacement)', () => {
+  it('rejects a cross-source topic replacement without correction+evidence', () => {
+    const memory = new KbMemoryStore(store.database)
+    memory.addMemory({ kind: 'fact', source: 'user-statement', content: '用户的工作目录是 D:/proj', topic: 'workdir' })
+    // A model-inference entry tries to displace the user statement — refused.
+    expect(() => memory.addMemory({
+      kind: 'fact',
+      source: 'model-inference',
+      content: '推断用户的工作目录已改为 E:/other',
+      topic: 'workdir',
+    })).toThrow('跨来源替代被拒绝')
+    // The user statement stays current and intact.
+    expect(memory.listActive().some(entry => entry.content.includes('D:/proj'))).toBe(true)
+  })
+
+  it('rejects a cross-source replacement that has evidence but is not a correction', () => {
+    const memory = new KbMemoryStore(store.database)
+    memory.addMemory({ kind: 'preference', source: 'user-statement', content: '检索结果要带全文', topic: 'search-style' })
+    expect(() => memory.addMemory({
+      kind: 'fact',
+      source: 'model-inference',
+      content: '推断用户要摘要',
+      topic: 'search-style',
+      evidence: '随便引了一句',
+    })).toThrow('跨来源替代被拒绝')
+  })
+
+  it('admits a cross-source replacement only as correction with evidence', () => {
+    const memory = new KbMemoryStore(store.database)
+    const original = memory.addMemory({ kind: 'fact', source: 'model-inference', content: '推断用户在意召回率', topic: 'recall' })
+    const admitted = memory.addMemory({
+      kind: 'correction',
+      source: 'user-statement',
+      content: '用户更正：在意的是精确率，不是召回率',
+      topic: 'recall',
+      evidence: '用户原话：「我说的是精确率 precision」',
+    })
+    const active = memory.listActive()
+    expect(active.some(entry => entry.memoryId === admitted.memoryId)).toBe(true)
+    expect(memory.getMemory(original.memoryId)?.status).toBe('superseded')
+    expect(memory.getMemory(original.memoryId)?.supersededBy).toBe(admitted.memoryId)
+  })
+
+  it('keeps same-source replacement unrestricted (A→B stays a plain write)', () => {
+    const memory = new KbMemoryStore(store.database)
+    memory.addMemory({ kind: 'preference', source: 'user-statement', content: '简报用表格', topic: 'same-source-style' })
+    const b = memory.addMemory({ kind: 'preference', source: 'user-statement', content: '简报用清单', topic: 'same-source-style' })
+    const sameTopic = memory.listActive().filter(entry => entry.topic === 'same-source-style')
+    expect(sameTopic.map(entry => entry.memoryId)).toEqual([b.memoryId])
+    expect(sameTopic[0]?.content).toBe('简报用清单')
+  })
+
+  it('correctMemory without a topic enforces the same guard on the exact entry', () => {
+    const memory = new KbMemoryStore(store.database)
+    const authorView = memory.addMemory({ kind: 'fact', source: 'author-view', content: '作者认为X', topic: null })
+    expect(() => memory.correctMemory(authorView.memoryId, {
+      kind: 'fact',
+      source: 'user-statement',
+      content: '用户否认X',
+    })).toThrow('跨来源更正被拒绝')
+    // With evidence it passes.
+    const corrected = memory.correctMemory(authorView.memoryId, {
+      kind: 'correction',
+      source: 'user-statement',
+      content: '用户否认X',
+      evidence: '用户原话：「X 不是我的观点」',
+    })
+    expect(memory.getMemory(authorView.memoryId)?.status).toBe('superseded')
+    expect(memory.getMemory(authorView.memoryId)?.supersededBy).toBe(corrected.memoryId)
+  })
+})
+
 describe('epistemic sources stay separate', () => {
   it('keeps user statements, author views, and model inferences in their own fields', () => {
     const memory = new KbMemoryStore(store.database)

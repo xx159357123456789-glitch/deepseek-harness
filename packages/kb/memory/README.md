@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 The personal memory layer (M3 task B). One `memories` row per entry with an entry kind (preference/correction/fact/goal), the epistemic source (user-statement / author-view / model-inference) as its own field that never merges, a topic replacement key, origin evidence, effective time, and a current/superseded lifecycle. `addMemory` supersedes every same-topic current entry in one transaction, so a correction takes effect on the very next read and survives restarts — SQLite is the only authority and reads never consult in-memory state. Superseded rows are retained as evidence, never deleted. User statements render as "未经核实" in the model-facing formatting; they execute as preferences but are never auto-promoted to verified facts.
 
+**Source-composition guard**: replacing a current entry of a different epistemic source is refused unless the replacement is a `correction` with non-empty evidence — a model inference can never silently displace a user statement (or the reverse), on the topic path or through `correctMemory`'s exact-entry path.
+
 ## Table of Contents
 
 - [Public surface](#public-surface)

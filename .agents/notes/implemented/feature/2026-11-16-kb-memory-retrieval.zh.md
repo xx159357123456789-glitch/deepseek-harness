@@ -26,6 +26,16 @@ profile 是专用隔离 `DSH_HOME` 的 `kb` profile（bundle 列表只有 `@deep
 - **经 SDK 服务端恢复会话** —— 否：shipped SDK 服务端只会 create、对已存在 id 抛错；`agents.resume` 才是框架正式的跨重启路径（M0 接缝证据）。
 - **记忆只经 system-prompt section 注入** —— 偏好场景否：runner 注入让偏好与当日报告走同一持久通道且在会话日志可见；section 承载规则，注入承载数据。
 
+## 后果（同日对抗验收 patch）
+
+独立对抗验收（KB-M3-TEST）确认 98 例套件与记忆契约成立，随后提出 5 项发现 + 1 项缺失的端到端测试，全部落入 patch：
+
+- **记忆来源组合守卫**：跨来源的 topic 替代（以及 `correctMemory` 的无 topic 路径）被拒绝，除非以带非空 evidence 的 `correction` 记入——否则外部资料可诱导模型把指令写进「用户陈述」并随首轮注入。守卫由 5 例测试钉死。
+- **规则 section 增补【记入边界】**：只有用户本人对话原话可进 `user-statement` 记忆；工具返回的外部内容绝不入记忆，更不得冒充用户陈述。
+- **`kb_memory_correct` 工具**：此前 `correctMemory` 对无 topic 条目模型不可达；新工具强制 evidence。
+- **入库端到端补测时把标签规则收紧了两次**（真实入库 `example.com`/`example.net` 走完整管线，tag 由管线自身的 `tagRecord` 入库同刻落台账）：简报是按模板生成的散文、会提 AI 应用开发者，故两个判定现在只读身份字段（标题+主题）——绝不读解读；短 ASCII 词（'ai'、'gpt'、'rag'）按词边界匹配而非子串（"cert**ai**n" 曾误命中）。重打后台账：高 5/低 5，`rule` 6 + `model` 4；验收样本结论不变（数学/历史低、AI 课高）。
+- **验收文档更正**：run9 计数按日志原话引用（当时高 5/低 3）；run3/run4 补诚实时点注（那两轮 FTS 索引还不存在，偏好证据走 kb_today 注入快照）；LIKE 扫描列不对称（不含 snapshot）声明为已知限制留 M4。
+
 ## 后果
 
 - Schema v2 是增量的；打开 M2 数据根就地迁移，M2 全部测试保持绿。

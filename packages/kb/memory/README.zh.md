@@ -11,6 +11,8 @@ English | [中文](README.md)
 
 个人记忆层（M3 任务 B）。每个 `memories` 行带条目类型（preference/correction/fact/goal）、认识论来源（user-statement / author-view / model-inference，独立字段永不合并）、主题替换键、出处证据、生效时间与 current/superseded 生命周期。`addMemory` 在同一事务里替代全部同主题 current 条目，更正对下一次读取立即生效且跨重启不回退——SQLite 是唯一权威，读取从不查进程内存。被替代行保留作证据，永不删除。用户陈述在模型侧格式化中标注「未经核实」；作为偏好执行，但绝不自动升格为已核实事实。
 
+**来源组合守卫**：跨认识论来源的替代被拒绝，除非以 `correction` 记入且 evidence 非空——模型推断条目不能悄悄顶掉用户陈述（反之亦然），topic 路径与 `correctMemory` 的精确条目路径同受约束。
+
 ## 目录
 
 - [公开面](#public-surface)

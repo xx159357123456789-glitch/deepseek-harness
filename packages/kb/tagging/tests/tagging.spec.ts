@@ -89,6 +89,17 @@ describe('classifyByRules (task D acceptance samples)', () => {
     })
     expect(verdict?.relevance).toBe('low')
   })
+
+  it('does not let the briefing template wording tag high (regression: example.com)', () => {
+    // The briefing template asks "对 AI 应用开发者有什么用", so nearly every
+    // model-written briefing mentions AI — the rules must not read that prose.
+    const verdict = classifyByRules({
+      title: 'Example Domain',
+      topics: [],
+      interpretationHead: '## 实际用途 对 AI 应用开发者而言，这份资料不提供可落地的技术方案。',
+    })
+    expect(verdict).toBeNull()
+  })
 })
 
 describe('classifyByModel (one-call fallback)', () => {
