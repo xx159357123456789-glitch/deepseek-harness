@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-11-16-kb-ingest-pipeline.md
+2026-11-16-kb-ingest-pipeline.md: d988164036e3581d24a50d9de2d8768c010ec6bc
+2026-11-16-kb-ingest-pipeline.zh.md: 543605e6a12bd0dcd73bc9cc3119742ff097806c

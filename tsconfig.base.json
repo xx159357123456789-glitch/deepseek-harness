@@ -343,6 +343,13 @@
       "@deepseek-ai/dsh-message-feedback": ["./packages/feedback/message-feedback/src"],
       "@deepseek-ai/dsh-native-command": ["./packages/util/native-command/src"],
       "@deepseek-ai/dsh-nhanes-dictionary": ["./packages/taolu/nhanes-dictionary/src"],
+
+      // AI knowledge assistant (KB) business packages, parallel to taolu/.
+      "@deepseek-ai/dsh-kb-source-store": ["./packages/kb/source-store/src"],
+      "@deepseek-ai/dsh-kb-fetch-video": ["./packages/kb/fetch-video/src"],
+      "@deepseek-ai/dsh-kb-fetch-web": ["./packages/kb/fetch-web/src"],
+      "@deepseek-ai/dsh-kb-interpret": ["./packages/kb/interpret/src"],
+      "@deepseek-ai/dsh-kb-pipeline": ["./packages/kb/pipeline/src"],
       "@deepseek-ai/dsh-output-retention": ["./packages/util/output-retention/src"],
       "@deepseek-ai/dsh-package-manifest": ["./packages/util/package-manifest/src"],
       "@deepseek-ai/dsh-permission-presets": ["./packages/interaction/permission-presets/src"],

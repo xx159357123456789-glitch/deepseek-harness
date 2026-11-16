@@ -78,6 +78,11 @@ const OVERRIDES: Record<string, { license?: string; repo?: string }> = {
   // No repository field in the published manifest.
   'node-addon-require-builtin': { repo: 'https://www.npmjs.com/package/node-addon-require-builtin' },
   // No `license` field in the published manifest; the tarball's LICENSE.txt is the MIT text.
+  // File-linked vendored packages (packages/taolu/connector-bridge/vendor/): compiled
+  // copies of the upstream `@aipoch/connector-*` packages, Apache-2.0 per the LICENSE
+  // file each vendor directory ships; no public repository URL is recorded upstream.
+  '@aipoch/connector-builtins': { license: 'Apache-2.0', repo: 'vendored in packages/taolu/connector-bridge/vendor/' },
+  '@aipoch/connector-core': { license: 'Apache-2.0', repo: 'vendored in packages/taolu/connector-bridge/vendor/' },
 }
 
 /**
