@@ -14,6 +14,8 @@ export {
   fenceSnapshotText,
   INTERPRETER_SYSTEM_RULES,
   makeContentFence,
+  PROMPT_TITLE_MAX_LENGTH,
+  sanitizePromptTitle,
   type KbContentFence,
 } from './defense.ts'
 export {
