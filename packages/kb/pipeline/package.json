@@ -37,6 +37,9 @@
     "@deepseek-ai/dsh-kb-interpret": "workspace:^",
     "@types/jsdom": "^28.0.3",
     "@mozilla/readability": "^0.6.0",
-    "jsdom": "29.1.1"
+    "jsdom": "29.1.1",
+    "@deepseek-ai/dsh-kb-retrieval": "workspace:^",
+    "@deepseek-ai/dsh-kb-tagging": "workspace:^",
+    "@deepseek-ai/dsh-kb-memory": "workspace:^"
   }
 }

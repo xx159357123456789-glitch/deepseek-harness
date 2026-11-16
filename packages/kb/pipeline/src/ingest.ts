@@ -3,6 +3,7 @@ import type { KbStore } from '@deepseek-ai/dsh-kb-source-store'
 import { fetchSubtitles, fetchDanmaku, acquireAudioTranscript, type KbVideoFetchConfig, type KbFetcher, type KbTimedSegment, type KbAudioRequest } from '@deepseek-ai/dsh-kb-fetch-video'
 import { fetchWebPage, type KbWebFetchConfig } from '@deepseek-ai/dsh-kb-fetch-web'
 import { interpretSnapshot, type KbModelConfig } from '@deepseek-ai/dsh-kb-interpret'
+import { classifyByRules, classifyByModel, saveRelevanceTag, tagFromVerdict } from '@deepseek-ai/dsh-kb-tagging'
 
 /**
  * The ingest pipeline: URL in → acquisition → immutable snapshot → briefing
@@ -129,11 +130,11 @@ async function ingestBilibili(request: KbIngestRequest, runId: string): Promise<
   // Duration rejection and metadata failure are terminal for this URL; the other
   // subtitle stages fall back to audio (B2) before declaring failure.
   if (subtitles.stage === 'duration-limit') {
-    return await persistFailure(request, runId, 'rejected', subtitles.stage, subtitles.note)
+    return persistFailure(request, runId, 'rejected', subtitles.stage, subtitles.note)
   }
   const audioCapable = ['no-track', 'subtitle-empty', 'subtitle-download']
   if (!audioCapable.includes(subtitles.stage)) {
-    return await persistFailure(request, runId, 'failed', subtitles.stage, subtitles.note)
+    return persistFailure(request, runId, 'failed', subtitles.stage, subtitles.note)
   }
 
   // Audio fallback needs the duration: ask the metadata layer once more only if
@@ -146,7 +147,7 @@ async function ingestBilibili(request: KbIngestRequest, runId: string): Promise<
     durationSeconds = info.durationSeconds
     title = info.title
   } catch (error) {
-    return await persistFailure(request, runId, 'failed', 'metadata', String(error instanceof Error ? error.message : error))
+    return persistFailure(request, runId, 'failed', 'metadata', String(error instanceof Error ? error.message : error))
   }
 
   const audio = await acquireAudioTranscript({
@@ -159,7 +160,7 @@ async function ingestBilibili(request: KbIngestRequest, runId: string): Promise<
     ...(fetchers?.audioPrepare !== undefined ? { prepareImpl: fetchers.audioPrepare } : {}),
   })
   if (!audio.ok) {
-    return await persistFailure(request, runId, 'failed', `subtitle:${subtitles.stage}->audio:${audio.stage}`, `字幕不可得（${subtitles.note}）；音频兜底亦失败：${audio.note}`)
+    return persistFailure(request, runId, 'failed', `subtitle:${subtitles.stage}->audio:${audio.stage}`, `字幕不可得（${subtitles.note}）；音频兜底亦失败：${audio.note}`)
   }
   const snapshotText = segmentsToSnapshot(audio.segments)
   const up = store.upsertSource({
@@ -183,7 +184,7 @@ async function ingestWeb(request: KbIngestRequest, runId: string): Promise<KbIng
   const { store, config, fetchers } = request
   const page = await fetchWebPage(request.url, config.web, fetchers?.web)
   if (!page.ok) {
-    return await persistFailure(request, runId, 'failed', `web:${page.stage}`, page.note ?? '网页获取失败')
+    return persistFailure(request, runId, 'failed', `web:${page.stage}`, page.note ?? '网页获取失败')
   }
   const up = store.upsertSource({
     urlOriginal: request.url,
@@ -260,6 +261,9 @@ async function interpretAndRecord(
     origin: request.origin ?? 'manual',
   })
   artifacts.push(record.recordId)
+  await tagRecord(
+    store, sourceId, record.recordId, title, record.topics, interpretation.briefingMarkdown, config.model, request.fetchers?.model,
+  )
   store.finishRun(runId, 'succeeded', artifacts)
   return {
     outcome: 'interpreted',
@@ -279,14 +283,57 @@ function snapshotKindToMethod(sourceKind: string): 'web' | 'subtitle' | 'audio' 
   return 'web'
 }
 
+/**
+ * D: tag the record's relevance to the user's AI-application direction. Rules
+ * run first; when no rule is confident, one model call decides. A tagging
+ * failure never fails the ingest — the record stays untagged and the reason
+ * is reported, never invented.
+ */
+async function tagRecord(
+  store: KbStore,
+  sourceId: string,
+  recordId: string,
+  title: string,
+  topics: readonly string[],
+  interpretationMarkdown: string,
+  modelConfig: KbModelConfig,
+  modelFetcher?: (url: string, init?: RequestInit) => Promise<Response>,
+): Promise<void> {
+  const input = { title, topics, interpretationHead: interpretationMarkdown.slice(0, 800) }
+  const ruled = classifyByRules(input)
+  if (ruled !== null) {
+    saveRelevanceTag(store.database, tagFromVerdict(sourceId, recordId, ruled, 'rule'))
+    return
+  }
+  try {
+    const apiKey = resolveModelApiKey(modelConfig.apiKeyEnv)
+    if (apiKey === null) throw new Error(`model key env ${modelConfig.apiKeyEnv} is not set`)
+    const decided = await classifyByModel(input, {
+      baseUrl: modelConfig.baseUrl,
+      key: apiKey,
+      model: modelConfig.model,
+    }, modelFetcher ?? fetch)
+    saveRelevanceTag(store.database, tagFromVerdict(sourceId, recordId, decided, 'model'))
+  } catch (error) {
+    // Tagging is auxiliary: an untagged record is honest, a wrong tag is not.
+    console.error(`kb ingest: relevance tagging unavailable for ${sourceId}: ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+/** Read the model API key from the environment through the declared variable name. */
+function resolveModelApiKey(apiKeyEnv: string): string | null {
+  const key = process.env[apiKeyEnv]
+  return key === undefined || key === '' ? null : key
+}
+
 /** Persist the failure as a source record with the failing stage, then finish the run. */
-async function persistFailure(
+function persistFailure(
   request: KbIngestRequest,
   runId: string,
   status: 'failed' | 'rejected',
   stage: string,
   note: string,
-): Promise<KbIngestResult> {
+): KbIngestResult {
   const store = request.store
   const up = store.upsertSource({
     urlOriginal: request.url,

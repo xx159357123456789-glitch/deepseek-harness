@@ -9,6 +9,8 @@
     { "path": "../source-store" },
     { "path": "../fetch-video" },
     { "path": "../fetch-web" },
-    { "path": "../interpret" }
+    { "path": "../interpret" },
+    { "path": "../retrieval" },
+    { "path": "../tagging" }
   ]
 }

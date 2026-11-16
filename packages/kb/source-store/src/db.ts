@@ -9,7 +9,7 @@ import { join } from 'node:path'
  */
 
 /** Bumped on any breaking schema change; see AGENTS.md monotonic SCHEMA_VERSION. */
-export const KB_SCHEMA_VERSION = 1
+export const KB_SCHEMA_VERSION = 2
 
 export interface KbDbPaths {
   readonly dbFile: string
@@ -50,8 +50,7 @@ function migrate(db: DatabaseSync): void {
 
   if (current < 1) {
     db.exec(`
-      CREATE TABLE IF NOT EXISTS sources (
-        source_id TEXT PRIMARY KEY,
+      CREATE TABLE IF NOT EXISTS sources (        source_id TEXT PRIMARY KEY,
         url_original TEXT NOT NULL,
         url_normalized TEXT NOT NULL,
         platform TEXT NOT NULL,
@@ -115,6 +114,55 @@ function migrate(db: DatabaseSync): void {
         recorded_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_usage_run ON usage_records (run_id);
+    `)
+  }
+  if (current < 2) {
+    // M3 consumer tables. The FTS5 trigram tokenizer needs SQLite >= 3.34; the
+    // runtime probe in the retrieval package owns the availability assertion.
+    // Columns are UNINDEXED metadata; the five text columns carry the corpus.
+    db.exec(`
+      CREATE VIRTUAL TABLE IF NOT EXISTS kb_fts USING fts5(
+        title,
+        interpretation,
+        claims,
+        snapshot,
+        topics,
+        source_id UNINDEXED,
+        record_id UNINDEXED,
+        date UNINDEXED,
+        tokenize = 'trigram'
+      );
+
+      CREATE TABLE IF NOT EXISTS kb_longterm_knowledge (
+        knowledge_id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        origin_record_ids TEXT NOT NULL DEFAULT '[]',
+        merged_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS memories (
+        memory_id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        source TEXT NOT NULL,
+        topic TEXT,
+        content TEXT NOT NULL,
+        evidence TEXT,
+        effective_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'current',
+        superseded_by TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_memories_status ON memories (status);
+
+      CREATE TABLE IF NOT EXISTS relevance_tags (
+        source_id TEXT PRIMARY KEY,
+        record_id TEXT,
+        relevance TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        basis TEXT NOT NULL,
+        tagged_at TEXT NOT NULL
+      );
     `)
   }
   db.prepare('INSERT INTO meta (key, value) VALUES (\'schema_version\', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')

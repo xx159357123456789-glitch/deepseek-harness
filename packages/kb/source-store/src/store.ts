@@ -112,11 +112,28 @@ interface SourceRow {
 export class KbStore {
   private readonly db: DatabaseSync
   private readonly paths: KbDbPaths
+  private readonly rootDir: string
 
   constructor(dataDir: string) {
     const opened = openKbDatabase(dataDir)
     this.db = opened.db
     this.paths = opened.paths
+    this.rootDir = dataDir
+  }
+
+  /**
+   * The underlying SQLite connection (WAL mode, migrated to the current
+   * schema). Sibling KB packages (retrieval, memory, tagging) own their own
+   * tables in this one database and read store tables through SQL, so the
+   * whole KB shares one persistent file and one schema version.
+   */
+  get database(): DatabaseSync {
+    return this.db
+  }
+
+  /** The data root this store was opened on. */
+  get dataDir(): string {
+    return this.rootDir
   }
 
   /** Register one fetched source version with idempotent reuse semantics. */
