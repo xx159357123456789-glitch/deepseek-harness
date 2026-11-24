@@ -231,6 +231,24 @@
     ]
   },
   {
+    "id": "MIMIC/4+MIMIC回顾性研究",
+    "level1": "MIMIC",
+    "level2": null,
+    "relativePath": "MIMIC/4+MIMIC回顾性研究.docx",
+    "fileName": "4+MIMIC回顾性研究.docx",
+    "sha256": "70b5e295ba7db3d6903b04f69957a59cdda25747485e46e86eea9c6dd5cfea07",
+    "bytes": 13925,
+    "curlyVars": [
+      "暴露因素1",
+      "暴露因素2",
+      "疾病"
+    ],
+    "userMarkers": [],
+    "aiMarkers": [
+      "[英文名]"
+    ]
+  },
+  {
     "id": "单细胞/肿瘤/2+单细胞方案",
     "level1": "单细胞",
     "level2": "肿瘤",
@@ -378,6 +396,25 @@
     ]
   },
   {
+    "id": "单细胞/非肿瘤/4+单细胞通讯+拟时序方案",
+    "level1": "单细胞",
+    "level2": "非肿瘤",
+    "relativePath": "单细胞/非肿瘤/4+单细胞通讯+拟时序方案.docx",
+    "fileName": "4+单细胞通讯+拟时序方案.docx",
+    "sha256": "934adf40c4814fd013289e4a373bafa5de89e5b3e078830de2d930f244ae6a1a",
+    "bytes": 16247,
+    "curlyVars": [
+      "疾病",
+      "表型"
+    ],
+    "userMarkers": [
+      "[1个]"
+    ],
+    "aiMarkers": [
+      "[英文名]"
+    ]
+  },
+  {
     "id": "单细胞/非肿瘤/5+单细胞方案",
     "level1": "单细胞",
     "level2": "非肿瘤",
@@ -393,6 +430,88 @@
       "[1个]",
       "[训练集 1个]",
       "[验证集 1个]"
+    ],
+    "aiMarkers": [
+      "[英文名]"
+    ]
+  },
+  {
+    "id": "单细胞/4+单细胞标靶通讯",
+    "level1": "单细胞",
+    "level2": null,
+    "relativePath": "单细胞/4+单细胞标靶通讯.docx",
+    "fileName": "4+单细胞标靶通讯.docx",
+    "sha256": "c9c47b8740a56b87d412a7beb86feeec15bc8d0f6ab227deefd25ee9ecfb8650",
+    "bytes": 16277,
+    "curlyVars": [
+      "疾病",
+      "表型"
+    ],
+    "userMarkers": [
+      "[1个]"
+    ],
+    "aiMarkers": [
+      "[英文名]"
+    ]
+  },
+  {
+    "id": "多组学/4+多组学+AI虚拟筛选",
+    "level1": "多组学",
+    "level2": null,
+    "relativePath": "多组学/4+多组学+AI虚拟筛选.docx",
+    "fileName": "4+多组学+AI虚拟筛选.docx",
+    "sha256": "bbdc401cd38e81cb335e6deefd5c4856bf4d311681e50230dd6a3cf71e49a48d",
+    "bytes": 17875,
+    "curlyVars": [
+      "表型",
+      "疾病"
+    ],
+    "userMarkers": [
+      "[训练集 1个]",
+      "[验证集 1个]",
+      "[1个]"
+    ],
+    "aiMarkers": [
+      "[英文名]"
+    ]
+  },
+  {
+    "id": "多组学/5+多组学虚拟敲除靶点药物发现",
+    "level1": "多组学",
+    "level2": null,
+    "relativePath": "多组学/5+多组学虚拟敲除靶点药物发现.docx",
+    "fileName": "5+多组学虚拟敲除靶点药物发现.docx",
+    "sha256": "92ebac36c9f7f55f7c14921cef1c57fda3740398673c058c3b438ffbcf392ed2",
+    "bytes": 240557,
+    "curlyVars": [
+      "疾病",
+      "表型"
+    ],
+    "userMarkers": [
+      "[1个]",
+      "[训练集 1个]",
+      "[验证集 1个]"
+    ],
+    "aiMarkers": [
+      "[英文名]"
+    ]
+  },
+  {
+    "id": "多组学/4+多组学+AI预测靶点",
+    "level1": "多组学",
+    "level2": null,
+    "relativePath": "多组学/4+多组学+AI预测靶点.docx",
+    "fileName": "4+多组学+AI预测靶点.docx",
+    "sha256": "8e2f4b159771f4f136c376d98278d39f36665d47f95f93a20c218b685998356e",
+    "bytes": 17935,
+    "curlyVars": [
+      "表型",
+      "疾病"
+    ],
+    "userMarkers": [
+      "[训练集 1个]",
+      "[验证集 1个]",
+      "[1个]"
     ],
     "aiMarkers": [
       "[英文名]"
@@ -774,6 +893,48 @@
     "userMarkers": [
       "[1个]",
       "[3个]"
+    ],
+    "aiMarkers": [
+      "[英文名]"
+    ]
+  },
+  {
+    "id": "转录组/非肿瘤/3+双疾病方案",
+    "level1": "转录组",
+    "level2": "非肿瘤",
+    "relativePath": "转录组/非肿瘤/3+双疾病方案.docx",
+    "fileName": "3+双疾病方案.docx",
+    "sha256": "95b7bc29831e5095cb80505b6e3ed0160c68518052d3e52b2ce4c3bcd07d7d72",
+    "bytes": 12485,
+    "curlyVars": [
+      "疾病1",
+      "疾病2"
+    ],
+    "userMarkers": [],
+    "aiMarkers": [
+      "[英文名]",
+      "[疾病1训练集1]",
+      "[疾病1验证集1]",
+      "[疾病2训练集1]",
+      "[疾病2验证集1]"
+    ]
+  },
+  {
+    "id": "转录组/非肿瘤/6+三重虚拟筛选",
+    "level1": "转录组",
+    "level2": "非肿瘤",
+    "relativePath": "转录组/非肿瘤/6+三重虚拟筛选.docx",
+    "fileName": "6+三重虚拟筛选.docx",
+    "sha256": "24ae2ccc91406299c184d08607b08707f2ec94c864e367edc8a4e9c3ca779744",
+    "bytes": 16380,
+    "curlyVars": [
+      "疾病",
+      "表型"
+    ],
+    "userMarkers": [
+      "[训练集 1个]",
+      "[验证集 1个]",
+      "[1个]"
     ],
     "aiMarkers": [
       "[英文名]"

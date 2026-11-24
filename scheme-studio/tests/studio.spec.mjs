@@ -2,8 +2,9 @@
 // 服务由测试自行起停：随机端口（listen(0)），测完关闭，不留常驻进程。
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { createApp } from '../serve.mjs';
 import { parseZip, buildZip, mergePlaceholdersInXml, generateDocx, expandDatasetUnits, datasetParamGroup } from '../generate.mjs';
 import {
@@ -65,12 +66,12 @@ test('① GET / 返回 200 且 HTML 含导航与标题文案', async () => {
   }
 });
 
-test('② GET /api/manifest 返回 200 且为 52 条真实清单', async () => {
+test('② GET /api/manifest 返回 200 且为 54 条真实清单', async () => {
   const res = await fetch(base + '/api/manifest');
   assert.equal(res.status, 200, '/api/manifest 应返回 200');
   const list = await res.json();
   assert.ok(Array.isArray(list), '应为 JSON 数组');
-  assert.equal(list.length, 52, '清单应为 52 条（46 存量 + 2026-11 批次 6 份）');
+  assert.equal(list.length, 54, '清单应为 54 条（46 存量 + 2026-11 批次 6 份 + v11月 批次 2 份）');
   for (const item of list) {
     assert.ok(item.id, '每条应含 id');
     assert.ok(Array.isArray(item.curlyVars), '每条应含 curlyVars 数组');
@@ -101,13 +102,13 @@ test('⑤ filterTemplates：按「单细胞」过滤 >0 且每条 id 含该词',
   }
 });
 
-test('⑤ filterTemplates：不存在的词过滤得 0；无条件返回全部 52 条', () => {
+test('⑤ filterTemplates：不存在的词过滤得 0；无条件返回全部 54 条', () => {
   assert.equal(
     filterTemplates(manifest, { type: 'all', source: 'all', query: '不存在词xyz' }).length,
     0,
     '不存在词应得 0 条'
   );
-  assert.equal(filterTemplates(manifest, {}).length, 52, '空条件应返回全部 52 条');
+  assert.equal(filterTemplates(manifest, {}).length, 54, '空条件应返回全部 54 条');
 });
 
 test('⑤ filterTemplates：研究类型/数据方向分类与真实清单对得上', () => {
@@ -116,7 +117,7 @@ test('⑤ filterTemplates：研究类型/数据方向分类与真实清单对得
   const tcga = filterTemplates(manifest, { source: 'TCGA' });
   assert.ok(tcga.length === 2, 'TCGA 经 aiMarkers 应命中 2 条');
   const sc = filterTemplates(manifest, { type: 'singlecell' });
-  assert.ok(sc.length === 11 && sc.every((t) => t.id.includes('单细胞')), '单细胞应命中 11 条（10 存量 + 2026-11 通讯拟时序 1 份）');
+  assert.ok(sc.length === 12 && sc.every((t) => t.id.includes('单细胞')), '单细胞应命中 12 条（10 存量 + 2026-11 通讯拟时序 1 份 + v11月 标靶通讯 1 份）');
 });
 
 test('⑥ 下拉每个选项：命中 ≥1，或标注 (0)；标注与命中数一致', () => {
@@ -433,19 +434,30 @@ test('⑫⑥ 生成门槛：AI 格留空可亮、必填缺失禁用', () => {
   assert.deepEqual(g2.missing, ['表型/研究焦点'], '缺失项提示');
 });
 
-test('⑫⑦ /wordcraft/ 静态路由与 wasm/字体 MIME', async () => {
+test('⑫⑦ /wordcraft/ 静态路由与 wasm/字体 MIME（产物名按目录枚举，不写死构建哈希）', async () => {
   const index = await fetch(base + '/wordcraft/');
   assert.equal(index.status, 200, '/wordcraft/ 应 200');
   const html = await index.text();
   assert.ok(html.includes('wordcraft'), '应返回 WordCraft index');
 
-  const wasmName = 'wordcraft-web-bc9cdbc0b42827ee_bg.wasm';
-  const wasm = await fetch(base + `/wordcraft/${wasmName}`);
-  assert.equal(wasm.status, 200, 'wasm 应 200');
-  assert.match(wasm.headers.get('content-type') || '', /application\/wasm/, 'wasm MIME 必须');
-
-  const js = await fetch(base + '/wordcraft/wordcraft-web-bc9cdbc0b42827ee.js');
-  assert.match(js.headers.get('content-type') || '', /text\/javascript/, 'js MIME');
+  // 构建产物名带内容哈希，每次重建都会变，且产物不入库——写死哈希会在下次构建后误报 404
+  //（2026-11-19 构建后本用例即因此长期红：断言 bc9cdbc0，仓内实际 b0af216b）。
+  // 改为枚举目录里的真实产物：逐个断言 200 + MIME，重建后无需改测试。
+  const wcDir = fileURLToPath(new URL('../wordcraft/', import.meta.url));
+  const wasms = readdirSync(wcDir).filter((n) => n.endsWith('.wasm'));
+  const scripts = readdirSync(wcDir).filter((n) => n.endsWith('.js'));
+  assert.ok(wasms.length > 0, 'wordcraft 目录应至少有一个 .wasm 产物');
+  assert.ok(scripts.length > 0, 'wordcraft 目录应至少有一个 .js 产物');
+  for (const name of wasms) {
+    const r = await fetch(base + `/wordcraft/${encodeURIComponent(name)}`);
+    assert.equal(r.status, 200, `wasm 应 200：${name}`);
+    assert.match(r.headers.get('content-type') || '', /application\/wasm/, `wasm MIME 必须：${name}`);
+  }
+  for (const name of scripts) {
+    const r = await fetch(base + `/wordcraft/${encodeURIComponent(name)}`);
+    assert.equal(r.status, 200, `js 应 200：${name}`);
+    assert.match(r.headers.get('content-type') || '', /text\/javascript/, `js MIME 必须：${name}`);
+  }
 
   const font = await fetch(base + '/fonts/simsun.ttc');
   assert.equal(font.status, 200, '字体应 200');
@@ -536,6 +548,9 @@ const NEW_IDS = [
   '单细胞/非肿瘤/4+单细胞通讯+拟时序方案',
   '多组学/4+多组学+AI虚拟筛选',
   '多组学/5+多组学虚拟敲除靶点药物发现',
+  // v11月批次（2026-11-24）：飞书台账四条原件的标准化产物
+  '单细胞/4+单细胞标靶通讯',
+  '多组学/4+多组学+AI预测靶点',
 ];
 
 // 与 generate.mjs 同口径的可见文本拼接（document + header*/footer* 的 w:t）
@@ -593,11 +608,11 @@ function templatePath(t) {
   return new URL(`../../assets/scheme/templates/${t.relativePath}`, import.meta.url);
 }
 
-test('⑮① 清单登记：52 条；原 46 条存量按 ID 锚定逐字零改动；新六件套全部登记', () => {
+test('⑮① 清单登记：54 条；原 46 条存量按 ID 锚定逐字零改动；新件套全部登记', () => {
   const onDisk = JSON.parse(
     readFileSync(new URL('../../assets/scheme/manifest.json', import.meta.url), 'utf8')
   );
-  assert.equal(onDisk.length, 52, '盘上清单应为 52 条');
+  assert.equal(onDisk.length, 54, '盘上清单应为 54 条');
   const before = JSON.parse(
     readFileSync(new URL('./fixture-manifest-first46.json', import.meta.url), 'utf8')
   );
