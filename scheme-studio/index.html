@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>售前方案台 · 方案设计</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="banner">设计预览稿 · 可直接点击体验 · 所有数据均为示例，非正式界面</div>
+
+<div class="app">
+
+  <!-- 左：导航 -->
+  <aside class="side">
+    <div class="brand">
+      <b>售前方案台</b>
+      <span>SaaS 形态 · 独立前端</span>
+    </div>
+    <div class="group">调研</div>
+    <a class="nav" data-nav="数据调研"><span class="dot"></span>数据调研</a>
+    <a class="nav" data-nav="文献计量学调研"><span class="dot"></span>文献计量学调研</a>
+    <a class="nav" data-nav="MIMIC 数据分析"><span class="dot"></span>MIMIC 数据分析</a>
+    <a class="nav" data-nav="FAERS 药物安全"><span class="dot"></span>FAERS 药物安全</a>
+    <div class="group">方案</div>
+    <a class="nav active" id="navDesign"><span class="dot"></span>方案设计</a>
+    <a class="nav" data-nav="方案答疑"><span class="dot"></span>方案答疑</a>
+    <div class="side-foot">
+      <div class="group">更多</div>
+      <a class="nav" data-nav="AI 自由问"><span class="dot"></span>AI 自由问（聊天）</a>
+      <p class="side-note">复杂、模糊的需求可转入聊天模式</p>
+    </div>
+  </aside>
+
+  <!-- 中：分步表单 -->
+  <main class="col" id="designMain">
+    <header class="page-head">
+      <h1>方案设计</h1>
+      <span class="ai-chip">填表式 · AI 辅助</span>
+    </header>
+    <p class="hint page-sub">三步出方案：选套路 → 填需求 → 点生成。AI 只在你按按钮时出手，填进每一格的内容都可以改。</p>
+
+    <!-- STEP 1 套路选择 -->
+    <section class="card" id="step1">
+      <div class="card-head">
+        <span class="step-no">STEP 1</span><h2>套路选择</h2>
+        <span class="count" id="tplCount">清单加载中…</span>
+        <button class="btn ghost sm" id="syncLedgerBtn" title="从飞书多维表格重新拉取台账（价格 / 上架状态 / 标准化附件），不用重启服务">↻ 刷新台账</button>
+      </div>
+      <div class="filters">
+        <label>研究类型
+          <select id="fType"></select>
+        </label>
+        <div class="filters-col">
+          <label id="fSourceLabel" for="fSource">数据方向</label>
+          <select id="fSource"></select>
+        </div>
+        <label class="grow">套路名
+          <input id="fName" placeholder="搜索套路名，如：单细胞、网络药理学">
+        </label>
+      </div>
+      <div class="tpl-grid" id="tplGrid"></div>
+      <div class="card-foot">
+        <p class="hint" id="tplHint"></p>
+      </div>
+    </section>
+
+    <!-- STEP 2 客户需求 -->
+    <section class="card" id="step2">
+      <div class="card-head">
+        <span class="step-no">STEP 2</span><h2>客户需求</h2>
+        <span class="count" id="fillCount"></span>
+      </div>
+
+      <div class="empty" id="step2Empty">先在 STEP 1 选一个套路</div>
+
+      <div id="step2Form" hidden>
+        <div id="cellGroups"></div>
+
+        <p class="note" id="aiNote" hidden></p>
+      </div>
+    </section>
+
+    <!-- STEP 3 生成方案（用户裁定 2026-11-23：生成从 STEP 2 独立成步；文件名填写项+自动下载） -->
+    <section class="card" id="step3">
+      <div class="card-head">
+        <span class="step-no">STEP 3</span><h2>生成方案</h2>
+      </div>
+      <div class="empty" id="step3Empty" hidden>先在 STEP 2 完成填写</div>
+      <div id="step3Form">
+        <div class="gen-area">
+          <label class="fname-row">文件名
+            <input id="docFilename" placeholder="客户名-疾病-方案名">
+          </label>
+          <button class="btn primary big" id="genBtn" disabled>生成方案</button>
+        </div>
+        <p class="hint" id="genHint"></p>
+        <p class="note" id="genNote" hidden></p>
+        <p class="tip" id="docFilenameNote">文件名留空则按「模板名-时间戳」自动命名；生成后自动触发下载，产物同时在服务器留存（右上「下载」可再取）。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 中右分隔条：按住拖动调宽 · 双击恢复默认 -->
+  <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" title="拖动调宽 · 双击恢复默认"></div>
+
+  <!-- 右：预览（用户反馈 2026-11-23：原右侧占位卡已删，方案预览独占右栏） -->
+  <aside class="col right">
+    <section class="card">
+      <div class="card-head">
+        <h2>方案预览</h2>
+        <span class="preview-chip" id="editorBadge" hidden></span>
+        <div class="row" style="margin-left:auto">
+          <button class="btn ghost sm" id="editorSaveBtn" hidden>保存</button>
+          <a class="btn ghost sm" id="dlLink" download hidden>下载</a>
+        </div>
+      </div>
+      <div class="empty" id="planEmpty">点选左侧套路后，右栏先预览模板原文；填写参数生成后，在此阉割版 Word 编辑器中改稿（工具栏所见即所得）</div>
+      <div id="editorHost" hidden>
+        <div class="ed-toolbar" id="editorToolbar">
+          <div class="ed-grp">
+            <button class="ed-tb" data-cmd="bold" title="加粗"><b>B</b></button>
+            <button class="ed-tb" data-cmd="italic" title="斜体"><i>I</i></button>
+            <button class="ed-tb" data-cmd="underline" title="下划线"><u>U</u></button>
+            <button class="ed-tb" data-cmd="superscript" title="上标">x<span class="sup">2</span></button>
+          </div>
+          <div class="ed-grp">
+            <button class="ed-tb" data-block="h1">H1</button>
+            <button class="ed-tb" data-block="h2">H2</button>
+          </div>
+          <div class="ed-grp">
+            <button class="ed-tb" data-block="p" style="min-width:52px">¹正文</button>
+            <button class="ed-tb" data-cmd="insertUnorderedList" style="min-width:48px">• 列表</button>
+          </div>
+          <div class="ed-grp">
+            <select class="ed-tb ed-fam" id="editorFont">
+              <option value="Calibri">Calibri (默认)</option>
+              <option value="宋体">宋体</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Arial">Arial</option>
+            </select>
+          </div>
+          <div class="ed-grp ed-ins">
+            <button class="ed-tb" data-ins="cite">引用</button>
+            <button class="ed-tb" data-ins="figlist">图录</button>
+            <button class="ed-tb" data-ins="table">表格</button>
+            <button class="ed-tb" data-ins="footnote">脚注</button>
+            <button class="ed-tb" data-ins="endnote">尾注</button>
+            <button class="ed-tb" data-ins="formula">公式</button>
+          </div>
+          <div class="ed-grp ed-push"><span class="ed-tb ed-wc" id="editorWordCount">0 字</span></div>
+        </div>
+        <div class="ed-doc" id="editorDoc" contenteditable="true" spellcheck="false"></div>
+        <div class="ed-legend"><span class="ed-sw"></span>绿色 = 待程序替换字段（生成后自动去绿）· 加粗/标题/列表/字体真实生效 · 引用/表格/公式插入样例 · 字数实时 · 「保存」回传落盘</div>
+      </div>
+      <p class="hint" id="editorStatus"></p>
+    </section>
+  </aside>
+
+  <!-- 调研板块 · 文献计量学调研（导航切换显示；默认隐藏）——确认前绝不发查询（纪律红线） -->
+  <main class="col" id="litMain" hidden>
+    <header class="page-head">
+      <h1>文献计量学调研</h1>
+      <span class="ai-chip">文献计量学 · 先确认检索式再查询</span>
+    </header>
+    <p class="hint page-sub">输入中文研究主题 → AI 起草中英文词槽与检索式 → 你逐项核对确认后才查 PubMed：总量 N、计量词组占比 share（三档提示）。查询失败/限流会如实说明，绝不当作零命中。</p>
+    <section class="card">
+      <div class="card-head"><span class="step-no">STEP 1</span><h2>研究主题与检索式确认稿</h2></div>
+      <div class="frow"><label>中文主题</label><input id="litTopic" placeholder="例：糖尿病视网膜病变+深度学习"></div>
+      <div class="gen-area">
+        <button class="btn primary sm" id="litDraftBtn">✦ AI 起草检索式</button>
+        <span class="hint" id="litDraftStatus"></span>
+      </div>
+      <div id="litDraftBox" hidden>
+        <p class="tip">确认稿（每一格都可改；改任何一项需重新点「确认检索式」）：</p>
+        <div id="litSlots"></div>
+        <div class="frow"><label>完整检索式 Q</label><input id="litQuery" readonly></div>
+        <div class="gen-area">
+          <button class="btn sm" id="litConfirmBtn">确认检索式</button>
+          <span class="hint" id="litConfirmState">尚未确认——确认前不会发起 PubMed 查询</span>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><span class="step-no">STEP 2</span><h2>执行查询与结果</h2></div>
+      <div class="gen-area">
+        <button class="btn primary sm" id="litRunBtn" disabled title="先在上方确认检索式">执行 PubMed 查询</button>
+        <span class="hint" id="litRunState">未确认检索式</span>
+      </div>
+      <div id="litResult" hidden>
+        <div class="frow"><label>检索式</label><input id="litRQuery" readonly></div>
+        <div class="frow"><label>计量检索式</label><input id="litRBQuery" readonly></div>
+        <div class="frow"><label>总量 N</label><input id="litRN" readonly></div>
+        <div class="frow"><label>计量词组 B</label><input id="litRB" readonly></div>
+        <div class="frow"><label>share</label><input id="litRShare" readonly></div>
+        <div class="frow"><label>三档结论</label><input id="litRTier" readonly></div>
+        <div class="frow"><label>检索时间</label><input id="litRAt" readonly></div>
+        <p class="tip" id="litRLimit"></p>
+        <p class="tip" id="litRFail" hidden></p>
+        <h3 class="lit-sub">候选文献</h3>
+        <div id="litRArticles" class="lit-articles"></div>
+        <h3 class="lit-sub">邻近主题候选</h3>
+        <p class="tip" id="litRSeeds"></p>
+        <div class="gen-area">
+          <button class="btn sm" id="litInsertBtn">把结论插入右侧编辑器</button>
+          <span class="hint">插入为普通文本（无绿色），含检索时间与参数</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 调研板块 · MIMIC 数据分析（导航切换显示；默认隐藏；示例数据标注，真实查询第二期） -->
+  <main class="col" id="mimicMain" hidden>
+    <header class="page-head">
+      <h1>MIMIC 数据分析</h1>
+      <span class="ai-chip">五步向导 · 模拟示例数据（真实查询第二期）</span>
+    </header>
+    <p class="hint page-sub">MIMIC 数据清洗工具：研究人群配置 → 生成基线表 → 生存与关联分析 → 亚组分析 → 敏感性分析。守卫条件保留（未完成上一步不能进下一步）。</p>
+    <section class="card">
+      <div id="mimicWizard"><!-- 五步向导由 mimic-ui.js 渲染 --></div>
+      <p class="tip">⚠ 本模块当前为模拟示例数据（UI 移植第一期）；真实 MIMIC-IV 数据库查询为第二期。</p>
+    </section>
+  </main>
+
+  <!-- 调研板块 · FAERS 药物安全（导航切换显示；默认隐藏；示例数据标注，真库接入后续阶段） -->
+  <main class="col" id="faersMain" hidden>
+    <header class="page-head">
+      <h1>FAERS 药物安全</h1>
+      <span class="ai-chip">药物-事件查询 · 信号检测（模拟示例数据）</span>
+    </header>
+    <p class="hint page-sub">输入药物名 → 匹配通用名/商品名分组 → 选择查询类型（适应症/SOC/PT 分布等七种）→ 信号检测（PRR/ROR/chi2）。当前为模拟示例数据，真实 FAERS 数据库接入为后续阶段。</p>
+    <section class="card">
+      <div id="faersRoot"><!-- FAERS UI 由 faers-ui.js 渲染 --></div>
+      <p class="tip">⚠ 示例数据声明：本模块当前为模拟示例数据（UI 移植第一期）；真实 FAERS PostgreSQL 库接入为后续阶段（需数据库可达，由管家部署决策）。</p>
+    </section>
+  </main>
+
+  <!-- 方案答疑视图（导航切换显示；默认隐藏） -->
+  <main class="col" id="qaMain" hidden>
+    <header class="page-head">
+      <h1>方案答疑</h1>
+      <span class="ai-chip">上传反馈 · AI 生成答疑批注版</span>
+    </header>
+    <p class="hint page-sub">每版三格：方案 / 用户反馈 / 答疑。上传第一版方案与客户反馈后点「AI 生成」，产出答疑批注版 docx（答复以蓝色段落嵌入、转办项挂批注）与判定表。</p>
+    <section class="card">
+      <div class="card-head">
+        <h2>版本轮次</h2>
+        <span class="count" id="qaRoundCount"></span>
+        <button class="btn sm" id="qaAddRound" style="margin-left:auto">+ 添加下一版</button>
+        <button class="btn sm" id="qaNewSession">新答疑会话</button>
+      </div>
+      <p class="note" id="qaConfigNote" hidden></p>
+      <div id="qaRounds"></div>
+      <p class="hint" id="qaHint">第一版默认存在——先上传方案与用户反馈。</p>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="/app.js"></script>
+<script type="module" src="/qa.js"></script>
+</body>
+</html>

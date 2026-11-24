@@ -5,9 +5,10 @@
 # override after the default keeps the in-repo form normalized as text.
 * text=auto eol=lf
 *.cmd text eol=crlf
-
 *.pdf binary
-
 # Pairing records are generated from the three confirmed owner-blob pairs.
 # The worktree-local installer registers the fail-closed driver command.
 *.i18n.yaml merge=dsh-translation-pairing
+scheme-studio/fonts/*.ttf filter=lfs diff=lfs merge=lfs -text
+scheme-studio/fonts/*.ttc filter=lfs diff=lfs merge=lfs -text
+scheme-studio/wordcraft/*.wasm filter=lfs diff=lfs merge=lfs -text
