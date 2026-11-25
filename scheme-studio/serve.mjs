@@ -450,8 +450,12 @@ const STATIC_FILES = {
    wordcraft/fonts 既有缓存头不动；/api/* 本就不缓存。
    部署清单条目（2026-11-24 事故流程补丁）：版本化集合（app.js/styles.css/editor.js/
    mimic.js/mimic-ui.js/faers.js/faers-ui.js）任一内容变更 → ASSET_VERSION 必须升级
-   → 重启 → CDP 真浏览器回归验证（首例：v20261124 崩溃版未升版本致缓存困死——已升 v20261125）。 */
-const ASSET_VERSION = 'v20261127';
+   → 重启 → CDP 真浏览器回归验证（首例：v20261124 崩溃版未升版本致缓存困死——已升 v20261125；
+   2026-11-24 表型弹窗 B 版 + 在线查重改 app.js/styles.css/phenotype-screen.mjs → v20261131）。
+   2026-11-25 方案答疑四段改版（qa.js/styles.css/index.html）→ v20261134→v20261136（两次渲染联动修补各升一版）；
+   2026-11-25 目验修补：目录行选中补 click 三路绑定 → v20261137；
+   2026-11-25 小单：流式区加实时秒表 → v20261138。 */
+const ASSET_VERSION = 'v20261138';
 const HTML_REF_ASSETS = ['app.js', 'styles.css', 'qa.js']; // index.html 直接引用
 const JS_MODULE_IMPORTS = [
   'editor.js',
@@ -601,7 +605,12 @@ export function createApp(opts = {}) {
   // 方案答疑 API（llmFactory 可注入 mock；缺省时引擎内部按需读密钥配置）
   // 测试可注入独立 outputDir，避免测试会话污染生产 output/qa（2026-11-18 教训）
   const qaOutputDir = opts.outputDir || OUTPUT_DIR;
-  const qaApi = createQaApi({ outputDir: qaOutputDir, llmFactory: opts.llmFactory });
+  const qaApi = createQaApi({
+    outputDir: qaOutputDir,
+    llmFactory: opts.llmFactory,
+    qaBridgeBase: opts.qaBridgeBase, // 流式答疑的本机桥基址（测试注入替身；缺省 127.0.0.1:3181）
+    qaBridgeFetchImpl: opts.qaBridgeFetchImpl,
+  });
   // GEO 索引路径：opts 注入（测试用 fixtures 小样本）> 环境变量 > 本地默认（见 geo-search.mjs）
   const geoLibraryPath = opts.geoLibraryPath || resolveGeoLibraryPath();
   // 精选库（工单 DS-GEO-CURATED-001）：启动一次性加载常驻内存（约 3.5k 行小文件），

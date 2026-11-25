@@ -4,11 +4,15 @@
 // GET  /api/qa/file     限 qa 目录内下载
 // GET  /api/qa/state    读会话状态（刷新恢复）
 // GET  /api/qa/last-session 最近一个会话 id
+// ---- 流式答疑（工单 2026-11-25：本机目录 → 自动识别 → 流式生成）----
+// POST /api/qa/identify { root } → 经本机桥列清单，LLM 判定「方案」「客户反馈」
+// GET  /api/qa/generate-stream → SSE（step|thought|done|error），产物落 qa/stream/
 // 会话状态：output/qa/<sessionId>/state.json
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { runQaEngine } from './index.mjs';
-import { QaConfigError } from './llm.mjs';
+import { runQaStream } from './stream.mjs';
+import { QaConfigError, defaultLlm } from './llm.mjs';
 
 const SESSION_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const KINDS = { plan: 'plan', feedback: 'feedback', supplement: 'supplement', qa: 'qa' };
@@ -21,9 +25,172 @@ function safeName(name) {
   return s || '未命名.docx';
 }
 
-export function createQaApi({ outputDir, llmFactory } = {}) {
+/* ============================================================
+   流式答疑（工单 2026-11-25）：本机桥客户端 + 边界校验 + 识别 + SSE
+   ============================================================ */
+
+/* 桥基址：opts 注入（测试替身）> 环境变量 QA_BRIDGE_BASE > 默认 3181。 */
+const BRIDGE_BASE_DEFAULT = 'http://127.0.0.1:3181';
+/* 桥调用预算：本机回环 3s 足够；超时按「桥不可用」处理，不挂死请求。 */
+const BRIDGE_CALL_TIMEOUT_MS = 3000;
+/* 单文件字节上限：与 local-bridge MAX_FILE_BYTES 同口径（32MB）。 */
+const BRIDGE_MAX_FILE_BYTES = 32 * 1024 * 1024;
+
+/* 桥边界校验（与 local-bridge/bridge.mjs resolveSafePath 同口径）：
+   只接受桥根目录内的相对路径——绝对路径/盘符/反斜杠 UNC/.. 段/含冒号段一律拒绝。
+   返回 posix 相对路径（'' = 桥根目录本身）；违规返回 null（调用方回 403 越界）。 */
+export function bridgeSafeRel(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  if (/^[A-Za-z]:/.test(s)) return null;
+  if (s.startsWith('\\\\') || s.startsWith('//') || s.startsWith('/')) return null;
+  const segs = s.replace(/\\/g, '/').split('/').filter((x) => x && x !== '.');
+  if (!segs.length) return '';
+  if (segs.some((x) => x === '..')) return null;
+  if (segs.some((x) => x.includes(':'))) return null;
+  return segs.join('/');
+}
+
+function bridgeErrStatus(err) {
+  if (err instanceof QaBoundaryError) return 403;
+  if (err && err.code === 'BRIDGE_NOT_FOUND') return 404;
+  return 500;
+}
+
+/* 服务端直读文件字节（docx 手术需要原始字节，桥只吐正文文本）。
+   与桥同口径的三道边界：解析后仍在桥根内 → realpath 后仍在桥根内（防符号链接逃逸）→
+   32MB 上限；越界抛 QaBoundaryError（HTTP 403）。调用前须先经 bridgeSafeRel 校验路径段。 */
+export class QaBoundaryError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'QaBoundaryError';
+  }
+}
+
+export function readBridgeFileBytes(bridgeRoot, rel) {
+  const rootAbs = path.resolve(bridgeRoot);
+  const inside = (p) => {
+    const a = path.resolve(p).toLowerCase();
+    const r = rootAbs.toLowerCase();
+    return a === r || a.startsWith(r + path.sep);
+  };
+  if (!rel) throw new QaBoundaryError('越界：path 是桥根目录本身，不是文件');
+  const abs = path.resolve(rootAbs, rel.replace(/\//g, path.sep));
+  if (!inside(abs)) throw new QaBoundaryError('越界');
+  let real;
+  try {
+    real = realpathSync(abs);
+  } catch {
+    const e = new Error('文件不存在');
+    e.code = 'BRIDGE_NOT_FOUND';
+    throw e;
+  }
+  if (!inside(real)) throw new QaBoundaryError('越界（符号链接逃逸）');
+  const st = statSync(real);
+  if (!st.isFile()) throw new QaBoundaryError('path 不是文件');
+  if (st.size > BRIDGE_MAX_FILE_BYTES) {
+    const e = new Error('文件过大（上限 32 MB，与桥同口径）');
+    e.code = 'BRIDGE_NOT_FOUND';
+    throw e;
+  }
+  return readFileSync(real);
+}
+
+/* 识别器：系统提示 + 回复解析（不猜原则：返回的 path 必须精确命中候选清单，
+   plan/feedback 缺一即失败并带回原因）。 */
+const IDENTIFY_SYSTEM_PROMPT =
+  '你是方案答疑流水线的文件识别器。给定桥清单里工作目录下的候选 docx，判断哪份是「方案」' +
+  '（完整技术研究方案正文）、哪份是「客户反馈」（客户提出的意见/问题/批注/修改要求）。' +
+  '只能从候选 path 里选，禁止编造路径；两份都必须确定且不能是同一份；' +
+  '无法确定就返回 null 并写明原因，绝不猜。只输出 JSON：' +
+  '{"plan":"<候选path>","feedback":"<候选path>"} 或 {"plan":null,"feedback":null,"reason":"<无法判定的原因>"}';
+
+function stripJsonFence(text) {
+  return String(text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+}
+
+export function parseIntIdentifyReply(reply, docxCandidates) {
+  let parsed;
+  const raw = stripJsonFence(reply);
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    const m = /\{[\s\S]*\}/.exec(raw);
+    if (!m) return { ok: false, reason: '模型输出不是合法 JSON' };
+    try {
+      parsed = JSON.parse(m[0]);
+    } catch {
+      return { ok: false, reason: '模型输出不是合法 JSON' };
+    }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, reason: '模型输出不是 JSON 对象' };
+  }
+  const byPath = new Map(docxCandidates.map((it) => [it.path, it]));
+  const take = (key) => {
+    const v = parsed[key];
+    if (typeof v !== 'string' || !v.trim()) return null;
+    const hit = byPath.get(v.trim());
+    return hit ? { path: hit.path, name: hit.name } : undefined; // undefined = 编外路径
+  };
+  const plan = take('plan');
+  const feedback = take('feedback');
+  if (plan === undefined || feedback === undefined) {
+    const bad = plan === undefined ? parsed.plan : parsed.feedback;
+    return { ok: false, reason: `模型返回的路径不在候选清单里：${String(bad).slice(0, 120)}（不猜测，已拒绝）` };
+  }
+  if (!plan || !feedback) {
+    return { ok: false, reason: parsed.reason || '模型未能同时确定方案与客户反馈' };
+  }
+  if (plan.path === feedback.path) {
+    return { ok: false, reason: '模型把同一份文件既当方案又当反馈（不猜测，已拒绝）' };
+  }
+  return { ok: true, plan, feedback };
+}
+
+export function createQaApi({ outputDir, llmFactory, qaBridgeBase, qaBridgeFetchImpl } = {}) {
   const qaDir = path.join(outputDir, 'qa');
   mkdirSync(qaDir, { recursive: true });
+
+  /* 桥 HTTP 客户端：本机只读桥（GET /bridge/status|list），带短超时；fetchImpl 可注入替身。 */
+  const bridgeBase = String(qaBridgeBase || process.env.QA_BRIDGE_BASE || BRIDGE_BASE_DEFAULT).replace(/\/$/, '');
+  const bridgeFetch = qaBridgeFetchImpl || fetch;
+  async function bridgeCall(pathname) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), BRIDGE_CALL_TIMEOUT_MS);
+    try {
+      const res = await bridgeFetch(`${bridgeBase}${pathname}`, { cache: 'no-store', signal: ctrl.signal });
+      const data = await res.json().catch(() => null);
+      return { status: res.status, data };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function bridgeStatus() {
+    const { status, data } = await bridgeCall('/bridge/status');
+    if (status !== 200 || !data || data.ok !== true || !data.root) {
+      throw new Error(`本机桥不可用（HTTP ${status}）——请先在本机启动桥：node local-bridge/bridge.mjs --dir <目录>`);
+    }
+    return data;
+  }
+  async function bridgeList() {
+    const { status, data } = await bridgeCall('/bridge/list');
+    if (status !== 200 || !data || data.ok !== true || !Array.isArray(data.items)) {
+      throw new Error(`桥清单读取失败（HTTP ${status}）`);
+    }
+    return data;
+  }
+
+  /* 桥清单 → 工作目录内的文件（相对 root；'' = 全根）。 */
+  function filesUnderRoot(items, rootRel) {
+    return (items || []).filter(
+      (it) =>
+        it &&
+        it.kind === 'file' &&
+        it.path &&
+        (!rootRel || it.path === rootRel || it.path.startsWith(`${rootRel}/`))
+    );
+  }
 
   const statePath = (sid) => path.join(qaDir, sid, 'state.json');
   const roundDir = (sid, round) => path.join(qaDir, sid, `round${round}`);
@@ -227,6 +394,174 @@ export function createQaApi({ outputDir, llmFactory } = {}) {
         commentCount: result.commentCount,
         verdicts: result.verdicts,
       });
+    }
+
+    if (pathname === '/api/qa/identify' && req.method === 'POST') {
+      // 自动识别（工单 2026-11-25）：{ root } → 经桥列清单 → LLM 判定方案/客户反馈。
+      // 边界：root 只接受桥根目录内相对路径（越界 403）；清单来自桥（不碰盘）；
+      // 不猜原则：docx < 2 份、模型缺一判定、编外路径 → 一律 400 带原因。
+      let body;
+      try {
+        body = await readBodyJson(req);
+      } catch {
+        return reply(400, { ok: false, error: '请求体必须是合法 JSON' });
+      }
+      const rootRel = bridgeSafeRel(body.root);
+      if (rootRel === null) {
+        return reply(403, { ok: false, error: '越界：root 必须是桥根目录内的相对路径' });
+      }
+      let bridge;
+      try {
+        bridge = await bridgeStatus();
+      } catch (err) {
+        return reply(502, { ok: false, error: err.message });
+      }
+      let list;
+      try {
+        list = await bridgeList();
+      } catch (err) {
+        return reply(502, { ok: false, error: err.message });
+      }
+      const underRoot = filesUnderRoot(list.items, rootRel);
+      const docxCandidates = underRoot.filter((it) => /\.docx$/i.test(it.name));
+      if (docxCandidates.length < 2) {
+        return reply(400, {
+          ok: false,
+          error:
+            `未识别到可用文件：${rootRel ? `目录「${rootRel}」下` : '桥根目录下'}共 ${underRoot.length} 个文件，` +
+            `其中 .docx 仅 ${docxCandidates.length} 份（需要方案与客户反馈各一份）——请确认选择的工作目录`,
+        });
+      }
+      let llm;
+      try {
+        llm = llmFactory ? llmFactory() : defaultLlm();
+      } catch (err) {
+        return reply(503, { ok: false, error: err instanceof QaConfigError ? err.message : err.message });
+      }
+      const messages = [
+        { role: 'system', content: IDENTIFY_SYSTEM_PROMPT },
+        {
+          role: 'user',
+          content:
+            `工作目录：${rootRel || '（桥根目录）'}\n候选 .docx（${docxCandidates.length} 份）：\n` +
+            docxCandidates.map((it) => `- path: ${it.path}\n  name: ${it.name}`).join('\n') +
+            '\n请判定哪份是「方案」、哪份是「客户反馈」。',
+        },
+      ];
+      let replyText;
+      try {
+        replyText = await llm.chat(messages, { json: true });
+      } catch (err) {
+        return reply(502, { ok: false, error: `识别失败：模型调用失败（${err.message}）——本次未出判定，不猜测` });
+      }
+      const parsed = parseIntIdentifyReply(replyText, docxCandidates);
+      if (!parsed.ok) {
+        return reply(400, { ok: false, error: `无法判定：${parsed.reason}` });
+      }
+      const others = underRoot
+        .filter((it) => it.path !== parsed.plan.path && it.path !== parsed.feedback.path)
+        .map((it) => ({ path: it.path, name: it.name }));
+      return reply(200, {
+        ok: true,
+        root: rootRel,
+        plan: parsed.plan,
+        feedback: parsed.feedback,
+        others,
+        truncatedList: !!list.truncated,
+      });
+    }
+
+    if (pathname === '/api/qa/generate-stream' && req.method === 'GET') {
+      // 流式生成（工单 2026-11-25）：GET SSE，事件 type=step|thought|done|error。
+      // 五步：读方案 → 读反馈 → 识别批注 N 处 → 识别正文问题 M 处 → 生成 docx。
+      // 边界保留：root/plan/feedback 均经桥口径校验（越界 403）；文件字节在桥根内直读
+      // （桥只吐正文文本，docx 手术需要原始字节，且反馈批注只有本地解析读得到）。
+      const rootRel = bridgeSafeRel(query.get('root'));
+      const planRel = bridgeSafeRel(query.get('plan'));
+      const fbRel = bridgeSafeRel(query.get('feedback'));
+      if (rootRel === null || planRel === null || fbRel === null) {
+        return reply(403, { ok: false, error: '越界：root/plan/feedback 必须是桥根目录内的相对路径' });
+      }
+      if (!planRel) return reply(400, { ok: false, error: '缺少 plan 路径——请先完成自动识别' });
+      if (!fbRel) return reply(400, { ok: false, error: '缺少 feedback 路径——请先完成自动识别' });
+      if (!/\.docx$/i.test(planRel)) return reply(400, { ok: false, error: '方案必须是 .docx 文件' });
+      if (!/\.docx$/i.test(fbRel)) return reply(400, { ok: false, error: '客户反馈必须是 .docx 文件' });
+      let bridge;
+      try {
+        bridge = await bridgeStatus();
+      } catch (err) {
+        return reply(502, { ok: false, error: err.message });
+      }
+      let llm;
+      try {
+        llm = llmFactory ? llmFactory() : defaultLlm();
+      } catch (err) {
+        return reply(503, { ok: false, error: err.message });
+      }
+      let planBuf;
+      let feedbackBuf;
+      try {
+        planBuf = readBridgeFileBytes(bridge.root, planRel);
+      } catch (err) {
+        return reply(bridgeErrStatus(err), { ok: false, error: `方案文件读取失败：${err.message}` });
+      }
+      try {
+        feedbackBuf = readBridgeFileBytes(bridge.root, fbRel);
+      } catch (err) {
+        return reply(bridgeErrStatus(err), { ok: false, error: `反馈文件读取失败：${err.message}` });
+      }
+
+      // SSE 头：首事件在首个步骤完成即外发（毫秒级），满足「首条事件 ≤1s」。
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+      let closed = false;
+      req.on('close', () => {
+        closed = true;
+      });
+      const startedAt = Date.now();
+      const send = (obj) => {
+        if (closed) return false;
+        res.write(`data: ${JSON.stringify(obj)}\n\n`);
+        return true;
+      };
+      try {
+        const result = await runQaStream({
+          planBuf,
+          feedbackBuf,
+          llm,
+          onEvent: (ev) => send(ev),
+          shouldStop: () => closed,
+        });
+        // 产物落盘：qa/stream/（/api/qa/file 的 qa 目录钳制天然覆盖下载）
+        const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+        mkdirSync(path.join(qaDir, 'stream'), { recursive: true });
+        const docxName = `答疑批注版-${stamp}.docx`;
+        writeFileSync(path.join(qaDir, 'stream', docxName), result.docx);
+        const docxPath = `output/qa/stream/${docxName}`;
+        send({
+          type: 'done',
+          docx: docxPath,
+          download: `/api/qa/file?path=${encodeURIComponent(docxPath)}`,
+          fileName: docxName,
+          bytes: result.docx.length,
+          annotationCount: result.annotationCount,
+          bodyCount: result.bodyCount,
+          answerCount: result.answerCount,
+          commentCount: result.commentCount,
+          commentAuthor: result.commentAuthor,
+          truncated: result.truncated,
+          ms: Date.now() - startedAt,
+        });
+      } catch (err) {
+        send({ type: 'error', message: err.message });
+      } finally {
+        if (!closed) res.end();
+      }
+      return true;
     }
 
     if (pathname === '/api/qa/file' && req.method === 'GET') {

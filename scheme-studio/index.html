@@ -158,35 +158,58 @@
     </section>
   </aside>
 
-  <!-- 调研板块 · 文献计量学调研（导航切换显示；默认隐藏）——确认前绝不发查询（纪律红线） -->
+  <!-- 调研板块 · 文献计量学（四步工作台，照 ui-taolu-research LitWorkspace/LitBuilder 信息结构重写 2026-11-25）
+       ——未点「确认并检索」绝不发查询（纪律红线）；计量判定只是重复风险的提示，不是重复确认 -->
   <main class="col" id="litMain" hidden>
     <header class="page-head">
-      <h1>文献计量学调研</h1>
-      <span class="ai-chip">文献计量学 · 先确认检索式再查询</span>
+      <h1>文献计量学</h1>
+      <span class="ai-chip">四步调研 · 确认后才检索</span>
     </header>
-    <p class="hint page-sub">输入中文研究主题 → AI 起草中英文词槽与检索式 → 你逐项核对确认后才查 PubMed：总量 N、计量词组占比 share（三档提示）。查询失败/限流会如实说明，绝不当作零命中。</p>
-    <section class="card">
-      <div class="card-head"><span class="step-no">STEP 1</span><h2>研究主题与检索式确认稿</h2></div>
-      <div class="frow"><label>中文主题</label><input id="litTopic" placeholder="例：糖尿病视网膜病变+深度学习"></div>
+    <p class="hint page-sub">四步走完一次文献调研：拆解主题词 → 确认词槽与 AND/OR/NOT → 扩展英文主题词 → 确认后才真正检索 PubMed。计量判定只是重复风险的提示，不是重复确认。</p>
+
+    <!-- ① 拆解主题词：主题输入 → /api/lit-draft 起草词槽（每槽中文概念+英文扩展词） -->
+    <section class="card lit-step" id="litStepTopic">
+      <div class="card-head"><span class="step-no">①</span><h2>拆解主题词</h2></div>
+      <div class="frow"><label for="litTopic">研究主题</label><input id="litTopic" placeholder="输入研究主题（题目或简述）"></div>
+      <p class="tip" id="litCounter">0 / 200 字符</p>
       <div class="gen-area">
-        <button class="btn primary sm" id="litDraftBtn">✦ AI 起草检索式</button>
+        <button class="btn primary sm" id="litDraftBtn">拆解主题词</button>
         <span class="hint" id="litDraftStatus"></span>
       </div>
-      <div id="litDraftBox" hidden>
-        <p class="tip">确认稿（每一格都可改；改任何一项需重新点「确认检索式」）：</p>
-        <div id="litSlots"></div>
-        <div class="frow"><label>完整检索式 Q</label><input id="litQuery" readonly></div>
-        <div class="gen-area">
-          <button class="btn sm" id="litConfirmBtn">确认检索式</button>
-          <span class="hint" id="litConfirmState">尚未确认——确认前不会发起 PubMed 查询</span>
-        </div>
-      </div>
     </section>
-    <section class="card">
-      <div class="card-head"><span class="step-no">STEP 2</span><h2>执行查询与结果</h2></div>
+
+    <!-- ② 检索式构建器：词槽增删 + 词槽间 AND/OR/NOT + 实时检索式预览（左结合拼装） -->
+    <section class="card lit-step" id="litStepBuilder">
+      <div class="card-head"><span class="step-no">②</span><h2>检索式构建器</h2></div>
+      <p class="tip">每个词槽是一个检索概念，词槽之间用 AND / OR / NOT 连接；所有词统一限定 [Title/Abstract]，按左结合拼装（((槽1 关系 槽2) 关系 槽3)），无法表达 A OR (B AND C) 这类右嵌分组。</p>
+      <div class="lit-empty" id="litBuilderEmpty">还没有词槽：先拆解主题词，或在下面新增一个词槽。</div>
+      <div id="litSlots"></div>
+      <div class="gen-area lit-slot-actions">
+        <button class="btn sm" id="litAddSlotBtn">新增词槽</button>
+        <span class="hint" id="litSlotCount">词槽 0 / 8</span>
+      </div>
+      <div class="lit-query-row">
+        <label for="litQuery">检索式预览（确认并检索时按此原文提交）</label>
+        <textarea id="litQuery" rows="3" readonly placeholder="拆解主题词后这里会拼出检索式预览；禁用/恢复扩展词会实时重拼"></textarea>
+      </div>
+      <p class="tip" id="litQueryNote" hidden></p>
+    </section>
+
+    <!-- ③ 扩展明细：每槽英文扩展词 chips，逐条可禁用（禁用即不参与检索），来源标注 MeSH/词典/手动 -->
+    <section class="card lit-step" id="litStepPlan">
+      <div class="card-head"><span class="step-no">③</span><h2>扩展明细</h2></div>
+      <p class="tip">每个词槽的英文扩展词条逐条可禁用（禁用即不参与检索）。来源：MeSH=规范主题词表建议，词典=起草对照提案，手动=你自行补写的检索词。</p>
+      <div class="lit-empty" id="litPlanEmpty">还没有扩展记录：先拆解主题词，或给词槽手动添加英文检索词。</div>
+      <div id="litPlan"></div>
+    </section>
+
+    <!-- ④ 确认并检索：点击即确认当前预览原文并实查 PubMed；失败绝不报 0 -->
+    <section class="card lit-step" id="litStepConfirm">
+      <div class="card-head"><span class="step-no">④</span><h2>确认并检索</h2></div>
+      <p class="tip">只有点这个按钮才会真正检索 PubMed，提交的是上方检索式预览原文；改动词槽/关系/扩展词后再次点击，即为确认新检索式。</p>
       <div class="gen-area">
-        <button class="btn primary sm" id="litRunBtn" disabled title="先在上方确认检索式">执行 PubMed 查询</button>
-        <span class="hint" id="litRunState">未确认检索式</span>
+        <button class="btn primary sm" id="litRunBtn" disabled title="检索式未就绪——确认前绝不发查询">确认并检索</button>
+        <span class="hint" id="litRunState">未确认检索式——确认前不会发起 PubMed 查询</span>
       </div>
       <div id="litResult" hidden>
         <div class="frow"><label>检索式</label><input id="litRQuery" readonly></div>
@@ -198,7 +221,7 @@
         <div class="frow"><label>检索时间</label><input id="litRAt" readonly></div>
         <p class="tip" id="litRLimit"></p>
         <p class="tip" id="litRFail" hidden></p>
-        <h3 class="lit-sub">候选文献</h3>
+        <h3 class="lit-sub">命中文献列表</h3>
         <div id="litRArticles" class="lit-articles"></div>
         <h3 class="lit-sub">邻近主题候选</h3>
         <p class="tip" id="litRSeeds"></p>
@@ -236,23 +259,50 @@
     </section>
   </main>
 
-  <!-- 方案答疑视图（导航切换显示；默认隐藏） -->
+  <!-- 方案答疑视图（导航切换显示；默认隐藏；2026-11-25 工单：四段式——本机目录/自动识别/流式区/产物卡） -->
   <main class="col" id="qaMain" hidden>
     <header class="page-head">
       <h1>方案答疑</h1>
-      <span class="ai-chip">上传反馈 · AI 生成答疑批注版</span>
+      <span class="ai-chip">本机目录 · 自动识别 · 流式生成答疑批注版</span>
     </header>
-    <p class="hint page-sub">每版三格：方案 / 用户反馈 / 答疑。上传第一版方案与客户反馈后点「AI 生成」，产出答疑批注版 docx（答复以蓝色段落嵌入、转办项挂批注）与判定表。</p>
-    <section class="card">
+    <p class="hint page-sub">四步走：选本机目录 → 自动识别方案与客户反馈 → 流式生成（思考可折叠、可暂停）→ 产物卡下载。批注提问在原批注处追加答复（作者 xx）；正文提问紧接问题下方插入蓝色段落。</p>
+    <p class="note" id="qaConfigNote" hidden></p>
+
+    <!-- ① 本机目录：桥连接 + 选工作目录（只读边界，越界拒） -->
+    <section class="card qa-section">
+      <div class="card-head"><span class="step-no">①</span><h2>本机目录</h2></div>
+      <div id="qaBridgeHost"><!-- 桥徽标/选目录/当前边界由 qa.js 注入 --></div>
+    </section>
+
+    <!-- ② 自动识别：经桥列清单，AI 判定方案与客户反馈；判不了报错不猜 -->
+    <section class="card qa-section">
       <div class="card-head">
-        <h2>版本轮次</h2>
-        <span class="count" id="qaRoundCount"></span>
-        <button class="btn sm" id="qaAddRound" style="margin-left:auto">+ 添加下一版</button>
-        <button class="btn sm" id="qaNewSession">新答疑会话</button>
+        <span class="step-no">②</span><h2>自动识别</h2>
+        <button class="btn primary sm" id="qaIdentifyBtn" style="margin-left:auto" disabled>识别方案与反馈</button>
       </div>
-      <p class="note" id="qaConfigNote" hidden></p>
-      <div id="qaRounds"></div>
-      <p class="hint" id="qaHint">第一版默认存在——先上传方案与用户反馈。</p>
+      <div id="qaIdentifyResult"></div>
+    </section>
+
+    <!-- ③ 流式区：SSE 五步实时呈现；思考可折叠；可暂停 -->
+    <section class="card qa-section">
+      <div class="card-head">
+        <span class="step-no">③</span><h2>流式生成</h2>
+        <button class="btn ai sm" id="qaGenBtn" style="margin-left:auto" disabled>生成答疑 docx</button>
+        <button class="btn sm" id="qaPauseBtn" hidden>暂停</button>
+      </div>
+      <ol class="qa-steps" id="qaSteps"></ol>
+      <details class="qa-thoughts" id="qaThoughtsBox">
+        <summary>思考过程</summary>
+        <div id="qaThoughts"></div>
+      </details>
+      <p class="hint" id="qaStreamStatus">未开始——完成识别后点「生成答疑 docx」。</p>
+      <p class="note qa-err" id="qaStreamError" hidden></p>
+    </section>
+
+    <!-- ④ 产物卡：下载 + 再生成一次 -->
+    <section class="card qa-section">
+      <div class="card-head"><span class="step-no">④</span><h2>产物</h2></div>
+      <div id="qaProduct"></div>
     </section>
   </main>
 </div>

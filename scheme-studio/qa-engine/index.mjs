@@ -9,6 +9,108 @@ import { loadParadigms, buildAnswerPrompt, buildDeferComment } from './paradigm.
 import { composeQaDocx } from './docx-compose.mjs';
 import { defaultLlm } from './llm.mjs';
 
+/* 逐条作答主循环（供 runQaEngine 与流式生成共用）：
+   分诊（铁律+细簇）→ 查库 → 范式作答 / 保守转办。
+   - onVerdict(verdict)：每条判定产出即回调（流式进度用；缺省不回调）。
+   - shouldStop()：返回 true 时中止剩余条目（客户端暂停用），抛错由调用方处理。
+   输入 items：拆条条目（{seq,source,anchorParaIndexes,text}）。 */
+export async function answerItems({
+  items,
+  taxonomy,
+  llm,
+  pairs,
+  paradigms,
+  planContext = '',
+  supplementContext = '',
+  onVerdict,
+  shouldStop,
+}) {
+  const verdicts = [];
+  for (const item of items) {
+    if (shouldStop && shouldStop()) throw new Error('生成已中止（客户端暂停）');
+    const tri = await triageItem(item, { taxonomy, llm });
+    const refs = findRefs(item.text, tri.cluster, pairs);
+    const anchor = item.anchorParaIndexes[0] ?? 0;
+    if (tri.exit === 'defer') {
+      verdicts.push({
+        seq: item.seq,
+        question: item.text,
+        source: item.source,
+        anchorParaIndex: anchor,
+        exit: 'deferred',
+        cluster: tri.cluster,
+        reason: tri.reason,
+        kbHits: refs.length,
+        commentText: buildDeferComment({ item, cluster: tri.cluster, refs }),
+        answerText: null,
+      });
+      if (onVerdict) onVerdict(verdicts[verdicts.length - 1]);
+      continue;
+    }
+    const paradigmRec = paradigms instanceof Map ? paradigms.get(tri.cluster) : null;
+    const messages = buildAnswerPrompt({
+      item,
+      cluster: tri.cluster,
+      paradigmRec,
+      refs,
+      planContext,
+      supplementContext,
+    });
+    let answerText;
+    if (!llm) {
+      // 无 LLM（未配置密钥/显式 null）：可答项也保守转办，不伪造答复
+      verdicts.push({
+        seq: item.seq,
+        question: item.text,
+        source: item.source,
+        anchorParaIndex: anchor,
+        exit: 'deferred',
+        cluster: tri.cluster,
+        reason: '未配置 LLM，保守转办',
+        kbHits: refs.length,
+        commentText: buildDeferComment({ item, cluster: tri.cluster, refs }),
+        answerText: null,
+      });
+      if (onVerdict) onVerdict(verdicts[verdicts.length - 1]);
+      continue;
+    }
+    try {
+      answerText = await llm.chat(messages);
+    } catch (err) {
+      // 单条作答失败：诚实降级为转办，注明失败原因
+      verdicts.push({
+        seq: item.seq,
+        question: item.text,
+        source: item.source,
+        anchorParaIndex: anchor,
+        exit: 'deferred',
+        cluster: tri.cluster,
+        reason: `作答失败降级转办：${err.message}`,
+        kbHits: refs.length,
+        commentText: buildDeferComment({ item, cluster: tri.cluster, refs }),
+        answerText: null,
+      });
+      if (onVerdict) onVerdict(verdicts[verdicts.length - 1]);
+      continue;
+    }
+    verdicts.push({
+      seq: item.seq,
+      question: item.text,
+      source: item.source,
+      anchorParaIndex: anchor,
+      exit: 'answered',
+      cluster: tri.cluster,
+      reason: tri.reason,
+      kbHits: refs.length,
+      kbRefs: refs,
+      answerText: answerText.trim(),
+      commentText: null,
+    });
+    if (onVerdict) onVerdict(verdicts[verdicts.length - 1]);
+  }
+  return verdicts;
+}
+
 /* 跑完整流水线。
    输入：
    - feedbackBuf：客户反馈 docx Buffer（必填）
@@ -61,84 +163,15 @@ export async function runQaEngine({
     supplementContext = parts.join('\n\n').slice(0, 6000);
   }
 
-  const verdicts = [];
-  for (const item of items) {
-    const tri = await triageItem(item, { taxonomy, llm });
-    const refs = findRefs(item.text, tri.cluster, pairs);
-    const anchor = item.anchorParaIndexes[0] ?? 0;
-    if (tri.exit === 'defer') {
-      verdicts.push({
-        seq: item.seq,
-        question: item.text,
-        source: item.source,
-        anchorParaIndex: anchor,
-        exit: 'deferred',
-        cluster: tri.cluster,
-        reason: tri.reason,
-        kbHits: refs.length,
-        commentText: buildDeferComment({ item, cluster: tri.cluster, refs }),
-        answerText: null,
-      });
-      continue;
-    }
-    const paradigmRec = paradigms instanceof Map ? paradigms.get(tri.cluster) : null;
-    const messages = buildAnswerPrompt({
-      item,
-      cluster: tri.cluster,
-      paradigmRec,
-      refs,
-      planContext,
-      supplementContext,
-    });
-    let answerText;
-    if (!llm) {
-      // 无 LLM（未配置密钥/显式 null）：可答项也保守转办，不伪造答复
-      verdicts.push({
-        seq: item.seq,
-        question: item.text,
-        source: item.source,
-        anchorParaIndex: anchor,
-        exit: 'deferred',
-        cluster: tri.cluster,
-        reason: '未配置 LLM，保守转办',
-        kbHits: refs.length,
-        commentText: buildDeferComment({ item, cluster: tri.cluster, refs }),
-        answerText: null,
-      });
-      continue;
-    }
-    try {
-      answerText = await llm.chat(messages);
-    } catch (err) {
-      // 单条作答失败：诚实降级为转办，注明失败原因
-      verdicts.push({
-        seq: item.seq,
-        question: item.text,
-        source: item.source,
-        anchorParaIndex: anchor,
-        exit: 'deferred',
-        cluster: tri.cluster,
-        reason: `作答失败降级转办：${err.message}`,
-        kbHits: refs.length,
-        commentText: buildDeferComment({ item, cluster: tri.cluster, refs }),
-        answerText: null,
-      });
-      continue;
-    }
-    verdicts.push({
-      seq: item.seq,
-      question: item.text,
-      source: item.source,
-      anchorParaIndex: anchor,
-      exit: 'answered',
-      cluster: tri.cluster,
-      reason: tri.reason,
-      kbHits: refs.length,
-      kbRefs: refs,
-      answerText: answerText.trim(),
-      commentText: null,
-    });
-  }
+  const verdicts = await answerItems({
+    items,
+    taxonomy,
+    llm,
+    pairs,
+    paradigms,
+    planContext,
+    supplementContext,
+  });
 
   // 7-8. docx 手术：答复段后插蓝字，转办挂真批注
   const plan = verdicts.map((v) => ({

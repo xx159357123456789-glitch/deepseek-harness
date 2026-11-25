@@ -31,7 +31,17 @@ import {
 } from './editor.js';
 import { renderMimicWizard, createMimicState } from './mimic-ui.js';
 import { renderFaers, createFaersState } from './faers-ui.js';
-import { composeFill, canGeneratePhenotype, fetchJsonWithTimeout, PHENOTYPE_REQUEST_TIMEOUT_MS } from './phenotype-screen.mjs';
+import {
+  composeFill,
+  canGeneratePhenotype,
+  fetchJsonWithTimeout,
+  PHENOTYPE_REQUEST_TIMEOUT_MS,
+  englishTermOf,
+  recheckSignatureOf,
+  phenotypeFillGate,
+  PHENOTYPE_RECHECK_BATCH_TIMEOUT_MS,
+  PHENOTYPE_RECHECK_MAX_ITEMS,
+} from './phenotype-screen.mjs';
 
 /* ---------- 分类与筛选选项（按 assets/scheme/manifest.json 46 条真实清单推导） ---------- */
 export const TYPE_CATEGORIES = [
@@ -1425,6 +1435,20 @@ function currentDiseaseValue() {
   return '';
 }
 
+/* 疾病行同行的英文名伴随格（模板有 [英文名] 时才有）。在线查重必须用英文病名：
+   PubMed 不索引中文病名，中文检索会被映射成全库或零结果。不猜、不自动翻译。 */
+function currentDiseaseEnglish() {
+  const inputs = document.querySelectorAll('#cellGroups input[data-param]');
+  for (const el of inputs) {
+    if (DISEASE_PARAMS.includes(el.dataset.param) && el.value.trim() !== '') {
+      const row = el.closest('.marker-row');
+      const companion = row && row.querySelector('.companion-input');
+      return companion ? companion.value.trim() : '';
+    }
+  }
+  return '';
+}
+
 /* 按当前疾病值复位所有表型「✦ AI 生成」按钮的禁用态与提示文案。 */
 function refreshPhenotypeAiButtons() {
   const enabled = canGeneratePhenotype(currentDiseaseValue());
@@ -1443,8 +1467,11 @@ function selectedPhenoNames(panel) {
   );
 }
 
-/* 表型候选弹窗：加载 → 两区候选 → 多选 + 交集/并集 → 填入。失败只在弹窗内报错，不填值。 */
+/* 表型候选弹窗（B 版 · 工单 2026-11-24）：单列清单 + 搜索 + 只看 A 级 + 全选当前结果；
+   勾选后必须在线查重（PubMed 逐项实查）且无失败项才允许填入，改选即作废查重结果。
+   失败只在弹窗内报错，不填值。 */
 function openPhenotypeDialog({ disease, targetInput }) {
+  const diseaseEn = (currentDiseaseEnglish() || englishTermOf(disease)).trim();
   const overlay = document.createElement('div');
   overlay.className = 'dlg-overlay';
   const panel = document.createElement('div');
@@ -1457,11 +1484,80 @@ function openPhenotypeDialog({ disease, targetInput }) {
   title.textContent = `AI 生成表型 · ${disease}`;
   const sub = document.createElement('span');
   sub.className = 'dlg-sub';
-  sub.textContent = '候选来自飞书查重快照初筛（与桌面版同一套规则），不是模型生成 · 可多选组合';
+  sub.textContent = '候选来自飞书查重快照初筛（与桌面版同一套规则），不是模型生成 · 勾选后需在线查重才能填入';
   head.appendChild(title);
   head.appendChild(sub);
   panel.appendChild(head);
 
+  /* ---------- 工具条：搜索 + 只看 A 级 + 命中数 ---------- */
+  const toolbar = document.createElement('div');
+  toolbar.className = 'pheno-toolbar';
+  const searchWrap = document.createElement('div');
+  searchWrap.className = 'pheno-search';
+  const searchIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  searchIcon.setAttribute('viewBox', '0 0 24 24');
+  searchIcon.setAttribute('width', '15');
+  searchIcon.setAttribute('height', '15');
+  searchIcon.setAttribute('fill', 'none');
+  searchIcon.setAttribute('stroke', 'currentColor');
+  searchIcon.setAttribute('stroke-width', '2');
+  searchIcon.setAttribute('stroke-linecap', 'round');
+  searchIcon.setAttribute('aria-hidden', 'true');
+  const iconCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  iconCircle.setAttribute('cx', '11');
+  iconCircle.setAttribute('cy', '11');
+  iconCircle.setAttribute('r', '7');
+  const iconLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  iconLine.setAttribute('x1', '16.5');
+  iconLine.setAttribute('y1', '16.5');
+  iconLine.setAttribute('x2', '21');
+  iconLine.setAttribute('y2', '21');
+  searchIcon.appendChild(iconCircle);
+  searchIcon.appendChild(iconLine);
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  searchInput.placeholder = '搜索表型名称，如：线粒体、DNA、巨噬';
+  searchInput.setAttribute('aria-label', '搜索候选');
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'pheno-search-clear';
+  clearBtn.textContent = '×';
+  clearBtn.setAttribute('aria-label', '清空搜索');
+  clearBtn.hidden = true;
+  searchWrap.appendChild(searchIcon);
+  searchWrap.appendChild(searchInput);
+  searchWrap.appendChild(clearBtn);
+  const onlyABtn = document.createElement('button');
+  onlyABtn.type = 'button';
+  onlyABtn.className = 'pheno-filter';
+  onlyABtn.setAttribute('aria-pressed', 'false');
+  onlyABtn.innerHTML = '<span class="pheno-a-mark" aria-hidden="true">A</span>只看 A 级';
+  const hitSpan = document.createElement('span');
+  hitSpan.className = 'pheno-hit';
+  hitSpan.setAttribute('aria-live', 'polite');
+  toolbar.appendChild(searchWrap);
+  toolbar.appendChild(onlyABtn);
+  toolbar.appendChild(hitSpan);
+  panel.appendChild(toolbar);
+
+  const note = document.createElement('p');
+  note.className = 'pheno-toolbar-note';
+  note.textContent = '在线查重：PubMed 命中只作风险提示，不等于重复；需人工读文确认（不会自动剔除候选）';
+  panel.appendChild(note);
+  const NOTE_DEFAULT = note.textContent;
+  /* 悬停查重结果 → 顶部说明行显示实际检索式（列表会裁切浮层，所以用说明行复核） */
+  panel.addEventListener('mouseover', (e) => {
+    const tag = e.target && e.target.closest ? e.target.closest('.pheno-recheck') : null;
+    if (!tag || tag.hidden || !tag.title) return;
+    note.textContent = tag.title.replace(/\n/gu, ' · ');
+    note.classList.add('is-detail');
+  });
+  panel.addEventListener('mouseout', (e) => {
+    const tag = e.target && e.target.closest ? e.target.closest('.pheno-recheck') : null;
+    if (!tag) return;
+    note.textContent = NOTE_DEFAULT;
+    note.classList.remove('is-detail');
+  });
   const status = document.createElement('p');
   status.className = 'dlg-status';
   status.textContent = `正在按「${disease}」初筛快照…`;
@@ -1472,6 +1568,7 @@ function openPhenotypeDialog({ disease, targetInput }) {
   bodyBox.hidden = true;
   panel.appendChild(bodyBox);
 
+  /* ---------- 底栏：左组合方式 / 中已选数与闸口 / 右查重 + 取消 + 填入 ---------- */
   const foot = document.createElement('div');
   foot.className = 'dlg-foot pheno-foot';
   const modeBox = document.createElement('div');
@@ -1492,10 +1589,26 @@ function openPhenotypeDialog({ disease, targetInput }) {
   mkMode('intersection', '交集（组合表型）', '多选合并为一个组合表型：A 合并 B（组合表型）', true);
   mkMode('union', '并集', '多选各自独立：A；B', false);
   foot.appendChild(modeBox);
-  const countSpan = document.createElement('span');
-  countSpan.className = 'dlg-count';
-  countSpan.textContent = '已选 0 项（勾选候选后填入）';
-  foot.appendChild(countSpan);
+
+  const countBox = document.createElement('div');
+  countBox.className = 'pheno-countbox';
+  const countSpan = document.createElement('b');
+  countSpan.className = 'pheno-count';
+  countSpan.textContent = '已选 0 项';
+  const gateHint = document.createElement('span');
+  gateHint.className = 'pheno-gate-hint';
+  gateHint.textContent = '勾选候选后填入';
+  countBox.appendChild(countSpan);
+  countBox.appendChild(gateHint);
+  foot.appendChild(countBox);
+
+  const actions = document.createElement('div');
+  actions.className = 'pheno-actions';
+  const recheckBtn = document.createElement('button');
+  recheckBtn.type = 'button';
+  recheckBtn.className = 'btn sm pheno-recheck-btn';
+  recheckBtn.textContent = '在线查重';
+  recheckBtn.hidden = true;
   const cancelBtn = document.createElement('button');
   cancelBtn.type = 'button';
   cancelBtn.className = 'btn sm';
@@ -1505,17 +1618,34 @@ function openPhenotypeDialog({ disease, targetInput }) {
   fillBtn.className = 'btn primary sm';
   fillBtn.textContent = '填入';
   fillBtn.disabled = true;
-  foot.appendChild(cancelBtn);
-  foot.appendChild(fillBtn);
+  actions.appendChild(recheckBtn);
+  actions.appendChild(cancelBtn);
+  actions.appendChild(fillBtn);
+  foot.appendChild(actions);
   panel.appendChild(foot);
 
-  // 弹窗关闭即取消未完成请求（Esc/遮罩/取消），不让它继续挂在后台
+  const state = {
+    q: '',
+    onlyA: false,
+    mode: 'intersection',
+    selected: new Set(),
+    // recheck.results: Map<候选名, { hits, pmids, query, error? }>
+    recheck: { status: 'idle', signature: '', results: new Map(), done: 0, total: 0, error: '' },
+  };
+  const rowEntries = []; // { sheetKey, index, item, row, box, recheckTag }
+  const sheetEntries = []; // { key, items, badge, empty, selectAll }
+  let recheckToken = 0;
+  let recheckController = null;
+
+  // 弹窗关闭即取消未完成请求（候选 + 查重），不让它继续挂在后台
   const requestController = new AbortController();
   const onKey = (e) => {
     if (e.key === 'Escape') close();
   };
   const close = () => {
     requestController.abort();
+    recheckToken += 1;
+    if (recheckController) recheckController.abort();
     document.removeEventListener('keydown', onKey);
     overlay.remove();
   };
@@ -1525,56 +1655,269 @@ function openPhenotypeDialog({ disease, targetInput }) {
   });
   document.addEventListener('keydown', onKey);
 
-  const updateCount = () => {
-    const n = selectedPhenoNames(panel).length;
-    countSpan.textContent = n ? `已选 ${n} 项` : '已选 0 项（勾选候选后填入）';
-    fillBtn.disabled = n === 0;
+  const matchesFilter = (item) => {
+    if (state.onlyA && item.grade !== 'A') return false;
+    if (!state.q) return true;
+    return item.name.toLowerCase().includes(state.q.toLowerCase());
+  };
+  const visibleRows = (sheetKey) =>
+    rowEntries.filter((entry) => entry.sheetKey === sheetKey && !entry.row.hidden);
+  const uniqueSelected = () => [...new Set(selectedPhenoNames(panel))];
+  const recheckStats = (names) => {
+    let failures = 0;
+    let pending = 0;
+    for (const name of new Set(names)) {
+      const result = state.recheck.results.get(name);
+      if (!result) pending += 1;
+      else if (result.error) failures += 1;
+    }
+    return { failures, pending };
   };
 
-  const renderSection = (sheetLabel, sheetData) => {
+  const invalidateRecheck = () => {
+    recheckToken += 1;
+    if (recheckController) {
+      recheckController.abort();
+      recheckController = null;
+    }
+    state.recheck = { status: 'idle', signature: '', results: new Map(), done: 0, total: 0, error: '' };
+    note.textContent = NOTE_DEFAULT;
+    note.classList.remove('is-detail');
+    for (const entry of rowEntries) {
+      entry.recheckTag.hidden = true;
+      entry.recheckTag.className = 'pheno-recheck';
+      entry.recheckTag.textContent = '';
+      entry.recheckTag.title = '';
+    }
+  };
+
+  const shortError = (message) => {
+    const text = String(message || '查询失败');
+    if (text.includes('超时')) return '超时';
+    if (text.includes('限流')) return '限流';
+    if (text.includes('服务端')) return '服务错误';
+    if (text.includes('英文名')) return '缺英文名';
+    return text.length > 12 ? `${text.slice(0, 12)}…` : text;
+  };
+
+  /* 查重结果写回每行右侧：命中=黄、未命中=灰、失败=红；悬停给完整原因与检索式。 */
+  const paintRecheck = () => {
+    for (const entry of rowEntries) {
+      const tag = entry.recheckTag;
+      const result = state.recheck.results.get(entry.item.name);
+      tag.className = 'pheno-recheck';
+      if (result && entry.box.checked) {
+        tag.hidden = false;
+        if (result.error) {
+          tag.classList.add('err');
+          tag.textContent = `查询失败：${shortError(result.error)}`;
+          tag.title = `${result.error}${result.query ? `\n检索式：${result.query}` : ''}`;
+        } else if (result.hits == null) {
+          tag.classList.add('pending');
+          tag.textContent = '未查';
+          tag.title = result.query ? `检索式：${result.query}` : '';
+        } else if (result.hits > 0) {
+          tag.classList.add('warn');
+          tag.textContent = `命中 ${result.hits} 篇 · 可能已做`;
+          tag.title = `可能已做，需人工读文确认\n检索式：${result.query}`;
+        } else {
+          tag.classList.add('none');
+          tag.textContent = '未命中';
+          tag.title = `本次 PubMed 检索无命中\n检索式：${result.query}`;
+        }
+      } else if (state.recheck.status === 'running' && entry.box.checked) {
+        tag.hidden = false;
+        tag.classList.add('pending');
+        tag.textContent = '查重中…';
+        tag.title = '正在查询 PubMed';
+      } else {
+        tag.hidden = true;
+        tag.textContent = '';
+        tag.title = '';
+      }
+    }
+  };
+
+  const applyFilter = () => {
+    let visibleTotal = 0;
+    for (const sheet of sheetEntries) {
+      let visible = 0;
+      for (const entry of rowEntries) {
+        if (entry.sheetKey !== sheet.key) continue;
+        const ok = matchesFilter(entry.item);
+        entry.row.hidden = !ok;
+        if (ok) visible += 1;
+      }
+      visibleTotal += visible;
+      const total = sheet.items.length;
+      sheet.badge.textContent = visible === total ? String(total) : `${visible}/${total}`;
+      sheet.badge.classList.toggle('filtered', visible !== total);
+      sheet.badge.title = visible === total ? `共 ${total} 条候选` : `筛选后显示 ${visible} 条，共 ${total} 条`;
+      sheet.empty.hidden = visible > 0;
+      sheet.empty.textContent =
+        state.onlyA && !state.q ? '本组没有 A 级候选。' : `没有匹配「${state.q}」的候选。`;
+      const rows = visibleRows(sheet.key);
+      const allSelected = rows.length > 0 && rows.every((entry) => entry.box.checked);
+      sheet.selectAll.textContent = allSelected ? '取消全选' : '全选当前结果';
+      sheet.selectAll.disabled = rows.length === 0;
+    }
+    const totalAll = rowEntries.length;
+    hitSpan.textContent =
+      visibleTotal === totalAll ? `候选 ${totalAll} 条` : `显示 ${visibleTotal} / ${totalAll} 条候选`;
+    clearBtn.hidden = !state.q;
+    updateChrome();
+  };
+
+  const updateChrome = () => {
+    const names = selectedPhenoNames(panel);
+    const n = names.length;
+    const unique = new Set(names);
+    const signature = recheckSignatureOf(disease, names);
+    const { failures, pending } = recheckStats(names);
+
+    countSpan.textContent = `已选 ${n} 项`;
+    const hiddenCount = rowEntries.filter((entry) => entry.box.checked && entry.row.hidden).length;
+    if (hiddenCount > 0) {
+      const hiddenNote = document.createElement('span');
+      hiddenNote.className = 'pheno-hidden-note';
+      hiddenNote.textContent = ` · ${hiddenCount} 项被筛选隐藏`;
+      countSpan.appendChild(hiddenNote);
+    }
+
+    let gate = phenotypeFillGate({
+      selectedCount: n,
+      signature,
+      recheck: {
+        status: state.recheck.status,
+        signature: state.recheck.signature,
+        failures,
+        pending,
+        error: state.recheck.error,
+      },
+    });
+    if (n > PHENOTYPE_RECHECK_MAX_ITEMS) {
+      gate = { ok: false, reason: `一次最多查重 ${PHENOTYPE_RECHECK_MAX_ITEMS} 项，请减少勾选` };
+    } else if (n > 0 && !diseaseEn) {
+      gate = { ok: false, reason: '疾病英文名为空，无法查重：请先在疾病行补英文名' };
+    }
+    fillBtn.disabled = !gate.ok;
+    gateHint.textContent = gate.ok ? `将填入：${composeFill(names, state.mode)}` : gate.reason;
+    gateHint.title = gate.ok ? composeFill(names, state.mode) : '';
+
+    recheckBtn.hidden = n === 0;
+    const running = state.recheck.status === 'running';
+    recheckBtn.disabled = running || n > PHENOTYPE_RECHECK_MAX_ITEMS || !diseaseEn;
+    if (running) {
+      recheckBtn.classList.add('is-loading');
+      recheckBtn.textContent = `查重中 ${state.recheck.done}/${state.recheck.total}…`;
+    } else {
+      recheckBtn.classList.remove('is-loading');
+      if (n > PHENOTYPE_RECHECK_MAX_ITEMS) {
+        recheckBtn.textContent = `在线查重（最多 ${PHENOTYPE_RECHECK_MAX_ITEMS} 项）`;
+      } else if (!diseaseEn) {
+        recheckBtn.textContent = '在线查重（缺疾病英文名）';
+      } else if (state.recheck.status === 'done' && state.recheck.signature === signature) {
+        recheckBtn.textContent = `重新查重（${unique.size} 项）`;
+      } else {
+        recheckBtn.textContent = `在线查重（${unique.size} 项）`;
+      }
+    }
+    recheckBtn.title = !diseaseEn
+      ? 'PubMed 不索引中文病名：请先在疾病行填写英文名'
+      : '勾选后点这里逐项实查 PubMed；结果只作风险提示，不会自动剔除候选';
+  };
+
+  const toggleSelectAll = (sheetKey) => {
+    const rows = visibleRows(sheetKey);
+    if (rows.length === 0) return;
+    const allSelected = rows.every((entry) => entry.box.checked);
+    for (const entry of rows) {
+      entry.box.checked = !allSelected;
+      entry.row.classList.toggle('on', entry.box.checked);
+      const id = `${entry.sheetKey}:${entry.index}`;
+      if (entry.box.checked) state.selected.add(id);
+      else state.selected.delete(id);
+    }
+    invalidateRecheck();
+    applyFilter();
+  };
+
+  const renderSection = (key, label, sheetData) => {
     const candidates = sheetData && Array.isArray(sheetData.candidates) ? sheetData.candidates : [];
     const sec = document.createElement('div');
-    sec.className = 'pheno-sec';
-    const secTitle = document.createElement('div');
-    secTitle.className = 'pheno-sec-title';
-    secTitle.textContent = `${sheetLabel}候选（${candidates.length}）`;
-    sec.appendChild(secTitle);
-    if (candidates.length === 0) {
-      const none = document.createElement('p');
-      none.className = 'pheno-empty';
-      none.textContent = '本表没有可用候选。';
-      sec.appendChild(none);
-    } else {
-      const list = document.createElement('div');
-      list.className = 'pheno-list';
-      for (const cand of candidates) {
-        const row = document.createElement('label');
-        row.className = 'pheno-cand';
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.dataset.name = cand.name;
-        box.addEventListener('change', updateCount);
-        row.appendChild(box);
-        const name = document.createElement('span');
-        name.className = 'pheno-name';
-        name.textContent = cand.name;
-        row.appendChild(name);
-        if (cand.grade) {
-          const tag = document.createElement('span');
-          tag.className = 'pheno-tag pheno-grade';
-          tag.textContent = `等级 ${cand.grade}`;
-          row.appendChild(tag);
-        }
-        if (cand.tumorOnly) {
-          const tag = document.createElement('span');
-          tag.className = 'pheno-tag pheno-tumor';
-          tag.textContent = '肿瘤专属';
-          row.appendChild(tag);
-        }
-        list.appendChild(row);
+    sec.className = `pheno-sec pheno-sec-${key}`;
+    const secHead = document.createElement('div');
+    secHead.className = 'pheno-sec-head';
+    const h3 = document.createElement('h3');
+    h3.textContent = label;
+    const badge = document.createElement('span');
+    badge.className = 'pheno-badge';
+    badge.textContent = String(candidates.length);
+    const selectAll = document.createElement('button');
+    selectAll.type = 'button';
+    selectAll.className = 'pheno-selectall';
+    selectAll.textContent = '全选当前结果';
+    selectAll.title = '只勾选当前筛选后可见的候选（受搜索与「只看 A 级」影响）';
+    secHead.appendChild(h3);
+    secHead.appendChild(badge);
+    secHead.appendChild(selectAll);
+    sec.appendChild(secHead);
+
+    const list = document.createElement('div');
+    list.className = 'pheno-list';
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', `${label}候选列表`);
+    for (let index = 0; index < candidates.length; index += 1) {
+      const cand = candidates[index];
+      const row = document.createElement('label');
+      row.className = 'pheno-cand';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.className = 'pheno-check';
+      box.dataset.name = cand.name;
+      const nameEl = document.createElement('span');
+      nameEl.className = 'pheno-name';
+      nameEl.textContent = cand.name;
+      const side = document.createElement('span');
+      side.className = 'pheno-side';
+      if (cand.grade) {
+        const tag = document.createElement('span');
+        tag.className = 'pheno-tag pheno-grade';
+        tag.textContent = `${cand.grade} 级`;
+        side.appendChild(tag);
       }
-      sec.appendChild(list);
+      if (cand.tumorOnly) {
+        const tag = document.createElement('span');
+        tag.className = 'pheno-tag pheno-tumor';
+        tag.textContent = '肿瘤专属';
+        side.appendChild(tag);
+      }
+      const recheckTag = document.createElement('span');
+      recheckTag.className = 'pheno-recheck';
+      recheckTag.hidden = true;
+      side.appendChild(recheckTag);
+      row.appendChild(box);
+      row.appendChild(nameEl);
+      row.appendChild(side);
+      list.appendChild(row);
+
+      rowEntries.push({ sheetKey: key, index, item: cand, row, box, recheckTag });
+      box.addEventListener('change', () => {
+        const id = `${key}:${index}`;
+        if (box.checked) state.selected.add(id);
+        else state.selected.delete(id);
+        row.classList.toggle('on', box.checked);
+        invalidateRecheck(); // 改选即作废：必须对新集合重查
+        updateChrome();
+      });
     }
+    const empty = document.createElement('p');
+    empty.className = 'pheno-empty';
+    empty.hidden = true;
+    empty.textContent = '没有匹配的候选。';
+    list.appendChild(empty);
+    sec.appendChild(list);
+
     const excludedDone = (sheetData && sheetData.excludedDone) || 0;
     const excludedTumor = (sheetData && sheetData.excludedTumor) || 0;
     const stat = document.createElement('p');
@@ -1584,27 +1927,164 @@ function openPhenotypeDialog({ disease, targetInput }) {
       `肿瘤方向不符 ${excludedTumor}（快照里这些方向已做过或禁推，故不推荐）`;
     sec.appendChild(stat);
     bodyBox.appendChild(sec);
+    sheetEntries.push({ key, items: candidates, badge, empty, selectAll });
+    selectAll.addEventListener('click', () => toggleSelectAll(key));
   };
 
   const renderResults = (data) => {
     bodyBox.hidden = false;
     bodyBox.innerHTML = '';
+    rowEntries.length = 0;
+    sheetEntries.length = 0;
     if (!data.matched) {
       const empty = document.createElement('p');
       empty.className = 'pheno-empty';
       empty.textContent = `快照里没有疾病列匹配「${disease}」（名称或别名都未命中）——不编造候选，请核对疾病名。`;
       bodyBox.appendChild(empty);
+      hitSpan.textContent = '候选 0 条';
+      updateChrome();
       return;
     }
-    renderSection('单表型', data.sheets && data.sheets.single);
-    renderSection('多表型', data.sheets && data.sheets.multi);
+    renderSection('single', '单表型', data.sheets && data.sheets.single);
+    renderSection('multi', '多表型', data.sheets && data.sheets.multi);
+    applyFilter();
   };
 
+  const runRecheck = async () => {
+    const names = uniqueSelected();
+    if (names.length === 0) return;
+    if (!diseaseEn) {
+      showToast('疾病英文名为空：请先在疾病行填写英文名');
+      return;
+    }
+    if (names.length > PHENOTYPE_RECHECK_MAX_ITEMS) {
+      showToast(`一次最多查重 ${PHENOTYPE_RECHECK_MAX_ITEMS} 项，请减少勾选`);
+      return;
+    }
+    const selectedAll = selectedPhenoNames(panel);
+    const signature = recheckSignatureOf(disease, selectedAll);
+    recheckToken += 1;
+    const runToken = recheckToken;
+    if (recheckController) recheckController.abort();
+    recheckController = new AbortController();
+    state.recheck = {
+      status: 'running',
+      signature,
+      results: new Map(),
+      done: 0,
+      total: names.length,
+      error: '',
+    };
+    note.textContent = NOTE_DEFAULT;
+    note.classList.remove('is-detail');
+    paintRecheck();
+    updateChrome();
+    const items = names.map((name) => ({ name, en: englishTermOf(name) }));
+    try {
+      // 3 条一批：服务端并发上限也是 3；分批才能给出真实进度
+      for (let offset = 0; offset < items.length; offset += 3) {
+        if (runToken !== recheckToken) return;
+        const chunk = items.slice(offset, offset + 3);
+        const data = await fetchJsonWithTimeout('/api/phenotype-recheck', {
+          body: { disease, diseaseEn, items: chunk },
+          timeoutMs: PHENOTYPE_RECHECK_BATCH_TIMEOUT_MS,
+          signal: recheckController.signal,
+        });
+        if (runToken !== recheckToken) return;
+        for (const result of data.items || []) state.recheck.results.set(result.name, result);
+        state.recheck.done = Math.min(items.length, offset + chunk.length);
+        paintRecheck();
+        updateChrome();
+      }
+      if (runToken !== recheckToken) return;
+      state.recheck.status = 'done';
+      paintRecheck();
+      updateChrome();
+      const hits = names.filter((name) => {
+        const result = state.recheck.results.get(name);
+        return result && !result.error && result.hits > 0;
+      }).length;
+      const failures = names.filter((name) => {
+        const result = state.recheck.results.get(name);
+        return result && result.error;
+      }).length;
+      showToast(
+        `查重完成：${names.length} 项，${hits} 项有命中${failures ? `，${failures} 项失败` : ''}（只作风险提示）`
+      );
+    } catch (err) {
+      if (runToken !== recheckToken) return;
+      if (err && err.code === 'ABORTED') return;
+      const message = (err && err.message) || '查重请求失败';
+      // 请求级失败：本批及后续没出结果的项全部标失败（未查完 ≠ 0 命中）
+      for (const item of items) {
+        if (!state.recheck.results.has(item.name)) {
+          state.recheck.results.set(item.name, {
+            name: item.name,
+            query: '',
+            hits: null,
+            pmids: [],
+            error: message,
+          });
+        }
+      }
+      state.recheck.status = 'failed';
+      state.recheck.error = message;
+      paintRecheck();
+      updateChrome();
+      showToast(`查重失败：${message}——未完成，不能填入`);
+    } finally {
+      if (runToken === recheckToken) recheckController = null;
+    }
+  };
+
+  searchInput.addEventListener('input', () => {
+    state.q = searchInput.value.trim();
+    applyFilter();
+  });
+  clearBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    state.q = '';
+    searchInput.focus();
+    applyFilter();
+  });
+  onlyABtn.addEventListener('click', () => {
+    state.onlyA = !state.onlyA;
+    onlyABtn.setAttribute('aria-pressed', String(state.onlyA));
+    applyFilter();
+  });
+  for (const radio of panel.querySelectorAll('input[name="phenoMode"]')) {
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      state.mode = radio.value;
+      for (const mode of panel.querySelectorAll('.pheno-mode')) {
+        mode.classList.toggle('on', Boolean(mode.querySelector('input').checked));
+      }
+      updateChrome();
+    });
+  }
+  recheckBtn.addEventListener('click', () => {
+    if (state.recheck.status === 'running') return;
+    runRecheck();
+  });
   fillBtn.addEventListener('click', () => {
     const names = selectedPhenoNames(panel);
-    if (names.length === 0) return;
-    const checked = panel.querySelector('input[name="phenoMode"]:checked');
-    const value = composeFill(names, checked ? checked.value : 'intersection');
+    const { failures, pending } = recheckStats(names);
+    const gate = phenotypeFillGate({
+      selectedCount: names.length,
+      signature: recheckSignatureOf(disease, names),
+      recheck: {
+        status: state.recheck.status,
+        signature: state.recheck.signature,
+        failures,
+        pending,
+        error: state.recheck.error,
+      },
+    });
+    if (!gate.ok) {
+      showToast(`不能填入：${gate.reason}`);
+      return;
+    }
+    const value = composeFill(names, state.mode);
     if (!value) return;
     targetInput.value = value;
     updateFillCount();
@@ -1614,7 +2094,11 @@ function openPhenotypeDialog({ disease, targetInput }) {
     showToast(`已填入表型：${value}`);
   });
 
+  // 初态：未勾选时底栏/按钮就位（候选加载完再按实际数据刷新）
   document.body.appendChild(overlay);
+  updateChrome();
+  // 初始把焦点放到搜索框：键盘可直接输入筛选
+  window.setTimeout(() => searchInput.focus(), 30);
 
   (async () => {
     try {
@@ -2249,11 +2733,388 @@ function prefillDocFilename(t) {
   }
 }
 
-/* ---------- 调研板块 · 文献计量学（DS-调研一期） ----------
-   纪律红线：确认前绝不发查询（服务端也强制 confirmed:true）；查询失败/限流如实说明
-   绝不报零命中；结果随附检索时间与参数；阈值 300/0.3/0.7 为内部启发式（文案注明）。 */
-const lit = { draft: null, confirmed: false, result: null };
+/* ---------- 调研板块 · 文献计量学（四步工作台，2026-11-25 照 packages/client/ui-taolu-research
+   LitWorkspace/LitBuilder 信息结构重写；后端 /api/lit-draft、/api/lit-execute 原样不动） ----------
+   四步：①拆解主题词（/api/lit-draft 起草词槽+英文扩展词）→ ②检索式构建器（词槽增删 +
+   AND/OR/NOT + 实时检索式预览）→ ③扩展明细（扩展词逐条禁用，来源 MeSH/词典/手动）
+   → ④确认并检索（点击即确认，/api/lit-execute 实查；失败绝不报 0）。
+   纪律红线：未点「确认并检索」绝不发查询（服务端也强制 confirmed:true）；改动词槽/关系/
+   扩展词后确认态复位；share 三档口径=后端 tier 文案逐字展示；结果随附检索时间与参数。 */
+const LIT_MAX_SLOTS = 8; // 词槽上限（照参考实现 LIT_MAX_TERMS）
+const LIT_RELATIONS = ['AND', 'OR', 'NOT']; // 关系词表（照参考实现；后端 execute 不校验关系值，按原文执行）
+const LIT_TOPIC_LIMIT = 200; // 与服务端 /api/lit-draft 的主题长度界同值（serve.mjs 只认 200，前端同界预检）
+const LIT_QUERY_LIMIT = 1000; // 与服务端 /api/lit-execute 的检索式长度界同值
 
+/* 来源标注镜像：bibliometrics.js CURATED_TOPIC_TRANSLATIONS 的 meshTerms 字段（2026-11-25 快照，
+   表本体以后端为准，此处只用于前端来源标注）。扩展词命中词槽中文词（或整主题）的 MeSH 建议
+   词 → 标「MeSH」，其余起草词标「词典」，用户手补词标「手动」。 */
+const LIT_MESH_BY_CN = {
+  中医: ['Medicine, Chinese Traditional'],
+  中医药: ['Medicine, Chinese Traditional'],
+  针灸: ['Acupuncture Therapy'],
+  电针: ['Electroacupuncture'],
+  非药物治疗: ['Nonpharmacological interventions'],
+  乳腺癌: ['Breast Neoplasms'],
+  肺癌: ['Lung Neoplasms'],
+  结直肠癌: ['Colorectal Neoplasms'],
+  糖尿病: ['Diabetes Mellitus'],
+  高血压: ['Hypertension'],
+  脑卒中: ['Stroke'],
+  抑郁症: ['Depression'],
+  阿尔茨海默病: ['Alzheimer Disease'],
+};
+
+const lit = {
+  draft: null, // 最近一次 /api/lit-draft 返回（审计用；构建器状态以 slots/relations/terms 为准）
+  topic: '', // 起草时的主题快照
+  slots: [], // 构建器词槽文本（可编辑；不进检索式，作概念标注与来源判定）
+  relations: [], // slots.length-1 个 AND/OR/NOT（左结合）
+  terms: [], // 与 slots 平行：每槽 [{term, source:'MeSH'|'词典'|'手动', off}]
+  draftQuery: '', // 当前可确认的检索式原文（每槽都有参与词时才拼装）
+  confirmed: false, // 最近一次执行所用的检索式是否仍是当前预览（任何改动即复位）
+  running: false, // 查询在途
+  drafting: false, // 起草在途
+  result: null, // 最近一次已完成检索的响应（插入编辑器用）
+};
+
+function litSetStatus(msg) {
+  const el = $('litDraftStatus');
+  if (el) el.textContent = msg || '';
+}
+
+/* 扩展词来源：命中精选表 meshTerms → MeSH；否则 词典（起草对照提案）。 */
+function litSourceOf(term, cn, topic) {
+  const probe = String(term || '').toLowerCase();
+  for (const key of [cn, topic]) {
+    const mesh = key ? LIT_MESH_BY_CN[key] : null;
+    if (Array.isArray(mesh) && mesh.some((m) => m.toLowerCase() === probe)) return 'MeSH';
+  }
+  return '词典';
+}
+
+/* PubMed 短语与装配：镜像 bibliometrics.js quotePubmedTerm/groupExpression/assembleQuery（口径逐字一致）。 */
+function litQuoteTerm(term) {
+  return `"${String(term || '').replace(/"/gu, '')}"[Title/Abstract]`;
+}
+function litGroupExpr(terms) {
+  return `(${terms.map(litQuoteTerm).join(' OR ')})`;
+}
+function litAssembleQuery(groups, relations) {
+  let expr = litGroupExpr(groups[0]);
+  relations.forEach((op, i) => {
+    expr = `(${expr} ${op} ${litGroupExpr(groups[i + 1])})`;
+  });
+  return expr;
+}
+
+/* 每槽参与检索的扩展词（未禁用）。 */
+function litActiveTerms(slotTerms) {
+  return (slotTerms || []).filter((t) => !t.off).map((t) => t.term);
+}
+
+/* 第一个没有参与词的词槽序号（0 起）；全齐返回 -1。 */
+function litFirstIncomplete() {
+  for (let i = 0; i < lit.terms.length; i++) {
+    if (litActiveTerms(lit.terms[i]).length === 0) return i;
+  }
+  return -1;
+}
+
+/* ④ 执行闸门：预览可拼装才允许「确认并检索」（点击即确认；确认前绝不发查询）。 */
+function updateLitRunGate() {
+  const btn = $('litRunBtn');
+  if (!btn) return;
+  const ready = lit.slots.length > 0 && lit.draftQuery !== '' && !lit.running;
+  btn.disabled = !ready;
+  btn.title = ready
+    ? '点击即确认该检索式并执行 PubMed 查询'
+    : '检索式未就绪（先拆解主题词/补齐每槽扩展词）——确认前绝不发查询';
+  const state = $('litRunState');
+  if (state && !lit.running) {
+    state.textContent = ready
+      ? lit.confirmed
+        ? `已按当前检索式完成查询${lit.result && lit.result.retrievedAt ? `（检索时间 ${lit.result.retrievedAt}）` : ''}——改动后再次点击即确认新检索式`
+        : '已就绪——点击「确认并检索」即明确确认并执行查询'
+      : '未确认检索式——确认前不会发起 PubMed 查询';
+  }
+}
+
+/* 实时检索式预览：每槽都有参与词才左结合拼装；否则清空并如实说明缺哪个槽。 */
+function updateLitPreview() {
+  const qEl = $('litQuery');
+  if (!qEl) return;
+  const note = $('litQueryNote');
+  const missing = litFirstIncomplete();
+  if (lit.slots.length === 0 || missing !== -1) {
+    lit.draftQuery = '';
+    qEl.value = '';
+    if (note) {
+      note.hidden = false;
+      note.textContent = lit.slots.length === 0
+        ? '还没有词槽：拆解主题词或新增词槽后，这里会拼出检索式预览。'
+        : `检索式暂不能拼装：第 ${missing + 1} 个词槽没有参与检索的扩展词（恢复或添加至少一个后再确认）。`;
+    }
+    updateLitRunGate();
+    return;
+  }
+  lit.draftQuery = litAssembleQuery(lit.terms.map(litActiveTerms), lit.relations);
+  qEl.value = lit.draftQuery;
+  if (note) {
+    note.hidden = true;
+    note.textContent = '';
+  }
+  updateLitRunGate();
+}
+
+/* 任何词槽/关系/扩展词改动：确认态复位（改任何一项需重新确认——纪律红线）。 */
+function litTouch() {
+  lit.confirmed = false;
+  updateLitPreview();
+}
+
+/* ① 拆解主题词：{ topic } → /api/lit-draft → 词槽草案自动载入构建器与扩展明细。 */
+async function litDecompose() {
+  const topicEl = $('litTopic');
+  const topic = (topicEl ? topicEl.value : '').trim();
+  if (!topic) {
+    showToast('请先填写研究主题');
+    if (topicEl) topicEl.focus();
+    return;
+  }
+  if (topic.length > LIT_TOPIC_LIMIT) {
+    showToast(`主题过长（≤${LIT_TOPIC_LIMIT} 字符）`);
+    return;
+  }
+  if (lit.drafting) return;
+  const btn = $('litDraftBtn');
+  lit.drafting = true;
+  if (btn) btn.disabled = true;
+  litSetStatus('正在拆解主题词…（草案落地后自动载入构建器）');
+  try {
+    const res = await fetch('/api/lit-draft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    lit.draft = data.draft;
+    lit.topic = topic;
+    lit.slots = data.draft.slots.map((s) => s.cn);
+    lit.relations = data.draft.relations.map((r) => (LIT_RELATIONS.includes(r) ? r : 'AND'));
+    lit.terms = data.draft.slots.map((s) =>
+      s.en.map((term) => ({ term, source: litSourceOf(term, s.cn, topic), off: false }))
+    );
+    lit.confirmed = false;
+    renderLitBuilder();
+    renderLitPlan();
+    updateLitPreview();
+    litSetStatus('草案已载入：请核对词槽与关系、禁用不需要的扩展词，再点「确认并检索」');
+    const box = $('litResult');
+    if (box) box.hidden = true; // 新草案起新调研：上一主题的旧结果不再并排展示
+  } catch (err) {
+    litSetStatus(`拆解失败：${err.message}——本次未产生草案，构建器保持原状，可修改后重试`);
+  } finally {
+    lit.drafting = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ② 构建器渲染：每槽一行（词槽文本 + 关系下拉[非末槽] + 删除），下方新增词槽与计数。 */
+function renderLitBuilder() {
+  const wrap = $('litSlots');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  const empty = $('litBuilderEmpty');
+  if (empty) empty.hidden = lit.slots.length > 0;
+  lit.slots.forEach((text, i) => {
+    const row = document.createElement('div');
+    row.className = 'lit-row';
+    const lab = document.createElement('label');
+    lab.className = 'lit-row-field';
+    const span = document.createElement('span');
+    span.textContent = `词槽 ${i + 1}`;
+    lab.appendChild(span);
+    const input = document.createElement('input');
+    input.value = text;
+    input.dataset.slot = String(i);
+    input.setAttribute('aria-label', `第 ${i + 1} 个词槽`);
+    input.addEventListener('input', () => setLitSlotText(i, input.value));
+    lab.appendChild(input);
+    row.appendChild(lab);
+    if (i < lit.relations.length) {
+      const rel = document.createElement('label');
+      rel.className = 'lit-row-rel';
+      const rspan = document.createElement('span');
+      rspan.textContent = '关系';
+      rel.appendChild(rspan);
+      const sel = document.createElement('select');
+      sel.dataset.rel = String(i);
+      sel.setAttribute('aria-label', `第 ${i + 1} 个关系`);
+      for (const op of LIT_RELATIONS) {
+        const o = document.createElement('option');
+        o.value = op;
+        o.textContent = op;
+        sel.appendChild(o);
+      }
+      sel.value = LIT_RELATIONS.includes(lit.relations[i]) ? lit.relations[i] : 'AND';
+      sel.addEventListener('change', () => setLitRelation(i, sel.value));
+      rel.appendChild(sel);
+      row.appendChild(rel);
+    }
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn ghost sm lit-row-del';
+    del.textContent = '删除';
+    del.disabled = lit.slots.length <= 1; // 唯一词槽不可删（照参考实现：至少保留一词槽）
+    del.title = del.disabled ? '至少保留一个词槽' : `删除词槽 ${i + 1}（连带一个相邻关系）`;
+    del.addEventListener('click', () => removeLitSlot(i));
+    row.appendChild(del);
+    wrap.appendChild(row);
+  });
+  const add = $('litAddSlotBtn');
+  if (add) {
+    add.disabled = lit.slots.length >= LIT_MAX_SLOTS;
+    add.title = add.disabled ? `最多 ${LIT_MAX_SLOTS} 个词槽` : '追加一个空词槽（默认 AND 连接）';
+  }
+  const count = $('litSlotCount');
+  if (count) count.textContent = `词槽 ${lit.slots.length} / ${LIT_MAX_SLOTS}`;
+}
+
+/* 新增词槽：空文本 + 无扩展词；检索式在其补齐扩展词前不能拼装（诚实守卫）。 */
+function addLitSlot() {
+  if (lit.slots.length >= LIT_MAX_SLOTS) return;
+  lit.slots.push('');
+  lit.relations.push('AND');
+  lit.terms.push([]);
+  renderLitBuilder();
+  renderLitPlan();
+  litTouch();
+}
+
+/* 删除词槽：连带删一个相邻关系（右邻的关系；末槽删左邻——照参考实现 removeSlot）。 */
+function removeLitSlot(index) {
+  if (lit.slots.length <= 1) return;
+  const cut = index < lit.relations.length ? index : index - 1;
+  lit.slots.splice(index, 1);
+  lit.relations.splice(cut, 1);
+  lit.terms.splice(index, 1);
+  renderLitBuilder();
+  renderLitPlan();
+  litTouch();
+}
+
+function setLitRelation(index, value) {
+  if (!LIT_RELATIONS.includes(value) || index < 0 || index >= lit.relations.length) return;
+  lit.relations[index] = value;
+  litTouch();
+}
+
+/* 词槽文本只作概念标注（不进检索式），改动同步 ③ 的词槽标题。 */
+function setLitSlotText(index, text) {
+  if (index < 0 || index >= lit.slots.length) return;
+  lit.slots[index] = text;
+  const title = document.querySelector(`#litPlan .lit-plan-slot[data-slot="${index}"] .lit-plan-title`);
+  if (title) title.textContent = `词槽 ${index + 1}：${text.trim() || '（未命名）'}`;
+  litTouch();
+}
+
+/* ③ 扩展词禁用/恢复：禁用即不参与检索，实时重拼预览；点击 chips 重画明细。 */
+function toggleLitTerm(slotIndex, term) {
+  const entry = (lit.terms[slotIndex] || []).find((t) => t.term === term);
+  if (!entry) return;
+  entry.off = !entry.off;
+  renderLitPlan();
+  litTouch();
+}
+
+/* 手动补写扩展词：来源标「手动」（诚实区分于 MeSH/词典提案）。 */
+function addLitTerm(slotIndex, rawTerm) {
+  const term = String(rawTerm || '').trim().replace(/"/g, '');
+  if (!term) return;
+  const list = lit.terms[slotIndex] || (lit.terms[slotIndex] = []);
+  if (list.some((t) => t.term === term)) {
+    showToast('该扩展词已存在');
+    return;
+  }
+  list.push({ term, source: '手动', off: false });
+  renderLitPlan();
+  litTouch();
+}
+
+/* ③ 扩展明细渲染：每槽一块——词槽标题 + 扩展词 chips（划线=禁用）+ 手动补词输入。 */
+function renderLitPlan() {
+  const wrap = $('litPlan');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  const empty = $('litPlanEmpty');
+  const hasAny = lit.terms.some((ts) => ts && ts.length > 0);
+  if (empty) empty.hidden = hasAny;
+  if (!hasAny) return;
+  lit.slots.forEach((text, i) => {
+    const block = document.createElement('div');
+    block.className = 'lit-plan-slot';
+    block.dataset.slot = String(i);
+    const title = document.createElement('p');
+    title.className = 'lit-plan-title';
+    title.textContent = `词槽 ${i + 1}：${text.trim() || '（未命名）'}`;
+    block.appendChild(title);
+    const list = lit.terms[i] || [];
+    if (list.length === 0) {
+      const none = document.createElement('p');
+      none.className = 'tip';
+      none.textContent = '该词槽还没有任何扩展词：手动补写英文检索词，或删除该词槽。';
+      block.appendChild(none);
+    } else {
+      const chips = document.createElement('div');
+      chips.className = 'lit-terms';
+      list.forEach((entry) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `lit-term${entry.off ? ' off' : ''}`;
+        chip.dataset.slot = String(i);
+        chip.dataset.term = entry.term;
+        chip.setAttribute('aria-pressed', entry.off ? 'true' : 'false');
+        chip.title = entry.off ? `恢复 ${entry.term}（重新参与检索）` : `禁用 ${entry.term}（不参与检索）`;
+        const src = document.createElement('span');
+        src.className = `lit-term-src${entry.source === 'MeSH' ? ' mesh' : ''}`;
+        src.textContent = entry.source;
+        chip.appendChild(src);
+        chip.appendChild(document.createTextNode(entry.term));
+        chip.addEventListener('click', () => toggleLitTerm(i, entry.term));
+        chips.appendChild(chip);
+      });
+      block.appendChild(chips);
+    }
+    const addRow = document.createElement('div');
+    addRow.className = 'lit-term-add';
+    const inp = document.createElement('input');
+    inp.placeholder = '手动添加英文检索词，回车确认';
+    inp.setAttribute('aria-label', `词槽 ${i + 1} 手动添加扩展词`);
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addLitTerm(i, inp.value);
+        inp.value = '';
+      }
+    });
+    addRow.appendChild(inp);
+    block.appendChild(addRow);
+    wrap.appendChild(block);
+  });
+}
+
+/* ① 主题字数计数（与服务端 200 界同值；超界变色提示）。 */
+function updateLitCounter() {
+  const el = $('litCounter');
+  const topicEl = $('litTopic');
+  if (!el || !topicEl) return;
+  const n = topicEl.value.trim().length;
+  el.textContent = `${n} / ${LIT_TOPIC_LIMIT} 字符`;
+  el.classList.toggle('over', n > LIT_TOPIC_LIMIT);
+}
+
+/* 主题计数与视图切换（lit-mode 类统一由 applyViewMode 管理）。 */
 function switchLitView(on) {
   applyViewMode(on ? 'lit' : 'design');
   const lm = $('litMain');
@@ -2341,159 +3202,55 @@ function switchFaersView(on) {
   }
 }
 
-function litSetStatus(msg) {
-  const el = $('litDraftStatus');
-  if (el) el.textContent = msg || '';
-}
-
-/* AI 起草检索式：{ topic } → 词槽确认稿（每槽中文标签+英文同行文本域+关系下拉）。 */
-async function litDraft() {
-  const topic = $('litTopic').value.trim();
-  if (!topic) {
-    showToast('请先填写中文研究主题');
-    $('litTopic').focus();
-    return;
-  }
-  const btn = $('litDraftBtn');
-  const status = $('litDraftStatus');
-  btn.disabled = true;
-  status.textContent = 'AI 起草中…';
-  try {
-    const res = await fetch('/api/lit-draft', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    lit.draft = data.draft;
-    lit.confirmed = false;
-    renderLitDraft();
-    status.textContent = '起草完成——请逐项核对，确认后才会查询';
-  } catch (err) {
-    status.textContent = `起草失败：${err.message}`;
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-/* 确认稿渲染：每槽一张小卡（中文标签 + 英文同行编辑 + 关系下拉在槽间）。 */
-function renderLitDraft() {
-  const box = $('litDraftBox');
-  const draft = lit.draft;
-  if (!draft) return;
-  box.hidden = false;
-  const slotsBox = $('litSlots');
-  slotsBox.innerHTML = '';
-  draft.slots.forEach((slot, i) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'lit-slot';
-    const label = document.createElement('label');
-    label.textContent = `词槽 ${i + 1}：${slot.cn}`;
-    wrap.appendChild(label);
-    const en = document.createElement('input');
-    en.value = slot.en.join(' OR ');
-    en.dataset.slot = String(i);
-    en.addEventListener('input', () => {
-      // 行内编辑实时反映到确认稿检索式（词槽间 AND，同槽 OR）
-      const terms = en.value.split(/\s+OR\s+/i).map((x) => x.trim()).filter(Boolean);
-      lit.draft.slots[i].en = terms.length ? terms : [slot.en[0]] || [''];
-      syncLitQuery();
-    });
-    wrap.appendChild(en);
-    slotsBox.appendChild(wrap);
-    if (i < draft.slots.length - 1) {
-      const rel = document.createElement('div');
-      rel.className = 'frow lit-rel';
-      const lab = document.createElement('label');
-      lab.textContent = '布尔关系';
-      rel.appendChild(lab);
-      const sel = document.createElement('select');
-      sel.dataset.rel = String(i);
-      for (const op of ['AND', 'OR']) {
-        const o = document.createElement('option');
-        o.value = op;
-        o.textContent = op;
-        sel.appendChild(o);
-      }
-      sel.value = draft.relations[i] || 'AND';
-      sel.addEventListener('change', () => {
-        lit.draft.relations[i] = sel.value;
-        syncLitQuery();
-      });
-      rel.appendChild(sel);
-      slotsBox.appendChild(rel);
-    }
-  });
-  syncLitQuery();
-  $('litConfirmState').textContent = '尚未确认——确认前不会发起 PubMed 查询';
-  $('litRunBtn').disabled = true;
-  $('litRunState').textContent = '未确认检索式';
-}
-
-/* 确认稿检索式同步（行内编辑后重算；Q 由服务端同款装配规则在前端镜像）。 */
-function syncLitQuery() {
-  if (!lit.draft) return;
-  const groups = lit.draft.slots.map((s) => s.en);
-  let q = `(${groups[0].map((t) => `"${t.replace(/"/g, '')}"[Title/Abstract]`).join(' OR ')})`;
-  lit.draft.relations.forEach((op, i) => {
-    q = `(${q} ${op} (${groups[i + 1].map((t) => `"${t.replace(/"/g, '')}"[Title/Abstract]`).join(' OR ')}))`;
-  });
-  lit.draft.query = q;
-  $('litQuery').value = q;
-}
-
-/* 确认检索式：确认前绝不发查询（纪律红线）；确认后才解锁执行按钮。 */
-function litConfirm() {
-  if (!lit.draft) return;
-  const q = $('litQuery').value.trim();
-  if (!q) {
-    showToast('检索式为空，无法确认');
-    return;
-  }
-  lit.confirmed = true;
-  $('litConfirmState').textContent = '✓ 已确认——可执行 PubMed 查询';
-  $('litRunBtn').disabled = false;
-  $('litRunState').textContent = '已确认检索式';
-  showToast('检索式已确认：现在可以执行 PubMed 查询');
-}
-
-/* 执行查询：{ query, confirmed:true } → N / B / share / 三档结论 / 候选文献 / 邻近主题。 */
+/* 执行查询（④ 确认并检索）：点击即确认当前预览原文；{ query, confirmed:true } →
+   N / B / share / 三档结论 / 命中文献 / 邻近主题。失败诚实：不是零命中。 */
 async function litExecute() {
-  if (!lit.confirmed) {
-    showToast('请先确认检索式（确认前绝不发查询）');
+  if (lit.running) return;
+  const missing = litFirstIncomplete();
+  if (lit.slots.length === 0 || missing !== -1 || !lit.draftQuery) {
+    showToast(
+      missing !== -1
+        ? `第 ${missing + 1} 个词槽没有参与检索的扩展词，无法确认`
+        : '检索式尚未就绪，无法确认'
+    );
+    return;
+  }
+  if (lit.draftQuery.length > LIT_QUERY_LIMIT) {
+    showToast(`检索式 ${lit.draftQuery.length} 字符，超出服务端 ${LIT_QUERY_LIMIT} 上限——请禁用部分扩展词`);
     return;
   }
   const btn = $('litRunBtn');
   const stateEl = $('litRunState');
-  btn.disabled = true;
-  stateEl.textContent = '查询 PubMed 中…（≤3 次/秒限速内）';
+  lit.running = true;
+  if (btn) btn.disabled = true;
+  if (stateEl) stateEl.textContent = '已确认，正在检索 PubMed…（≤3 次/秒限速内）';
   try {
-    const topic = $('litTopic').value.trim();
     const res = await fetch('/api/lit-execute', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        query: lit.draft.query,
+        query: lit.draftQuery,
         confirmed: true,
-        topic,
-        primaryTerm: lit.draft.slots.at(0)?.en.at(0) || '',
+        topic: (($('litTopic') ? $('litTopic').value : '').trim() || lit.topic || ''),
+        primaryTerm: litActiveTerms(lit.terms[0])[0] || '',
       }),
     });
     const data = await res.json();
     if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
     lit.result = data;
+    lit.confirmed = true;
     renderLitResult(data);
-    stateEl.textContent = `查询完成（${data.retrievedAt}）`;
+    showToast('检索完成：三档结论与命中文献见下方（判定只是重复风险提示，不是重复确认）');
   } catch (err) {
-    stateEl.textContent = `查询未完成：${err.message}`;
+    if (stateEl) stateEl.textContent = `查询未完成：${err.message}`;
     showToast(`查询未完成（不是零命中）：${err.message}`);
   } finally {
-    btn.disabled = false;
+    lit.running = false;
+    updateLitRunGate();
   }
 }
 
-/* 结果渲染：检索式/N/B/share/三档/候选文献/邻近主题/检索时间与限制（纪律要求随附）。 */
+/* 结果渲染：检索式/N/B/share/三档/命中文献/邻近主题/检索时间与限制（纪律要求随附）。 */
 function renderLitResult(data) {
   const box = $('litResult');
   box.hidden = false;
@@ -2775,20 +3532,26 @@ function wire() {
       state.filenameDirty = true; // 手改保护：同模板内不再自动预填覆盖
     });
 
-  // 调研板块 · 文献计量学（DS-调研一期）
+  // 调研板块 · 文献计量学（四步工作台）：①拆解 ②构建器 ③扩展 ④确认并检索
   const litTopicEl = $('litTopic');
-  if (litTopicEl)
+  if (litTopicEl) {
     litTopicEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') litDraft();
+      if (e.key === 'Enter') litDecompose();
     });
+    litTopicEl.addEventListener('input', updateLitCounter);
+  }
   const litDraftBtn = $('litDraftBtn');
-  if (litDraftBtn) litDraftBtn.addEventListener('click', litDraft);
-  const litConfirmBtn = $('litConfirmBtn');
-  if (litConfirmBtn) litConfirmBtn.addEventListener('click', litConfirm);
+  if (litDraftBtn) litDraftBtn.addEventListener('click', litDecompose);
+  const litAddSlotBtn = $('litAddSlotBtn');
+  if (litAddSlotBtn) litAddSlotBtn.addEventListener('click', addLitSlot);
   const litRunBtn = $('litRunBtn');
   if (litRunBtn) litRunBtn.addEventListener('click', litExecute);
   const litInsertBtn = $('litInsertBtn');
   if (litInsertBtn) litInsertBtn.addEventListener('click', litInsertResult);
+  renderLitBuilder(); // 初始空态（词槽 0/8、预览说明）
+  renderLitPlan();
+  updateLitPreview();
+  updateLitCounter();
 
   document.querySelectorAll('.nav[data-nav]').forEach((nav) => {
     nav.addEventListener('click', () => {
@@ -2910,32 +3673,245 @@ function restoreSelectValue(sel, value) {
   return sel.value;
 }
 
+/* ---------- 「刷新台账」的纯逻辑（工单 2026-11-24：加载反馈与结果提示） ----------
+   抽出可测部分：成功文案 / 失败文案 / 按钮可点判断 / 带时限请求。
+   零依赖纯函数；文案只用接口给的数字，缺数字如实显示 0，不编造。 */
+export const LEDGER_REFRESH_TIMEOUT_MS = 30000; // 客户端时限：超时必须中止并报出来
+export const LEDGER_SUCCESS_HIDE_MS = 4000; // 成功提示自动隐藏的时长
+
+/**
+ * 成功提示文案：三个数字全部取自接口。
+ * @param {{rowCount?: number, admittedIds?: string[], total?: number}} data 接口成功响应
+ * @returns {string} 例如 `已刷新：台账 207 行，准入 2 条（共 52 条模板）`
+ */
+export function formatSyncSuccess(data) {
+  const d = data || {};
+  const rowCount = Number.isFinite(Number(d.rowCount)) ? Number(d.rowCount) : 0;
+  const admitted = Array.isArray(d.admittedIds) ? d.admittedIds.length : 0;
+  const total = Number.isFinite(Number(d.total)) ? Number(d.total) : 0;
+  return `已刷新：台账 ${rowCount} 行，准入 ${admitted} 条（共 ${total} 条模板）`;
+}
+
+/**
+ * 失败提示文案：按状态码给可读原因；409 与 429 保持「正在刷新 / 刚刷新过」语义。
+ * @param {number} status HTTP 状态码；0 表示网络层失败（未拿到响应）
+ * @param {{error?: string}} [data] 响应体（服务端原因）
+ * @returns {string} 可读文案
+ */
+export function formatSyncError(status, data) {
+  const detail = data && typeof data.error === 'string' ? data.error.trim() : '';
+  switch (Number(status)) {
+    case 403:
+      // 服务端原因已含「已关闭」语义时直接用它的原话，避免重复拼接
+      return detail || '刷新已关闭（服务端未开启台账刷新）';
+    case 409:
+      return detail || '正在刷新中，请稍候再试';
+    case 429:
+      return detail || '刚刷新过，请稍后再试';
+    case 502:
+      return `拉取飞书台账失败：${detail || '未知原因'}`;
+    default:
+      if (!Number(status)) return `网络异常，未能连接服务${detail ? `：${detail}` : ''}`;
+      return detail || `刷新失败（HTTP ${status}）`;
+  }
+}
+
+/**
+ * 按钮是否可点：不在刷新中、按钮未禁用才可发起。
+ * @param {{inFlight?: boolean, buttonDisabled?: boolean}} [state]
+ * @returns {boolean}
+ */
+export function canStartLedgerRefresh({ inFlight = false, buttonDisabled = false } = {}) {
+  return !inFlight && !buttonDisabled;
+}
+
+/**
+ * 发一次刷新请求（30 秒时限；超时以 code='TIMEOUT' 拒绝）。
+ * @param {{timeoutMs?: number, fetchImpl?: typeof fetch, signal?: AbortSignal}} [options]
+ * @returns {Promise<any>} 接口成功响应
+ */
+export async function requestLedgerSync({ timeoutMs = LEDGER_REFRESH_TIMEOUT_MS, fetchImpl, signal } = {}) {
+  return fetchJsonWithTimeout('/api/sync-ledger', { body: {}, timeoutMs, fetchImpl, signal });
+}
+
+/**
+ * GET 一个 JSON 接口，带时限与可取消（刷新成功后跟随拉取页面清单用）。
+ * 错误契约与 requestLedgerSync 一致：超时 code='TIMEOUT'、取消 'ABORTED'、
+ * 非 2xx 'HTTP_ERROR'（带 status）、响应非 ok:true 'BAD_RESPONSE'（带 status）。
+ * @param {{timeoutMs?: number, fetchImpl?: typeof fetch, signal?: AbortSignal}} [options]
+ * @returns {Promise<any>} 接口成功响应
+ */
+export async function requestActivityTags({ timeoutMs = LEDGER_REFRESH_TIMEOUT_MS, fetchImpl, signal } = {}) {
+  const doFetch = fetchImpl || (typeof fetch === 'function' ? fetch : null);
+  if (typeof doFetch !== 'function') {
+    throw Object.assign(new Error('当前环境不支持网络请求'), { code: 'NO_FETCH' });
+  }
+  const timeoutMessage = () => {
+    const detail = timeoutMs >= 1000 ? `${Math.round(timeoutMs / 1000)} 秒` : `${timeoutMs} 毫秒`;
+    return Object.assign(new Error(`请求超时（${detail}未响应）`), { code: 'TIMEOUT' });
+  };
+  const abortedMessage = () => Object.assign(new Error('请求已取消'), { code: 'ABORTED' });
+  const controller = new AbortController();
+  let timedOut = false;
+  let timer = null;
+  let rejectAbort = null;
+  const onExternalAbort = () => {
+    controller.abort();
+    if (rejectAbort) rejectAbort(abortedMessage());
+  };
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    signal.addEventListener('abort', onExternalAbort);
+  }
+  const work = Promise.resolve()
+    .then(() =>
+      doFetch('/api/activity-tags', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      })
+    )
+    .then(async (res) => {
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw Object.assign(new Error((data && data.error) || `HTTP ${res.status}`), {
+          code: 'HTTP_ERROR',
+          status: res.status,
+        });
+      }
+      if (!data || data.ok !== true) {
+        throw Object.assign(new Error((data && data.error) || `HTTP ${res.status}`), {
+          code: 'BAD_RESPONSE',
+          status: res.status,
+        });
+      }
+      return data;
+    });
+  const timeoutGate = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      reject(timeoutMessage());
+    }, timeoutMs);
+  });
+  const abortGate = signal
+    ? new Promise((_, reject) => {
+        rejectAbort = reject;
+        if (signal.aborted) reject(abortedMessage());
+      })
+    : new Promise(() => {});
+  try {
+    return await Promise.race([work, timeoutGate, abortGate]);
+  } catch (err) {
+    if (timedOut) throw timeoutMessage();
+    if (signal && signal.aborted && !(err && err.code)) throw abortedMessage();
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+/**
+ * 跟随拉取失败时的提示文案：明确区分「服务端已刷新」与「页面清单没更新」。
+ * @param {{rowCount?: number}} data 刷新接口的成功响应（服务端已完成）
+ * @param {{code?: string, message?: string, status?: number}} err 跟随 GET 的错误
+ * @returns {string} 可读警示文案（不是成功文案）
+ */
+export function formatFollowUpFailure(data, err) {
+  const rows = Number.isFinite(Number(data && data.rowCount)) ? Number(data.rowCount) : 0;
+  let reason;
+  if (err && err.code === 'TIMEOUT') reason = '拉取页面清单超时';
+  else if (err && err.code === 'ABORTED') reason = '拉取页面清单已取消';
+  else if (err && err.status) reason = `拉取页面清单失败（HTTP ${err.status}：${err.message || '未知原因'}）`;
+  else reason = `拉取页面清单失败（${(err && err.message) || '未知原因'}）`;
+  return `服务端已刷新（台账 ${rows} 行），但页面清单没更新：${reason}；清单保持不变，可再点一次刷新`;
+}
+
+let ledgerRefreshInFlight = false;
+let ledgerMsgTimer = null;
+let ledgerMsgNode = null;
+
+/* 按钮旁的结果行（index.html 不动，首次使用时挂在按钮后面；用模块变量持有节点）。 */
+function ledgerMsgEl() {
+  if (ledgerMsgNode && ledgerMsgNode.isConnected) return ledgerMsgNode;
+  const btn = $('syncLedgerBtn');
+  if (!btn) return null;
+  const el = document.createElement('span');
+  el.className = 'ledger-msg';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.hidden = true;
+  btn.after(el);
+  ledgerMsgNode = el;
+  return el;
+}
+
+/**
+ * 显示结果行：成功 4 秒后自动隐藏；失败（autoHideMs=0）停留可见。
+ * @param {string} text 文案
+ * @param {'ok'|'err'|''} [kind] 样式
+ * @param {number} [autoHideMs] >0 时到点隐藏
+ */
+function showLedgerMsg(text, kind = '', autoHideMs = 0) {
+  const el = ledgerMsgEl();
+  if (!el) return;
+  clearTimeout(ledgerMsgTimer);
+  el.textContent = text;
+  el.className = `ledger-msg${kind ? ` ${kind}` : ''}`;
+  el.hidden = false;
+  if (autoHideMs > 0) {
+    ledgerMsgTimer = setTimeout(() => {
+      el.hidden = true;
+    }, autoHideMs);
+  }
+}
+
 /* 「刷新台账」按钮：服务端重拉飞书台账 → 前端重取口径 → 重绘 STEP1。
-   失败如实报错，不动现有清单（不清空、不假装成功）。 */
+   进行中：按钮禁用 + 转圈 +「刷新中…」；成功显示接口数字并 4 秒后隐藏；
+   失败停留显示原因，不清空清单、不假装成功；两个请求都 30 秒超时中止。
+   注意区分两种失败：刷新本身失败（formatSyncError）与「服务端已刷新、但页面清单没拉下来」
+   （formatFollowUpFailure）——后者绝不显示成功文案，清单保持不动。 */
 async function refreshLedger() {
   const btn = $('syncLedgerBtn');
-  if (!btn || btn.disabled) return;
+  if (!btn || !canStartLedgerRefresh({ inFlight: ledgerRefreshInFlight, buttonDisabled: btn.disabled })) {
+    return;
+  }
+  ledgerRefreshInFlight = true;
   const label = btn.textContent;
+  const msgEl = ledgerMsgEl();
+  if (msgEl) msgEl.hidden = true; // 先收起上一条旧结果，避免误读
   btn.disabled = true;
+  btn.classList.add('is-loading');
+  btn.setAttribute('aria-busy', 'true');
   btn.textContent = '刷新中…';
   try {
-    const res = await fetch('/api/sync-ledger', { method: 'POST' });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data || data.ok !== true) {
-      throw new Error((data && data.error) || `HTTP ${res.status}`);
+    const data = await requestLedgerSync();
+    let td = null;
+    let followUpError = null;
+    try {
+      td = await requestActivityTags();
+    } catch (err) {
+      followUpError = err; // 跟随请求失败：不套用口径、不重绘、不报成功
     }
-    const td = await fetch('/api/activity-tags')
-      .then((r) => r.json())
-      .catch(() => null);
-    applyActivityTags(td);
-    renderGrid();
-    showToast(
-      `台账已刷新：${data.rowCount} 行，已标准化 ${data.standardizedRows} 条，可显示 ${data.admittedIds.length} / ${data.total} 个套路`
-    );
+    if (followUpError) {
+      showLedgerMsg(formatFollowUpFailure(data, followUpError), 'err');
+    } else {
+      applyActivityTags(td);
+      renderGrid();
+      showLedgerMsg(formatSyncSuccess(data), 'ok', LEDGER_SUCCESS_HIDE_MS);
+    }
   } catch (err) {
-    showToast(`台账刷新失败：${err.message}`);
+    const message =
+      err && err.code === 'TIMEOUT'
+        ? '刷新超时，请重试'
+        : formatSyncError(err && err.status ? err.status : 0, { error: (err && err.message) || '' });
+    showLedgerMsg(message, 'err');
   } finally {
+    ledgerRefreshInFlight = false;
     btn.disabled = false;
+    btn.classList.remove('is-loading');
+    btn.removeAttribute('aria-busy');
     btn.textContent = label;
   }
 }

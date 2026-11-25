@@ -27,7 +27,8 @@ import {
 } from '../qa-engine/docx-compose.mjs';
 import { runQaEngine } from '../qa-engine/index.mjs';
 import { createApp } from '../serve.mjs';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -575,9 +576,12 @@ describe('QA 服务端路由', () => {
     assert.equal(js.status, 200);
     assert.match(js.headers.get('content-type') || '', /text\/javascript/);
     const html = await (await fetch(`${base}/`)).text();
-    for (const s of ['方案答疑', 'qa.js', 'qaMain', 'qaAddRound']) {
+    // 2026-11-25 工单：答疑视图改为四段（本机目录/自动识别/流式区/产物卡），
+    // 版本轮次 UI 已删除 → 锚点断言同步为新界面的关键 id。
+    for (const s of ['方案答疑', 'qa.js', 'qaMain', 'qaIdentifyBtn', 'qaGenBtn', 'qaProduct']) {
       assert.ok(html.includes(s), `页面应含 ${s}`);
     }
+    assert.ok(!html.includes('qaAddRound'), '版本轮次入口应已删除');
   });
 });
 
@@ -812,4 +816,301 @@ test('qa.js 语法完整（页面脚本加载守门）', async () => {
     throw new Error('qa.js 语法损坏（会炸掉整个答疑页面）：' + String(e.stderr || e.message).slice(0, 300));
   }
   fs.rmSync(tmp, { force: true });
+});
+
+/* ============================================================
+   流式答疑（工单 2026-11-25）：stub 桥 + SSE 全链路（离线，LLM mock）
+   ============================================================ */
+describe('QA 识别 + 流式生成（stub 桥）', () => {
+  // 无问句反馈夹具（零拆条 → 引擎必须诚实报错，不硬编产物）
+  const ZERO_DOC_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="${W_NS}"><w:body>
+<w:p><w:r><w:t>方案说明第一部分。</w:t></w:r></w:p>
+<w:p><w:r><w:t>方案结束。</w:t></w:r></w:p>
+</w:body></w:document>`;
+
+  let bridgeRoot = '';
+  let bridgeSrv = null;
+  let bridgeBase = '';
+  let app2 = null;
+  let base2 = '';
+  let appBad = null; // 桥不可达场景专用
+  let baseBad = '';
+  let streamOutDir = '';
+  const llmState = { identifyReply: null };
+
+  const llmStream = {
+    async chat(messages) {
+      const sys = (messages[0] && messages[0].content) || '';
+      if (sys.includes('拆条器')) return JSON.stringify({ items: [] });
+      if (sys.includes('分诊器')) return JSON.stringify({ cluster: 'DS-数据集替换调整' });
+      if (sys.includes('文件识别器')) {
+        if (llmState.identifyReply === 'THROW') throw new Error('上游超时');
+        return llmState.identifyReply || JSON.stringify({ plan: 'docs/方案.docx', feedback: 'docs/客户反馈.docx' });
+      }
+      return '可以更换：改用GSE200997。';
+    },
+  };
+
+  before(async () => {
+    bridgeRoot = mkdtempSync(path.join(os.tmpdir(), 'qa-bridge-root-'));
+    // docs/：方案 + 客户反馈（带批注）+ 其他文件 + 无问句反馈（空目录场景另造 empty/）
+    mkdirSync(path.join(bridgeRoot, 'docs'), { recursive: true });
+    mkdirSync(path.join(bridgeRoot, 'empty'), { recursive: true });
+    writeFileSync(path.join(bridgeRoot, 'docs', '方案.docx'), fixtureDocx(false));
+    writeFileSync(path.join(bridgeRoot, 'docs', '客户反馈.docx'), fixtureDocx(true));
+    writeFileSync(path.join(bridgeRoot, 'docs', '无问题反馈.docx'), buildZip([
+      { name: '[Content_Types].xml', data: Buffer.from(TYPES_XML, 'utf8') },
+      { name: 'word/document.xml', data: Buffer.from(ZERO_DOC_XML, 'utf8') },
+    ]));
+    writeFileSync(path.join(bridgeRoot, 'docs', '其他.txt'), Buffer.from('其他材料', 'utf8'));
+    writeFileSync(path.join(bridgeRoot, 'empty', 'README.txt'), Buffer.from('无 docx', 'utf8'));
+
+    // stub 桥：只实现 /bridge/status 与 /bridge/list（新端点只消费这两项）
+    const items = [
+      { path: 'docs/方案.docx', name: '方案.docx', kind: 'file', size: 1024 },
+      { path: 'docs/客户反馈.docx', name: '客户反馈.docx', kind: 'file', size: 2048 },
+      { path: 'docs/无问题反馈.docx', name: '无问题反馈.docx', kind: 'file', size: 512 },
+      { path: 'docs/其他.txt', name: '其他.txt', kind: 'file', size: 12 },
+      { path: 'empty/README.txt', name: 'README.txt', kind: 'file', size: 6 },
+    ];
+    bridgeSrv = createServer((req, res) => {
+      const send = (obj) => {
+        const b = Buffer.from(JSON.stringify(obj), 'utf8');
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': b.length });
+        res.end(b);
+      };
+      if (req.url === '/bridge/status') return send({ ok: true, version: 'test', root: bridgeRoot, files: 5 });
+      if (req.url === '/bridge/list') return send({ ok: true, items, truncated: false, count: items.length });
+      res.writeHead(404);
+      res.end('{"ok":false}');
+    });
+    await new Promise((resolve) => bridgeSrv.listen(0, '127.0.0.1', resolve));
+    bridgeBase = `http://127.0.0.1:${bridgeSrv.address().port}`;
+
+    streamOutDir = mkdtempSync(path.join(os.tmpdir(), 'qa-stream-out-'));
+    app2 = createApp({ llmFactory: () => llmStream, outputDir: streamOutDir, qaBridgeBase: bridgeBase });
+    await new Promise((resolve) => app2.listen(0, '127.0.0.1', resolve));
+    base2 = `http://127.0.0.1:${app2.address().port}`;
+
+    appBad = createApp({ llmFactory: () => llmStream, outputDir: streamOutDir, qaBridgeBase: 'http://127.0.0.1:59999' });
+    await new Promise((resolve) => appBad.listen(0, '127.0.0.1', resolve));
+    baseBad = `http://127.0.0.1:${appBad.address().port}`;
+  });
+
+  after(async () => {
+    for (const s of [bridgeSrv, app2, appBad]) {
+      if (s) await new Promise((resolve) => s.close(resolve));
+    }
+    for (const d of [bridgeRoot, streamOutDir]) {
+      if (d) { try { rmSync(d, { recursive: true, force: true }); } catch {} }
+    }
+  });
+
+  /* SSE 读取助手：收集事件 + 时间戳。 */
+  async function readSse(url) {
+    const t0 = Date.now();
+    const res = await fetch(url);
+    const events = [];
+    if (!res.ok) return { status: res.status, json: await res.json().catch(() => null), events };
+    const stepSeen = new Map();
+    let firstEventMs = null;
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, i);
+        buf = buf.slice(i + 2);
+        for (const line of chunk.split('\n')) {
+          if (!line.startsWith('data:')) continue;
+          try {
+            const ev = JSON.parse(line.slice(5).trim());
+            const ms = Date.now() - t0;
+            if (firstEventMs === null) firstEventMs = ms;
+            if (ev.type === 'step') stepSeen.set(ev.step, ms);
+            events.push(ev);
+          } catch { /* 坏行忽略 */ }
+        }
+      }
+    }
+    return { status: res.status, events, firstEventMs, stepSeen };
+  }
+
+  test('bridgeSafeRel：桥口径路径校验（相对放行/越界拒）', async () => {
+    const { bridgeSafeRel } = await import('../qa-engine/qa-server.mjs');
+    assert.equal(bridgeSafeRel('docs/方案.docx'), 'docs/方案.docx');
+    assert.equal(bridgeSafeRel(''), '');
+    assert.equal(bridgeSafeRel('a\\b.docx'), 'a/b.docx', '反斜杠归一');
+    assert.equal(bridgeSafeRel('./docs/x.docx'), 'docs/x.docx', '点段剔除');
+    assert.equal(bridgeSafeRel('../evil'), null, '.. 越界拒');
+    assert.equal(bridgeSafeRel('C:\\x.docx'), null, '盘符拒');
+    assert.equal(bridgeSafeRel('/abs'), null, '绝对路径拒');
+    assert.equal(bridgeSafeRel('a:b'), null, '冒号段拒');
+  });
+
+  test('capTextUtf8：200KB 截断口径与桥同源（整字符切、不劈多字节、不截断如实标记）', async () => {
+    const { capTextUtf8 } = await import('../qa-engine/stream.mjs');
+    const small = '方案正文一小段';
+    const s = capTextUtf8(small);
+    assert.equal(s.truncated, false);
+    assert.equal(s.content, small);
+    // 中文 3 字节/字符：10 万字 = 30 万字节 > 200KB → 必截断且不劈字符
+    const big = '方'.repeat(100000);
+    const t = capTextUtf8(big);
+    assert.equal(t.truncated, true);
+    assert.ok(Buffer.byteLength(t.content, 'utf8') <= 200 * 1024, '截断后不得超 200KB');
+    assert.ok(Buffer.byteLength(t.content, 'utf8') > 200 * 1024 - 4, '整字符切，浪费 < 一个字符');
+    assert.ok(t.content.startsWith('方'.repeat(100)));
+    // 混合多字节边界：截断点落在中英文混排也不劈开（'a方b'×50000 = 250000 字节 > 200KB）
+    const mixed = 'a方b'.repeat(50000);
+    const m = capTextUtf8(mixed);
+    assert.equal(m.truncated, true);
+    assert.ok(Buffer.byteLength(m.content, 'utf8') <= 200 * 1024);
+  });
+
+  test('identify：mock 识别器命中方案与反馈，others 罗列其余文件', async () => {
+    const res = await fetch(`${base2}/api/qa/identify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ root: 'docs' }),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.root, 'docs');
+    assert.deepEqual(body.plan, { path: 'docs/方案.docx', name: '方案.docx' });
+    assert.deepEqual(body.feedback, { path: 'docs/客户反馈.docx', name: '客户反馈.docx' });
+    const otherPaths = body.others.map((o) => o.path);
+    assert.ok(otherPaths.includes('docs/其他.txt'), 'others 应含非识别文件');
+    assert.ok(otherPaths.includes('docs/无问题反馈.docx'), 'others 应含未判定 docx');
+    assert.equal(body.others.length, 2);
+  });
+
+  test('identify：越界 root 一律 403', async () => {
+    for (const root of ['../evil', 'C:\\x', '/abs']) {
+      const res = await fetch(`${base2}/api/qa/identify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ root }),
+      });
+      assert.equal(res.status, 403, `越界应 403：${root}`);
+    }
+  });
+
+  test('identify：桥不可达 502；docx 不足 2 份 400（未识别到文件不硬编）', async () => {
+    const bad = await fetch(`${baseBad}/api/qa/identify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ root: 'docs' }),
+    });
+    assert.equal(bad.status, 502, '桥不可达应 502');
+    const empty = await fetch(`${base2}/api/qa/identify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ root: 'empty' }),
+    });
+    assert.equal(empty.status, 400);
+    const body = await empty.json();
+    assert.match(body.error, /未识别到可用文件/);
+    assert.match(body.error, /\.docx/);
+  });
+
+  test('identify：无法判定回 400 带原因；编外路径拒（不猜）；模型抛错 502', async () => {
+    llmState.identifyReply = JSON.stringify({ plan: null, feedback: null, reason: '两份文件都像方案正文' });
+    const r1 = await fetch(`${base2}/api/qa/identify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ root: 'docs' }),
+    });
+    assert.equal(r1.status, 400);
+    const j1 = await r1.json();
+    assert.match(j1.error, /无法判定/);
+    assert.match(j1.error, /两份文件都像方案正文/, '模型给出的原因应透传');
+
+    llmState.identifyReply = JSON.stringify({ plan: 'docs/编外.docx', feedback: 'docs/客户反馈.docx' });
+    const r2 = await fetch(`${base2}/api/qa/identify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ root: 'docs' }),
+    });
+    assert.equal(r2.status, 400);
+    assert.match((await r2.json()).error, /不在候选清单/);
+
+    llmState.identifyReply = 'THROW';
+    const r3 = await fetch(`${base2}/api/qa/identify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ root: 'docs' }),
+    });
+    assert.equal(r3.status, 502);
+    assert.match((await r3.json()).error, /不猜测/);
+    llmState.identifyReply = null;
+  });
+
+  test('generate-stream：SSE 五步流式（首事件≤1s、五步≤8s）→ done 带产物与 N/M 计数', async () => {
+    const q = new URLSearchParams({ root: 'docs', plan: 'docs/方案.docx', feedback: 'docs/客户反馈.docx' });
+    const out = await readSse(`${base2}/api/qa/generate-stream?${q}`);
+    assert.equal(out.status, 200);
+    // 时序闸：首条事件 ≤1s；五个 step 事件总时长 ≤8s（mock LLM 下应毫秒级，防退化）
+    assert.ok(out.firstEventMs !== null && out.firstEventMs <= 1000, `首条事件应 ≤1s：${out.firstEventMs}ms`);
+    for (const s of [1, 2, 3, 4, 5]) {
+      assert.ok(out.stepSeen.has(s), `应收到 step ${s}`);
+      assert.ok(out.stepSeen.get(s) <= 8000, `step ${s} 应 ≤8s：${out.stepSeen.get(s)}ms`);
+    }
+    const types = out.events.map((e) => e.type);
+    assert.ok(types.includes('thought'), '应有思考事件');
+    const done = out.events.find((e) => e.type === 'done');
+    assert.ok(done, '应有 done 事件');
+    assert.equal(done.annotationCount, 1, '批注提问 N=1（夹具 1 条批注）');
+    assert.equal(done.bodyCount, 2, '正文问题 M=2（修订插入 + 正文问句）');
+    assert.equal(done.answerCount, 2, '正文两问 → 蓝色段落 2');
+    assert.equal(done.commentCount, 1, '批注一问 → 批注答复 1（作者 xx）');
+    assert.equal(done.commentAuthor, 'xx');
+    assert.ok(done.ms <= 8000, `done 总时长应 ≤8s：${done.ms}ms`);
+    // 产物可下载且结构正确
+    const dl = await fetch(`${base2}${done.download}`);
+    assert.equal(dl.status, 200);
+    const buf = Buffer.from(await dl.arrayBuffer());
+    const packed = parseZip(buf);
+    const commentsXml = packed.find((e) => e.name === 'word/comments.xml').data.toString('utf8');
+    assert.ok(commentsXml.includes('w:author="xx"'), '批注作者统一 xx');
+    assert.ok(/w:id="1"/.test(commentsXml) || /w:id="2"/.test(commentsXml), '答复批注续号');
+    assert.ok(commentsXml.includes('可以更换'), '批注内含答复正文');
+    const doc = packed.find((e) => e.name === 'word/document.xml').data.toString('utf8');
+    assert.ok(doc.includes('0070C0'), '正文答复为蓝色段落');
+    assert.ok(doc.includes('【转对接分析】'), '转办口径以蓝色段落呈现（正文来源按工单映射）');
+  });
+
+  test('generate-stream：越界 403（headers 前 JSON）；缺参 400；清单有但盘上无 404', async () => {
+    const mk = (params) => {
+      const q = new URLSearchParams(params);
+      return fetch(`${base2}/api/qa/generate-stream?${q}`);
+    };
+    const r1 = await mk({ root: 'docs', plan: 'docs/方案.docx', feedback: '../逃逸.docx' });
+    assert.equal(r1.status, 403, 'feedback 越界应 403');
+    const j1 = await r1.json();
+    assert.equal(j1.ok, false);
+    assert.match(r1.headers.get('content-type') || '', /json/, 'SSE 头之前失败应回 JSON');
+
+    const r2 = await mk({ root: 'docs' });
+    assert.equal(r2.status, 400, '缺 plan 应 400');
+
+    const r3 = await mk({ root: 'docs', plan: 'docs/幽灵.docx', feedback: 'docs/客户反馈.docx' });
+    assert.equal(r3.status, 404, '清单外/盘上不存在的文件应 404');
+  });
+
+  test('generate-stream：零问句反馈 → error 事件说明原因，不出产物（不硬编）', async () => {
+    const q = new URLSearchParams({ root: 'docs', plan: 'docs/方案.docx', feedback: 'docs/无问题反馈.docx' });
+    const out = await readSse(`${base2}/api/qa/generate-stream?${q}`);
+    assert.equal(out.status, 200);
+    const err = out.events.find((e) => e.type === 'error');
+    assert.ok(err, '应发 error 事件');
+    assert.match(err.message, /未识别到任何批注提问或正文问题/);
+    assert.equal(out.events.some((e) => e.type === 'done'), false, '不应有产物');
+  });
 });

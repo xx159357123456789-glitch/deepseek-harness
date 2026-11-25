@@ -157,6 +157,93 @@ export function canGeneratePhenotype(disease) {
   return String(disease == null ? '' : disease).trim() !== '';
 }
 
+/* ---------- 在线查重（工单 2026-11-24，B 版）：英文名提取 + 检索式 + 填入闸口 ----------
+   PubMed 不索引中文病名/表型词：中文检索会被自动映射成全库或零结果（实测
+   「"18种细胞死亡"[Title/Abstract]」返回 195 万条、「"线粒体功能紊乱"」返回 0）。
+   所以缺少英文名的项一律显式报错，绝不发中文检索、也绝不把 0 当成「没人做过」。 */
+
+/** 拉丁/希腊字母词元（含数字与 + . / -，用于抓 BDNF-TrkB、ac4C、m6A 这类混合名）。 */
+const LATIN_TOKEN = /[A-Za-zα-ωΑ-Ω][A-Za-z0-9α-ωΑ-Ω+.\/-]*/gu;
+
+/**
+ * 从候选名提取可检索的英文术语。
+ * 优先取括号里含拉丁字母的最长片段（「DNA损伤和修复（DNA damage and repair）」→ 括号内英文）；
+ * 否则抽取名称里的拉丁/希腊词元，要求至少含 2 个拉丁字母（「BDNF-TrkB信号通路」→「BDNF-TrkB」）；
+ * 全中文名（「18种细胞死亡」）返回空串，由调用方显式报「缺英文名」。
+ * @param {unknown} name 候选名
+ * @returns {string} 英文检索词；提取不到为空串
+ */
+export function englishTermOf(name) {
+  const s = String(name == null ? '' : name).trim();
+  if (!s) return '';
+  const parens = [...s.matchAll(/[（(]([^（）()]*)[）)]/gu)]
+    .map((match) => match[1].trim())
+    .filter((text) => /[A-Za-z]/u.test(text));
+  if (parens.length > 0) return parens.sort((a, b) => b.length - a.length)[0];
+  const tokens = (s.match(LATIN_TOKEN) || []).filter(
+    (token) => (token.match(/[A-Za-z]/gu) || []).length >= 2
+  );
+  return tokens.join(' ').trim();
+}
+
+/**
+ * 单条在线查重检索式：疾病英文 AND 表型英文，均限定 Title/Abstract
+ * （与文献计量同一口径；引号内双引号剥除，防检索式注入）。
+ * @param {string} diseaseEn 疾病英文
+ * @param {string} phenotypeEn 表型英文
+ * @returns {string} 检索式；任一为空返回空串（调用方必须先判空，不得发空检索）
+ */
+export function recheckQueryOf(diseaseEn, phenotypeEn) {
+  const disease = String(diseaseEn == null ? '' : diseaseEn).replace(/"/gu, '').trim();
+  const phenotype = String(phenotypeEn == null ? '' : phenotypeEn).replace(/"/gu, '').trim();
+  if (!disease || !phenotype) return '';
+  return `"${disease}"[Title/Abstract] AND "${phenotype}"[Title/Abstract]`;
+}
+
+/**
+ * 勾选集合签名（与勾选顺序无关）：查重结果只在同一疾病 + 同一组候选下有效；
+ * 增删任何一项都要重新查重。
+ * @param {string} disease 疾病原文
+ * @param {string[]} names 已选候选名
+ * @returns {string} 签名
+ */
+export function recheckSignatureOf(disease, names) {
+  const list = (Array.isArray(names) ? names : [])
+    .map((name) => String(name == null ? '' : name).trim())
+    .filter(Boolean)
+    .sort();
+  return `${String(disease == null ? '' : disease).trim()}\n${list.join('\n')}`;
+}
+
+/**
+ * 「填入」闸口（纯函数）：未勾选 / 未查重 / 查重中 / 选择已变 / 请求级失败 / 有失败项 / 未跑完
+ * 任一成立都不许填入。
+ * @param {{ selectedCount?: number, signature?: string, recheck?: {
+ *   status?: 'idle'|'running'|'done'|'failed', signature?: string,
+ *   failures?: number, pending?: number, error?: string } }} input
+ * @returns {{ ok: boolean, reason: string }} ok=false 时 reason 为可直接展示的中文原因
+ */
+export function phenotypeFillGate({ selectedCount = 0, signature = '', recheck } = {}) {
+  if (!selectedCount) return { ok: false, reason: '先勾选候选' };
+  if (!recheck || recheck.status === 'idle') return { ok: false, reason: '需先在线查重' };
+  if (recheck.signature !== signature) return { ok: false, reason: '选择已变，需重新查重' };
+  if (recheck.status === 'running') return { ok: false, reason: '查重进行中' };
+  if (recheck.status === 'failed') {
+    return { ok: false, reason: recheck.error ? `查重失败：${recheck.error}` : '查重未完成' };
+  }
+  const pending = recheck.pending || 0;
+  if (pending > 0) return { ok: false, reason: `还有 ${pending} 项未查完` };
+  const failures = recheck.failures || 0;
+  if (failures > 0) return { ok: false, reason: `${failures} 项查询失败，不能填入` };
+  return { ok: true, reason: '' };
+}
+
+/** 在线查重的单批请求时限（服务端每条 15s、并发 3；3 条一批预留 30s）。 */
+export const PHENOTYPE_RECHECK_BATCH_TIMEOUT_MS = 30000;
+/** 一次在线查重的最大条数（服务端同一上限，防批量打爆 NCBI）。 */
+export const PHENOTYPE_RECHECK_MAX_ITEMS = 50;
+
+
 /* ---------- 带时限的 JSON 请求（失败诚实：超时必须报出来，不能无限等） ---------- */
 
 /** 表型候选请求时限：与服务端 /api/ai-draft 同一个 30 秒预算口径。 */
