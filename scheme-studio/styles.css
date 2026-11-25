@@ -413,10 +413,7 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,
   padding:10px 12px;margin:8px 0 2px;display:flex;flex-direction:column;gap:8px;
 }
 .survey-entry-title{font-size:13px;font-weight:700;color:var(--amber);display:flex;align-items:center;gap:8px}
-.survey-entry-tag{
-  font-size:11px;font-weight:600;color:var(--muted);background:#fff;
-  border:1px solid var(--border);border-radius:6px;padding:1px 8px;
-}
+/* STEP 2 工单（2026-11-25）：.survey-entry-tag（「唯一入口」提示标签）样式随标签一并摘除 */
 .survey-entry-need{
   width:100%;min-height:56px;resize:vertical;font:inherit;font-size:13px;
   border:1px solid var(--amber-border);border-radius:8px;padding:8px 10px;background:#fff;

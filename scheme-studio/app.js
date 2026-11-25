@@ -285,9 +285,8 @@ const PARAM_NAME_MAP = {
   疾病2: '疾病 2',
   表型: '表型/研究焦点',
   '[数据集]': '数据集（编号）',
-  '[1个]': '数据集个数',
-  '[2个]': '数据集个数',
-  '[3个]': '数据集个数',
+  // STEP 2 工单（2026-11-25）：[1个]/[2个]/[3个]（数据集个数）不再成格，
+  // 已从表单参数集排除，见 DATASET_COUNT_PARAMS 与 paramCellsOf 过滤。
   '[训练集 1个]': '训练集',
   '[验证集 1个]': '验证集',
   '[TCGA-疾病]': '肿瘤类型',
@@ -320,9 +319,7 @@ const PARAM_GROUP_OWNERS = {
   '[TCGA-疾病]': ['transcriptome'],
   '[某一组织]': ['transcriptome'],
   '[组织]': ['transcriptome'],
-  '[1个]': ['transcriptome', 'singlecell'],
-  '[2个]': ['mr', 'transcriptome'],
-  '[3个]': ['transcriptome'],
+  // STEP 2 工单（2026-11-25）：[1个]/[2个]/[3个] 分组归属一并摘除（不再成格，见 DATASET_COUNT_PARAMS）
   '[训练集 1个]': ['singlecell'],
   '[验证集 1个]': ['singlecell'],
   // 迭代10：双疾病模板数据集可重复组（按疾病分开）
@@ -490,7 +487,41 @@ export function companionPairOf(cells, plan) {
 }
 
 /* ---------- 模板全部待填参数（curlyVars+userMarkers+aiMarkers）逐一成格，顺序 = 参数顺序。
-   无遗漏（此前被忽略的 [1个]/疾病1/疾病2 等全部出格）、无自创（格子必有参数依据）。 */
+   无遗漏（此前被忽略的 疾病1/疾病2 等全部出格）、无自创（格子必有参数依据）。
+   STEP 2 工单（2026-11-25）唯一例外：数据集个数键（DATASET_COUNT_PARAMS）不再成格。 */
+
+/* STEP 2 工单（2026-11-25）：数据集个数参数从表单参数集排除——不渲染成格、
+   不计必填门槛、不进填充计数。生成补偿见 startGeneration：模板仍含这些键时，
+   用「训练集条数+验证集条数」自动填；算不出 → 诚实保留占位标记并如实提示。 */
+export const DATASET_COUNT_PARAMS = ['[1个]', '[2个]', '[3个]'];
+
+/** 纯函数：参数是否数据集个数键（表单排除与生成补偿共用同一清单，不双记）。 */
+export function isDatasetCountParam(param) {
+  return DATASET_COUNT_PARAMS.includes(String(param || ''));
+}
+
+/* ---------- STEP 2 工单补偿（2026-11-25）：数据集个数生成时自动填 ----------
+   计数口径 = 训练集条数 + 验证集条数（例：训练集 1 条 + 验证集 1 条 → 填 2），
+   含双疾病变体组（[疾病N训练集]/[疾病N验证集]）；[数据集]（无三态）不计入。
+   一条都没有（算不出）→ 返回 null，调用方不填值：生成层按既有诚实原则保留
+   占位标记（模板侧绿=待审信号），如实提示，绝不报错中断生成。 */
+
+/** 纯函数：组键是否训练/验证类（含双疾病变体 [疾病N训练集]/[疾病N验证集]）。 */
+export function isTrainOrValGroupKey(groupKey) {
+  return /^\[(疾病\d+)?(训练集|验证集)\]$/.test(String(groupKey || ''));
+}
+
+/** 纯函数：组键→非空条目数组 映射 → 训练集+验证集总条数；一条都没有 → null（填不出）。 */
+export function trainValTotalOf(groupValues) {
+  const gv = groupValues || {};
+  let total = 0;
+  for (const [groupKey, arr] of Object.entries(gv)) {
+    if (!isTrainOrValGroupKey(groupKey)) continue;
+    total += Array.isArray(arr) ? arr.length : 0;
+  }
+  return total > 0 ? total : null;
+}
+
 export function paramCellsOf(template) {
   const t = template || {};
   const id = String(t.id || '');
@@ -501,7 +532,9 @@ export function paramCellsOf(template) {
     ...(t.userMarkers || []).map((p) => ({ param: p, source: 'user' })),
     ...(t.aiMarkers || []).map((p) => ({ param: p, source: 'ai' })),
   ];
-  return params.map(({ param, source }, idx) => {
+  return params
+    .filter(({ param }) => !isDatasetCountParam(param))
+    .map(({ param, source }, idx) => {
     const owners = PARAM_GROUP_OWNERS[param];
     let groupKey = 'generic';
     if (owners !== 'generic') {
@@ -1002,10 +1035,7 @@ function renderParamCells(t) {
     const title = document.createElement('div');
     title.className = 'survey-entry-title';
     title.textContent = '✦ AI 数据集调研';
-    const tag = document.createElement('span');
-    tag.className = 'survey-entry-tag';
-    tag.textContent = '唯一入口 · 紧贴数据集字段';
-    title.appendChild(tag);
+    // STEP 2 工单（2026-11-25）：「唯一入口 · 紧贴数据集字段」提示标签已按业主要求摘除
     entry.appendChild(title);
     const need = document.createElement('textarea');
     need.className = 'survey-entry-need';
@@ -1103,6 +1133,21 @@ function datasetExtraValues() {
     const val = input.value.trim();
     if (!val) return;
     (groups[input.dataset.group] = groups[input.dataset.group] || []).push(val);
+  });
+  return groups;
+}
+
+/* STEP 2 工单补偿取数（2026-11-25）：全部数据集组键行的当前非空值（base+extras，
+   base 在前，与生成层取值同口径），供「数据集个数 = 训练集条数+验证集条数」计数。 */
+function datasetGroupValuesAll() {
+  const groups = {};
+  document.querySelectorAll('#cellGroups .ds-rows').forEach((el) => {
+    const gk = el.dataset.group;
+    if (!gk) return;
+    const vals = Array.from(el.querySelectorAll('input'))
+      .map((inp) => inp.value.trim())
+      .filter((v) => v !== '');
+    if (vals.length) groups[gk] = vals;
   });
   return groups;
 }
@@ -3340,6 +3385,25 @@ async function startGeneration() {
       const baseVal = String(values[baseCell.param] || '').trim();
       values[groupKey] = [baseVal, ...extraArr].filter((x) => x.length > 0);
     }
+    // STEP 2 工单补偿（2026-11-25）：数据集个数格已从表单移除——模板仍含 [1个]/[2个]/[3个]
+    // 时，用「训练集条数+验证集条数」自动填；算不出 → 不填（诚实保留占位标记）并如实提示。
+    const countKeys = [
+      ...new Set(
+        [...(t.curlyVars || []), ...(t.userMarkers || []), ...(t.aiMarkers || [])].filter(
+          isDatasetCountParam
+        )
+      ),
+    ];
+    let countFillNote = '';
+    if (countKeys.length) {
+      const total = trainValTotalOf(datasetGroupValuesAll());
+      if (total != null) {
+        for (const k of countKeys) values[k] = String(total);
+        showToast(`「数据集个数」已按训练集+验证集条数自动填入：${total}`);
+      } else {
+        countFillNote = `；「数据集个数」（${countKeys.join('、')}）未能自动填入——表单还没有训练集/验证集条目，文档将保留占位标记，可生成后在编辑器补填`;
+      }
+    }
     const res = await fetch('/api/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3357,7 +3421,7 @@ async function startGeneration() {
     const fname = sanitizeFilename(state.docFilename);
     const fallbackName = decodeURIComponent(String(data.file).split('/').pop() || '');
     const dlName = fname ? `${fname}.docx` : fallbackName;
-    genNote.textContent = `已生成 ${tplTitle(t)}（${data.bytes.toLocaleString()} 字节），已触发下载（${dlName}），编辑器加载中…`;
+    genNote.textContent = `已生成 ${tplTitle(t)}（${data.bytes.toLocaleString()} 字节），已触发下载（${dlName}），编辑器加载中…${countFillNote}`;
     updateDlLink();
     await triggerDownload(data.file, dlName);
     openEditor(data.file, `${tplTitle(t)}.docx`, 'generated');

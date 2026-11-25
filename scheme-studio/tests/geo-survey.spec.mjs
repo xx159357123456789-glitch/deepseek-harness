@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../serve.mjs';
+import { generateDocx, parseZip } from '../generate.mjs';
 import {
   matchLayer,
   projectRecord,
@@ -24,6 +25,11 @@ import {
   surveyDefaultTarget,
   planSurveyFill,
   datasetCellGroup,
+  paramCellsOf,
+  DATASET_COUNT_PARAMS,
+  isDatasetCountParam,
+  isTrainOrValGroupKey,
+  trainValTotalOf,
   surveyRowCells,
   GEO_SURVEY_COLUMNS,
   DEFAULT_SURVEY_PICK,
@@ -1326,4 +1332,99 @@ test('UI② 布局契约：弹窗 2/3 视口尺寸与右栏拉伸的 CSS 在线�
   assert.ok(css.includes('#editorHost[hidden]{display:none}'), 'editorHost 的 [hidden] 显式还原（display:flex 陷阱）');
   assert.ok(css.includes('.app .right>.card{flex:1'), '方案预览卡撑满右栏（吃掉原调研预览空间）');
   assert.ok(css.includes('max-width:360px'), '结果表格列宽随弹窗放大放宽');
+});
+
+/* ---------- STEP 2 工单（2026-11-25）：数据集个数摘格 + 生成补偿 ----------
+   「唯一入口」标签与「数据集个数」行摘除属 DOM 渲染层（node:test 无浏览器，实拍验收）；
+   本组回归钉住可单测的两半：排除口径（paramCellsOf 不再出格）与补偿口径
+   （训练集条数+验证集条数自动填，算不出 → 标记诚实保留，不崩）。 */
+
+test('GEO㊵ isTrainOrValGroupKey/trainValTotalOf：补偿计数口径=训练集+验证集条数（含双疾病）', () => {
+  assert.equal(isTrainOrValGroupKey('[训练集]'), true);
+  assert.equal(isTrainOrValGroupKey('[验证集]'), true);
+  assert.equal(isTrainOrValGroupKey('[疾病1训练集]'), true, '双疾病变体计入');
+  assert.equal(isTrainOrValGroupKey('[疾病2验证集]'), true, '双疾病变体计入');
+  assert.equal(isTrainOrValGroupKey('[数据集]'), false, '[数据集] 无三态，不计入');
+  assert.equal(isTrainOrValGroupKey('[1个]'), false);
+  assert.equal(isTrainOrValGroupKey('[训练集 1个]'), false, '参数原值不是组键');
+  assert.equal(isTrainOrValGroupKey(''), false);
+  assert.equal(isTrainOrValGroupKey(null), false);
+  // 工单示例：训练集 1 条 + 验证集 1 条 → 填 2
+  assert.equal(trainValTotalOf({ '[训练集]': ['GSE1'], '[验证集]': ['GSE2'] }), 2);
+  // 追加行多条照实累加；双疾病四组求和
+  assert.equal(
+    trainValTotalOf({
+      '[疾病1训练集]': ['GSE1', 'GSE2'],
+      '[疾病1验证集]': ['GSE3'],
+      '[疾病2训练集]': ['GSE4'],
+      '[疾病2验证集]': ['GSE5', 'GSE6'],
+    }),
+    6
+  );
+  // 只有 [数据集]、空组、无组 → 算不出（null）：调用方不填值，如实提示
+  assert.equal(trainValTotalOf({ '[数据集]': ['GSE1', 'GSE2'] }), null);
+  assert.equal(trainValTotalOf({ '[训练集]': [], '[验证集]': [] }), null);
+  assert.equal(trainValTotalOf({}), null);
+  assert.equal(trainValTotalOf(null), null);
+});
+
+test('GEO㊶ isDatasetCountParam：三键从表单参数集排除，paramCellsOf 不再出格', () => {
+  assert.deepEqual(DATASET_COUNT_PARAMS, ['[1个]', '[2个]', '[3个]']);
+  for (const k of DATASET_COUNT_PARAMS) assert.equal(isDatasetCountParam(k), true);
+  assert.equal(isDatasetCountParam('[数据集]'), false);
+  assert.equal(isDatasetCountParam('[训练集 1个]'), false);
+  assert.equal(isDatasetCountParam('疾病'), false);
+  assert.equal(isDatasetCountParam(''), false);
+  assert.equal(isDatasetCountParam(null), false);
+  // 含个数键的模板：键不成格，其余参数照旧逐一成格（顺序保留）
+  const cells = paramCellsOf({
+    id: '单细胞/肿瘤/2+单细胞方案',
+    curlyVars: ['疾病', '表型'],
+    userMarkers: ['[1个]', '[训练集 1个]', '[验证集 1个]'],
+    aiMarkers: ['[英文名]'],
+  });
+  assert.deepEqual(
+    cells.map((c) => c.param),
+    ['疾病', '表型', '[训练集 1个]', '[验证集 1个]', '[英文名]'],
+    '[1个] 不成格，其余 5 参数照旧'
+  );
+  // 无个数键的模板：零变化
+  const clean = paramCellsOf({
+    id: '示例/无个数键',
+    curlyVars: ['疾病'],
+    userMarkers: ['[数据集]'],
+    aiMarkers: [],
+  });
+  assert.deepEqual(clean.map((c) => c.param), ['疾病', '[数据集]']);
+});
+
+test('GEO㊷ 补偿端到端：values["[1个]"]="2" → 槽位填 2 不残留标记；无补偿 → 标记诚实保留不崩', async () => {
+  const manifest = await (await fetch(base + '/api/manifest')).json();
+  const t = manifest.find((x) => x.id === '单细胞/肿瘤/2+单细胞方案');
+  assert.ok(t, '真清单应含单细胞 2+ 模板');
+  const res = await fetch(base + `/api/template-file?id=${encodeURIComponent(t.id)}`);
+  assert.equal(res.status, 200);
+  const buf = Buffer.from(await res.arrayBuffer());
+  // 补偿路径（工单验收 2 的单测钉）：训练集 1 + 验证集 1 → [1个] 槽填 2
+  const out = generateDocx(buf, t, {
+    疾病: '2 型糖尿病',
+    表型: '免疫浸润',
+    '[1个]': '2',
+    '[训练集]': ['GSE111111'],
+    '[验证集]': ['GSE222222'],
+    '[英文名]': '',
+  });
+  const plain = parseZip(out)
+    .find((e) => e.name === 'word/document.xml')
+    .data.toString('utf8')
+    .replace(/<[^>]+>/g, '');
+  assert.ok(!plain.includes('[1个]'), '补偿值填入后 [1个] 标记不残留');
+  assert.ok(plain.includes('单细胞：2转录组：'), '单细胞槽位应填入 2（训练集 1 + 验证集 1）');
+  // 不补偿路径（工单边界 3 的单测钉）：表单无训练/验证条目 → 不填值，标记保留，生成照常不崩
+  const out2 = generateDocx(buf, t, { 疾病: 'X', 表型: 'Y', '[训练集]': [], '[验证集]': [] });
+  const plain2 = parseZip(out2)
+    .find((e) => e.name === 'word/document.xml')
+    .data.toString('utf8')
+    .replace(/<[^>]+>/g, '');
+  assert.ok(plain2.includes('单细胞：[1个]转录组：'), '无补偿值 → 占位标记诚实保留（留绿语义）');
 });

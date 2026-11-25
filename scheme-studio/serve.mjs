@@ -454,8 +454,9 @@ const STATIC_FILES = {
    2026-11-24 表型弹窗 B 版 + 在线查重改 app.js/styles.css/phenotype-screen.mjs → v20261131）。
    2026-11-25 方案答疑四段改版（qa.js/styles.css/index.html）→ v20261134→v20261136（两次渲染联动修补各升一版）；
    2026-11-25 目验修补：目录行选中补 click 三路绑定 → v20261137；
-   2026-11-25 小单：流式区加实时秒表 → v20261138。 */
-const ASSET_VERSION = 'v20261138';
+   2026-11-25 小单：流式区加实时秒表 → v20261138；
+   2026-11-25 STEP 2 工单：摘「唯一入口」标签与「数据集个数」行（app.js/styles.css）→ v20261139。 */
+const ASSET_VERSION = 'v20261139';
 const HTML_REF_ASSETS = ['app.js', 'styles.css', 'qa.js']; // index.html 直接引用
 const JS_MODULE_IMPORTS = [
   'editor.js',

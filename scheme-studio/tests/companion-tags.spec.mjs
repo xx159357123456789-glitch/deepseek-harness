@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createApp, loadFeishuLedger, ledgerTagMap, scanCompanions, normalizeSchemeName, buildAdmission, draftPrompt, parseDraft, AI_DRAFT_TIMEOUT_MS } from '../serve.mjs';
+import { createApp, loadFeishuLedger, ledgerTagMap, scanCompanions, normalizeSchemeName, buildAdmission, draftPrompt, parseDraft, AI_DRAFT_TIMEOUT_MS, FAERS_QUERY_TIMEOUT_MS } from '../serve.mjs';
 import { QaConfigError } from '../qa-engine/llm.mjs';
 import {
   COMPANION_MARKER,
@@ -435,7 +435,16 @@ test('③⑧ buildAdmission：真台账+真清单 → 只放行 2 条标准化�
     if (!byNorm.has(k)) byNorm.set(k, []);
     byNorm.get(k).push(t.id);
   }
-  assert.equal(byNorm.size, 48, '清单归一键数=52-4（单细胞 肿瘤/非肿瘤 4 对同名文件登记）');
+  // 归一键数=清单条数-同名登记重复数（动态口径，不硬编码——清单随转正/新增演进；
+  // 当前实况：54 条含 4 对同名（单细胞 肿瘤/非肿瘤）→ 50 键）
+  const dupGroups = [...byNorm.values()].filter((ids) => ids.length > 1);
+  const dupExtra = dupGroups.reduce((s, ids) => s + ids.length - 1, 0);
+  assert.equal(
+    byNorm.size + dupExtra,
+    manifest.length,
+    `每条清单都应归一到键：键 ${byNorm.size} + 重复 ${dupExtra} = 条数 ${manifest.length}`
+  );
+  assert.ok(dupGroups.every((ids) => ids.every((id) => id.startsWith('单细胞/'))), '同名重复仅出现在单细胞肿瘤/非肿瘤成对登记');
   assert.deepEqual(byNorm.get('4+MIMIC回顾性研究'), ['MIMIC/4+MIMIC回顾性研究'], 'MIMIC 键无碰撞');
   const matchedRows = ledger.rows.filter((r) => byNorm.has(normalizeSchemeName(r.fileName)));
   assert.ok(
@@ -817,5 +826,109 @@ test('⑥② ADMISSION_STRICT=0（env）→ /api/activity-tags 放宽：52 个�
   } finally {
     delete process.env.ADMISSION_STRICT;
     rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+/* ---------- 七、FAERS 真数据转发端点（DS-FAERS 真数据接入 + 预算放宽 2026-11-24） ---------- */
+
+test('⑦① 预算常量：FAERS_QUERY_TIMEOUT_MS=120000（15s→120s 放宽）+ 成功贯通（URL/body/source:real）', async () => {
+  assert.equal(FAERS_QUERY_TIMEOUT_MS, 120000, '转发预算放宽为 120s');
+  let captured = null;
+  const app = createApp({
+    faersAdapterBase: 'http://adapter.test',
+    faersForwardFetchImpl: async (url, opts) => {
+      captured = { url, body: opts.body };
+      return { status: 200, text: async () => JSON.stringify({ rows: [{ soc_name: 'X', patient_count: '9' }], total: 1 }) };
+    },
+  });
+  await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
+  try {
+    const res = await fetch(`http://127.0.0.1:${app.address().port}/api/faers-query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'soc', params: { searchTerms: ['metformin'] } }),
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.ok, true);
+    assert.equal(data.source, 'real');
+    assert.equal(data.type, 'soc');
+    assert.equal(data.rows.length, 1);
+    assert.equal(captured.url, 'http://adapter.test/api/faers/query/reactions-soc', '转发目标=适配器基址+网关路径');
+    assert.deepEqual(JSON.parse(captured.body), { searchTerms: ['metformin'] }, 'params 原样透传');
+  } finally {
+    await new Promise((resolve) => app.close(resolve));
+  }
+});
+
+test('⑦② 超时路径（注入短预算，不打真库）：504 + 预算文案；不可达：502 诚实文案', async () => {
+  // 超时：never-resolving 上游 + 50ms 注入预算
+  const hangApp = createApp({ faersTimeoutMs: 50, faersForwardFetchImpl: () => new Promise(() => {}) });
+  await new Promise((resolve) => hangApp.listen(0, '127.0.0.1', resolve));
+  try {
+    const res = await fetch(`http://127.0.0.1:${hangApp.address().port}/api/faers-query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'soc', params: {} }),
+    });
+    assert.equal(res.status, 504);
+    const data = await res.json();
+    assert.match(data.error, /预算/);
+    assert.match(data.error, /查询未完成/);
+  } finally {
+    await new Promise((resolve) => hangApp.close(resolve));
+  }
+  // 不可达：fetch 抛错
+  const downApp = createApp({
+    faersForwardFetchImpl: async () => {
+      throw new Error('fetch failed');
+    },
+  });
+  await new Promise((resolve) => downApp.listen(0, '127.0.0.1', resolve));
+  try {
+    const res = await fetch(`http://127.0.0.1:${downApp.address().port}/api/faers-query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'soc', params: {} }),
+    });
+    assert.equal(res.status, 502);
+    const data = await res.json();
+    assert.match(data.error, /内网后端不可达/);
+    assert.match(data.error, /绝不编造/);
+  } finally {
+    await new Promise((resolve) => downApp.close(resolve));
+  }
+});
+
+test('⑦③ 上游 500 透传 + 白名单拒绝矩阵：未知类型 400 / pt 缺陷端点 400', async () => {
+  const app500 = createApp({
+    faersForwardFetchImpl: async () => ({ status: 500, text: async () => 'boom' }),
+  });
+  await new Promise((resolve) => app500.listen(0, '127.0.0.1', resolve));
+  try {
+    const res = await fetch(`http://127.0.0.1:${app500.address().port}/api/faers-query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'indications', params: {} }),
+    });
+    assert.equal(res.status, 502);
+    const data = await res.json();
+    assert.equal(data.upstreamStatus, 500);
+    assert.match(data.error, /不是零结果/);
+    for (const [type, re] of [
+      ['pt', /缺陷/],
+      ['not-a-type', /未知查询类型/],
+    ]) {
+      const r = await fetch(`http://127.0.0.1:${app500.address().port}/api/faers-query`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, params: {} }),
+      });
+      assert.equal(r.status, 400, `${type} 应 400`);
+      const d = await r.json();
+      assert.match(d.error, re);
+    }
+  } finally {
+    await new Promise((resolve) => app500.close(resolve));
   }
 });

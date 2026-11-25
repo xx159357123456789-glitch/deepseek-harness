@@ -110,11 +110,15 @@ Node 24 的默认测试发现规则不识别 `*.spec.mjs` 命名（目录扫描�
 
 固定「疾病/表型/数据集下拉」三格已删。STEP 2 的格子 = 所选模板的全部待填参数
 （curlyVars + userMarkers + aiMarkers）逐一成格，一一对应：无遗漏、无自创。
+唯一例外（STEP 2 工单 2026-11-25）：数据集个数键 `[1个]`/`[2个]`/`[3个]`
+（`DATASET_COUNT_PARAMS`）不再成格——不渲染、不计必填、不计数；生成时若模板
+仍含这些键，用「训练集条数+验证集条数」自动填（`trainValTotalOf`），算不出则
+诚实保留占位标记并如实提示。
 每格下方说明行显示参数原名；AI 标记参数（aiMarkers）成格后带「AI 起草」chip 与 ✦AI 起草按钮。
 
 字段名友好映射（`app.js` 的 `PARAM_NAME_MAP`）：疾病/肿瘤/代谢性疾病→疾病；
 疾病1/疾病2→疾病 1/疾病 2；表型→表型/研究焦点；[数据集]→数据集（编号）；
-[1个]/[2个]/[3个]→数据集个数；[训练集 1个]→训练集；[验证集 1个]→验证集；
+[训练集 1个]→训练集；[验证集 1个]→验证集；
 [TCGA-疾病]→肿瘤类型；药物→药物名称；中药→中药名；毒物→毒物来源；
 [英文检索式]/[英文检索词]→英文检索式（AI 起草）；[英文名]/[英文]→英文名（AI 起草）；
 [某一组织]/[组织]→组织；[id]→文献编号（AI 起草）；[pmid]→PMID（AI 起草）；未知参数按原名兜底。
@@ -135,7 +139,10 @@ Node 24 的默认测试发现规则不识别 `*.spec.mjs` 命名（目录扫描�
 - 标记工具（历史交付，保留）：`markersOf(template)`、`markerMatches(name, fieldKey)`、
   `computeFillCount(template, values)`
 - 参数成格（迭代 3）：`ANALYSIS_METHODS`、`paramCellsOf(template)`、
-  `computeParamCount(template, values)`
+  `computeParamCount(template, values)`、`DATASET_COUNT_PARAMS`、
+  `isDatasetCountParam(param)`（STEP 2 工单 2026-11-25：数据集个数键排除）
+- 数据集个数补偿（STEP 2 工单 2026-11-25）：`isTrainOrValGroupKey(groupKey)`、
+  `trainValTotalOf(groupValues)`（训练集+验证集条数；一条没有 → null）
 - 生成门槛（迭代 5）：`gateState(cells, values)` → `{requiredTotal, requiredFilled, aiCount,
   missing, canGenerate}`
 

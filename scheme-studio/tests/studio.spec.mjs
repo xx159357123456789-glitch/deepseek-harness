@@ -18,6 +18,7 @@ import {
   computeFillCount,
   paramCellsOf,
   datasetCellGroup,
+  DATASET_COUNT_PARAMS,
   computeParamCount,
   gateState,
   clampSplitRatio,
@@ -233,23 +234,24 @@ test('⑪ paramCellsOf：FAERS 恰好一格「药物名称」，其余为 AI 起
   assert.deepEqual(cells.map((c) => c.aiDraft), [false, true]);
 });
 
-test('⑪ paramCellsOf：单细胞模板无自创格，参数一一对应成格', () => {
+test('⑪ paramCellsOf：单细胞模板无自创格，参数一一对应成格（数据集个数键除外）', () => {
   const sc = manifest.find((t) => t.id === '单细胞/肿瘤/2+单细胞方案');
   const cells = paramCellsOf(sc);
-  // 工单点名的 5 格（疾病/表型/数据集个数/训练集/验证集）全部在列；
-  // 另有 [英文名] AI 格（工单映射表明确要求 [英文名]→英文名（AI 起草）成格）
+  // STEP 2 工单（2026-11-25）：数据集个数键 [1个] 从表单参数集排除（不再成格），
+  // 其余 5 格在列；[英文名] AI 格照旧（工单映射表明确要求）
   assert.deepEqual(
     cells.map((c) => c.name),
-    ['疾病', '表型/研究焦点', '数据集个数', '训练集', '验证集', '英文名']
+    ['疾病', '表型/研究焦点', '训练集', '验证集', '英文名']
   );
   assert.equal(cells.some((c) => c.name === '单细胞数据集来源'), false, '自创格必须消失');
+  assert.equal(cells.some((c) => c.name === '数据集个数'), false, '数据集个数格已按工单摘除');
   assert.deepEqual(
     cells.map((c) => c.param),
-    ['疾病', '表型', '[1个]', '[训练集 1个]', '[验证集 1个]', '[英文名]']
+    ['疾病', '表型', '[训练集 1个]', '[验证集 1个]', '[英文名]']
   );
   assert.deepEqual(
     cells.map((c) => c.groupKey),
-    ['generic', 'generic', 'singlecell', 'singlecell', 'singlecell', 'singlecell']
+    ['generic', 'generic', 'singlecell', 'singlecell', 'singlecell']
   );
 });
 
@@ -273,15 +275,29 @@ test('⑪ paramCellsOf：文献计量学 = 研究对象 + 英文检索式（AI �
   assert.equal(cells[1].param, '[英文检索式]');
 });
 
-test('⑪ paramCellsOf：52 条逐条格子数=参数数；未知参数原名兜底', () => {
+test('⑪ paramCellsOf：52 条逐条格子数=参数数（扣除数据集个数键）；未知参数原名兜底', () => {
   for (const t of manifest) {
     const paramCount =
       (t.curlyVars || []).length + (t.userMarkers || []).length + (t.aiMarkers || []).length;
+    const excluded = [
+      ...(t.curlyVars || []),
+      ...(t.userMarkers || []),
+      ...(t.aiMarkers || []),
+    ].filter((p) => DATASET_COUNT_PARAMS.includes(p)).length;
     const cells = paramCellsOf(t);
-    assert.equal(cells.length, paramCount, `格子数应=参数数：${t.id}`);
+    assert.equal(
+      cells.length,
+      paramCount - excluded,
+      `格子数应=参数数−数据集个数键（${t.id}）`
+    );
     for (const c of cells) {
       assert.ok(c.param, `每格应带参数原名：${t.id}`);
       assert.ok(c.groupKey, `每格应有分组：${t.id}`);
+      assert.equal(
+        DATASET_COUNT_PARAMS.includes(c.param),
+        false,
+        `数据集个数键不得成格：${t.id} → ${c.param}`
+      );
     }
   }
   const unknown = paramCellsOf({
@@ -293,12 +309,12 @@ test('⑪ paramCellsOf：52 条逐条格子数=参数数；未知参数原名兜
   assert.deepEqual(unknown.map((c) => c.name), ['奇怪参数'], '未知参数按原名出格');
 });
 
-test('⑪ computeParamCount：手动可填满 M/M', () => {
+test('⑪ computeParamCount：手动可填满 M/M（数据集个数键除外）', () => {
   const sc = manifest.find((t) => t.id === '单细胞/肿瘤/2+单细胞方案');
   const total = paramCellsOf(sc).length;
   assert.deepEqual(
-    computeParamCount(sc, ['2 型糖尿病', '免疫浸润', '1', 'GSE1', 'GSE2', 'diabetes mellitus']),
-    { filled: 6, total }
+    computeParamCount(sc, ['2 型糖尿病', '免疫浸润', 'GSE1', 'GSE2', 'diabetes mellitus']),
+    { filled: 5, total }
   );
   assert.deepEqual(computeParamCount(sc, Array(total).fill('')), { filled: 0, total });
 });
@@ -424,12 +440,12 @@ test('⑫⑤ POST /api/generate 端到端：真实模板生成→解包验证含
 
 test('⑫⑥ 生成门槛：AI 格留空可亮、必填缺失禁用', () => {
   const sc = manifest.find((t) => t.id === '单细胞/肿瘤/2+单细胞方案');
-  const cells = paramCellsOf(sc); // 5 必填 + 1 AI（英文名）
-  const g = gateState(cells, ['2 型糖尿病', '免疫浸润', '1', 'GSE1', 'GSE2', '']);
+  const cells = paramCellsOf(sc); // 4 必填 + 1 AI（英文名）；数据集个数键已不成格（工单 2026-11-25）
+  const g = gateState(cells, ['2 型糖尿病', '免疫浸润', 'GSE1', 'GSE2', '']);
   assert.equal(g.aiCount, 1);
-  assert.deepEqual([g.requiredFilled, g.requiredTotal], [5, 5]);
+  assert.deepEqual([g.requiredFilled, g.requiredTotal], [4, 4]);
   assert.equal(g.canGenerate, true, '必填满、AI 留空 → 可生成');
-  const g2 = gateState(cells, ['2 型糖尿病', '', '1', 'GSE1', 'GSE2', '']);
+  const g2 = gateState(cells, ['2 型糖尿病', '', 'GSE1', 'GSE2', '']);
   assert.equal(g2.canGenerate, false, '必填缺失 → 禁用');
   assert.deepEqual(g2.missing, ['表型/研究焦点'], '缺失项提示');
 });
