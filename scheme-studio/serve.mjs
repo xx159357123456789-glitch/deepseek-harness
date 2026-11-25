@@ -470,8 +470,9 @@ const STATIC_FILES = {
    2026-11-25 工单：MIMIC 暴露因素改可选——变量多选下拉（可搜索/分类分组/键盘，mimic-ui.js/styles.css）→ v20261143；
    2026-11-25 小单：companion-tags 真台账 3 测去快照锚（期望改从台账现算，tests/companion-tags.spec.mjs）→ v20261144；
    2026-11-25 工单：MIMIC 暴露下拉 caret 文案随开合同步（mimic-ui.js 修补，immutable 缓存要求升版）→ v20261145；
-   2026-11-25 工单：方案答疑「选择工作目录」加固——断桥明文原因/弹层三分空态/选中绑定与高亮（qa.js/styles.css）→ v20261146。 */
-const ASSET_VERSION = 'v20261146';
+   2026-11-25 工单：方案答疑「选择工作目录」加固——断桥明文原因/弹层三分空态/选中绑定与高亮（qa.js/styles.css）→ v20261146；
+   2026-11-25 工单：答疑分诊补门（增项置换付费/投稿分区移入转对接）+范式数据入库与校验脚本（qa-engine 服务端模块）→ v20261147。 */
+const ASSET_VERSION = 'v20261147';
 const HTML_REF_ASSETS = ['app.js', 'styles.css', 'qa.js']; // index.html 直接引用
 const JS_MODULE_IMPORTS = [
   'editor.js',

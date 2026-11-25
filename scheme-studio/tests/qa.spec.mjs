@@ -16,6 +16,7 @@ import {
   classifyByLexicon,
   classifyWithLlm,
   triageItem,
+  answerableClusters,
   DEFER_PATTERNS,
 } from '../qa-engine/triage.mjs';
 import { coarseClusterOf, findRefs } from '../qa-engine/kb.mjs';
@@ -25,7 +26,7 @@ import {
   buildAnswerParagraphXml,
   composeQaDocx,
 } from '../qa-engine/docx-compose.mjs';
-import { runQaEngine } from '../qa-engine/index.mjs';
+import { runQaEngine, answerItems } from '../qa-engine/index.mjs';
 import { createApp } from '../serve.mjs';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -197,6 +198,22 @@ describe('分诊', () => {
     }
   });
 
+  test('2026-11-25 工单铁律补门：增项置换付费类 / 投稿分区类 → 转办', () => {
+    for (const t of [
+      // SY-增项置换付费 整簇移入转对接（加钱/工作量类正文不答复）
+      '这个模块加做要收费吗，工作量怎么置换？',
+      '能不能新增分析，费用怎么算？',
+      '想把机器学习增加到5种，需要加钱吗？',
+      // 投稿/分区/期刊类（客户问分区/投稿/影响因子）
+      '论文能发到几区？建议投Q1期刊吗？',
+      '期刊是中科院几区？影响因子多少？',
+      '这篇论文建议投稿到什么分区？JCR Q2够吗？',
+      'SCI 几区才能满足毕业要求？',
+    ]) {
+      assert.equal(isDeferredByRule(t), true, `应转办：${t}`);
+    }
+  });
+
   test('铁律不误伤：数据集/流程/交付类问句可通过', () => {
     for (const t of [
       '希望换用2019年后的数据集，能否更新？',
@@ -216,7 +233,8 @@ describe('分诊', () => {
   test('词表分簇：数据集替换/队列库/交付边界', () => {
     assert.equal(classifyByLexicon('希望换成更新的数据集，替换为2019年后的').cluster, 'DS-数据集替换调整');
     assert.equal(classifyByLexicon('MIMIC数据库里有没有相关病例，年份范围到多少').cluster, 'DB-队列库内容年限');
-    assert.equal(classifyByLexicon('这个模块加做要收费吗，工作量怎么置换').cluster, 'SY-增项置换付费');
+    // 2026-11-25 工单：SY-增项置换付费 移入转对接，不再走词表可答（铁律用例见上）
+    assert.equal(classifyByLexicon('这个模块加做要收费吗，工作量怎么置换'), null, 'SY 类不再词表可答');
     assert.equal(classifyByLexicon('方案结束。'), null, '无特征词不硬判');
   });
 
@@ -237,6 +255,29 @@ describe('分诊', () => {
     assert.equal(a.cluster, 'DS-数据集替换调整');
     const viaLlm = await triageItem({ text: '注释依据是什么marker？如何界定细胞亚群来源' }, { llm: mockLlm({ cluster: 'FZ-细胞注释界定' }) });
     assert.equal(viaLlm.cluster, 'FZ-细胞注释界定');
+  });
+
+  test('2026-11-25 工单：SY-增项置换付费/投稿分区 → 转对接，输出走 buildDeferComment', async () => {
+    assert.ok(!answerableClusters().includes('SY-增项置换付费'), 'SY-增项置换付费 不再是可答簇');
+    for (const q of ['这个模块加做要收费吗，工作量怎么置换？', '论文能发到几区？建议投Q1期刊吗？']) {
+      const tri = await triageItem({ text: q });
+      assert.equal(tri.exit, 'defer', `应转办：${q}`);
+      assert.equal(tri.cluster, 'ZZ-分析类-转对接');
+    }
+    // 全链路：defer 出口产出的 commentText 必须来自 buildDeferComment 模板，正文不答复
+    const items = [
+      { seq: 1, source: 'ins', anchorParaIndexes: [1], text: '这个模块加做要收费吗，工作量怎么置换？' },
+      { seq: 2, source: 'body', anchorParaIndexes: [2], text: '论文能发到几区？建议投Q1期刊吗？' },
+    ];
+    const verdicts = await answerItems({ items, taxonomy: answerableClusters(), llm: mockLlm(), pairs: [], paradigms: new Map() });
+    assert.equal(verdicts.length, 2);
+    for (const v of verdicts) {
+      assert.equal(v.exit, 'deferred', `应转办：${v.question}`);
+      assert.equal(v.cluster, 'ZZ-分析类-转对接');
+      assert.ok(v.commentText && v.commentText.startsWith('【转对接分析】'), '输出走 buildDeferComment 模板');
+      assert.ok(v.commentText.includes('②分析量与计价'), '批注含计价确认项');
+      assert.equal(v.answerText, null, '正文不答复');
+    }
   });
 });
 
@@ -307,6 +348,60 @@ describe('范式与提示词组装', () => {
     assert.equal(m.size, 24, `应载入 24 个细簇范式：实际 ${m.size}`);
     assert.ok(m.has('DS-数据集替换调整') && m.has('SY-增项置换付费'));
     assert.ok(m.get('DS-数据集替换调整').paradigm.structure.length > 5);
+  });
+  test('2026-11-25 工单：loadParadigms 仓内副本优先（外部目录缺失仍可载入）', () => {
+    const m = loadParadigms('D:/no-such-paradigm-dir-20261125');
+    assert.equal(m.size, 24, '外部目录缺失时应从仓内 qa-engine/data 载入 24 簇');
+    assert.ok(m.get('SY-增项置换付费'), '范式数据仍保留 SY 簇定义（仅分诊层不再路由到它）');
+  });
+});
+
+/* ---------- ⑤+ 范式数据一致性校验（scripts/check-paradigms.mjs，2026-11-25 工单） ---------- */
+describe('范式数据一致性校验', () => {
+  test('xlsx 解析：25 簇 394 条（ZZ 179）', async () => {
+    const fs = await import('node:fs');
+    const { readXlsxParadigmRows } = await import('../scripts/check-paradigms.mjs');
+    const rows = readXlsxParadigmRows(fs.readFileSync('D:/fady/kb/回复范式表_v1.0.xlsx'));
+    assert.equal(rows.length, 25, `应 25 个数据行：实际 ${rows.length}`);
+    assert.equal(rows.reduce((n, r) => n + r.count, 0), 394, '簇内条数合计应为 394');
+    const zz = rows.find((r) => r.cluster.startsWith('ZZ-'));
+    assert.equal(zz.count, 179, 'ZZ-分析类-转对接 应 179 条');
+  });
+
+  test('checkParadigms：条数/簇数不一致要能查出来（防假绿）', async () => {
+    const { checkParadigms } = await import('../scripts/check-paradigms.mjs');
+    const taxonomy = [
+      { name: 'ZZ-分析类-转对接', ids: [1, 2] },
+      { name: 'DS-数据集替换调整', ids: [1, 2, 3, 4, 5, 6, 7] },
+    ];
+    const xlsxRows = [
+      { cluster: 'ZZ-分析类-转对接', count: 2 },
+      { cluster: 'DS-数据集替换调整', count: 99 }, // 与 taxonomy 7 条不符
+    ];
+    const r = checkParadigms({ xlsxRows, taxonomy, paradigmClusters: ['DS-数据集替换调整'] });
+    assert.equal(r.ok, false, '条数漂移应判不一致');
+    assert.ok(r.problems.some((p) => p.includes('DS-数据集替换调整') && p.includes('条数')), '应指出条数不一致的簇');
+    // 缺簇也要查出来
+    const r2 = checkParadigms({
+      xlsxRows: [
+        { cluster: 'ZZ-分析类-转对接', count: 2 },
+        { cluster: 'DS-数据集替换调整', count: 7 },
+        { cluster: 'DB-队列库内容年限', count: 7 },
+      ],
+      taxonomy,
+      paradigmClusters: ['DS-数据集替换调整', 'DB-队列库内容年限'],
+    });
+    assert.equal(r2.ok, false, 'xlsx 多出的簇应判不一致');
+    assert.ok(r2.problems.some((p) => p.includes('DB-队列库内容年限')));
+  });
+
+  test('真实数据全链路一致：校验脚本退出 0', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { fileURLToPath } = await import('node:url');
+    const script = fileURLToPath(new URL('../scripts/check-paradigms.mjs', import.meta.url));
+    const out = execFileSync(process.execPath, [script], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.match(out, /全部一致/, `脚本应报告一致：${out.slice(0, 200)}`);
+    assert.match(out, /394/, '应报告总条数');
   });
 });
 

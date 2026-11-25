@@ -1,6 +1,6 @@
 // 答疑引擎 · 分诊（规则 + LLM 双层）
-// 铁律层：分析方法/参数/统计/图表安排/分析量/敲除筛选深度 → 一律不答，归「转办批注」。
-// 细簇层：其余按 taxonomy_fine.json 的 24 个可答簇分诊（簇名+判定规则打分，LLM 兜底）。
+// 铁律层：分析方法/参数/统计/图表安排/分析量/敲除筛选深度/增项置换付费/投稿分区 → 一律不答，归「转办批注」。
+// 细簇层：其余按 taxonomy_fine.json 的 23 个可答簇分诊（簇名+判定规则打分，LLM 兜底）。
 
 /* 铁律关键词：命中任一 → 转办（现阶段一律不答）。 */
 export const DEFER_PATTERNS = [
@@ -17,6 +17,11 @@ export const DEFER_PATTERNS = [
   // 注意与 SY-包含内容确认（"是否有X的图/包含X"）区分：后者无需求动词，仍可答。
   /(需要|希望|建议|能否|可否|增加|加做|新增|补做|换用|改用|先做|再做|一并)[^。？]{0,50}(分子对接|分子动力学|AutoDock|Vina|CB-Dock|docking|排序评分|评分排序|虚拟筛选)/,
   /(分子对接|分子动力学|AutoDock|Vina|CB-Dock)[^。？]{0,25}(复核|复筛|验证|对比|评估)/,
+  // 2026-11-25 工单（qa-kb-style#1）：SY-增项置换付费 整簇移入转对接——加钱/工作量/置换类正文不答复，走转办批注（buildDeferComment）。
+  /加做|增项|置换|收费|付费|加钱|等量|工作量|加一个模块|新增分析|费用/,
+  // 2026-11-25 工单（qa-kb-style#2）：投稿/分区/期刊类（投稿、分区、Q1-Q4、中科院分区、JCR、影响因子、SCI 几区）
+  // 一律转对接——23 个可答簇无对口簇，放行会被当普通问题无范式自由发挥。
+  /投稿|分区|几区|影响因子|JCR|中科院分区|\bQ[1-4]\b/,
 ];
 
 /* 铁律判定：true = 转办（不答）。 */
@@ -51,7 +56,7 @@ export const CLUSTER_LEXICON = {
   'SW-湿实验衔接': ['湿实验', '实验验证', '验证实验', '可验证', '候选基因清单', 'qPCR验证', '实验安排', '给到基因'],
   'SY-包含内容确认': ['包含', '含有', '是否保留', '案例图', '套餐', '交付什么', '有没有.图', '示例图'],
   'SY-流程沟通确认': ['流程', '时间', '周期', '提前提供', '沟通机制', '复核', '确认流程', '多久', '工期', '什么时候给'],
-  'SY-增项置换付费': ['加做', '增项', '置换', '收费', '付费', '加钱', '等量', '工作量', '加一个模块', '新增分析', '费用'],
+  // SY-增项置换付费 已于 2026-11-25 移出可答簇（铁律层拦截，见 DEFER_PATTERNS）；范式定义仍保留在 paradigms_*.json。
 };
 
 const ANSWERABLE_CLUSTERS = Object.keys(CLUSTER_LEXICON);
@@ -107,7 +112,7 @@ export async function classifyWithLlm(text, taxonomy, llm) {
    llm 可注入；taxonomy 为簇定义数组（taxonomy_fine.json 的 clusters）。 */
 export async function triageItem(item, { taxonomy, llm } = {}) {
   if (isDeferredByRule(item.text)) {
-    return { exit: 'defer', cluster: 'ZZ-分析类-转对接', reason: '命中铁律：分析方法/参数/统计/图表/分析量/敲除筛选深度类问句不答' };
+    return { exit: 'defer', cluster: 'ZZ-分析类-转对接', reason: '命中铁律：分析方法/参数/统计/图表/分析量/敲除筛选深度/增项置换付费/投稿分区类问句不答' };
   }
   const lex = classifyByLexicon(item.text);
   if (lex) return { exit: 'answer', cluster: lex.cluster, reason: `词表命中（${lex.score} 个特征词）` };

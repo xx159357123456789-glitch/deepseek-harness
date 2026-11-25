@@ -1,14 +1,21 @@
 // 答疑引擎 · 范式加载与提示词组装
-// 范式来源：D:/fady/kb/_work/paradigms_g1/g2/g3.json（cluster/paradigm{structure,tone,must,forbid}/example）。
+// 范式来源：仓内 qa-engine/data/paradigms_g1/g2/g3.json（2026-11-25 起副本入库，读取优先仓内），
+// 缺失时回退外部目录 D:/fady/kb/_work/（KB_WORK_DIR 可覆盖）。记录结构：
+// cluster/paradigm{structure,tone,must,forbid}/example。一致性校验见 scripts/check-paradigms.mjs。
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { kbDir } from './kb.mjs';
 
-/* 加载三组范式 → Map<cluster, paradigmRecord>。 */
+/* 仓内范式副本目录（与本文件同级的 data/）。 */
+const REPO_PARADIGM_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
+
+/* 加载三组范式 → Map<cluster, paradigmRecord>。每个文件优先读仓内副本，仓内缺失才回退外部目录。 */
 export function loadParadigms(dir = kbDir()) {
   const map = new Map();
   for (const g of ['g1', 'g2', 'g3']) {
-    const file = path.join(dir, `paradigms_${g}.json`);
+    const repoFile = path.join(REPO_PARADIGM_DIR, `paradigms_${g}.json`);
+    const file = existsSync(repoFile) ? repoFile : path.join(dir, `paradigms_${g}.json`);
     if (!existsSync(file)) continue;
     const arr = JSON.parse(readFileSync(file, 'utf8'));
     for (const rec of Array.isArray(arr) ? arr : []) {
