@@ -2878,7 +2878,7 @@ function updateLitRunGate() {
   if (state && !lit.running) {
     state.textContent = ready
       ? lit.confirmed
-        ? `已按当前检索式完成查询${lit.result && lit.result.retrievedAt ? `（检索时间 ${lit.result.retrievedAt}）` : ''}——改动后再次点击即确认新检索式`
+        ? `已按当前检索式完成查询${lit.result && lit.result.retrievedAt ? `（检索时间 ${formatLocalDateTime(lit.result.retrievedAt)}）` : ''}——改动后再次点击即确认新检索式`
         : '已就绪——点击「确认并检索」即明确确认并执行查询'
       : '未确认检索式——确认前不会发起 PubMed 查询';
   }
@@ -3248,7 +3248,7 @@ function switchFaersView(on) {
 }
 
 /* 执行查询（④ 确认并检索）：点击即确认当前预览原文；{ query, confirmed:true } →
-   N / B / share / 三档结论 / 命中文献 / 邻近主题。失败诚实：不是零命中。 */
+   N / B / share / 三档结论 / 查重判断清单。失败诚实：不是零命中。 */
 async function litExecute() {
   if (lit.running) return;
   const missing = litFirstIncomplete();
@@ -3285,7 +3285,7 @@ async function litExecute() {
     lit.result = data;
     lit.confirmed = true;
     renderLitResult(data);
-    showToast('检索完成：三档结论与命中文献见下方（判定只是重复风险提示，不是重复确认）');
+    showToast('检索完成：三档结论与查重判断见下方（判定只是重复风险提示，不是重复确认）');
   } catch (err) {
     if (stateEl) stateEl.textContent = `查询未完成：${err.message}`;
     showToast(`查询未完成（不是零命中）：${err.message}`);
@@ -3295,7 +3295,8 @@ async function litExecute() {
   }
 }
 
-/* 结果渲染：检索式/N/B/share/三档/命中文献/邻近主题/检索时间与限制（纪律要求随附）。 */
+/* 结果渲染：检索式/N/B/share/三档/查重判断清单/检索时间与限制（纪律要求随附）。
+   （邻近主题候选已下线、插入编辑器按钮已删——业主裁定 2026-11-25，前端不再渲染这两块。） */
 function renderLitResult(data) {
   const box = $('litResult');
   box.hidden = false;
@@ -3305,7 +3306,7 @@ function renderLitResult(data) {
   $('litRB').value = data.b == null ? (data.level === 'indeterminate' ? '未读到结果' : '未查询/不适用') : String(data.b);
   $('litRShare').value = data.share ? `${data.share.decimal.toFixed(3)}（${data.share.percent}）` : '不适用';
   $('litRTier').value = data.tier || '';
-  $('litRAt').value = data.retrievedAt;
+  $('litRAt').value = formatLocalDateTime(data.retrievedAt); // 本机时区显示，不再出现 UTC 原文
   $('litRLimit').textContent = (data.limitations || []).join(' ');
   const fail = $('litRFail');
   if (data.failure) {
@@ -3325,30 +3326,21 @@ function renderLitResult(data) {
   if (!(data.topArticles || []).length) {
     arts.textContent = data.b > 0 ? '候选文献摘要未读到（失败不是零命中）' : '按规则未读取候选文献';
   }
-  const seeds = $('litRSeeds');
-  seeds.textContent = data.seedUnresolved
-    ? '主题未解析出英文种子词（中文主题不在精选对照表内）：邻近主题候选未生成'
-    : (data.candidateTopics || []).join('、') || '候选文献未提供可提取的种子词';
 }
 
-/* 一键把结论插入右侧编辑器（普通文本，无绿色；含检索时间与参数——纪律要求）。 */
-async function litInsertResult() {
-  const data = lit.result;
-  if (!data) return;
-  switchLitView(false);
-  const fname = sanitizeFilename(state.docFilename);
-  const summary =
-    `【文献计量调研】检索时间：${data.retrievedAt}；检索式：${data.query}；` +
-    `PubMed 总量 N=${data.totalResults}；` +
-    (data.b == null
-      ? `计量词组检索：${data.level === 'indeterminate' ? '已发出未取得结果' : '未执行（按规则不适用）'}；`
-      : `计量词组检索 B=${data.b}，share=${data.share ? `${data.share.decimal.toFixed(3)}（${data.share.percent}）` : '不适用'}；`) +
-    `结论：${data.tier}。${(data.limitations || []).join(' ')}`;
-  const doc = $('editorDoc');
-  doc.focus();
-  document.execCommand('insertHTML', false, `<p>${summary.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`);
-  updateWordCount();
-  showToast(fname ? `已插入编辑器（保存时将按「${fname}.docx」下载）` : '已插入编辑器');
+/* 服务端 ISO（UTC）→ 本机时区「YYYY-MM-DD HH:mm:ss」显示。纯函数（无 DOM）：
+   空/非法输入原样返回（诚实：不编造时间，也不猜格式）。业主工单 2026-11-25：
+   页面不再出现 UTC 原文，检索时间一律本机时间。 */
+export function formatLocalDateTime(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  const pad = (n) => String(n).padStart(2, '0');
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  );
 }
 
 /* 点「生成方案」：POST /api/generate → 落盘 output/ → 右栏打开 WordCraft 送入文档。 */
@@ -3610,8 +3602,6 @@ function wire() {
   if (litAddSlotBtn) litAddSlotBtn.addEventListener('click', addLitSlot);
   const litRunBtn = $('litRunBtn');
   if (litRunBtn) litRunBtn.addEventListener('click', litExecute);
-  const litInsertBtn = $('litInsertBtn');
-  if (litInsertBtn) litInsertBtn.addEventListener('click', litInsertResult);
   renderLitBuilder(); // 初始空态（词槽 0/8、预览说明）
   renderLitPlan();
   updateLitPreview();

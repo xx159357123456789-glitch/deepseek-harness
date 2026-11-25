@@ -21,7 +21,14 @@ import {
 import { runGeoSurvey, SURVEY_DEFAULT_LIMIT } from './geo-survey.mjs';
 import { resolveCuratedLibraryPath, loadCuratedLibrary } from './geo-curated.mjs';
 import { yingwenHostsOfDocText, companionPlanOf } from './app.js';
-import { screenPhenotypes, countExclusions } from './phenotype-screen.mjs';
+import {
+  screenPhenotypes,
+  countExclusions,
+  englishTermOf,
+  recheckQueryOf,
+  PHENOTYPE_RECHECK_BATCH_TIMEOUT_MS,
+  PHENOTYPE_RECHECK_MAX_ITEMS,
+} from './phenotype-screen.mjs';
 import { defaultLlm } from './qa-engine/llm.mjs';
 import {
   litDraftPrompt,
@@ -38,8 +45,6 @@ import {
   readSummaryFields,
   eutilsFetch,
   createRateLimiter,
-  buildCandidateSeeds,
-  resolvePrimaryTerm,
   STANDING_LIMITATION,
   NOT_PERFORMED_LIMITATION,
   NO_RESULT_LIMITATION,
@@ -81,6 +86,9 @@ export function parseDraft(reply) {
 
 /* 起草超时预算（管家裁定 2026-11-23：15s→30s，长复合术语首试不白丢；测试可经 opts 覆盖）。 */
 export const AI_DRAFT_TIMEOUT_MS = 30000;
+/* FAERS 转发超时预算（管家裁定 2026-11-24：15s→120s 放宽，companion-tags ⑦① 同名同值；
+   实际预算 = opts.faersTimeoutMs 注入优先，缺省取本常量；测试可覆盖）。 */
+export const FAERS_QUERY_TIMEOUT_MS = 120000;
 const MANIFEST_PATH = path.join(ROOT, '..', 'assets', 'scheme', 'manifest.json');
 const ASSETS_SCHEME_DIR = path.join(ROOT, '..', 'assets', 'scheme', 'templates');
 const OUTPUT_DIR = path.join(ROOT, 'output');
@@ -455,8 +463,15 @@ const STATIC_FILES = {
    2026-11-25 方案答疑四段改版（qa.js/styles.css/index.html）→ v20261134→v20261136（两次渲染联动修补各升一版）；
    2026-11-25 目验修补：目录行选中补 click 三路绑定 → v20261137；
    2026-11-25 小单：流式区加实时秒表 → v20261138；
-   2026-11-25 STEP 2 工单：摘「唯一入口」标签与「数据集个数」行（app.js/styles.css）→ v20261139。 */
-const ASSET_VERSION = 'v20261139';
+   2026-11-25 STEP 2 工单：摘「唯一入口」标签与「数据集个数」行（app.js/styles.css）→ v20261139；
+   2026-11-25 工单：复原被误删的 POST /api/phenotype-recheck（在线查重回归修复）→ v20261140；
+   2026-11-25 工单：邻近主题候选整块下线+「插入编辑器」按钮删除（app.js/index.html/serve.mjs）+检索时间本地化 → v20261141；
+   2026-11-25 小单：补回 FAERS_QUERY_TIMEOUT_MS 导出+faersForwardFetchImpl 注入点（companion-tags 回归修复）→ v20261142；
+   2026-11-25 工单：MIMIC 暴露因素改可选——变量多选下拉（可搜索/分类分组/键盘，mimic-ui.js/styles.css）→ v20261143；
+   2026-11-25 小单：companion-tags 真台账 3 测去快照锚（期望改从台账现算，tests/companion-tags.spec.mjs）→ v20261144；
+   2026-11-25 工单：MIMIC 暴露下拉 caret 文案随开合同步（mimic-ui.js 修补，immutable 缓存要求升版）→ v20261145；
+   2026-11-25 工单：方案答疑「选择工作目录」加固——断桥明文原因/弹层三分空态/选中绑定与高亮（qa.js/styles.css）→ v20261146。 */
+const ASSET_VERSION = 'v20261146';
 const HTML_REF_ASSETS = ['app.js', 'styles.css', 'qa.js']; // index.html 直接引用
 const JS_MODULE_IMPORTS = [
   'editor.js',
@@ -578,11 +593,14 @@ export function createApp(opts = {}) {
       `[exposure-blocks] 标准件库已加载：${exposureLib.blocks.length} 件，坏件跳过 ${exposureLib.skipped}（${exposureBlocksPath}）`
     );
   }
-  // 调研一期 · 文献计量学：NCBI 限速器（无 key ≤3 次/秒 → 请求间隔 ≥400ms，跨端点共享）
-  const litLimiter = createRateLimiter(400);
+  // 调研一期 · 文献计量学：NCBI 限速器（无 key ≤3 次/秒 → 请求间隔 ≥400ms，跨端点共享；
+  // opts.pubmedRateLimitMs 供测试注入小间隔，缺省 400 不变行为）
+  const litLimiter = createRateLimiter(opts.pubmedRateLimitMs || 400);
   // FAERS 转发基址（DS-FAERS 真数据接入）：云端经隧道调本机适配器 43182；opts 注入供测试
   const faersAdapterBase =
     (opts.faersAdapterBase || process.env.FAERS_ADAPTER_BASE || 'http://127.0.0.1:43182').replace(/\/$/, '');
+  // FAERS 上游 fetch 注入点（companion-tags ⑦①-⑦③ 口径）：测试注入替身不打真库；缺省全局 fetch
+  const faersForwardFetchImpl = opts.faersForwardFetchImpl || fetch;
   // 英文名伴随扫描（工单：英文名同行）：注入优先（测试），缺省按清单实扫
   const companionInfo =
     opts.companionMap != null ? { map: opts.companionMap, scanned: -1 } : scanCompanions(manifest);
@@ -795,7 +813,8 @@ export function createApp(opts = {}) {
         }
         let timer = null;
         try {
-          const budget = opts.faersTimeoutMs || 15000;
+          // 预算口径（companion-tags ⑦①）：FAERS_QUERY_TIMEOUT_MS=120000（15s→120s 放宽）；测试可经 opts.faersTimeoutMs 覆盖
+          const budget = opts.faersTimeoutMs || FAERS_QUERY_TIMEOUT_MS;
           const timeoutPromise = new Promise((_, reject) => {
             timer = setTimeout(() => {
               const e = new Error(`FAERS 查询超时（${Math.round(budget / 1000)}s 预算）`);
@@ -806,7 +825,7 @@ export function createApp(opts = {}) {
           timeoutPromise.catch(() => {});
           const target = `${faersAdapterBase}${faersForward[type]}`;
           const upstream = await Promise.race([
-            fetch(target, {
+            faersForwardFetchImpl(target, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(params),
@@ -873,7 +892,6 @@ export function createApp(opts = {}) {
           return;
         }
         const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
-        const primaryTerm = typeof body.primaryTerm === 'string' ? body.primaryTerm.trim() : '';
         const retrievedAt = new Date().toISOString();
         const runOne = async (q, retmax) => {
           await litLimiter.ready();
@@ -899,7 +917,6 @@ export function createApp(opts = {}) {
               tier: tierText('no_results'),
               limitations: [STANDING_LIMITATION],
               topArticles: [],
-              candidateTopics: [],
             });
             return;
           }
@@ -913,7 +930,6 @@ export function createApp(opts = {}) {
               tier: tierText('below_threshold'),
               limitations: [STANDING_LIMITATION, NOT_PERFORMED_LIMITATION],
               topArticles: [],
-              candidateTopics: [],
             });
             return;
           }
@@ -935,8 +951,6 @@ export function createApp(opts = {}) {
               limitations: [STANDING_LIMITATION, NO_RESULT_LIMITATION],
               failure: { code: err.code || 'PUBMED_FAILED', message: err.message },
               topArticles: [],
-              candidateTopics: [],
-              seedUnresolved: false,
             });
             return;
           }
@@ -958,9 +972,8 @@ export function createApp(opts = {}) {
               articleFailure = { code: err.code || 'PUBMED_FAILED', message: err.message };
             }
           }
-          // 邻近主题候选：种子=候选文献标题提取（主题解析不到英文种子时如实标注 seedUnresolved）
-          const seedTerm = resolvePrimaryTerm(topic, primaryTerm);
-          const candidateTopics = seedTerm ? buildCandidateSeeds(topArticles.map((a) => a.title)) : [];
+          // 邻近主题候选整块已下线（业主裁定 2026-11-25：候选词含泛词乱词，删块不修算法）——
+          // 服务端不再计算/返回候选主题相关字段，响应里没有这三处痕迹。
           sendJson(res, 200, {
             ...base,
             bQuery,
@@ -970,11 +983,7 @@ export function createApp(opts = {}) {
             tier: tierText(level),
             limitations,
             failure: articleFailure,
-            seedUnresolved: !seedTerm,
             topArticles,
-            candidateTopics,
-            candidateNote:
-              '邻近主题为候选文献标题提取的候选词，未逐一实查（只展示候选，不作为结论）',
           });
           return;
         } catch (err) {
@@ -1112,6 +1121,131 @@ export function createApp(opts = {}) {
               excludedTumor: multi.excludedTumor,
             },
           },
+        });
+        return;
+      }
+      if (url === '/api/phenotype-recheck' && req.method === 'POST') {
+        // 表型在线查重（2026-11-24 工单上线；2026-11-25 qa 流式改造重写本文件时被误删，
+        // 本次按原契约复原并补路由守卫测试——该路由此前从未进过 git，唯一契约就是
+        // tests/phenotype-ai.spec.mjs 的查重接口①~⑤）。诚实口径：单条失败回
+        // hits=null + error，绝不伪装成 0 命中（失败 ≠ 没有重复）。
+        // 复用共享 NCBI 限速器 + eutilsFetch；并发闸门 ≤3；单条超时 15s、整批
+        // PHENOTYPE_RECHECK_BATCH_TIMEOUT_MS（与前端常量同源）；diseaseEn 缺省用
+        // 疾病名括号里的英文兜底（englishTermOf 与前端同一函数）。
+        let body;
+        try {
+          body = await readBodyJson(req);
+        } catch {
+          sendJson(res, 400, { ok: false, error: '请求体必须是合法 JSON' });
+          return;
+        }
+        const disease = typeof body.disease === 'string' ? body.disease.trim() : '';
+        if (!disease) {
+          sendJson(res, 400, { ok: false, error: '请先填写疾病' });
+          return;
+        }
+        const rawItems = Array.isArray(body.items) ? body.items : [];
+        if (rawItems.length === 0) {
+          sendJson(res, 400, { ok: false, error: '请先勾选要查重的表型候选' });
+          return;
+        }
+        const diseaseEn =
+          (typeof body.diseaseEn === 'string' && body.diseaseEn.trim()) || englishTermOf(disease);
+        if (!diseaseEn) {
+          sendJson(res, 400, {
+            ok: false,
+            code: 'DISEASE_EN_REQUIRED',
+            error: '疾病英文名缺失：请先在疾病行填写英文名（或写在疾病名括号里）',
+          });
+          return;
+        }
+        if (rawItems.length > PHENOTYPE_RECHECK_MAX_ITEMS) {
+          sendJson(res, 400, {
+            ok: false,
+            error: `一次最多查重 ${PHENOTYPE_RECHECK_MAX_ITEMS} 项，请减少勾选`,
+          });
+          return;
+        }
+        // 逐项计划：候选名缺 en 时服务端用同一 englishTermOf 提取；检索式服务端组装，
+        // 不采信客户端自造检索式（与 lit-execute「组装权在服务端」同一纪律）。
+        const plan = rawItems.map((item) => {
+          const name = item && typeof item.name === 'string' ? item.name.trim() : '';
+          const en =
+            item && typeof item.en === 'string' && item.en.trim()
+              ? item.en.trim()
+              : englishTermOf(name);
+          return { name, query: recheckQueryOf(diseaseEn, en) };
+        });
+        const checkOne = async (entry) => {
+          if (!entry.query) {
+            return {
+              name: entry.name,
+              query: '',
+              hits: null,
+              pmids: [],
+              error: '提取不到英文名，无法生成检索式',
+            };
+          }
+          try {
+            await litLimiter.ready();
+            const r = await eutilsFetch({
+              url: searchRequestUrl({ query: entry.query, retmax: 3, apiKey: opts.pubmedApiKey || '' }),
+              timeoutMs: opts.phenotypeRecheckTimeoutMs || 15000,
+              fetchImpl: opts.pubmedFetchImpl,
+            });
+            const { totalCount, pmids } = readSearchFields(r.body);
+            return { name: entry.name, query: entry.query, hits: totalCount, pmids: pmids.slice(0, 3) };
+          } catch (err) {
+            return {
+              name: entry.name,
+              query: entry.query,
+              hits: null,
+              pmids: [],
+              error: (err && err.message) || 'PubMed 查询失败',
+            };
+          }
+        };
+        // 并发闸门 ≤3（3 个 worker 逐个领活）；整批预算 = PHENOTYPE_RECHECK_BATCH_TIMEOUT_MS，
+        // 超预算未完成的项如实回「超时 + hits=null」，不悬挂、不当 0。
+        const results = new Array(plan.length).fill(null);
+        let cursor = 0;
+        let batchTimedOut = false;
+        const worker = async () => {
+          while (!batchTimedOut && cursor < plan.length) {
+            const i = cursor;
+            cursor += 1;
+            results[i] = await checkOne(plan[i]);
+          }
+        };
+        let batchTimer = null;
+        await Promise.race([
+          Promise.all(Array.from({ length: Math.min(3, plan.length) }, () => worker())),
+          new Promise((resolve) => {
+            batchTimer = setTimeout(() => {
+              batchTimedOut = true;
+              resolve();
+            }, PHENOTYPE_RECHECK_BATCH_TIMEOUT_MS);
+          }),
+        ]);
+        clearTimeout(batchTimer);
+        const batchTimeoutMsg = `批次预算内未查完（${Math.round(
+          PHENOTYPE_RECHECK_BATCH_TIMEOUT_MS / 1000
+        )}s）——超时，未查完不许当 0 命中`;
+        sendJson(res, 200, {
+          ok: true,
+          disease,
+          diseaseEn,
+          checkedAt: new Date().toISOString(),
+          items: plan.map(
+            (entry, i) =>
+              results[i] || {
+                name: entry.name,
+                query: entry.query,
+                hits: null,
+                pmids: [],
+                error: batchTimeoutMsg,
+              }
+          ),
         });
         return;
       }

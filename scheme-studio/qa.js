@@ -1,5 +1,8 @@
 /* 售前方案台 · 方案答疑 —— 独立前端视图（qa.js，零依赖原生 JS）
    工单 2026-11-25：四段式——本机目录 → 自动识别 → 流式区（思考可折叠、可暂停）→ 产物卡。
+   工单 2026-11-25（加固）：选择工作目录不许静默失败——未连接也显示按钮且点击给明文原因
+   （桥未启动/端口不通/云端页面三分类）；弹层请求失败/空目录/越界各自明文；目录行与
+   「进入」pointerdown+click 冗余绑定（幂等）+ 选中高亮。测试导出见文件末尾。
    删除：版本轮次/每版三格/补充材料/新答疑会话/逐文件上传。
    保留：本机桥只读边界（越界拒）、200KB 截断口径、未识别到文件报错不硬编。
    生成：GET /api/qa/generate-stream（SSE：step|thought|done|error）；
@@ -15,9 +18,12 @@ const qaState = {
     totalFiles: 0,
     boundary: '', // 相对桥根的工作目录；'' = 根本身
     selected: false,
-    list: null, // { items, truncated, count }
+    list: null, // { items, truncated, count, maxDepth, maxEntries }
     listError: '',
     picker: { open: false, path: '', selected: '', loading: false, error: '' },
+    failKind: '', // 断桥原因分类：refused（连接拒绝）/ timeout（无响应）/ badresp（非桥响应）（工单 2026-11-25）
+    failDetail: '',
+    offlineReason: '', // 未连接态点「选择工作目录」时给出的明文原因（工单 2026-11-25：不许静默失败）
   },
   identify: { running: false, error: '', result: null }, // result = { root, plan, feedback, others }
   stream: { running: false, paused: false, controller: null, startedAt: 0 },
@@ -52,6 +58,12 @@ function toast(msg) {
 const BRIDGE_BASE = 'http://127.0.0.1:3181';
 const BRIDGE_PROBE_TIMEOUT_MS = 2500;
 const BRIDGE_LIST_NOTE = '桥清单最多 3 层、500 条';
+
+/* 测试替身注入口（工单 2026-11-25 qa-pickdir）：globalThis.__QA_BRIDGE_BASE__ 可覆盖桥地址，
+   测试据此指向假桥/死端口，不碰真桥。生产恒为 127.0.0.1:3181，页面不落盘、不读配置。 */
+function bridgeBase() {
+  return (typeof globalThis !== 'undefined' && globalThis.__QA_BRIDGE_BASE__) || BRIDGE_BASE;
+}
 
 function fmtBytes(n) {
   if (!Number.isFinite(n)) return '大小未知';
@@ -133,7 +145,7 @@ function normalizeBridgeItems(data) {
 
 async function loadBridgeList(force = false) {
   if (qaState.bridge.list && !force) return qaState.bridge.list;
-  const res = await fetch(`${BRIDGE_BASE}/bridge/list`, { cache: 'no-store' });
+  const res = await fetch(`${bridgeBase()}/bridge/list`, { cache: 'no-store' });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data || data.ok !== true || (!Array.isArray(data.items) && !Array.isArray(data.tree))) {
     throw new Error(`清单读取失败（HTTP ${res.status}）`);
@@ -143,6 +155,8 @@ async function loadBridgeList(force = false) {
     items,
     truncated: !!data.truncated,
     count: Number(data.count) || items.length,
+    maxDepth: Number(data.maxDepth) || 0,
+    maxEntries: Number(data.maxEntries) || 0,
   };
   qaState.bridge.listError = '';
   return qaState.bridge.list;
@@ -150,11 +164,12 @@ async function loadBridgeList(force = false) {
 
 async function probeBridge() {
   qaState.bridge.status = 'probing';
+  qaState.bridge.offlineReason = ''; // 旧原因随新一轮探测作废
   renderBridge();
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), BRIDGE_PROBE_TIMEOUT_MS) : null;
   try {
-    const res = await fetch(`${BRIDGE_BASE}/bridge/status`, {
+    const res = await fetch(`${bridgeBase()}/bridge/status`, {
       cache: 'no-store',
       signal: ctrl ? ctrl.signal : undefined,
     });
@@ -166,13 +181,41 @@ async function probeBridge() {
     qaState.bridge.root = String(data.root || '');
     qaState.bridge.totalFiles = Number(data.files) || 0;
     qaState.bridge.list = null;
+    qaState.bridge.failKind = '';
+    qaState.bridge.failDetail = '';
     if (rootChanged) resetBridgeBoundary();
-  } catch {
+  } catch (e) {
     qaState.bridge.status = 'offline';
+    const msg = e && e.message ? String(e.message) : '';
+    qaState.bridge.failKind = e && e.name === 'AbortError'
+      ? 'timeout'
+      : /^HTTP \d+/.test(msg) ? 'badresp' : 'refused';
+    qaState.bridge.failDetail = msg;
   } finally {
     if (timer) clearTimeout(timer);
   }
   renderBridgeAndDependents();
+}
+
+/* 断桥明文原因（工单 2026-11-25：未连接点「选择工作目录」不许静默失败）。
+   三类原因：桥未启动（连接被拒）/ 端口不通（超时无响应或被占用）/ 页面来自云端（浏览器禁止访问本机桥）。 */
+function computeBridgeOfflineReason() {
+  const b = qaState.bridge;
+  const base = bridgeBase();
+  const host = (typeof location !== 'undefined' && location && location.hostname) || '';
+  const pageLocal = host === '127.0.0.1' || host === 'localhost' || host === '[::1]' || host === '192.168.90.77';
+  if (b.status === 'probing') return `正在探测本机桥（${base}），请稍候再点一次。`;
+  if (b.status === 'connected') return '';
+  if (!pageLocal) {
+    return `页面来自云端/其它地址（${host}），浏览器不允许它直接访问本机桥 ${base}；请在本机浏览器打开 http://127.0.0.1:8143 后再使用「选择工作目录」。`;
+  }
+  if (b.failKind === 'timeout') {
+    return `端口不通：${base} 探测 ${BRIDGE_PROBE_TIMEOUT_MS / 1000} 秒无响应（桥可能挂起或被防火墙拦截）。可重启桥：node local-bridge/bridge.mjs --dir <工作目录>，然后点「选择工作目录」重试。`;
+  }
+  if (b.failKind === 'badresp') {
+    return `端口被其它程序占用：${base} 有响应但不是本机桥（${b.failDetail || '响应异常'}）。请检查端口占用并重启本机桥。`;
+  }
+  return `本机桥未启动：${base} 连接被拒绝。请在本机执行 node local-bridge/bridge.mjs --dir <工作目录> 启动桥，然后点「选择工作目录」重试。`;
 }
 
 function resetBridgeBoundary(clearIdentify = true) {
@@ -225,13 +268,19 @@ function renderBridgeBar() {
     where.textContent = connected
       ? `根目录 ${b.root} · 全根共 ${b.totalFiles} 个文件（桥统计）`
       : b.status === 'probing'
-        ? `正在探测 ${BRIDGE_BASE} …`
-        : '桥未运行：在本机执行 node local-bridge/bridge.mjs --dir <路径> 后点击重试。';
+        ? `正在探测 ${bridgeBase()} …`
+        : '桥未运行：点「选择工作目录」可查看明文原因；或在本机执行 node local-bridge/bridge.mjs --dir <路径> 后点击徽标重试。';
   }
   if (pick) {
-    pick.hidden = !connected;
+    // 工单 2026-11-25：按钮不再靠 connected 才显示——未连接也显示，点下去直接给明文原因。
+    pick.hidden = false;
     pick.textContent = b.selected ? '更换工作目录' : '选择工作目录';
     pick.disabled = b.picker.open;
+  }
+  const reason = $('lbOfflineReason');
+  if (reason) {
+    reason.hidden = !b.offlineReason;
+    if (b.offlineReason) reason.textContent = b.offlineReason;
   }
 }
 
@@ -258,6 +307,28 @@ function bindRowSelect(el, fn) {
   el.addEventListener('pointerdown', fn);
   el.addEventListener('mousedown', fn);
   el.addEventListener('click', fn);
+}
+
+/* 弹层空态明文（工单 2026-11-25：请求失败/目录为空/越界三种情况各自明文提示，不允许空白弹层）。
+   真空目录必须带原话「此目录下没有可列条目」；越界分深度上限与条数上限两种口径。
+   越界判定先于「不在清单」判定：清单被截断/深度截断时，越界路径本就不会出现在 items 里。 */
+function pickerEmptyNote(path) {
+  const segs = String(path || '').split('/').filter(Boolean);
+  const list = qaState.bridge.list;
+  if (!segs.length) {
+    return '（根目录下没有子目录；可直接使用根目录，或把资料放进桥根目录后点「更换工作目录」重选）';
+  }
+  if (list && list.maxDepth > 0 && segs.length >= list.maxDepth) {
+    return `越界提示：此目录已到桥清单深度上限（最多 ${list.maxDepth} 层），它的子条目不会出现在清单里；可点上方路径返回上层选择。`;
+  }
+  if (list && list.truncated) {
+    return `越界提示：桥清单已达条数上限（${list.maxEntries || 500} 条），此目录的子条目可能未列入清单；可点上方路径返回上层选择。`;
+  }
+  const known = !!(list && list.items.some((it) => it && it.kind === 'dir' && it.path === path));
+  if (!known) {
+    return '此目录不在桥清单内（可能已被移动、删除或来自旧清单）；可点上方路径返回上层。';
+  }
+  return '此目录下没有可列条目（空目录）；可点上方路径返回上层，或直接使用根目录。';
 }
 
 function renderBridgePicker() {
@@ -330,7 +401,7 @@ function renderBridgePicker() {
       });
       dirsEl.appendChild(rootRow);
       if (!dirs.length) {
-        dirsEl.appendChild(hintP('（此层没有子目录；可直接使用根目录，或点上方路径返回上层）'));
+        dirsEl.appendChild(hintP(pickerEmptyNote(p.path)));
       }
       for (const d of dirs) {
         const row = document.createElement('div');
@@ -403,6 +474,18 @@ function openPicker() {
   refreshPicker();
 }
 
+/* 「选择工作目录」点击入口（工单 2026-11-25）：未连接不再静默——直接给出明文原因；
+   已连接才展开弹层。原因写入状态由 renderBridge 持久渲染（截图/目验可采证）。 */
+function onPickBtnClick() {
+  if (qaState.bridge.status !== 'connected') {
+    qaState.bridge.offlineReason = computeBridgeOfflineReason();
+    renderBridge();
+    return;
+  }
+  qaState.bridge.offlineReason = '';
+  openPicker();
+}
+
 function usePickerDir() {
   const p = qaState.bridge.picker;
   if (p.loading || p.error || p.selected === null) return;
@@ -441,8 +524,9 @@ function injectBridgeUI() {
     '<div class="lb-bar">',
     '  <span class="lb-badge lb-hold" id="lbBadge">本机目录 · 检测中…</span>',
     '  <span class="lb-where" id="lbWhere"></span>',
-    '  <button type="button" class="btn sm" id="lbPickBtn" hidden>选择工作目录</button>',
+    '  <button type="button" class="btn sm" id="lbPickBtn">选择工作目录</button>',
     '</div>',
+    '<div class="lb-offline-reason" id="lbOfflineReason" hidden></div>',
     '<div class="lb-picker" id="lbPicker" hidden>',
     '  <div class="lb-crumbs" id="lbCrumbs"></div>',
     '  <div class="lb-dirlist" id="lbDirs"></div>',
@@ -463,7 +547,7 @@ function injectBridgeUI() {
   host.appendChild(section);
 
   const pick = $('lbPickBtn');
-  if (pick) pick.addEventListener('click', openPicker);
+  if (pick) pick.addEventListener('click', onPickBtnClick);
   const use = $('lbUseBtn');
   if (use) use.addEventListener('click', usePickerDir);
   const cancel = $('lbCancelBtn');
@@ -871,3 +955,25 @@ async function init() {
 if (typeof document !== 'undefined') {
   init();
 }
+
+/* ---------- 测试导出（tests/qa-pickdir.spec.mjs 用 jsdom 替身驱动；浏览器侧无副作用） ---------- */
+export {
+  qaState,
+  BRIDGE_BASE,
+  bridgeBase,
+  renderBridge,
+  renderBridgeBar,
+  renderBridgePicker,
+  probeBridge,
+  openPicker,
+  onPickBtnClick,
+  refreshPicker,
+  usePickerDir,
+  loadBridgeList,
+  computeBridgeOfflineReason,
+  pickerEmptyNote,
+  filesUnderBoundary,
+  boundaryFullPath,
+  normalizeRel,
+  bindRowSelect,
+};

@@ -19,8 +19,62 @@ import {
   baselineTableHtml,
 } from './mimic.js';
 
+/* ---------- 暴露因素：变量下拉数据模型 + 已选持久化 ---------- */
+
+/** 已选暴露的 localStorage 键（刷新/返回仍在；隐私模式等不可用时降级为仅内存）。 */
+const EXPOSURE_STORE_KEY = 'sqtl.scheme-studio.mimic.exposures';
+
+let expDdOutside = null; // 面板外点击关闭（每次渲染先摘后挂，监听器不累积）
+
+function saveExposures(exposures) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(EXPOSURE_STORE_KEY, JSON.stringify(exposures));
+  } catch {
+    /* 配额满/隐私模式：持久化降级为仅内存，不阻塞交互 */
+  }
+}
+
+function loadStoredExposures() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(EXPOSURE_STORE_KEY);
+    if (!raw) return null;
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return null;
+    return arr
+      .filter((e) => e && typeof e.name === 'string' && e.name)
+      .map((e) => ({
+        id: typeof e.id === 'string' && e.id ? e.id : `exp_${Date.now()}`,
+        name: e.name,
+        category: typeof e.category === 'string' && e.category ? e.category : '自定义',
+        type: typeof e.type === 'string' && e.type ? e.type : 'lab',
+        isCompound: Boolean(e.isCompound),
+        rawMetrics: Array.isArray(e.rawMetrics) ? e.rawMetrics : [],
+      }));
+  } catch {
+    return null; // 损坏数据不阻塞初始化
+  }
+}
+
+/** 暴露下拉数据模型：COVARIATE_OPTIONS 按 COVARIATE_CATEGORIES 分组 + 关键词过滤
+    （name/id 不区分大小写包含匹配）。纯函数，浏览器与测试共用。 */
+export function expDropdownGroups(q) {
+  const query = String(q || '').trim().toLowerCase();
+  const groups = [];
+  for (const cat of COVARIATE_CATEGORIES) {
+    const options = COVARIATE_OPTIONS.filter(
+      (o) =>
+        o.category === cat.id &&
+        (!query || o.name.toLowerCase().includes(query) || String(o.id).toLowerCase().includes(query))
+    );
+    if (options.length) groups.push({ category: cat, options });
+  }
+  return groups;
+}
+
 export function createMimicState() {
-  return {
+  const state = {
     filters: defaultFilters(),
     currentStep: 1,
     patientIdCount: 0,
@@ -29,7 +83,11 @@ export function createMimicState() {
     baselineGenerated: false,
     customType: null,
     pipeline: null,
+    expDropdown: { open: false, q: '', active: -1 }, // 暴露下拉瞬态 UI 态（不持久化）
   };
+  const stored = loadStoredExposures();
+  if (stored) state.filters.exposures = stored; // 刷新/返回再进：已选暴露恢复
+  return state;
 }
 
 /* ---------- Step1 表单块 ---------- */
@@ -162,13 +220,139 @@ function renderStep1(root, state, rerender) {
     }
   }
 
-  // 暴露因素（可增删）
+  // 暴露因素（可增删）。主路径：变量清单多选下拉（可搜索/按分类分组/键盘上下与回车，
+  // 数据源 mimic.js COVARIATE_OPTIONS×COVARIATE_CATEGORIES）；兜底不删：自由文本输入照旧，
+  // 录入归「自定义」分组。
   sec.appendChild(el('h3', 'mimic-h3', '暴露因素（可选，用于指定重点关注的变量）'));
+  const dd = state.expDropdown || (state.expDropdown = { open: false, q: '', active: -1 });
+  const ddWrap = el('div', 'mimic-exp-dd');
+  const ddRow = el('div', 'mimic-row');
+  const ddInput = el('input', 'mimic-input');
+  ddInput.placeholder = '🔍 搜索并选择暴露变量，如：乳酸、SOFA 评分…';
+  ddInput.value = dd.q || '';
+  ddInput.setAttribute('role', 'combobox');
+  ddInput.setAttribute('aria-expanded', dd.open ? 'true' : 'false');
+  ddInput.setAttribute('aria-label', '搜索并选择暴露变量');
+  ddRow.appendChild(ddInput);
+  const ddCaret = el('button', 'btn sm mimic-exp-caret', dd.open ? '▴ 收起清单' : '▾ 变量清单');
+  ddCaret.type = 'button';
+  ddCaret.setAttribute('aria-label', '展开或收起暴露变量清单');
+  ddCaret.addEventListener('click', () => {
+    dd.open = !dd.open;
+    dd.active = -1;
+    rerender();
+  });
+  ddRow.appendChild(ddCaret);
+  ddWrap.appendChild(ddRow);
+  const ddPanel = el('div', 'mimic-exp-panel');
+  ddPanel.hidden = !dd.open;
+  ddWrap.appendChild(ddPanel);
+  sec.appendChild(ddWrap);
+  sec.appendChild(el('p', 'tip', '下拉按分类分组，点选即成暴露标签（再点一次取消）；也可用下方自由文本添加「自定义」暴露'));
+
+  // 面板列表：输入过滤只重建列表，不整表重渲染（输入框不丢焦点）
+  const covCatName = (id) => (COVARIATE_CATEGORIES.find((c) => c.id === id) || { name: String(id) }).name;
+  let ddItems = []; // [{ option, btn }] 当前可见项（扁平，供键盘导航）
+  const paintDdActive = () => {
+    ddItems.forEach((it, i) => it.btn.classList.toggle('hl', i === dd.active));
+    const cur = ddItems[dd.active];
+    if (cur) cur.btn.scrollIntoView({ block: 'nearest' });
+  };
+  const showDdPanel = () => {
+    dd.open = true;
+    ddPanel.hidden = false;
+    ddCaret.textContent = '▴ 收起清单';
+    ddInput.setAttribute('aria-expanded', 'true');
+  };
+  const hideDdPanel = () => {
+    dd.open = false;
+    ddPanel.hidden = true;
+    ddCaret.textContent = '▾ 变量清单';
+    ddInput.setAttribute('aria-expanded', 'false');
+  };
+  const pickExposure = (option) => {
+    const at = f.exposures.findIndex((e) => e.name === option.name);
+    if (at >= 0) f.exposures.splice(at, 1); // 已选再点=移除（多选 toggle 口径）
+    else {
+      // 数据结构不新增字段：沿用现有 name/category/type/isCompound/rawMetrics
+      f.exposures.push({
+        id: `exp_${Date.now()}`,
+        name: option.name,
+        category: covCatName(option.category),
+        type: 'lab',
+        isCompound: false,
+        rawMetrics: [],
+      });
+    }
+    saveExposures(f.exposures);
+    rerender(); // dd.open 保持——面板重开在原过滤词上继续多选
+  };
+  const renderDdPanel = () => {
+    ddPanel.innerHTML = '';
+    ddItems = [];
+    for (const g of expDropdownGroups(dd.q)) {
+      ddPanel.appendChild(el('div', 'mimic-exp-group', g.category.name));
+      for (const o of g.options) {
+        const picked = f.exposures.some((e) => e.name === o.name);
+        const item = el('button', 'mimic-exp-item' + (picked ? ' picked' : ''));
+        item.type = 'button';
+        item.setAttribute('role', 'option');
+        item.appendChild(el('span', 'mimic-exp-item-name', o.name + (o.unit ? `（${o.unit}）` : '')));
+        item.appendChild(el('span', 'mimic-exp-item-mark', picked ? '已选 ✓' : '＋ 添加'));
+        item.addEventListener('click', () => pickExposure(o));
+        ddPanel.appendChild(item);
+        ddItems.push({ option: o, btn: item });
+      }
+    }
+    if (!ddItems.length) {
+      ddPanel.appendChild(el('p', 'mimic-exp-empty', '无匹配变量——可用下方自由文本输入，添加为「自定义」暴露'));
+    }
+    dd.active = Math.min(dd.active, ddItems.length - 1);
+    paintDdActive();
+  };
+  renderDdPanel();
+  ddInput.addEventListener('input', () => {
+    dd.q = ddInput.value;
+    dd.active = -1;
+    showDdPanel();
+    renderDdPanel();
+  });
+  ddInput.addEventListener('focus', () => {
+    if (!dd.open) {
+      showDdPanel();
+      renderDdPanel();
+    }
+  });
+  ddInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (!ddItems.length) return;
+      showDdPanel();
+      const n = ddItems.length;
+      dd.active = ev.key === 'ArrowDown' ? (dd.active + 1) % n : (dd.active - 1 + n) % n;
+      paintDdActive();
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      if (dd.open && dd.active >= 0 && ddItems[dd.active]) ddItems[dd.active].btn.click();
+    } else if (ev.key === 'Escape') {
+      if (dd.open) hideDdPanel();
+    }
+  });
+  if (expDdOutside) document.removeEventListener('pointerdown', expDdOutside);
+  expDdOutside = (ev) => {
+    if (!dd.open) return;
+    if (ev.target instanceof Node && ddWrap.contains(ev.target)) return;
+    hideDdPanel();
+  };
+  document.addEventListener('pointerdown', expDdOutside);
+  queueMicrotask(() => { if (dd.open && ddInput.isConnected) ddInput.focus(); }); // 选后重开仍可继续键入
+
+  // 兜底：自由文本输入（原能力保留，录入归「自定义」分组）
   const expRow = el('div', 'mimic-row');
   const expInput = el('input', 'mimic-input');
-  expInput.placeholder = '输入暴露因素名称，如：血乳酸、SOFA 评分…';
+  expInput.placeholder = '兜底：输入自定义暴露名称，如：机械通气…';
   expRow.appendChild(expInput);
-  const expAdd = el('button', 'btn sm', '＋ 添加暴露');
+  const expAdd = el('button', 'btn sm', '＋ 添加自定义暴露');
   expAdd.type = 'button';
   expAdd.addEventListener('click', () => {
     const name = expInput.value.trim();
@@ -177,6 +361,7 @@ function renderStep1(root, state, rerender) {
       return;
     }
     f.exposures.push({ id: `exp_${Date.now()}`, name, category: '自定义', type: 'lab', isCompound: false, rawMetrics: [] });
+    saveExposures(f.exposures);
     expInput.value = '';
     rerender();
   });
@@ -189,6 +374,7 @@ function renderStep1(root, state, rerender) {
     del.type = 'button';
     del.addEventListener('click', () => {
       f.exposures.splice(i, 1);
+      saveExposures(f.exposures);
       rerender();
     });
     line.appendChild(del);

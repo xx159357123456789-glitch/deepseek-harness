@@ -348,7 +348,7 @@ test('⑤③ N=0 路径：只说明该检索式本次无结果', async () => {
   }
 });
 
-test('⑤④ N>300 路径：B=9 → share 三档 + 候选文献 + 邻近主题（queries 依次 Q→B→esummary）', async () => {
+test('⑤④ N>300 路径：B=9 → share 三档 + 查重判断清单（queries 依次 Q→B→esummary）', async () => {
   const calls = [];
   const app = createApp({
     pubmedFetchImpl: async (url) => {
@@ -374,8 +374,11 @@ test('⑤④ N>300 路径：B=9 → share 三档 + 候选文献 + 邻近主题�
     assert.deepEqual(data.share, { decimal: 9 / 501, percent: '1.8%' });
     assert.equal(data.level, 'no_coverage_found', 'share≈0.018 < 0.3 → 未发现覆盖');
     assert.equal(data.topArticles.length, 5, '候选文献 5 篇');
-    assert.ok(Array.isArray(data.candidateTopics), '邻近主题候选（种子提取，未逐一实查——scope 注明）');
-    assert.equal(data.seedUnresolved, false, 'primaryTerm 已给 → 种子已解析');
+    // 邻近主题候选整块下线（业主裁定 2026-11-25：候选词含泛词乱词，删块不修算法）：
+    // 服务端不再产出 candidateTopics/candidateNote/seedUnresolved——字段级消失，不是空数组
+    assert.ok(!('candidateTopics' in data), '响应不再携带 candidateTopics');
+    assert.ok(!('candidateNote' in data), '响应不再携带 candidateNote');
+    assert.ok(!('seedUnresolved' in data), '响应不再携带 seedUnresolved');
     const esearchCalls = calls.filter((u) => u.includes('esearch.fcgi'));
     assert.equal(esearchCalls.length, 2, '恰两次 esearch（Q 与 B）');
     assert.ok(new URL(esearchCalls[0]).searchParams.get('term') === Q42, '第一次查确认稿检索式原文（逐字，不改写）');
@@ -434,7 +437,8 @@ test('⑤⑥ 首步 esearch 失败：502 + 错误消息带「不是零命中」�
   }
 });
 
-/* ---------- 六、邻近主题种子（旧版 curated 表移植） ---------- */
+/* ---------- 六、邻近主题种子（旧版 curated 表移植；生产调用点已随候选块下线摘除，
+   导出与纯函数本体按工单 D 条保留，测试继续钉住其行为不回归） ---------- */
 
 test('⑥① resolvePrimaryTerm：拉丁自名/中文查精选表/查不到如实无种子', () => {
   assert.equal(resolvePrimaryTerm('sepsis mortality'), 'sepsis mortality', '拉丁主题=自身');

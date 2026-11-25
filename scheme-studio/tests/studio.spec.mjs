@@ -26,6 +26,7 @@ import {
   loadSplitRatio,
   resolvePreview,
   canSavePreview,
+  formatLocalDateTime,
   DEFAULT_SPLIT_RATIO,
   SPLIT_STORAGE_KEY,
   TYPE_CATEGORIES,
@@ -836,6 +837,46 @@ test('⑰① 组键识别：普通数据集类出组键，双疾病与非数据�
   assert.equal(datasetParamGroup('[验证集 3个]'), '[验证集]');
   assert.equal(datasetParamGroup('[疾病1训练集1]'), null, '双疾病类不入新组');
   assert.equal(datasetParamGroup('[1个]'), null);
+});
+
+/* ---------- 文献计量学工单（业主 2026-11-25）：邻近主题候选整块下线 + 插入按钮删除 +
+   检索时间本地化 + 「命中文献列表」更名「查重判断」 ----------
+   删块不修算法：bibliometrics.js 的种子导出保留但生产不再调用（工单 D 条）；
+   页面与接口两侧都要证明「消失」；时间一律本机时区 YYYY-MM-DD HH:mm:ss。 */
+
+test('⑱① 检索时间本地化：ISO → 本机时区「YYYY-MM-DD HH:mm:ss」，往返同刻；空/非法原样不编造', () => {
+  const iso = '2026-11-25T02:34:56.000Z';
+  const out = formatLocalDateTime(iso);
+  assert.match(out, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/u, `输出必须是本地格式（实测 ${out}）`);
+  // 往返保真：输出按本机时区解析回去 == 原时刻（证明是真时区换算，不只是换格式）
+  assert.equal(new Date(out.replace(' ', 'T')).getTime(), new Date(iso).getTime(), '往返应同一时刻');
+  // 本机为 UTC+8 时，UTC 02:34 的本地钟点是 10:34——非零偏移下必须不同于 UTC 原文
+  if (new Date(iso).getTimezoneOffset() !== 0) {
+    assert.notEqual(out, iso.slice(0, 19).replace('T', ' '), '非 UTC 时区下不得原样吐出 UTC 钟点');
+  }
+  assert.equal(formatLocalDateTime(''), '', '空输入 → 空串');
+  assert.equal(formatLocalDateTime(null), '');
+  assert.equal(formatLocalDateTime('not-a-time'), 'not-a-time', '非法输入原样返回（不编造时间）');
+});
+
+test('⑱② 删块证明：邻近主题候选与「插入编辑器」在页面/前端/接口三侧都不再有入口与调用点', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const gone of ['邻近主题候选', 'litRSeeds', 'litInsertBtn', '把结论插入右侧编辑器', '命中文献列表']) {
+    assert.ok(!html.includes(gone), `index.html 不得再含「${gone}」`);
+  }
+  assert.ok(html.includes('查重判断'), '结果区标题应已是「查重判断」');
+  assert.ok(html.includes('litRAt'), '检索时间行保留（本地时区显示）');
+  const appSrc = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  for (const gone of ['litInsertResult', 'litRSeeds', 'seedUnresolved', 'candidateTopics']) {
+    assert.ok(!appSrc.includes(gone), `app.js 不得再引用「${gone}」`);
+  }
+  const serveSrc = readFileSync(new URL('../serve.mjs', import.meta.url), 'utf8');
+  for (const gone of ['buildCandidateSeeds', 'resolvePrimaryTerm', 'candidateTopics', 'seedUnresolved', 'candidateNote']) {
+    assert.ok(!serveSrc.includes(gone), `serve.mjs 不得再引用「${gone}」`);
+  }
+  // bibliometrics.js 的导出本体按工单 D 条保留（可保留但不再被生产调用）
+  const bmSrc = readFileSync(new URL('../bibliometrics.js', import.meta.url), 'utf8');
+  assert.ok(bmSrc.includes('export function buildCandidateSeeds'), 'bibliometrics.js 导出保留（工单 D 条）');
 });
 
 test('⑰② paramCellsOf：单细胞/14DAY 模板的数据集格经组键映射（表单据此出＋），格子名不变', () => {

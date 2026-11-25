@@ -518,6 +518,28 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,
 .mimic-table td{border:1px solid #999;padding:4px 10px;font-size:12px}
 .mimic-legend{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:4px}
 .mimic-nav{justify-content:space-between}
+/* MIMIC 暴露变量多选下拉（可搜索/按分类分组/键盘可达；点选成标签，已选可再点取消） */
+.mimic-exp-dd{position:relative;margin:6px 0}
+.mimic-exp-dd .mimic-row{margin:0}
+.mimic-exp-caret{flex:0 0 auto}
+.mimic-exp-panel{
+  position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);
+  max-height:260px;overflow:auto;
+  background:#fff;border:1px solid var(--border-soft);border-radius:10px;
+  box-shadow:0 8px 24px rgba(46,107,70,.16);padding:4px 6px 6px;
+}
+.mimic-exp-group{font-size:11.5px;font-weight:700;color:var(--muted);padding:7px 8px 2px;border-top:1px solid var(--border-soft)}
+.mimic-exp-item{
+  display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;
+  background:none;border:none;border-radius:8px;cursor:pointer;
+  font:inherit;font-size:12.5px;color:var(--ink);padding:5px 8px;text-align:left;
+}
+.mimic-exp-item:hover,.mimic-exp-item.hl{background:var(--green-bg)}
+.mimic-exp-item.picked{color:var(--green);font-weight:600}
+.mimic-exp-item-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mimic-exp-item-mark{font-size:11px;color:var(--muted);flex:0 0 auto}
+.mimic-exp-item.picked .mimic-exp-item-mark{color:var(--green)}
+.mimic-exp-empty{font-size:12px;color:var(--muted);padding:8px;margin:0}
 
 /* ---------- 调研板块 · FAERS 药物安全（DS-FAERS-UI，与 MIMIC 同构） ---------- */
 .app.faers-mode{grid-template-columns:212px minmax(430px,1fr)}
@@ -720,6 +742,9 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,
 .lb-badge.lb-off{color:var(--muted);background:var(--card-tint);border-style:dashed;cursor:pointer}
 .lb-badge.lb-off:hover{border-color:var(--green);color:var(--ink-deep)}
 .lb-where{font-size:12px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+/* 断桥明文原因条（工单 2026-11-25：未连接点「选择工作目录」给原因，不许静默失败） */
+.lb-offline-reason{margin:8px 0 0;padding:8px 10px;border:1px solid #e0c3bf;border-radius:9px;background:#fdf4f3;color:#a0413d;font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
+.lb-offline-reason[hidden]{display:none}
 .lb-boundary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--border-soft);border-radius:9px;background:var(--card-tint)}
 .lb-boundary code{font-size:12.5px;color:var(--ink-deep);overflow-wrap:anywhere}
 .lb-bound-label{font-size:12px;color:var(--muted)}

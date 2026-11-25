@@ -230,65 +230,75 @@ test('③② ledgerTagMap 纯函数：归一匹配（[]后缀/扩展名归一）
   assert.equal(cats.matchedTemplates, 2, 'categories 视角：MIMIC + 网络药理学两个模板');
 });
 
-test('③③ /api/activity-tags：真台账——准入门禁只放行标准化行（MIMIC + 3+双疾病）', async () => {
+/* 台账派生期望（工单 2026-11-25：真台账测试去快照锚）——期望值从台账快照现算，台账更新不再打红测试；
+   下限 >=2 钉住「至少两条标准化行在库」的合法状态。准入口径与 serve.mjs buildAdmission 同一规则：
+   仅 standardized=true 的行、归一匹配清单文件名、同名多登记按同键全部准入。 */
+function deriveAdmissionFromLedger(rows) {
+  const byNorm = new Map();
+  for (const t of manifest) {
+    const k = normalizeSchemeName(t.fileName);
+    if (!k) continue;
+    if (!byNorm.has(k)) byNorm.set(k, []);
+    byNorm.get(k).push(t.id);
+  }
+  const admitted = new Set();
+  let standardizedRows = 0;
+  for (const r of rows || []) {
+    if (!r.standardized) continue;
+    standardizedRows += 1;
+    for (const tid of byNorm.get(normalizeSchemeName(r.fileName)) || []) admitted.add(tid);
+  }
+  return { standardizedRows, admittedIds: [...admitted].sort() };
+}
+
+test('③③ /api/activity-tags：真台账——准入门禁只放行标准化行（期望值从台账快照现算，不随快照漂移）', async () => {
+  const ledger = loadFeishuLedger(LEDGER);
+  const derived = deriveAdmissionFromLedger(ledger.rows);
+  assert.ok(derived.standardizedRows >= 2, `台账至少 2 行标准化（现算 ${derived.standardizedRows}）`);
   const res = await fetch(base + '/api/activity-tags');
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.ok, true);
   assert.equal(body.available, true);
   assert.equal(body.source, 'feishu-ledger');
-  assert.equal(body.ledgerRows, 207);
-  // 用户裁定（2026-11-23）：仅台账标准化行可进 STEP1。当前合法状态=2 行标准化：
-  //   reczz28b1lGfQolV「4+MIMIC回顾性研究[28DAY][v11月]」
-  //   reczz28b1lPaii1R「3+双疾病方案[28DAY][v11月]」（2026-11-24 台账侧挂上标准化附件）
-  // → STEP1 恰好显示 2 个。
-  assert.equal(body.standardizedRows, 2);
-  assert.deepEqual(
-    body.admittedIds,
-    ['MIMIC/4+MIMIC回顾性研究', '转录组/非肿瘤/3+双疾病方案'],
-    'STEP1 准入=MIMIC + 3+双疾病'
-  );
-  // 计数口径随准入重算：标签来自准入模板归一命中的全部台账行；
-  // 选项=台账全量值域（并入指令 2026-11-23：不随准入收窄），0 计数如实显示。
-  // 排序=次数降序+码点序：'2'(50) < 'v'(118) < 双(U+53CC) < 常(U+5E38)
-  assert.equal(body.tags.length, 13, '13 种活动标签全量可选');
-  const tagCount = new Map(body.tags.map((t) => [t.label, t.count]));
-  for (const [label, count] of [
-    ['28DAY', 2],
-    ['v11月', 2],
-    ['双十一', 1],
-    ['常驻-分类目录', 1],
-    ['0901', 0],
-    ['会员日-212', 0],
-    ['国庆套路', 0],
-    ['618-2026', 0],
-  ]) {
-    assert.equal(tagCount.get(label), count, `标签计数：${label}=${count}`);
-  }
-  // 计数高的排前面（次数降序，并列码点序），0 计数的沉底但仍可选
-  assert.deepEqual(
-    body.tags.slice(0, 4).map((t) => t.label),
-    ['28DAY', 'v11月', '双十一', '常驻-分类目录']
-  );
-  assert.deepEqual(
-    body.tags.slice(4).every((t) => t.count === 0),
-    true,
-    '其余 9 种 0 计数'
-  );
-  assert.equal(body.categories.length, 14, '14 种套路大类全量可选');
-  const catCount = new Map(body.categories.map((t) => [t.label, t.count]));
-  assert.equal(catCount.get('MIMIC数据库'), 1);
-  assert.equal(catCount.get('转录组'), 1, '双疾病行套路大类=转录组');
-  assert.equal(catCount.get('单细胞'), 0, '未准入模板的大类计数 0 但选项在');
-  assert.deepEqual([...body.tagsById['MIMIC/4+MIMIC回顾性研究']].sort(), [
-    '28DAY',
-    'v11月',
-    '双十一',
-    '常驻-分类目录',
-  ]);
-  assert.equal(body.matchedTemplates, 2, '准入后标签对 2 个标准化模板计');
+  assert.equal(body.ledgerRows, ledger.rowCount, '行数=台账快照实际行数（不硬编码）');
+  // 用户裁定（2026-11-23）：仅台账标准化行可进 STEP1 → standardizedRows = 台账 standardized=true 实际条数
+  // （工单 2026-11-25 去快照锚：不再写死「2」，台账更新不再打红测试；>=2 钉住合法状态）
+  assert.equal(body.standardizedRows, derived.standardizedRows);
+  assert.deepEqual(body.admittedIds, derived.admittedIds, 'STEP1 准入=标准化行归一命中的清单模板（从台账现算）');
   const manifestIds = new Set(manifest.map((x) => x.id));
   for (const tid of body.admittedIds) assert.ok(manifestIds.has(tid), `准入模板应在清单内：${tid}`);
+
+  // 选项=台账全量值域（并入指令 2026-11-23：不随准入收窄）；计数=当前显示（准入）模板含该值数量；
+  // 排序=次数降序+并列码点序。期望值经 ledgerTagMap+台账值域现算（去快照锚），不硬编码标签个数与具体计数。
+  const admittedManifest = manifest.filter((t) => derived.admittedIds.includes(t.id));
+  const expTags = ledgerTagMap(ledger.rows, admittedManifest, 'activityTags');
+  const expCats = ledgerTagMap(ledger.rows, admittedManifest, 'categories');
+  const expectedDomainView = (countMap, field) => {
+    const domain = new Set();
+    for (const r of ledger.rows) {
+      for (const v of r[field] || []) {
+        const s = String(v || '').trim();
+        if (s) domain.add(s);
+      }
+    }
+    return [...domain]
+      .map((label) => ({ label, count: countMap.get(label) || 0 }))
+      .sort((a, b) => b.count - a.count || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+  };
+  assert.deepEqual(
+    body.tags,
+    expectedDomainView(new Map(expTags.tags.map((x) => [x.label, x.count])), 'activityTags'),
+    '标签=台账全量值域+准入计数+降序码点序（现算）'
+  );
+  assert.deepEqual(
+    body.categories,
+    expectedDomainView(new Map(expCats.tags.map((x) => [x.label, x.count])), 'categories'),
+    '套路大类=台账全量值域+准入计数（现算）'
+  );
+  assert.deepEqual(body.tagsById, expTags.tagsById, '标签归属=准入模板×台账行（现算）');
+  assert.equal(body.matchedTemplates, expTags.matchedTemplates, '匹配模板数=归一命中的准入模板数（现算）');
+  assert.ok(body.matchedTemplates >= 1, '标准化行至少命中 1 个清单模板');
 });
 
 test('③④ /api/activity-tags 降级：台账不可用 → available:false（前端维持数据方向）', async () => {
@@ -417,26 +427,23 @@ test('③⑦ normalizeSchemeName：台账销售变体形态全谱归一', () => 
   assert.equal(n(''), '');
 });
 
-test('③⑧ buildAdmission：真台账+真清单 → 只放行 2 条标准化行（对齐矩阵统计锚定）', () => {
+test('③⑧ buildAdmission：真台账+真清单 → 准入=标准化行归一命中（期望从台账现算，不随快照漂移）', () => {
   const ledger = loadFeishuLedger(LEDGER);
   const admission = buildAdmission(ledger.rows, manifest);
-  // 2026-11-24 台账更新：双疾病行挂上标准化附件 → 标准化行 1→2（MIMIC + 3+双疾病）
-  assert.equal(admission.standardizedRows, 2, '当前合法状态：台账 2 行标准化');
-  assert.deepEqual(
-    admission.admittedIds,
-    ['MIMIC/4+MIMIC回顾性研究', '转录组/非肿瘤/3+双疾病方案'],
-    'STEP1 准入=MIMIC + 3+双疾病'
-  );
+  const derived = deriveAdmissionFromLedger(ledger.rows);
+  // 工单 2026-11-25 去快照锚：标准化行数=台账 standardized=true 实际条数（不写死「2」），下限 >=2
+  assert.equal(admission.standardizedRows, derived.standardizedRows, '标准化行数=台账实际条数');
+  assert.ok(derived.standardizedRows >= 2, `至少 2 行标准化（现算 ${derived.standardizedRows}）`);
+  assert.deepEqual(admission.admittedIds, derived.admittedIds, '准入=标准化行归一命中的模板（从台账现算）');
   assert.equal(admission.total, manifest.length);
-  // 对齐统计（归一口径，供回执）：全部台账行 vs 清单 52 条（含 4 对同名登记 → 48 归一键）
+  // 对齐统计（归一口径，供回执）：全部台账行 vs 清单（含 4 对同名登记；键数动态口径不硬编码）
   const byNorm = new Map();
   for (const t of manifest) {
     const k = normalizeSchemeName(t.fileName);
     if (!byNorm.has(k)) byNorm.set(k, []);
     byNorm.get(k).push(t.id);
   }
-  // 归一键数=清单条数-同名登记重复数（动态口径，不硬编码——清单随转正/新增演进；
-  // 当前实况：54 条含 4 对同名（单细胞 肿瘤/非肿瘤）→ 50 键）
+  // 归一键数=清单条数-同名登记重复数（动态口径，不硬编码——清单随转正/新增演进）
   const dupGroups = [...byNorm.values()].filter((ids) => ids.length > 1);
   const dupExtra = dupGroups.reduce((s, ids) => s + ids.length - 1, 0);
   assert.equal(
@@ -451,8 +458,18 @@ test('③⑧ buildAdmission：真台账+真清单 → 只放行 2 条标准化�
     matchedRows.length > 9,
     `归一口径对齐应优于文件名精确口径的 9 行（实况 ${matchedRows.length} 行）`
   );
-  // 未标准化/无台账行的模板不在准入集
-  assert.ok(!admission.admittedIds.includes('多组学/4+多组学+AI虚拟筛选'));
+  // 未标准化/无台账行命中的模板一律不在准入集（全量遍历清单，替代旧的单点断言）
+  const stdNorms = new Set(
+    ledger.rows.filter((r) => r.standardized).map((r) => normalizeSchemeName(r.fileName))
+  );
+  for (const t of manifest) {
+    if (!stdNorms.has(normalizeSchemeName(t.fileName))) {
+      assert.ok(
+        !admission.admittedIds.includes(t.id),
+        `无标准化行命中的模板不得准入：${t.id}`
+      );
+    }
+  }
 });
 
 /* ---------- ③⑨ 网页「刷新台账」按钮的后端（2026-11-24 业主裁定 A+B） ---------- */
@@ -785,14 +802,17 @@ test('⑤⑤ 起草超时预算默认 30s（管家裁定 2026-11-23：15s→30s�
 test('⑥① buildAdmission 放宽口径：strict=false → 全部模板准入（标准化行数如实保留）', () => {
   const ledger = loadFeishuLedger(LEDGER);
   const relaxed = buildAdmission(ledger.rows, manifest, false);
-  assert.equal(relaxed.admittedIds.length, manifest.length, '放宽=52 个模板全部可见');
+  assert.equal(relaxed.admittedIds.length, manifest.length, '放宽=全部模板可见');
   assert.deepEqual(relaxed.admittedIds, manifest.map((t) => t.id).sort());
-  assert.equal(relaxed.standardizedRows, 2, '标准化行数信息如实保留（2026-11-24：1→2）');
+  // 工单 2026-11-25 去快照锚：标准化行数如实保留=台账 standardized=true 实际条数（不写死）
+  const derived = deriveAdmissionFromLedger(ledger.rows);
+  assert.equal(relaxed.standardizedRows, derived.standardizedRows, '标准化行数如实保留=台账实际条数');
+  assert.ok(derived.standardizedRows >= 2, `至少 2 行标准化（现算 ${derived.standardizedRows}）`);
   const strict = buildAdmission(ledger.rows, manifest, true);
   assert.deepEqual(
     strict.admittedIds,
-    ['MIMIC/4+MIMIC回顾性研究', '转录组/非肿瘤/3+双疾病方案'],
-    '严格口径不受放宽影响（同函数参数切换）'
+    derived.admittedIds,
+    '严格口径不受放宽影响（同函数参数切换；期望从台账现算）'
   );
 });
 
