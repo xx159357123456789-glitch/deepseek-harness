@@ -44,6 +44,7 @@ Keep implementation details out. Name only user paths, stable handles, required 
 - [7+ MR catalogue and GTEx](./mr-modal.md) — two-outcome confirmation, cancel/reopen, two-request recommendation feedback, 48 tissues and separate GEO to DOCX.
 - [Bibliometrics discipline gate](./lit-discipline.md) — nav switch to the literature board, topic counter, honest offline draft failure, and the no-query-before-confirm red line.
 
+- 启用 Pi 的主站导航用 `node .agents/skills/verify-qa-bot/run.mjs` 验证。普通离线实例未挂载 Pi，入口隐藏。
 - [SQTL BOT 工作台](./hermes-qa-demo.md) — 会话、附件、本机授权、文献检索、文档预览和下载。试用版另验历史收展、预览调宽、普通纠正、跨会话应用及撤销、项目隔离和客户稿边界。岗位身份、消息排版、实时工作过程按试用版分别验收。本机带教另验指定群在线消息与归档、五组案例、长期记忆，未通过不得当作正式功能。与旧答疑分开，正式站需有权登录，真实发送不属于离线验证。多人候选另验飞书本人授权、双设备隔离、团队审核与撤销、换号及同条答复连续导出 Word 和图片。模拟验收不算正式发布。
 
 ## Known gaps (honest scope)
