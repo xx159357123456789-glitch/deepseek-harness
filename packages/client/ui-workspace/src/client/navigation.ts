@@ -1,6 +1,7 @@
 /** Workspace archive and directory UI capability. */
 
 import { Service, type Context } from '@deepseek-ai/cordis'
+import type { ClientRemote, DirectoryListing, RemoteFailure } from '@deepseek-ai/dsh-api-remotes/client'
 import type {
   ISessions,
   SessionListState,
@@ -47,12 +48,41 @@ export interface UiWorkspace {
    * @param sessionId - Session to archive.
    */
   archiveSession(sessionId: SessionId): Promise<void>
+  /**
+   * Open the Host-native directory picker.
+   * @returns the selected directory, or null when cancelled.
+   */
+  pickDirectory(): Promise<string | null>
+  /**
+   * List one Host directory level.
+   * @param path - directory path; absent selects the Host home.
+   * @param signal - cancellation for a superseded scan.
+   * @returns directory entries and breadcrumb ancestry.
+   */
+  listDirectory(path?: string, signal?: AbortSignal): Promise<DirectoryListing>
+  /**
+   * Create a child directory.
+   * @param path - existing parent directory.
+   * @param name - child directory name.
+   * @returns created absolute path.
+   */
+  createDirectory(path: string, name: string): Promise<string>
 }
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Cross-Controller Workspace navigation and directory UI capability. */
     uiWorkspace: UiWorkspace
+  }
+}
+
+/** Structured directory failure exposed to directory UI consumers. */
+export class DirectoryBrowseError extends Error {
+  override readonly name = 'DirectoryBrowseError'
+
+  /** @param rpcError - Host directory business failure. */
+  constructor(readonly rpcError: RemoteFailure) {
+    super(`directory browse failed: ${rpcError.code}: ${rpcError.message}`)
   }
 }
 
@@ -63,11 +93,13 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   /**
    * @param ctx - Client root Context.
+   * @param picker - current Host picker when the deployment provides one.
    * @param workspaces - pure Workspace Controller.
    * @param sessions - pure Session Controller.
    */
   constructor(
     ctx: Context,
+    private readonly picker: () => ClientRemote['directoryPicker'] | undefined,
     private readonly workspaces: IWorkspaces,
     private readonly sessions: ISessions,
   ) {
@@ -142,6 +174,30 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   async archiveSession(sessionId: SessionId): Promise<void> {
     await this.workspaces.archiveSession(sessionId)
+  }
+
+  private get directoryPicker(): ClientRemote['directoryPicker'] {
+    const picker = this.picker()
+    if (!picker) throw new Error('Host directory picker is unavailable')
+    return picker
+  }
+
+  async pickDirectory(): Promise<string | null> {
+    const result = await this.directoryPicker.pick()
+    if (!result.ok) throw new Error(`directory picker failed: ${result.error.message}`)
+    return result.value
+  }
+
+  async listDirectory(path?: string, signal?: AbortSignal): Promise<DirectoryListing> {
+    const result = await this.directoryPicker.list(path, signal)
+    if (!result.ok) throw new DirectoryBrowseError(result.error)
+    return result.value
+  }
+
+  async createDirectory(path: string, name: string): Promise<string> {
+    const result = await this.directoryPicker.createDirectory(path, name)
+    if (!result.ok) throw new DirectoryBrowseError(result.error)
+    return result.value
   }
 
   private watchNavigation(): () => void {

@@ -69,6 +69,10 @@ function envelope(overrides: Partial<TaoluGbdResult> = {}): TaoluGbdResult {
     status: 'completed',
     metaVersion: META_VERSION,
     tool: 'taolu_gbd_feasibility',
+    provenance: {
+      sourceId: ROW.workbook, query: QUERY.term, queriedAt: QUERY.retrievedAt,
+      dataVersion: ROW.workbookModifiedAt, toolName: 'taolu_gbd_feasibility',
+    },
     conclusion: 'The table holds this label.',
     limitations: ['Only one workbook was read.'],
     matches: [ROW],
@@ -96,9 +100,7 @@ function fullMeta(): Record<string, unknown> {
 
 /** One payload with a key removed, which is how an absent field reaches a reader. */
 function without(meta: Record<string, unknown>, key: string): Record<string, unknown> {
-  const copy = { ...meta }
-  delete copy[key]
-  return copy
+  return Object.fromEntries(Object.entries(meta).filter(([name]) => name !== key))
 }
 
 /** One `tool/call` event for the GBD tool. */

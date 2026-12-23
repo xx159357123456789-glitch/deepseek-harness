@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Context } from '@deepseek-ai/cordis'
@@ -26,11 +27,12 @@ function props(overrides: Partial<ModuleWorkbenchProps> = {}): ModuleWorkbenchPr
     openModule: view.actions.open,
     closeModule: view.actions.close,
     showHistory: vi.fn(),
-    useSessions: (selector => selector({ current: 's1', byId: {} })) as ModuleWorkbenchProps['useSessions'],
-    usePanelInfo: (selector => selector({ activePanelId: null })) as ModuleWorkbenchProps['usePanelInfo'],
+    useSessions: selector => selector({
+      current: SessionId('s1'), byId: {}, ids: [], phase: 'ready', subagentsByParent: {}, jobsBySession: {}, currentAddress: undefined,
+    }),
+    usePanelInfo: selector => selector({ activePanelId: null }),
     useSessionPendingInteraction: (() => new Map()) as ModuleWorkbenchProps['useSessionPendingInteraction'],
-    useProjection: (() => undefined) as ModuleWorkbenchProps['useProjection'],
-    useWorkspaces: (selector => selector({ items: [] })) as ModuleWorkbenchProps['useWorkspaces'],
+    useWorkspaces: selector => selector({ items: [], archivedSessionIds: [], state: 'idle', phase: 'ready', error: null }),
     renderSlot: (_key, _owner, options) => <label>模块草稿<input defaultValue={String(options?.entryKey)} aria-label="模块草稿" /></label>,
     SessionProvider: ({ children }) => <>{children}</>,
     t: seat(),
@@ -42,7 +44,9 @@ describe('ModuleWorkbench', () => {
   it('opens all twelve workspaces and preserves their local drafts while switching modules', () => {
     const view = createModuleWorkbenchStore()
     view.actions.open('gbd')
-    render(<ModuleWorkbench {...props({ useModuleWorkbench: bindSnapshotSelector(view.source), openModule: view.actions.open, closeModule: view.actions.close })} />)
+    render(<ModuleWorkbench {...props({
+      useModuleWorkbench: bindSnapshotSelector(view.source), openModule: view.actions.open, closeModule: view.actions.close,
+    })} />)
     expect(document.querySelectorAll('[data-module-workbench]')).toHaveLength(1)
     expect(screen.getAllByLabelText('模块草稿')).toHaveLength(TAOLU_MODULES.length)
     for (const module of TAOLU_MODULES) expect(screen.getAllByText(zh[MODULE_LABEL_KEYS[module.id]]).length).toBeGreaterThan(0)
@@ -59,7 +63,9 @@ describe('ModuleWorkbench', () => {
     const showHistory = vi.fn()
     const view = createModuleWorkbenchStore()
     view.actions.open('gbd')
-    render(<ModuleWorkbench {...props({ showHistory, useModuleWorkbench: bindSnapshotSelector(view.source), openModule: view.actions.open, closeModule: view.actions.close })} />)
+    render(<ModuleWorkbench {...props({
+      showHistory, useModuleWorkbench: bindSnapshotSelector(view.source), openModule: view.actions.open, closeModule: view.actions.close,
+    })} />)
     fireEvent.click(screen.getByRole('button', { name: zh['history.title'] }))
     expect(showHistory).toHaveBeenCalledOnce()
   })

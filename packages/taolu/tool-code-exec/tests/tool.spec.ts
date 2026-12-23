@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
+import assert from 'node:assert/strict'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import { CODE_EXEC_PLUGIN_NAME, CODE_EXEC_TOOL_NAME, TIMEOUT_MS_CEILING } from '../src/constants.ts'
@@ -131,7 +132,8 @@ describe('applyTaoluCodeExecTool', () => {
       { language: 'python', code: 'print(1)' },
       execFor(new AbortController().signal),
     )
-    expect(value).toEqual({ stdout: 'ok', stderr: '', exitCode: 0, durationMs: expect.any(Number) })
+    assert(value && typeof value === 'object' && 'durationMs' in value && typeof value.durationMs === 'number')
+    assert.deepEqual(value, { stdout: 'ok', stderr: '', exitCode: 0, durationMs: value.durationMs })
     const rendered = definition.output.render({}, value)
     expect(rendered).toHaveLength(1)
     expect(definition.isConcurrencySafe?.({ language: 'r', code: 'cat(1)' })).toBe(true)

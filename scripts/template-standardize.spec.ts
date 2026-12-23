@@ -542,7 +542,7 @@ describe('固定数据库的文献计量业务核对（实际 DOCX，不是运�
     for (const [topic, expression] of [
       ['心力衰竭与可穿戴设备', '("Heart Failure") AND ("Wearable Device*")'],
       ['肺癌与液体活检', '("Lung Cancer") AND ("Liquid Biopsy")'],
-    ]) {
+    ] as const) {
       const fill = await standardizeDocxBytes({
         docxBytes: readFileSync(templatePath),
         mapping: [{ find: '{{研究主题}}', replace: topic, expected: 2 }, { find: '[英文检索式]', replace: expression, expected: 1 }],

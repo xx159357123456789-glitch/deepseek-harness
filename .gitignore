@@ -57,3 +57,8 @@ packages/bundle/taolu-web/skills/
 # AI knowledge assistant (KB) business data root — never committed
 .kb-data/
 scheme-studio/qa-engine/config.local.json
+
+/.proofs/verify-cli/
+/.proofs/verify-taolu-*/
+/.proofs/verify-gateway/
+/.proofs/verify-desktop/

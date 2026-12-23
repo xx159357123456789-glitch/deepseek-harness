@@ -30,8 +30,8 @@
     "packages/extensions/ui-cordis/src/css-modules.d.ts",
     "packages/client/tsdown.client.ts",
     "scripts/client-build-environment.ts",
-    // The scheme-manifest generator is imported by its client-face spec, so the
-    // client program must list it; same reason as the build-environment entry.
+    "scripts/gen-mimic-icd-manifest.ts",
+    "scripts/gen-phenotype-manifest.ts",
     "scripts/gen-scheme-manifest.ts",
     "scripts/*.client.spec.ts",
     "scripts/client-bundle-css.spec.ts",
@@ -41,7 +41,8 @@
   // belongs to the host aggregate, which excludes this program's `*.client.*`
   // in turn. `exclude` wins over `include`, so the test glob above stays broad.
   "exclude": [
-    "packages/client/*/tests/**/*.host.spec.ts"
+    "packages/client/*/tests/**/*.host.spec.ts",
+    "packages/client/browser-files/tests/workspace-real-flow.client.spec.ts"
   ],
   "references": [
     // Producer-to-UI spill tests execute the real nested dispatch worker.
@@ -61,6 +62,8 @@
     { "path": "./packages/client/modules" },
     { "path": "./packages/experimental/inspector/tsconfig.client.json" },
     { "path": "./packages/client/hmr" },
+    { "path": "./packages/client/browser-files/tsconfig.client.json" },
+    { "path": "./packages/client/browser-files/tests/tsconfig.json" },
     { "path": "./packages/client/connection/tsconfig.client.json" },
     { "path": "./packages/client/file-upload/tsconfig.client.json" },
     { "path": "./packages/typert/registry" },

@@ -43,9 +43,9 @@ const LABELS: NhanesDictDialogLabels = {
 function indicator(nn: (number | null)[], weight: (number | null)[] = CYCLES.map(() => null)) {
   const cycles: Record<string, { exists: boolean; nn: number | null; weight_pos: number | null }> = {}
   CYCLES.forEach((cycle, index) => {
-    cycles[cycle] = { exists: nn[index] !== null, nn: nn[index], weight_pos: weight[index] }
+    cycles[cycle] = { exists: nn[index] != null, nn: nn[index] ?? null, weight_pos: weight[index] ?? null }
   })
-  const nnTotal = nn.reduce((total, value) => total + (value ?? 0), 0)
+  const nnTotal = nn.reduce<number>((total, value) => total + (value ?? 0), 0)
   const wpTotal = weight.reduce<number | null>((total, value) => value === null ? total : (total ?? 0) + value, null)
   return { cycles, totals: { nn: nnTotal, weight_pos: wpTotal } }
 }
@@ -240,12 +240,12 @@ describe('the three fetch states', () => {
 
   it('ignores a fetch that settles after unmount', async () => {
     let resolve!: (response: Response) => void
-    fetchMock.mockImplementation(() => new Promise<Response>(resolvePromise => { resolve = resolvePromise }))
+    fetchMock.mockImplementation(() => new Promise<Response>((resolvePromise) => { resolve = resolvePromise }))
     const view = render(<NhanesDictDialog open onClose={() => {}} labels={LABELS} q="糖尿病" />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
     view.unmount()
     resolve({ ok: true, status: 200, json: async () => matchedBody() } as Response)
-    await new Promise(resolveTick => { setTimeout(resolveTick, 0) })
+    await new Promise((resolveTick) => { setTimeout(resolveTick, 0) })
     expect(fetchMock).toHaveBeenCalledOnce()
   })
 
@@ -256,7 +256,7 @@ describe('the three fetch states', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
     view.unmount()
     reject(new Error('transport down'))
-    await new Promise(resolveTick => { setTimeout(resolveTick, 0) })
+    await new Promise((resolveTick) => { setTimeout(resolveTick, 0) })
     expect(fetchMock).toHaveBeenCalledOnce()
   })
 })

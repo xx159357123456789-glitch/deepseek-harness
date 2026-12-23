@@ -73,7 +73,15 @@ export const inject = [
 export function apply(ctx: Context): void {
   const sessions = ctx.get('sessions') as ISessions
   const workspaces = ctx.get('workspaces') as IWorkspaces
-  const uiWorkspace = new UiWorkspaceService(ctx, workspaces, sessions)
+  let picker: typeof ctx.remote.directoryPicker | undefined
+  ctx.effect(() => {
+    const fiber = ctx.inject(['remote.directoryPicker'], (scope) => {
+      picker = scope.remote.directoryPicker
+      return () => { picker = undefined }
+    })
+    return () => fiber.dispose()
+  }, 'ui-workspace: host directory picker')
+  const uiWorkspace = new UiWorkspaceService(ctx, () => picker, workspaces, sessions)
   ctx.slots.provideRoot({ hooks: { workspaces: workspaces.list } })
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-workspace: dictionaries')
 

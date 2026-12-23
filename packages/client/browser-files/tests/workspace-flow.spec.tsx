@@ -12,16 +12,16 @@ import { act, cleanup, render } from '@testing-library/react'
 import { LocalWorkspaceFlow } from '../src/client/WorkspaceFlow.tsx'
 import type { LocalWorkspaceFlowInjected } from '../src/client/WorkspaceFlow.tsx'
 
-type Owner = Parameters<typeof LocalWorkspaceFlow>[0]
+type Owner = Omit<Parameters<typeof LocalWorkspaceFlow>[0], keyof LocalWorkspaceFlowInjected>
 
 function owner(overrides?: Partial<Owner>): { props: Owner; state: { picked: string[]; cancelled: number; errors: string[] } } {
   const state = { picked: [] as string[], cancelled: 0, errors: [] as string[] }
   const props: Owner = {
     open: false,
     busy: false,
-    onPicked: path => { state.picked.push(path) },
+    onPicked: (path) => { state.picked.push(path) },
     onCancel: () => { state.cancelled += 1 },
-    onError: message => { state.errors.push(message) },
+    onError: (message) => { state.errors.push(message) },
     ...overrides,
   }
   return { props, state }

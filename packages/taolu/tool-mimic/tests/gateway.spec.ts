@@ -170,6 +170,10 @@ function jsonResponse(status: number, body: unknown): Response {
 /** @returns one settled gateway check result. */
 function gatewayResult(): TaoluMimicFeasibilityResult {
   return {
+    provenance: {
+      sourceId: 'mimic-server', query: 'cohort-001', queriedAt: '2026-02-11T08:00:00.000Z',
+      dataVersion: 'MIMIC-IV 3.0', toolName: 'taolu_mimic_cohort_feasibility',
+    },
     status: 'observed',
     metaVersion: 1,
     tool: 'taolu_mimic_cohort_feasibility',

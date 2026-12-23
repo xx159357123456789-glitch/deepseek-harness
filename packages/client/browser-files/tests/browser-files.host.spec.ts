@@ -1,5 +1,6 @@
 /** Private broker authority, bounded results, and deterministic cancellation lifecycle. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import Schema from '@deepseek-ai/schemastery'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { BrowserFileBroker } from '../src/broker.ts'
@@ -21,7 +22,7 @@ function fixture(overrides: Partial<Config> = {}) {
   const b = root('b')
   const live = new Map([[a.id, a], [b.id, b]])
   const roots = new Set([a, b])
-  const config = Config({ ...overrides })
+  const config = Config(Object.assign(Config(), overrides))
   const broker = new BrowserFileBroker({ get: id => live.get(id), roots: () => [...roots] }, config)
   owned.push(broker)
   return { broker, a, b, live, roots, config }
@@ -250,9 +251,9 @@ describe('browser-local private broker', () => {
 
 describe('browser file deployment configuration', () => {
   it('defaults every tunable and rejects unsafe untrusted values', () => {
-    expect(Config({})).toEqual({ maxReadBytes: 65536, maxWriteBytes: 1048576, maxEntries: 100, maxPathChars: 1024,
+    expect(Config()).toEqual({ maxReadBytes: 65536, maxWriteBytes: 1048576, maxEntries: 100, maxPathChars: 1024,
       requestTimeoutMs: 120000, maxChannels: 64, maxPendingPerChannel: 4, channelOpenTimeoutMs: 30000 })
     for (const invalid of [{ maxReadBytes: 0 }, { maxEntries: 1.5 }, { maxChannels: NaN }, { maxPendingPerChannel: Infinity },
-      { maxWriteBytes: '100' }, { channelOpenTimeoutMs: 2147483648 }]) expect(() => Config(invalid)).toThrow()
+      { maxWriteBytes: '100' }, { channelOpenTimeoutMs: 2147483648 }]) expect(() => Schema.resolve(invalid, Config, {})).toThrow()
   })
 })

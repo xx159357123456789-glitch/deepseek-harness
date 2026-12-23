@@ -21,9 +21,6 @@ import { LessonPreview } from './LessonPreview.tsx'
 import type { TaoluResearchKey } from './locales.ts'
 import css from './LearningWorkspace.module.css'
 
-/** The one lesson id the style prototype renders through LessonPreview. */
-const PROTOTYPE_LESSON_ID = 'dsh-readonly-project-preview'
-
 /** Full props of the page: loaders, the video opener, and copy. */
 export type LearningWorkspaceProps = PropsLocale<'taoluResearch'> & {
   /** Load the whole catalog; rejects with the Remote failure. */
@@ -98,7 +95,7 @@ export function LearningWorkspace({ loadCatalog, loadLesson, loadAsset, loadVide
 
   const loadTheCatalog = useCallback(() => {
     loadCatalog().then(
-      catalog => { setCatalogState({ kind: 'ready', catalog }) },
+      (catalog) => { setCatalogState({ kind: 'ready', catalog }) },
       () => { setCatalogState({ kind: 'error' }) },
     )
   }, [loadCatalog])
@@ -124,11 +121,11 @@ export function LearningWorkspace({ loadCatalog, loadLesson, loadAsset, loadVide
     }
     setState({ kind: 'loading' })
     loadLesson(id).then(
-      material => {
+      (material) => {
         if (sequence !== lessonRequest.current) return
         setState({ kind: 'ready', material })
       },
-      error => {
+      (error) => {
         if (sequence !== lessonRequest.current) return
         setState({ kind: 'error', error: error instanceof Error ? error.message : String(error) })
       },
@@ -145,12 +142,12 @@ export function LearningWorkspace({ loadCatalog, loadLesson, loadAsset, loadVide
     setAssetLoading(true)
     setAssetError(null)
     loadAsset(lessonId, assetId).then(
-      asset => {
+      (asset) => {
         if (sequence !== assetRequest.current) return
         setAssetLoading(false)
         setAssetContent(asset.content)
       },
-      error => {
+      (error) => {
         if (sequence !== assetRequest.current) return
         setAssetLoading(false)
         setAssetContent(null)
@@ -162,7 +159,7 @@ export function LearningWorkspace({ loadCatalog, loadLesson, loadAsset, loadVide
   const download = useCallback((lessonId: string, assetId: string) => {
     const sequence = ++assetRequest.current
     loadAsset(lessonId, assetId).then(
-      asset => {
+      (asset) => {
         if (sequence !== assetRequest.current) return
         downloadAsset(asset)
       },
@@ -180,7 +177,7 @@ export function LearningWorkspace({ loadCatalog, loadLesson, loadAsset, loadVide
     const sequence = ++videoRequest.current
     setVideoPending(true)
     loadVideo(selected).then(
-      resolved => {
+      (resolved) => {
         if (sequence !== videoRequest.current) return
         setVideoPending(false)
         openVideoTab(selected, lesson?.title ?? selected, resolved.embedUrl)

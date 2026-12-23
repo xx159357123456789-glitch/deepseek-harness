@@ -23,7 +23,7 @@ async function fixture() {
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  const service = new BrowserFiles(ctx, Config({ maxReadBytes: 4, maxWriteBytes: 4 }))
+  const service = new BrowserFiles(ctx, Object.assign(Config(), { maxReadBytes: 4, maxWriteBytes: 4 }))
   const agent = { id: 'browser-test' as SessionId, session: { id: 'browser-test' as SessionId, header: {} } } as unknown as Agent
   let scope!: Scope
   await ctx.plugin(Object.assign((inner: Context) => {
@@ -36,7 +36,7 @@ async function fixture() {
   const channel = service.open()
   const controller = new AbortController()
   ctx.effect(() => () => { controller.abort() }, 'test: browser connection')
-  const stream = service.watch(channel.id, channel.secret, controller.signal)
+  const stream = service.watch(channel.id, channel.secret, controller.signal)[Symbol.asyncIterator]()
   expect((await stream.next()).value).toEqual({ kind: 'ready' })
   const read = service.grant(channel.id, channel.secret, agent.id, 'read', 'Source')
   const write = service.grant(channel.id, channel.secret, agent.id, 'write', 'Export')
@@ -48,7 +48,7 @@ async function fixture() {
   return { ctx, agent, scope, fiber, service, channel, controller, stream, read, write, execute }
 }
 
-async function nextRequest(stream: AsyncGenerator<BrowserFileFrame>) {
+async function nextRequest(stream: AsyncIterator<BrowserFileFrame>) {
   const frame = await stream.next()
   if (frame.done || frame.value.kind !== 'request') throw new Error('Expected owner confirmation request')
   return frame.value.request

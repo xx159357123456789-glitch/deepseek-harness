@@ -52,7 +52,7 @@ function mockDeps(): RunFeasibilityDeps {
     env: ENV,
     readKnowledgeBase: async () => SNAPSHOT,
     withSource: async (_connection, signal, body) => await body({
-      async query(text, values) {
+      async query(text) {
         if (signal.aborted) throw new DOMException('aborted', 'AbortError')
         if (text.includes('information_schema') || text.includes('to_regclass')) return [{ present: '1' }]
         if (text.startsWith('WITH')) return [...DEFAULT_COUNT_ROWS]

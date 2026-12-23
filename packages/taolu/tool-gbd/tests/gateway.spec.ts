@@ -6,6 +6,7 @@
  * `gatewayUrl`) keeps its existing fixture-workbook path.
  */
 
+import { provenance } from './fixtures/provenance.ts'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -68,6 +69,7 @@ function gatewayResult(): TaoluGbdResult {
     status: 'completed',
     metaVersion: 1,
     tool: 'taolu_gbd_feasibility',
+    provenance,
     conclusion: 'Workbook GBD.xlsx holds an exact match for "Tuberculosis".',
     limitations: ['bounded by the gateway workbook'],
     readingScope: 'titles-abstracts',

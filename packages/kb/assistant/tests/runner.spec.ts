@@ -75,7 +75,7 @@ describe('ensureKbAgent (create-or-adopt seam)', () => {
     let created: { sessionId?: string; meta?: { cwd: string } } | undefined
     const ctx = fakeCtx({
       persisted: 'not-found',
-      create: async (args) => {
+      create: (args) => {
         created = args
         return { agent: fakeAgent }
       },
@@ -92,7 +92,7 @@ describe('ensureKbAgent (create-or-adopt seam)', () => {
       agents: { get: () => undefined },
       sessionQuery: {
         observeSession: async () => {
-          throw new SessionQueryError('db corrupt', 'SESSION_QUERY_DB_UNAVAILABLE')
+          throw new SessionQueryError('db corrupt', 'SESSION_QUERY_PERSISTENCE_FAILED')
         },
       },
     }

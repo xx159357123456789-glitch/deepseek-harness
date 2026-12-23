@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { Context } from '@deepseek-ai/cordis'
 import { LessonPreview, type LessonPreviewProps } from '../src/client/LessonPreview.tsx'
@@ -54,7 +54,7 @@ function props(overrides: Partial<LessonPreviewProps> = {}): LessonPreviewProps 
   } as LessonPreviewProps
 }
 
-describe("LessonPreview", () => {
+describe('LessonPreview', () => {
   it('shows the goal card with task, why, and observable done without markdown pile', () => {
     render(<LessonPreview {...props()} />)
     expect(screen.getByText(PREVIEW_LESSON.goalCard.task)).toBeTruthy()
@@ -65,11 +65,11 @@ describe("LessonPreview", () => {
 
   it('keeps three steps operable: only the active step expands, switch works', () => {
     render(<LessonPreview {...props()} />)
-    expect(screen.getByText(PREVIEW_LESSON.steps[0].what)).toBeTruthy()
-    expect(screen.queryByText(PREVIEW_LESSON.steps[1].what)).toBeNull()
-    fireEvent.click(screen.getByText(PREVIEW_LESSON.steps[1].title))
-    expect(screen.getByText(PREVIEW_LESSON.steps[1].what)).toBeTruthy()
-    expect(screen.queryByText(PREVIEW_LESSON.steps[0].what)).toBeNull()
+    expect(screen.getByText(PREVIEW_LESSON.steps[0]!.what)).toBeTruthy()
+    expect(screen.queryByText(PREVIEW_LESSON.steps[1]!.what)).toBeNull()
+    fireEvent.click(screen.getByText(PREVIEW_LESSON.steps[1]!.title))
+    expect(screen.getByText(PREVIEW_LESSON.steps[1]!.what)).toBeTruthy()
+    expect(screen.queryByText(PREVIEW_LESSON.steps[0]!.what)).toBeNull()
   })
 
   it("shows each step's why and observable success sign", () => {
@@ -80,7 +80,7 @@ describe("LessonPreview", () => {
 
   it('labels the evidence list as a non-real-run example and cites files', () => {
     render(<LessonPreview {...props()} />)
-    fireEvent.click(screen.getByText(PREVIEW_LESSON.steps[2].title))
+    fireEvent.click(screen.getByText(PREVIEW_LESSON.steps[2]!.title))
     expect(screen.getByText(/非真实 Agent 运行记录/)).toBeTruthy()
     // Evidence citations live in the evidence section; the sample section has
     // its own copy of the file names, so query within each region.
@@ -91,10 +91,10 @@ describe("LessonPreview", () => {
 
   it('keeps the independent exercise checks operable as checkboxes', () => {
     render(<LessonPreview {...props()} />)
-    fireEvent.click(screen.getByText(PREVIEW_LESSON.steps[2].title))
+    fireEvent.click(screen.getByText(PREVIEW_LESSON.steps[2]!.title))
     const boxes = screen.getAllByRole('checkbox')
     expect(boxes.length).toBe(PREVIEW_LESSON.exercise.checks.length)
-    fireEvent.click(boxes[0])
+    fireEvent.click(boxes[0]!)
     expect((boxes[0] as HTMLInputElement).checked).toBe(true)
   })
 
@@ -113,11 +113,11 @@ describe("LessonPreview", () => {
     expect(sample.getByText('src/main.js')).toBeTruthy()
     const downloads = screen.getAllByRole('button', { name: zh['learning.preview.sample.download'] })
     expect(downloads).toHaveLength(3)
-    fireEvent.click(downloads[0])
+    fireEvent.click(downloads[0]!)
     expect(downloadAsset).toHaveBeenNthCalledWith(1, 'sample-readme')
-    fireEvent.click(downloads[1])
+    fireEvent.click(downloads[1]!)
     expect(downloadAsset).toHaveBeenNthCalledWith(2, 'sample-greet')
-    fireEvent.click(downloads[2])
+    fireEvent.click(downloads[2]!)
     expect(downloadAsset).toHaveBeenNthCalledWith(3, 'sample-main')
   })
 })

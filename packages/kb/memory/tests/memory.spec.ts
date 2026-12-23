@@ -128,7 +128,7 @@ describe('source-composition guard (cross-source replacement)', () => {
 
   it('correctMemory without a topic enforces the same guard on the exact entry', () => {
     const memory = new KbMemoryStore(store.database)
-    const authorView = memory.addMemory({ kind: 'fact', source: 'author-view', content: '作者认为X', topic: null })
+    const authorView = memory.addMemory({ kind: 'fact', source: 'author-view', content: '作者认为X' })
     expect(() => memory.correctMemory(authorView.memoryId, {
       kind: 'fact',
       source: 'user-statement',

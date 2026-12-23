@@ -8,6 +8,7 @@
  * a bounded state — not a line number.
  */
 
+import { provenance } from './fixtures/provenance.ts'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -40,6 +41,7 @@ function envelope(overrides: Partial<TaoluGbdResult> = {}): TaoluGbdResult {
     status: 'no_match',
     metaVersion: TAOLU_GBD_META_VERSION,
     tool: TAOLU_GBD_TOOL_NAME,
+    provenance,
     conclusion: 'nothing matched',
     limitations: ['configured workbook only'],
     readingScope: 'none',

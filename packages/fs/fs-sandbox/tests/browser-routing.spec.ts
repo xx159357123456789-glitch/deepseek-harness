@@ -11,14 +11,14 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import { FsError } from '@deepseek-ai/dsh-fs'
+import { FsError, FsVersion } from '@deepseek-ai/dsh-fs'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { SandboxedFileSystem } from '@deepseek-ai/dsh-fs-sandbox'
 import { BROWSER_WORKSPACE_PREFIX, browserTarget, isBrowserWorkspaceCwd } from '../src/browser.ts'
 
 const URI = `${BROWSER_WORKSPACE_PREFIX}11111111-2222-4333-8444-555555555555`
-const ACTOR: unique symbol = Symbol('actor') as unknown as unique symbol
+const ACTOR = Symbol('actor')
 const signal = new AbortController().signal
 
 interface ChannelCall { readonly kind: string }
@@ -45,7 +45,7 @@ async function boot(options: {
       list: () => [{ path: URI, origin: 'browser' as const, title: 'folder' }],
     } as never)
   }
-  await ctx.plugin(SessionProjectionRegistry, {})
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: tmpdir() })
   const fiber = await ctx.plugin(SandboxedFileSystem, { cwd: tmpdir() })
   return {
@@ -114,7 +114,7 @@ describe('browser-workspace routing failure branches', () => {
     const { fs, calls, dispose } = await boot({ withChannel: true, withWorkspace: true, grantFor: mode => mode === 'write' ? 'gw' : undefined })
     try {
       const target = await fs.resolve('report.txt', { cwd: URI, actor: ACTOR })
-      await expect(fs.writeText(target, 'content', { kind: 'replaceIfVersion', version: 'browser:old' }, signal))
+      await expect(fs.writeText(target, 'content', { kind: 'replaceIfVersion', version: FsVersion('browser:old') }, signal))
         .rejects.toMatchObject({ code: 'FS_NOT_OBSERVED' })
       expect(calls).toEqual([])
     } finally { await dispose() }

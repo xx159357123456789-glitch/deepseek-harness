@@ -1,0 +1,13 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rewriteRelativeImportExtensions": false,
+    "emitDeclarationOnly": true,
+    "outDir": "../lib/tests"
+  },
+  "files": ["workspace-real-flow.client.spec.ts"],
+  "references": [
+    { "path": "../tsconfig.host.json" },
+    { "path": "../tsconfig.client.json" }
+  ]
+}

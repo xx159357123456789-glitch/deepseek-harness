@@ -7,6 +7,7 @@
  * rendered line — rather than a line number.
  */
 
+import { provenance } from './fixtures/provenance.ts'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -89,14 +90,14 @@ describe('PubMed parser edge behavior', () => {
 
     // A numeric PMID element, a boolean title, a non-object journal, and an
     // empty abstract section each exercise one arm of the element readers.
-    const body = `<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>7</PMID><Article>`
-      + `<Journal><Title>J</Title></Journal><ArticleTitle>Named</ArticleTitle>`
-      + `<Abstract><AbstractText Label="A"></AbstractText><AbstractText>Kept.</AbstractText><AbstractText/></Abstract>`
-      + `</Article></MedlineCitation></PubmedArticle>`
-      + `<PubmedArticle><MedlineCitation><PMID>8</PMID><Article>`
-      + `<ArticleTitle>By number and boolean</ArticleTitle><Journal>not-an-object</Journal>`
-      + `<PubDate><Year>2024</Year><MedlineDate>ignored</MedlineDate></PubDate>`
-      + `</Article></MedlineCitation></PubmedArticle></PubmedArticleSet>`
+    const body = '<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>7</PMID><Article>'
+      + '<Journal><Title>J</Title></Journal><ArticleTitle>Named</ArticleTitle>'
+      + '<Abstract><AbstractText Label="A"></AbstractText><AbstractText>Kept.</AbstractText><AbstractText/></Abstract>'
+      + '</Article></MedlineCitation></PubmedArticle>'
+      + '<PubmedArticle><MedlineCitation><PMID>8</PMID><Article>'
+      + '<ArticleTitle>By number and boolean</ArticleTitle><Journal>not-an-object</Journal>'
+      + '<PubDate><Year>2024</Year><MedlineDate>ignored</MedlineDate></PubDate>'
+      + '</Article></MedlineCitation></PubmedArticle></PubmedArticleSet>'
     const fields = readArticleFields(body, {
       pubmedBaseUrl: 'x',
       pubmedRequestTimeoutMs: 1,
@@ -119,6 +120,7 @@ describe('render edge behavior', () => {
       status: 'conditional',
       metaVersion: TAOLU_GBD_META_VERSION,
       tool: TAOLU_GBD_TOOL_NAME,
+      provenance,
       conclusion: 'table evidence stands',
       limitations: ['no abstract'],
       readingScope: 'titles-only',

@@ -32,10 +32,12 @@ export interface GatewayPublishOptions {
   readonly appRoot?: string
   readonly artifactsRoot?: string
   readonly outDir?: string
+  readonly localServiceTarball?: string
 }
 
 /** What one completed publication placed into the gateway's distribution directory. */
 export interface GatewayPublishResult {
+  readonly localService?: LocalServiceRecord
   readonly outDir: string
   readonly version: string
   readonly installer: string
@@ -152,10 +154,44 @@ export function gatewayUpdateMetadataDocument(
   }
 }
 
-async function sha512File(path: string): Promise<string> {
-  const hash = createHash('sha512')
+interface LocalServiceRecord {
+  version: string
+  file: string
+  sha256: string
+  size: number
+}
+
+/**
+ * Compare the optional local-service record with the running version.
+ * @param text - Gateway version document.
+ * @param current - Running local-service version.
+ * @returns A prompt for a different version, silence for a match or a skip for unusable metadata.
+ */
+export function compareLocalServiceVersion(text: string, current: string):
+  { outcome: 'skip' | 'silent' } | { outcome: 'prompt'; remote: LocalServiceRecord } {
+  let document: unknown
+  try {
+    document = JSON.parse(text)
+  } catch {
+    return { outcome: 'skip' }
+  }
+  if (!document || typeof document !== 'object' || !('localService' in document)) return { outcome: 'skip' }
+  const record = document.localService
+  if (!record || typeof record !== 'object'
+    || !('version' in record && typeof record.version === 'string' && record.version)
+    || !('file' in record && typeof record.file === 'string' && /^[^/\\]+\.tar\.gz$/u.test(record.file))
+    || !('sha256' in record && typeof record.sha256 === 'string' && /^[a-f0-9]{64}$/iu.test(record.sha256))
+    || !('size' in record && typeof record.size === 'number' && Number.isSafeInteger(record.size) && record.size > 0)) {
+    return { outcome: 'skip' }
+  }
+  const { version, file, sha256, size } = record
+  return version === current ? { outcome: 'silent' } : { outcome: 'prompt', remote: { version, file, sha256, size } }
+}
+
+async function fileDigest(path: string, algorithm: 'sha512' | 'sha256'): Promise<string> {
+  const hash = createHash(algorithm)
   for await (const chunk of createReadStream(path)) hash.update(chunk)
-  return hash.digest('base64')
+  return hash.digest(algorithm === 'sha512' ? 'base64' : 'hex')
 }
 
 function requireArtifact(artifactsRoot: string, filename: string): string {
@@ -193,7 +229,16 @@ export async function publishToGateway(options: GatewayPublishOptions = {}): Pro
   const blockmapPath = requireArtifact(artifactsRoot, blockmapFilename)
   const size = statSync(installerPath).size
   const blockMapSize = statSync(blockmapPath).size
-  const sha512 = await sha512File(installerPath)
+  const sha512 = await fileDigest(installerPath, 'sha512')
+  const tarball = options.localServiceTarball
+  let localService: LocalServiceRecord | undefined
+  if (tarball !== undefined) {
+    const file = basename(tarball)
+    if (!file.endsWith('.tar.gz')) throw new Error('gateway publish: local-service payload must end in .tar.gz')
+    const stat = statSync(tarball, { throwIfNoEntry: false })
+    if (!stat?.isFile() || !stat.size) throw new Error('gateway publish: missing or empty local-service tarball')
+    localService = { version: dshVersion, file, sha256: await fileDigest(tarball, 'sha256'), size: stat.size }
+  }
 
   const metadataPath = join(artifactsRoot, metadataFilename)
   const existing = existsSync(metadataPath)
@@ -210,6 +255,7 @@ export async function publishToGateway(options: GatewayPublishOptions = {}): Pro
 
   // Validation is complete: everything below publishes.
   mkdirSync(outDir, { recursive: true })
+  if (tarball !== undefined && localService) copyFileSync(tarball, join(outDir, localService.file))
   copyFileSync(installerPath, join(outDir, installerFilename))
   copyFileSync(blockmapPath, join(outDir, blockmapFilename))
   if (existing === undefined) {
@@ -225,10 +271,12 @@ export async function publishToGateway(options: GatewayPublishOptions = {}): Pro
     file: installerFilename,
     sha512,
     size,
+    localService,
   }, null, 2)}\n`)
 
   return {
     outDir,
+    ...(localService && { localService }),
     version: dshVersion,
     installer: installerFilename,
     blockmap: blockmapFilename,

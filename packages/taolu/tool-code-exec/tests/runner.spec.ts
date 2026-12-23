@@ -23,12 +23,16 @@ interface FakeChild extends ChildProcessLike {
   killedSignals: string[]
 }
 
-/** Build one fake spawn recording every invocation; script callbacks fire deferred. */
-function fakeSpawn(script?: (child: FakeChild, call: { command: string; args: readonly string[]; options: { cwd: string; env: Record<string, string> } }) => void):
-  SpawnLike & { calls: { command: string; args: readonly string[]; options: { cwd: string; env: Record<string, string> } }[]; children: FakeChild[] } {
-  const calls: { command: string; args: readonly string[]; options: { cwd: string; env: Record<string, string> } }[] = []
+interface SpawnCall {
+  command: string
+  args: readonly string[]
+  options: Parameters<SpawnLike>[2]
+}
+
+function fakeSpawn(script?: (child: FakeChild, call: SpawnCall) => void) {
+  const calls: SpawnCall[] = []
   const children: FakeChild[] = []
-  const spawn = ((command: string, args: readonly string[], options: { cwd: string; env: Record<string, string> }): ChildProcessLike => {
+  const spawn: SpawnLike = (command, args, options) => {
     const call = { command, args, options }
     calls.push(call)
     const listeners = new Map<string, ((...args: unknown[]) => void)[]>()
@@ -63,10 +67,8 @@ function fakeSpawn(script?: (child: FakeChild, call: { command: string; args: re
     children.push(child)
     script?.(child, call)
     return child
-  }) as SpawnLike & typeof spawn
-  ;(spawn as unknown as { calls: typeof calls }).calls = calls
-  ;(spawn as unknown as { children: typeof children }).children = children
-  return spawn as SpawnLike & { calls: typeof calls; children: typeof children }
+  }
+  return Object.assign(spawn, { calls, children })
 }
 
 describe('launchPlan', () => {
@@ -151,7 +153,7 @@ describe('runCode', () => {
   })
 
   it('captures stdout and stderr from the child streams', async () => {
-    const spawn = fakeSpawn(child => {
+    const spawn = fakeSpawn((child) => {
       setTimeout(() => {
         child.push(Buffer.from('out-line'), 'stdout')
         child.push(Buffer.from('err-line'), 'stderr')

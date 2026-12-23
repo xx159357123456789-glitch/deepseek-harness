@@ -30,7 +30,7 @@ describe('presales entry readiness', () => {
     expect(f.provisionWorkspace).not.toHaveBeenCalled()
     expect(view.queryByRole('button')).toBeNull()
     f.publish({ phase: 'ready', state: 'idle', archivedSessionIds: [], error: null, items: [{
-      workspaceId: 'existing' as WorkspaceSnapshot['items'][number]['workspaceId'],
+      origin: 'host', workspaceId: 'existing' as WorkspaceSnapshot['items'][number]['workspaceId'],
       path: '/workspace', title: 'Workspace', sessionIds: [],
       createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
     }] })

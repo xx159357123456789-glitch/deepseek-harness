@@ -9,7 +9,6 @@
 import { useState } from 'react'
 import { clsx } from 'clsx'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
-import type { TaoluResearchKey } from './locales.ts'
 import css from './LessonPreview.module.css'
 
 /** The goal card: what this session is for, in one glance. */

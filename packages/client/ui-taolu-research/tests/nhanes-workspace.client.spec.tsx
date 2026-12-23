@@ -91,6 +91,8 @@ function mount(props: Partial<NhanesWorkspaceProps> = {}): Mock<(request: string
   const onSubmitRequest = vi.fn()
   render(
     <NhanesWorkspace
+      dialogOpen="none"
+      onDialogChange={vi.fn()}
       running
       projection={undefined}
       composerFree

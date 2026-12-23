@@ -40,7 +40,7 @@ const AVAILABLE_STREAM_CONNECTION = {
 /** Programmable-default workspace row (branded id, ISO-ish times). */
 function fakeWorkspace(id: string, over: Partial<WorkspaceView> = {}): WorkspaceView {
   return {
-    workspaceId: id as WorkspaceId,
+    origin: 'host', workspaceId: id as WorkspaceId,
     path: '/f/ws',
     title: 'ws',
     sessionIds: [],

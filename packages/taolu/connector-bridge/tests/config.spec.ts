@@ -4,14 +4,14 @@ import { DEFAULT_CONNECTORS } from '../src/constants.ts'
 
 describe('Config', () => {
   it('defaults to all twenty connectors and a bounded timeout', () => {
-    const config = Config({}) as unknown
-    expect((config as { enabledConnectors: string[] }).enabledConnectors).toEqual([...DEFAULT_CONNECTORS])
-    expect((config as { requestTimeoutMs: number }).requestTimeoutMs).toBe(120000)
+    const config = Config()
+    expect(config.enabledConnectors).toEqual([...DEFAULT_CONNECTORS])
+    expect(config.requestTimeoutMs).toBe(120000)
   })
 
   it('accepts a narrowed connector list', () => {
-    const config = Config({ enabledConnectors: ['pubmed'] }) as unknown
-    expect((config as { enabledConnectors: string[] }).enabledConnectors).toEqual(['pubmed'])
+    const config = Config({ ...Config(), enabledConnectors: ['pubmed'] })
+    expect(config.enabledConnectors).toEqual(['pubmed'])
   })
 })
 
