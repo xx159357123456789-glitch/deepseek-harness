@@ -6,6 +6,7 @@ import {mkdtemp} from './scratch.mjs'
 import { readFile } from 'node:fs/promises'
 import { createTeamHandler } from './formal/module/backend/team-web/team-handler.mjs'
 import { answerTurn } from './formal/bridge/index.mjs'
+import {feishuMessages} from './feishu-fixture.mjs'
 
 const approved=resolve('assets')
 function runtime(root,relay,prefix='') {
@@ -22,12 +23,53 @@ test('L1 cancellation before relay',async () => {
   assert.equal(called,false)
 })
 
+function stream(delta,finish_reason){
+  return new Response('data: '+JSON.stringify({choices:[{index:0,delta,finish_reason}]})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}})
+}
+
+function answer(complete,lookup){
+  return answerTurn({question:'test',allowedToolNames:['kb_search'],revalidate:async()=>true},{history:[],prompt:'test'},{complete},new AbortController().signal,lookup)
+}
+
+test('Pi accepts three SSE tool calls and rejects a fourth',async()=>{
+  const calls=Array.from({length:4},(_,index)=>({index,id:'tool'+index,type:'function',function:{name:'kb_search',arguments:JSON.stringify({query:'term'+index})}}))
+  const seen=[]
+  const lookup=async(name,query)=>{seen.push(query);return 'ok'}
+  const result=await answer(({body})=>body.messages.at(-1).role==='tool'?stream({content:'done'},'stop'):stream({tool_calls:calls.slice(0,3)},'tool_calls'),lookup)
+  assert.equal(result,'done')
+  assert.deepEqual(seen,['term0','term1','term2'])
+  await assert.rejects(answer(()=>stream({tool_calls:calls},'tool_calls'),lookup))
+  assert.equal(seen.length,3)
+})
+
+test('Pi retains partial text on length stops without running truncated tool calls',async()=>{
+  for(const complete of [
+    ()=>stream({content:'partial'},'length'),
+    ()=>Response.json({choices:[{message:{content:'partial'},finish_reason:'length'}]}),
+    ()=>stream({content:'partial',tool_calls:[{index:0,id:'unfinished',function:{name:'kb_search',arguments:'{'}}]},'length')
+  ])assert.equal(await answer(complete,()=>assert.fail('truncated call')),'partial')
+})
+
+test('clean engine accepts a fenced JSON proposal',async()=>{
+  const root=await mkdtemp()
+  const relay={async complete({body}){
+    if(!body.response_format)return stream({content:'done'},'stop')
+    const data=await proposal().json()
+    const {message}=data.choices[0]
+    message.content=' ```json\n'+message.content+'\n``` '
+    return Response.json(data)
+  }}
+  const response=await createSkillBridge(runtime(root,relay)).chat({userId:'alice',message:'test',history:[],sessionId:'s1',relaySessionId:'r1',revalidate:async()=>true})
+  assert.match(await response.text(),/"answer":"done"/)
+})
+
 for(const prefix of ['', 'dist'])test('L2 Pi relay, scoped group cards and session history'+(prefix?' (dist)':''),async t => {
   const {createTeamHandler}=await import(prefix?'./dist/formal/module/backend/team-web/team-handler.mjs':'./formal/module/backend/team-web/team-handler.mjs')
   const {createSkillBridge}=await import(prefix?'./dist/formal/bridge/index.mjs':'./formal/bridge/index.mjs')
   const dir = await mkdtemp('./run-')
   const storePath = dir+'/store.json'
   const users = new Map(), events = [], requests = [], calls = []
+  const lookup=await feishuMessages(()=>({items:[2,4,1,3].map(n=>({msg_type:'post',body:{content:JSON.stringify({title:'PRIVATE_'+n})},create_time:String(n)}))}))
   let revoke=false,failRelay=false
   const relay = {
     status:async()=>({paired:true}),
@@ -36,9 +78,9 @@ for(const prefix of ['', 'dist'])test('L2 Pi relay, scoped group cards and sessi
       if(body.response_format) return proposal()
       requests.push(body)
       if (requests.length === 1 || revoke) return Response.json({choices:[{finish_reason:'tool_calls',message:{tool_calls:[
-        {id:'lookup',type:'function',function:{name:'feishu_search',arguments:JSON.stringify({query:'latest:3'})}}
+        {id:'lookup',type:'function',function:{name:'feishu_search',arguments:JSON.stringify({query:' latest:3 '})}}
       ]}}]})
-      return new Response('data: '+JSON.stringify({choices:[{index:0,delta:{content:'ok'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}})
+      return stream({content:'ok'},'stop')
     }
   }
   const handler = createTeamHandler({
@@ -48,7 +90,7 @@ for(const prefix of ['', 'dist'])test('L2 Pi relay, scoped group cards and sessi
       assert.equal(options.latest,true)
       calls.push(id)
       if(revoke) users.get(id).allowedToolNames=[]
-      return [2,4,1,3].map(createTime=>({text:'PRIVATE_'+createTime,createTime}))
+      return lookup(range,options)
     }},
     cleanEngineChat:createSkillBridge({...runtime(dir,relay,prefix),allowedToolNames:['feishu_search']}).chat
   })
@@ -73,7 +115,8 @@ for(const prefix of ['', 'dist'])test('L2 Pi relay, scoped group cards and sessi
   }
   const path=await login('employee')
   const result=await request(path+'/chat',{message:'recent'})
-  assert.deepEqual(result.recentCards.map(x=>x.createTime),[4,3,2])
+  assert.deepEqual(result.recentCards.map(x=>x.createTime),[4000,3000,2000])
+  assert.match(requests[0].tools[0].function.description,/最近的答疑需求/)
   assert.deepEqual(calls,['employee'])
   assert.equal(requests[1].messages.at(-1).role,'tool')
   assert.equal((await request(path+'/chat',{message:'next'})).answer,'ok')
