@@ -328,7 +328,8 @@ def _model_json(complete: Callable[..., dict[str, Any]], question: str, context:
         content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
     if not isinstance(content, str):
         raise ValueError("proposal response content must be text")
-    return json.loads(content)
+    fence = re.fullmatch(r"\s*```(?:json)?\s*(.*?)\s*```\s*", content, re.IGNORECASE | re.DOTALL)
+    return json.loads(fence.group(1) if fence else content)
 
 
 def _next_record(records: list[dict[str, Any]], target_id: str) -> dict[str, Any] | None:

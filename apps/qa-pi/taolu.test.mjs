@@ -5,7 +5,7 @@ import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {businessTools} from './taolu/tools.mjs'
 import {runPi} from './pi.mjs'
-import {createFeishuAuth} from './formal/module/backend/team-feishu/index.mjs'
+import {feishuMessages} from './feishu-fixture.mjs'
 
 test('taolu release bundle and forbidden host dependency',async()=>{
   const src=await readFile('dist/taolu/index.js','utf8')
@@ -45,22 +45,35 @@ test('taolu Pi admits assigned business tools and continues with the logged gate
 })
 
 test('Feishu newest-first query stops after three readable entries',async()=>{
-  const groupId='oc_4dff92eb16989ecff8771dcd7d17425f'
-  const queries=[],headers={}
-  const auth=createFeishuAuth({appSecret:'A'.repeat(32),tenantKey:'fixture',employeeRoles:{user:'employee'},callbackUrl:'https://fixture.invalid/hermes-qa/team/callback',expectedOrigin:'https://fixture.invalid',groupId,fetch:async input=>{
-    const url=new URL(input)
-    if(url.pathname.endsWith('/token'))return Response.json({access_token:'fixture',expires_in:3600,scope:'im:chat:readonly im:message:readonly im:message.group_msg:get_as_user'})
-    if(url.pathname.endsWith('/user_info'))return Response.json({code:0,data:{open_id:'user',tenant_key:'fixture'}})
-    if(url.searchParams.get('page_size')==='1')return Response.json({code:0,data:{items:[]}})
-    queries.push(url.searchParams.get('sort_type'))
-    return Response.json({code:0,data:{items:[5,1,4,2,3].map(n=>({chat_id:groupId,deleted:n===5,create_time:String(n),msg_type:'text',body:{content:JSON.stringify({text:String(n)})}})),has_more:true,page_token:'next'}})
-  }})
-  auth.start({headers:{}},{setHeader(k,v){headers[k]=v},end(){}})
-  const state=new URL(headers.Location).searchParams.get('state')
-  const identity=await auth.callback({url:'/hermes-qa/team/callback?code=x&state='+state,headers:{cookie:headers['Set-Cookie'].split(';')[0]}})
-  const rows=await auth.lookupMessages(identity.authId,{start:new Date(0),end:new Date(31*86400000)},{latest:true})
+  const queries=[]
+  const lookup=await feishuMessages(params=>{
+    queries.push(params.get('sort_type'))
+    return {items:[5,1,4,2,3].map(n=>({deleted:n===5,create_time:String(n),msg_type:'text',body:{content:JSON.stringify({text:String(n)})}})),has_more:true,page_token:'next'}
+  })
+  const rows=await lookup({start:new Date(0),end:new Date(31*86400000)},{latest:true})
   assert.deepEqual(queries,['ByCreateTimeDesc'])
   assert.deepEqual(rows.map(r=>r.text),['4','3','2'])
+})
+test('Feishu reads more than 500 messages and keeps only visible post text',async()=>{
+  const pages=[]
+  const lookup=await feishuMessages(params=>{
+    const page=Number(params.get('page_token'))
+    pages.push([page,Number(params.get('page_size'))])
+    if(page<10)return {items:Array.from({length:50},()=>({msg_type:'text',body:{content:'{"text":"old"}'}})),has_more:true,page_token:String(page+1)}
+    const post={title:'答疑',content:[[{tag:'text',text:'参考'},{tag:'a',text:'资料',href:'PRIVATE_LINK'}],[{tag:'at',user_name:'同事',user_id:'PRIVATE_ID'},{tag:'img',image_key:'PRIVATE_IMAGE'}]]}
+    return {items:[{msg_type:'post',body:{content:JSON.stringify(post)}},{msg_type:'file',body:{content:'{"file_name":"需求表"}'}}]}
+  })
+  const rows=await lookup({start:new Date(0),end:new Date(31*86400000)})
+  assert.deepEqual(pages,Array.from({length:11},(_,i)=>[i,50]))
+  assert.equal(rows.length,502)
+  assert.equal(rows[500].text,'答疑\n参考资料\n同事')
+  assert.equal(rows[501].fileName,'需求表')
+})
+test('Feishu rejects an unfinished search after 50 pages',async()=>{
+  let pages=0
+  const lookup=await feishuMessages(()=>({items:[],has_more:true,page_token:String(++pages)}))
+  await assert.rejects(lookup({start:new Date(0),end:new Date(86400000)}),{code:'GROUP_QUERY_LIMIT'})
+  assert.equal(pages,50)
 })
 test('module-scoped skill, draft slots and science package',async()=>{
   const signal=new AbortController().signal

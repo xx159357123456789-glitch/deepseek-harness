@@ -45,7 +45,6 @@ TOOL_SCHEMAS = [
 ]
 
 _EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
-_TRUSTED_PROXY = "http://127.0.0.1:7890"
 _MAX_QUERY = 500
 _MAX_RESULTS = 5
 _TIMEOUT = 12
@@ -132,8 +131,13 @@ def _read_https(url: str) -> bytes:
         raise ValueError("invalid endpoint")
     if not _allow_request():
         raise OSError("request rate exceeded")
+    proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+    if proxy:
+        endpoint = urllib.parse.urlsplit(proxy)
+        if endpoint.scheme not in {"http", "https"} or not endpoint.hostname:
+            raise ValueError("invalid HTTPS proxy")
     opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({"https": _TRUSTED_PROXY}),
+        urllib.request.ProxyHandler({"https": proxy} if proxy else {}),
         urllib.request.HTTPSHandler(context=ssl.create_default_context()),
         _NoRedirect(),
     )

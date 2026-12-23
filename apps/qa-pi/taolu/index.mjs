@@ -11,11 +11,13 @@ import {streamSimple} from '@earendil-works/pi-ai/api/openai-completions'
 
 /** Attach WebSocket follow and return the HTTP handler for this listener. */
 export function createWorkbench(server,config,home='/'){
-  if(home!=='/'&&config.browserAuth==='open')throw Error('workbench requires accounts')
+  const openBrowser=config.browserAuth==='open'
+  const gatewayAuth=openBrowser&&config.gatewayAuth===true
+  if(openBrowser&&!gatewayAuth&&(home!=='/'||config.publicOrigin))throw Error('workbench requires gateway authentication')
   const {model,accounts,root}=config
   if(!config.apiKey||model?.api!=='openai-completions'||!model?.id||!model.provider||!model.api||!model.baseUrl||!root||!accounts.length)throw Error('configuration')
   if(new Set(accounts.map(a=>a.id)).size!==accounts.length||accounts.some(a=>typeof a.id!=='string'||!a.id))throw Error('accounts')
-  if(config.browserAuth==='open'&&accounts.length!==1)throw Error('loopback identity')
+  if(openBrowser&&accounts.length!==1)throw Error('open workbench requires one account')
   const endpoint=new URL(model.baseUrl)
   if(endpoint.protocol!=='https:'&&!(endpoint.protocol==='http:'&&endpoint.hostname==='127.0.0.1'))throw Error('transport')
   for(const user of accounts)businessTools(user.tools,{skills:user.skills,gateway:config.gateway,assets:config.assets})
@@ -30,7 +32,7 @@ export function createWorkbench(server,config,home='/'){
   const key=readFileSync(secret),tickets=new Map()
   check(key.length===32)
   const publicURL=config.publicOrigin&&new URL(config.publicOrigin)
-  if(publicURL)check(publicURL.origin===config.publicOrigin&&publicURL.protocol==='https:'&&config.browserAuth!=='open')
+  if(publicURL)check(publicURL.origin===config.publicOrigin&&publicURL.protocol==='https:')
   const trusted=()=>publicURL??new URL('http://'+server.address().address+':'+server.address().port)
   function issue(host,user,expires,nonce,restore=false){
     const value=nonce+'.'+createHmac('sha256',key).update(JSON.stringify([host,user.id,user.digest,expires,nonce])).digest('base64url')
@@ -47,11 +49,29 @@ export function createWorkbench(server,config,home='/'){
   }
   const lifetime=config.cookieSeconds??86400
   check(Number.isSafeInteger(lifetime)&&lifetime>0&&lifetime<=2147483)
-  if(config.browserAuth!=='open')check(new Set(accounts.map(a=>a.digest)).size===accounts.length&&accounts.every(a=>/^[a-f0-9]{64}$/.test(a.digest)))
+  if(!openBrowser)check(new Set(accounts.map(a=>a.digest)).size===accounts.length&&accounts.every(a=>/^[a-f0-9]{64}$/.test(a.digest)))
+  function ownerFor(user,ticket){
+    const dir=resolve(root,hash(user.id))
+    mkdirSync(dir,{recursive:true})
+    return {dir,user,ticket}
+  }
   function account(req,res){
     check(!req.headers['sec-fetch-site']||['none','same-origin'].includes(req.headers['sec-fetch-site']))
     const {host,origin}=trusted()
     check(req.headers.host===host&&(!req.headers.origin||req.headers.origin===origin))
+    const url=new URL(req.url,origin)
+    check(url.origin===origin)
+    if(gatewayAuth){
+      check(['127.0.0.1','::1'].includes(server.address().address)&&req.headers.authorization===undefined)
+      if(!res||req.method==='POST')check(req.headers.origin===origin)
+      check(!url.searchParams.has('token')&&url.pathname!=='/logout')
+      if(url.pathname==='/login'){
+        check(res&&req.method==='GET')
+        res.writeHead(303,{location:home,'cache-control':'no-store'}).end()
+        return
+      }
+      return ownerFor(accounts[0])
+    }
     const name='dsh-auth-'+createHash('sha256').update(host).digest('base64url')
     const cookies=(req.headers.cookie??'').split(';').map(v=>v.trim()).filter(v=>v.startsWith(name+'='))
     check(cookies.length<=1)
@@ -69,10 +89,8 @@ export function createWorkbench(server,config,home='/'){
       res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'"}).end('<form method="post"><input required type="password" name="token"><button>登录</button></form>')
       return
     }
-    const url=new URL(req.url,origin)
-    check(url.origin===origin)
     if(req.loginToken!==undefined||url.searchParams.has('token')||url.pathname==='/logout'){
-      check(res&&!req.headers.authorization&&config.browserAuth!=='open')
+      check(res&&!req.headers.authorization&&!openBrowser)
       const logout=url.pathname==='/logout'
       let value=''
       if(logout)check(req.method==='POST'&&ticket)
@@ -91,11 +109,9 @@ export function createWorkbench(server,config,home='/'){
     }
     check(!old||ticket&&ticket.expires>Date.now()&&!req.headers.authorization)
     const token=req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
-    const user=config.browserAuth==='open'&&accounts.length===1&&!req.headers.authorization?accounts[0]:ticket?.user??accounts.find(u=>token&&u.digest===hash(token))
+    const user=openBrowser&&!req.headers.authorization?accounts[0]:ticket?.user??accounts.find(u=>token&&u.digest===hash(token))
     check(user&&user.id)
-    const dir=resolve(root,hash(user.id))
-    mkdirSync(dir,{recursive:true})
-    return {dir,user,ticket}
+    return ownerFor(user,ticket)
   }
   function readHistory(path){
     let input=readFileSync(path),limit=67108864
@@ -450,7 +466,7 @@ export function createWorkbench(server,config,home='/'){
   const handle=async(req,res)=>{
     let owner
     try{
-      if(req.method==='POST'&&req.url==='/login'){
+      if(!gatewayAuth&&req.method==='POST'&&req.url==='/login'){
         check(req.headers.origin===trusted().origin)
         let body=''
         for await(const chunk of req){body+=chunk;check(body.length<=4096)}
@@ -459,7 +475,7 @@ export function createWorkbench(server,config,home='/'){
       owner=account(req,res)
       if(!owner)return
     }catch{
-      if(home!=='/'&&req.method==='GET'&&req.url===home)return res.writeHead(303,{location:'/login','cache-control':'no-store'}).end()
+      if(!gatewayAuth&&home!=='/'&&req.method==='GET'&&req.url===home)return res.writeHead(303,{location:'/login','cache-control':'no-store'}).end()
       return res.writeHead(403).end()
     }
     let rpcId

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 const WORKER = fileURLToPath(new URL('./worker.py', import.meta.url))
 const MODEL = 'glm-5.3-flash'
 const TOOLS = new Set(['kb_search', 'pubmed_search', 'feishu_search'])
+const MAX_TOOL_CALLS = 3
 const encoder = new TextEncoder()
 const MAX_FRAME = 20 * 1024 * 1024
 const MAX_STATE_BYTES = 128 * 1024 * 1024
@@ -489,7 +490,9 @@ function samePath(left, right) {
 
 function childEnvironment(runDir, config) {
   const env = { PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1' }
-  if (process.env.PATH) env.PATH = process.env.PATH
+  const inherited = ['PATH', 'HTTPS_PROXY', 'https_proxy']
+  if (process.platform === 'win32') inherited.push('SystemRoot', 'WINDIR')
+  for (const key of inherited) if (process.env[key]) env[key] = process.env[key]
   env.HOME = runDir
   env.TEAM_RUNTIME_PYTHON = config.python
   env.TEAM_ENGINE_DATA_DIR = config.dataRoot
@@ -511,7 +514,7 @@ function validateCompletionRequest(body, allowedTools) {
     if (typeof message.content === 'string' && encoder.encode(message.content).byteLength > 512 * 1024) return false
     if (message.name !== undefined && (typeof message.name !== 'string' || !allowedTools.includes(message.name))) return false
     if (message.tool_calls !== undefined) {
-      if (!Array.isArray(message.tool_calls) || message.tool_calls.length > 3) return false
+      if (!Array.isArray(message.tool_calls) || message.tool_calls.length > MAX_TOOL_CALLS) return false
       for (const call of message.tool_calls) {
         const fn = call?.function
         if (!call || call.type !== 'function' || typeof call.id !== 'string' || !fn || !allowedTools.includes(fn.name) || typeof fn.arguments !== 'string' || fn.arguments.length > 4096) return false
@@ -607,11 +610,15 @@ function validateCompletion(completion, allowedTools) {
   const choice = completion.choices[0]
   const message = choice?.message
   if (!message || typeof message !== 'object' || Array.isArray(message)) throw new Error('invalid_relay_completion')
+  if (choice.finish_reason === 'length') {
+    choice.message = { role: 'assistant', content: message.content }
+    return completion
+  }
   if (choice.finish_reason === 'stop') {
     if ((message.tool_calls !== undefined && (!Array.isArray(message.tool_calls) || message.tool_calls.length)) || (message.function_call !== undefined && message.function_call !== null)) throw new Error('invalid_relay_completion')
     return completion
   }
-  if (choice.finish_reason !== 'tool_calls' || message.function_call || !Array.isArray(message.tool_calls) || message.tool_calls.length < 1 || message.tool_calls.length > 2) throw new Error('invalid_relay_completion')
+  if (choice.finish_reason !== 'tool_calls' || message.function_call || !Array.isArray(message.tool_calls) || message.tool_calls.length < 1 || message.tool_calls.length > MAX_TOOL_CALLS) throw new Error('invalid_relay_completion')
   for (const call of message.tool_calls) {
     const fn = call?.function
     if (!call || call.type !== 'function' || typeof call.id !== 'string' || !call.id || !fn || typeof fn.name !== 'string' || !allowedTools.includes(fn.name) || typeof fn.arguments !== 'string') throw new Error('invalid_relay_tool_call')
@@ -652,7 +659,7 @@ function parseEventStream(text, allowedTools) {
       if (Array.isArray(delta.tool_calls)) {
         output.message.tool_calls ||= []
         for (const call of delta.tool_calls) {
-          if (!Number.isInteger(call.index) || call.index < 0 || call.index > 1) throw new Error('invalid_relay_tool_call')
+          if (!Number.isInteger(call.index) || call.index < 0 || call.index >= MAX_TOOL_CALLS) throw new Error('invalid_relay_tool_call')
           let target = output.message.tool_calls[call.index]
           if (!target) output.message.tool_calls[call.index] = target = { id: '', type: 'function', function: { name: '', arguments: '' } }
           if (typeof call.id === 'string') target.id += call.id
@@ -669,7 +676,7 @@ function parseEventStream(text, allowedTools) {
       if (choice.finish_reason !== null && choice.finish_reason !== undefined) output.finish_reason = choice.finish_reason
     }
   }
-  if (!done || choices.size !== 1 || [...choices.values()].some(choice => !['stop', 'tool_calls'].includes(choice.finish_reason))) throw new Error('incomplete_relay_stream')
+  if (!done || choices.size !== 1 || [...choices.values()].some(choice => !['stop', 'length', 'tool_calls'].includes(choice.finish_reason))) throw new Error('incomplete_relay_stream')
   return validateCompletion({ id: id || 'chatcmpl-bridge', object: 'chat.completion', created: created || Math.floor(Date.now() / 1000), model, choices: [...choices.values()].sort((a, b) => a.index - b.index), ...(usage ? { usage } : {}) }, allowedTools)
 }
 
@@ -695,7 +702,7 @@ export async function answerTurn(turn, record, relay, signal, lookup, onEvent) {
   let invocations = 0
   const tools = turn.allowedToolNames.map(name => ({
     name,label:name,
-    description:name === 'feishu_search' ? '按本人权限查方案设计群。最近三条用 query="latest:3"，其他查询用检索词。正文仅在页面展示。' : name === 'kb_search' ? '检索知识库' : '检索 PubMed',
+    description:name === 'feishu_search' ? '按本人权限查方案设计群。询问群里最近或最新的消息、需求或问题（如「最近消息」「最近的答疑需求」）时用 query="latest:3"，最近三条正文仅在页面展示。其他查询用检索词，仅返回匹配数量。' : name === 'kb_search' ? '检索知识库' : '检索 PubMed',
     parameters:{type:'object',properties:{query:{type:'string',minLength:1,maxLength:2000}},required:['query'],additionalProperties:false},
     async execute(_, {query}) {
       await revalidateOrThrow(turn,signal)

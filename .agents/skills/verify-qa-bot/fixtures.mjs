@@ -14,10 +14,11 @@ export function fixtures(root, app, python) {
   let turn = 0
   async function handle(req, res) {
     const url = new URL(req.url, 'http://127.0.0.1')
-    const reply = data => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(data))
+    const reply = (data, status = 200) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(data))
     if (url.pathname.endsWith('/token')) return reply({ access_token: 'fixture', expires_in: 600, scope: 'im:chat:readonly im:message:readonly im:message.group_msg:get_as_user' })
     if (url.pathname.endsWith('/user_info')) return reply({ code: 0, data: { open_id: 'employee', tenant_key: 'fixture' } })
     if (url.pathname.endsWith('/messages')) {
+      if (Number(url.searchParams.get('page_size')) > 50) return reply({ code: 40011 }, 400)
       if (url.searchParams.get('page_size') === '1') return reply({ code: 0, data: { items: [] } })
       searches.push(url.searchParams.get('sort_type'))
       const items = [2, 4, 3, 1].map(n => ({ chat_id: groupId, msg_type: 'text', create_time: String(n), body: { content: JSON.stringify({ text: 'PRIVATE_' + n }) } }))
