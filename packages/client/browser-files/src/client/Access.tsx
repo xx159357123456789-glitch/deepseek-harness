@@ -4,6 +4,7 @@ import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { BrowserFileGrant, BrowserFileGrantId, BrowserFileMode, BrowserFileRequestId } from '../types.ts'
 import type { LocalFilesView, LocalFileReview } from './store.ts'
 import type {} from './locales.ts'
@@ -14,6 +15,8 @@ export interface LocalFilesInjected {
   readonly hooks: { readonly localFiles: ObservableSnapshot<LocalFilesView> }
   readonly supported: boolean
   authorize(mode: BrowserFileMode): Promise<BrowserFileGrant | undefined>
+  /** Pick one local folder, authorize it (read + write), and create its browser Workspace. */
+  authorizeWorkspace(): Promise<WorkspaceView | undefined>
   revoke(id: BrowserFileGrantId): Promise<void>
   decide(id: BrowserFileRequestId, approved: boolean): Promise<void>
   leave(): void
@@ -27,7 +30,7 @@ function OperationReview({ review, decide, revoke, t }: ReviewProps) {
   const [acknowledged, setAcknowledged] = useState(false)
   const { request, exportName, busy } = review
   const operation = request.operation
-  const write = operation.kind === 'write'
+  const write = operation.kind === 'write' || operation.kind === 'workspaceWrite'
   const deny = (): void => { if (!busy) void decide(request.id, false) }
   return (
     <Modal open onClose={deny} title={t('reviewTitle')} closeLabel={t('close')}
@@ -52,11 +55,13 @@ function OperationReview({ review, decide, revoke, t }: ReviewProps) {
  * @param props - Session hooks, private viewing source, actions, and localized copy.
  * @returns Two separate authorization buttons, grant management, and a pending owner review.
  */
-export function LocalFilesAccess({ sessionId, useLocalFiles, useInput, inputActions, supported, authorize, revoke, decide, leave, t }: LocalFilesAccessProps) {
+export function LocalFilesAccess({ sessionId, useLocalFiles, useInput, inputActions, supported, authorize, authorizeWorkspace, revoke, decide, leave, t }: LocalFilesAccessProps) {
   const state = useLocalFiles(view => view)
   const input = useInput(view => ({ draft: view.draft, phase: view.phase }))
   const [manage, setManage] = useState(false)
   const [picking, setPicking] = useState<BrowserFileMode | null>(null)
+  const [workspaceBusy, setWorkspaceBusy] = useState(false)
+  const [workspaceDone, setWorkspaceDone] = useState<string | null>(null)
   const [draftBusy, setDraftBusy] = useState(false)
   const grants = state.grants.filter(grant => grant.sessionId === sessionId)
   const review = state.reviews.find(item => item.request.grant.sessionId === sessionId)
@@ -65,6 +70,12 @@ export function LocalFilesAccess({ sessionId, useLocalFiles, useInput, inputActi
     if (picking !== null) return
     setPicking(mode)
     void authorize(mode).then((grant) => { if (grant !== undefined) setManage(true) }).finally(() => { setPicking(null) })
+  }
+  const chooseWorkspace = (): void => {
+    if (workspaceBusy || picking !== null) return
+    setWorkspaceBusy(true)
+    setWorkspaceDone(null)
+    void authorizeWorkspace().then((workspace) => { if (workspace !== undefined) setWorkspaceDone(workspace.title) }).finally(() => { setWorkspaceBusy(false) })
   }
   const addDraft = (grant: BrowserFileGrant): void => {
     if (input.phase !== 'plain') { setDraftBusy(true); return }
@@ -77,6 +88,7 @@ export function LocalFilesAccess({ sessionId, useLocalFiles, useInput, inputActi
     <div className={css.actions}>
       <Button variant="toolbar" disabled={!supported || picking !== null} title={t(supported ? 'accessHint' : 'unsupported')} onClick={() => { choose('read') }}>{picking === 'read' ? t('busy') : t('read')}</Button>
       <Button variant="toolbar" disabled={!supported || picking !== null} title={t(supported ? 'accessHint' : 'unsupported')} onClick={() => { choose('write') }}>{picking === 'write' ? t('busy') : t('write')}</Button>
+      <Button variant="toolbar" disabled={!supported || workspaceBusy || picking !== null} title={t(supported ? 'workspaceHint' : 'unsupported')} onClick={chooseWorkspace}>{workspaceBusy ? t('busy') : t('workspace')}</Button>
       <Button variant="toolbar" onClick={() => { setManage(true) }}>{grants.length > 0 ? t('manageCount', { count: String(grants.length) }) : t('manage')}</Button>
       <Modal open={manage && review === undefined} onClose={() => { setManage(false) }} title={t('title')} closeLabel={t('close')} description={t('description')} className={css.dialog ?? ''}>
         <p className={css.warning}>{t('privacy')}</p>
@@ -88,6 +100,7 @@ export function LocalFilesAccess({ sessionId, useLocalFiles, useInput, inputActi
           <div className={css.grantActions}><Button variant="outline" onClick={() => { addDraft(grant) }}>{t('addDraft')}</Button><Button variant="ghost" onClick={() => { void revoke(grant.id) }}>{t('revoke')}</Button></div>
         </div>)}</div>
         {draftBusy && <p role="alert">{t('draftBusy')}</p>}
+        {workspaceDone !== null && <p role="status">{t('workspaceDone', { title: workspaceDone })}</p>}
         {state.errorCode !== null && <p role="alert">{t('error', { code: state.errorCode })}</p>}
         {state.lastExport?.sessionId === sessionId && <p role="status">{t('exportDone', { name: state.lastExport.name, bytes: String(state.lastExport.bytes) })}</p>}
       </Modal>

@@ -872,7 +872,58 @@ Source: [`packages/core/session/src/types.ts:310`](../packages/core/session/src/
 'taolu/modules': { modules: string[] }
 ```
 
-Source: [`packages/taolu/module-selection/src/index.ts:81`](../packages/taolu/module-selection/src/index.ts)
+Source: [`packages/taolu/module-selection/src/index.ts:82`](../packages/taolu/module-selection/src/index.ts)
+
+<a id="taoluscheme-taskcancelled--log-only"></a>
+
+#### `taolu/scheme-task/cancelled` — log-only
+
+```ts persistence-catalog
+/**
+ * One run's close: a newer startMatch superseded it, or the human
+ * cancelled it. Log-only, non-surface. It records that the run stopped
+ * accepting route results; it does not claim any already-executed work
+ * was undone.
+ * @param data - Versioned cancelled fact for the addressed Session.
+ */
+'taolu/scheme-task/cancelled': import('./types.ts').SchemeTaskCancelledData
+```
+
+Source: [`packages/taolu/scheme-task/src/index.ts:73`](../packages/taolu/scheme-task/src/index.ts)
+
+<a id="taoluscheme-taskselected--log-only"></a>
+
+#### `taolu/scheme-task/selected` — log-only
+
+```ts persistence-catalog
+/**
+ * The human route choice for one run: log-only, non-surface. Only the
+ * current run's selection folds forward; an older run's selection stays
+ * a fact about that run.
+ * @param data - Versioned selected fact for the addressed Session.
+ */
+'taolu/scheme-task/selected': import('./types.ts').SchemeTaskSelectedData
+```
+
+Source: [`packages/taolu/scheme-task/src/index.ts:80`](../packages/taolu/scheme-task/src/index.ts)
+
+<a id="taoluscheme-taskstarted--log-only"></a>
+
+#### `taolu/scheme-task/started` — log-only
+
+```ts persistence-catalog
+/**
+ * One route-matching run's opening fact: the requirement text and the
+ * Host-minted run id that anchors it, at the revision it creates.
+ * Log-only, non-surface. The event carries no routes — candidates enter
+ * the projection only through the `taolu_scheme_task_routes` tool
+ * result.
+ * @param data - Versioned started fact for the addressed Session.
+ */
+'taolu/scheme-task/started': import('./types.ts').SchemeTaskStartedData
+```
+
+Source: [`packages/taolu/scheme-task/src/index.ts:65`](../packages/taolu/scheme-task/src/index.ts)
 
 ### `team/*`
 

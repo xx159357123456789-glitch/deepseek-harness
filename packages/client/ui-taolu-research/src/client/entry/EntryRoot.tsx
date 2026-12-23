@@ -24,13 +24,14 @@ export function EntryRoot(props: EntryRootProps) {
   const { useWorkspaces, useStore, enterEntry, chooseWorkspace, provisionWorkspace, t } = props
   const chosen = useStore(state => state.chosen)
   const workspaceCount = useWorkspaces(state => state.items.length)
+  const workspaceReady = useWorkspaces(state => state.phase === 'ready')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const autoEntry = useRef(false)
   const autoProvision = useRef(false)
 
   useEffect(() => {
-    if (chosen || autoEntry.current || workspaceCount === 0) return
+    if (!workspaceReady || chosen || autoEntry.current || workspaceCount === 0) return
     autoEntry.current = true
     setPending(true)
     setError(null)
@@ -39,20 +40,20 @@ export function EntryRoot(props: EntryRootProps) {
     }).catch((reason: unknown) => {
       setError(reason instanceof Error ? reason.message : String(reason))
     }).finally(() => { setPending(false) })
-  }, [chosen, workspaceCount])
+  }, [chosen, workspaceCount, workspaceReady])
 
-  // The workspace follow publishes the registered row before default-entry initialization can run.
+  // An empty loading snapshot does not establish that the deployment has no workspace.
   useEffect(() => {
-    if (chosen || autoProvision.current || workspaceCount !== 0) return
+    if (!workspaceReady || chosen || autoProvision.current || workspaceCount !== 0) return
     autoProvision.current = true
     void provisionWorkspace().then((failure) => {
       if (failure !== undefined) setError(failure)
     }).catch((reason: unknown) => {
       setError(reason instanceof Error ? reason.message : String(reason))
     })
-  }, [chosen, workspaceCount])
+  }, [chosen, workspaceCount, workspaceReady])
 
-  if (chosen) return null
+  if (chosen || !workspaceReady) return null
 
   const addWorkspace = (): void => {
     if (pending) return

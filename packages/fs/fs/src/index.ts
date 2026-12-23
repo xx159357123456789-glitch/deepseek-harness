@@ -110,10 +110,11 @@ export abstract class FileSystem extends Service {
    * async even though the local backend only normalizes + realpaths.
    *
    * @param path - the path to resolve; relative paths resolve against `opts.cwd`.
-   * @param opts - optional cwd override and cancellation signal.
+   * @param opts - optional cwd override, cancellation signal, and the opaque
+   *   `actor` (the tool-execution context) a session-routing backend keys off.
    * @returns the stable target; the same file yields the same `targetKey`.
    */
-  abstract resolve(path: string, opts?: { cwd?: string; signal?: AbortSignal }): Promise<FsTarget>
+  abstract resolve(path: string, opts?: { cwd?: string; signal?: AbortSignal; actor?: unknown }): Promise<FsTarget>
 
   /**
    * Return the canonical absolute path a subprocess in this filesystem's

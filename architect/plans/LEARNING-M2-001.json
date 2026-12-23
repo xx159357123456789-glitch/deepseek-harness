@@ -1,0 +1,235 @@
+{
+  "taskId": "LEARNING-M2-001",
+  "title": "三节示范微课与配套资料下载",
+  "intentType": "production",
+  "userQuestion": "在现有第4/5/6章各新增一节真正可学习、可练习的微课及课件/Skill资料，纠正只有目录没有材料",
+  "userConfirmation": "用户已确认正确章节映射并回复“确认3节”，要求只修改本地后审查",
+  "userVisibleResult": "第4章DSH最小使用、第5章工具调用与安全实践、第6章Skills与可复用工作流均有完整讲义、课件、练习与验收清单、参考解答、Skill样例和出处，支持查看与文本下载；样例Skill不自动安装。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "三节正确归属的完整微课与配套资料落地",
+      "userVisibleResult": "用户可选择三节课程阅读并练习，不再看到待补充占位"
+    },
+    {
+      "id": "M2",
+      "goal": "资料分区查看与受控文本下载",
+      "userVisibleResult": "讲义/课件/练习/Skill样例可查看和下载，不暴露Host路径"
+    },
+    {
+      "id": "M3",
+      "goal": "本地内容和页面验收后交用户审查",
+      "userVisibleResult": "真实页面可操作、测试和独立审查通过；不部署"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "assets/taolu/learning/",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "catalog中ch-04/05/06下三节完整lesson JSON；每节课件、练习、参考解答、Skill样例及出处；依据官方文档，资产维护说明",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/taolu/learning/src/types.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "资料分区、asset元数据、asset请求/返回文本类型；兼容dsh-intro",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/taolu/learning/src/catalog.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "lesson资料元数据校验、双id下载解析、root/大小校验、无路径泄露",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/taolu/learning/src/service.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "新增asset Remote按双id返回文本与下载名，不接收路径",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/taolu/learning/src/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "导出资料类型和受控读取函数",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/taolu/learning/tests/",
+      "kind": "test",
+      "operation": "modify",
+      "purpose": "三节映射/资料完整性、下载/越界/错误、真实Gateway asset测试",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/taolu/learning/README.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "资料分区、下载与限制，不声称Skill已安装",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/taolu/learning/README.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "中文同步",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/taolu/learning/README.i18n.yaml",
+      "kind": "generated",
+      "operation": "modify",
+      "purpose": "配对重录",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningWorkspace.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "微课分区tabs、正文阅读、练习/参考解答、Skill未安装状态、文本下载",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningWorkspace.module.css",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "分区阅读与资料操作的产品语义token布局",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "Remote asset调用与下载数据传递，保留sidebarRight注入和生命周期",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "资料tab、下载、练习与未安装状态中英字典",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/learning-workspace.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "purpose": "资料切换、下载、练习/Skill展示与失败行为",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "三节资料阅读/下载与Skill未安装限制",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "中文同步",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "kind": "generated",
+      "operation": "modify",
+      "purpose": "配对重录",
+      "owner": "impl-lessons"
+    },
+    {
+      "path": "architect/codemap.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "登记资料asset Remote和分区阅读归属",
+      "owner": "impl-lessons"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "同一编码员先补资料接口/三节内容失败测试，再编写完整微课、配套资产、asset Remote和页面下载",
+      "dependsOn": [],
+      "owner": "impl-lessons",
+      "evidence": "先红摘要、内容回读与测试转绿"
+    },
+    {
+      "id": "T2",
+      "action": "跑learning、学习页面/视频、模块基线与真实产品组合；构建learning/remotes/client",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-lessons",
+      "evidence": "聚焦测试和构建退出码"
+    },
+    {
+      "id": "T3",
+      "action": "独立GLM审查内容与实现，架构师范围核查和真实浏览器验收",
+      "dependsOn": [
+        "T2"
+      ],
+      "owner": "review-lessons",
+      "evidence": "审查问题闭环、scope_check、页面/下载证据"
+    },
+    {
+      "id": "T4",
+      "action": "交付三节内容与已知缺口供用户审查，不部署",
+      "dependsOn": [
+        "T3"
+      ],
+      "owner": "review-lessons",
+      "evidence": "本地验收记录"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "三节分别属于ch-04/ch-05/ch-06，章名不变；每节有完整讲义/课件/练习/验收/解答/Skill/出处，未作假执行证据",
+      "evidence": "资产结构/内容测试与独立内容审查"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "页面能切换资料分区并下载文本，Skill样例明确未安装，不自动注册",
+      "evidence": "组件测试和真实浏览器"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "asset接口只按lessonId+assetId读取受控文本，非法id/越界/超限拒绝且不泄露路径",
+      "evidence": "Host与真实Gateway测试"
+    },
+    {
+      "id": "A4",
+      "layer": "L2",
+      "scenario": "原视频/目录/研究scope行为不回退，新增内容不部署",
+      "evidence": "聚焦回归、scope_check和未部署事实"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 9,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 1,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "只写三个说明文档不能提供可下载课件、练习和Skill，无法满足用户材料需求",
+  "whyNotSmaller": "内容与资料读取/展示共享一个格式和页面，单会话完成；不引入数据库、在线评分或自动安装",
+  "stopConditions": [
+    "需要改章节定义/研究scope/DSH核心或服务器则停止",
+    "资料来源无法支撑操作结论则保留待核实而不编造"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "GLM 7e8b2899-7950-48f7-bf8f-f1194f31f3bf",
+    "notes": "已读取architect/specs/LEARNING-M2-001.md并accepted；另一个独立新会话复审亦accepted，无必须修正项"
+  }
+}

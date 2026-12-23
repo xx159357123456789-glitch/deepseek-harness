@@ -24,7 +24,7 @@ if (-not (Test-Port 43182)) { throw 'adapter failed to start on 43182' }
 Write-Host 'adapter up (43182)'
 while ($true) {
   Write-Host ('ssh -R started ' + (Get-Date -Format u))
-  & ssh -N -T -i $Key -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o ("UserKnownHostsFile=" + $KnownHosts) -R 127.0.0.1:43181:127.0.0.1:43182 admin@47.116.177.58 SQTL-CLOUD-TUNNEL
+  & ssh -N -T -i $Key -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o ("UserKnownHostsFile=" + $KnownHosts) -R 127.0.0.1:43181:127.0.0.1:43182 -R 127.0.0.1:43183:192.168.100.134:5432 admin@47.116.177.58 SQTL-CLOUD-TUNNEL
   Write-Host ("ssh exited, retry in " + $ReconnectDelaySeconds + "s")
   Start-Sleep -Seconds $ReconnectDelaySeconds
 }

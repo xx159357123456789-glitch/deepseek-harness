@@ -24,11 +24,16 @@ import {
   NHANES_KEYWORD_LIMIT, NHANES_STATUS_KEYS, nhanesStatusDetailKey, nhanesViewOf, type NhanesView,
 } from './nhanes-view.ts'
 import { composerIsFree } from './TaoluResearchPanel.tsx'
+import { NhanesAnalysisDialog, type NhanesAnalysisDialogLabels } from './nhanes-dict/index.ts'
+import { NhanesDictDialog } from './nhanes-dict/index.ts'
 import type { TaoluResearchKey } from './locales.ts'
 import css from './NhanesWorkspace.module.css'
 
 /** The workspace's translate thunk. */
 type NhanesT = PropsLocale<'taoluResearch'>['t']
+
+/** Which dialog of the two-level flow is showing: none, the dictionary, the analysis. */
+type NhanesDialogState = 'none' | 'dict' | 'analysis'
 
 /** Props of the NHANES dictionary workspace: liveness, the projection, composer availability, submit verb, copy. */
 export interface NhanesWorkspaceProps extends PropsLocale<'taoluResearch'> {
@@ -40,6 +45,10 @@ export interface NhanesWorkspaceProps extends PropsLocale<'taoluResearch'> {
   composerFree: boolean
   /** Submit one dictionary search through the owning Session's composer input. */
   onSubmitRequest(request: string): void
+  /** Which dialog of the two-level flow is showing; the panel reads it to render the dialogs. */
+  dialogOpen: NhanesDialogState
+  /** Move the two-level flow between its three states; the workspace forwards the verb. */
+  onDialogChange(state: NhanesDialogState): void
 }
 
 /** Full props of the page: the tab's runtime share and the locale seat. */
@@ -60,6 +69,11 @@ export function NhanesResearchPanel({ useSession, useProjection, useInput, input
   const running = useSession(state => state.running)
   const input = useInput(state => state)
   const projection = useProjection('taoluNhanesDictionary')
+  // The two-level dialog flow: the workspace's dictionary button opens the
+  // Step 1 dialog; its confirm closes it and opens the Step 2 analysis
+  // dialog. The flow is per-page local state — nothing here survives the
+  // panel unmounting, and no other entry reads it.
+  const [dialogOpen, setDialogOpen] = useState<'none' | 'dict' | 'analysis'>('none')
   return (
     <section className={css.page} aria-label={t('nhanes.title')}>
       <NhanesWorkspace
@@ -70,7 +84,29 @@ export function NhanesResearchPanel({ useSession, useProjection, useInput, input
           inputActions.setDraft(request)
           inputActions.submit()
         }}
+        dialogOpen={dialogOpen}
+        onDialogChange={setDialogOpen}
         t={t}
+      />
+      <NhanesDictDialog
+        open={dialogOpen === 'dict'}
+        onClose={() => setDialogOpen('none')}
+        labels={{
+          title: t('nhanesDict.dialog.title'),
+          subtitle: t('nhanesDict.dialog.subtitle'),
+          close: t('nhanesDict.dialog.close'),
+          footnote: t('nhanesDict.dialog.footnote'),
+          exportLabel: t('nhanesDict.dialog.export'),
+          confirmLabel: t('nhanesDict.dialog.confirm'),
+        }}
+        onConfirm={() => setDialogOpen('analysis')}
+      />
+      <NhanesAnalysisDialog
+        open={dialogOpen === 'analysis'}
+        onClose={() => setDialogOpen('none')}
+        labels={analysisLabels(t)}
+        onConfirm={() => setDialogOpen('none')}
+        onBack={() => setDialogOpen('dict')}
       />
     </section>
   )
@@ -94,15 +130,45 @@ export function composeNhanesRequest(keyword: string, t: NhanesT): string {
 }
 
 /**
+ * The analysis dialog's labels: the four config rows carry the static
+ * preview's fixed values (the Menke 2015 defaults), each value sentence
+ * localized verbatim — the dialog never computes them from live data.
+ * @param t - the workspace's translate thunk.
+ * @returns the labels the analysis dialog renders.
+ */
+export function analysisLabels(t: NhanesT): NhanesAnalysisDialogLabels {
+  return {
+    title: t('nhanesDict.analysis.title'),
+    subtitle: t('nhanesDict.analysis.subtitle'),
+    close: t('nhanesDict.analysis.close'),
+    configRows: [
+      { label: t('nhanesDict.analysis.population.label'), value: t('nhanesDict.analysis.population.value') },
+      { label: t('nhanesDict.analysis.cycles.label'), value: t('nhanesDict.analysis.cycles.value') },
+      { label: t('nhanesDict.analysis.design.label'), value: t('nhanesDict.analysis.design.value') },
+      { label: t('nhanesDict.analysis.outputs.label'), value: t('nhanesDict.analysis.outputs.value') },
+    ],
+    sqlTitle: t('nhanesDict.analysis.sqlTitle'),
+    sqlNote: t('nhanesDict.analysis.sqlNote'),
+    confirmLabel: t('nhanesDict.analysis.confirm'),
+    backLabel: t('nhanesDict.analysis.back'),
+  }
+}
+
+/**
  * Render the NHANES dictionary workspace.
  * @param props - liveness, projection, composer availability, submit verb, and copy.
  * @returns the workspace element.
  */
-export function NhanesWorkspace({ running, projection, composerFree, onSubmitRequest, t }: NhanesWorkspaceProps) {
+export function NhanesWorkspace({ running, projection, composerFree, onSubmitRequest, onDialogChange, t }: NhanesWorkspaceProps) {
   const view = nhanesViewOf(projection, running)
   return (
     <>
-      <NhanesControls composerFree={composerFree} onSubmitRequest={onSubmitRequest} t={t} />
+      <NhanesControls
+        composerFree={composerFree}
+        onSubmitRequest={onSubmitRequest}
+        onOpenDictionary={() => onDialogChange('dict')}
+        t={t}
+      />
       {view.kind === 'empty' ? <EmptyRun t={t} /> : <RunRecord view={view} t={t} />}
     </>
   )
@@ -115,9 +181,11 @@ export function NhanesWorkspace({ running, projection, composerFree, onSubmitReq
  * composer holding a draft, an attachment, or a submission in flight is the
  * user's, and this control refuses rather than replacing it.
  */
-function NhanesControls({ composerFree, onSubmitRequest, t }: {
+function NhanesControls({ composerFree, onSubmitRequest, onOpenDictionary, t }: {
   composerFree: boolean
   onSubmitRequest: (request: string) => void
+  /** Open the Step 1 dictionary dialog; the panel owns the flow state. */
+  onOpenDictionary: () => void
   t: NhanesT
 }) {
   const [keyword, setKeyword] = useState('')
@@ -168,6 +236,9 @@ function NhanesControls({ composerFree, onSubmitRequest, t }: {
       <p className={clsx(css.counter, trimmed.length > NHANES_KEYWORD_LIMIT ? css.counterOver : undefined)} role="status">
         {t('nhanes.counter', { used: String(trimmed.length), limit: String(NHANES_KEYWORD_LIMIT) })}
       </p>
+      <button type="button" className={css.start} onClick={onOpenDictionary}>
+        {t('nhanesDict.open')}
+      </button>
       <p className={css.detail}>{t('nhanes.draftLifetime')}</p>
       {error !== undefined && <p className={css.error} role="alert">{t(ERROR_KEYS[error])}</p>}
       {!composerFree && <p className={css.attention} role="status">{t('nhanes.composerBusy')}</p>}

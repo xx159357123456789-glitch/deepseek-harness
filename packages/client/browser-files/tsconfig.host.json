@@ -1,7 +1,7 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": { "rootDir": "src", "outDir": "lib/types", "tsBuildInfoFile": "lib/tsconfig.host.tsbuildinfo" },
-  "files": ["src/index.ts", "src/broker.ts", "src/types.ts", "src/protocol.ts"],
+  "files": ["src/index.ts", "src/broker.ts", "src/types.ts", "src/protocol.ts", "src/client/index.ts", "src/client/Access.tsx", "src/client/WorkspaceFlow.tsx", "src/client/runtime.ts", "src/client/filesystem.ts", "src/client/store.ts", "src/client/locales.ts"],
   "references": [
     { "path": "../../../vendor/cordis" }, { "path": "../../../vendor/schemastery" },
     { "path": "../../util/brand" }, { "path": "../../util/values" },

@@ -1,0 +1,341 @@
+{
+  "chapters": [
+    {
+      "id": "ch-01",
+      "title": "第1章 软件协作基础",
+      "summary": "版本控制、分支协作与代码评审的基础工作法（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch01-01",
+          "title": "软件协作基础·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-02",
+      "title": "第2章 模型基础",
+      "summary": "模型、Token、上下文与推理参数的最小必要认知（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch02-01",
+          "title": "模型基础·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-03",
+      "title": "第3章 数据与模型适配",
+      "summary": "数据准备、清洗与模型输入输出的适配方法（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch03-01",
+          "title": "数据与模型适配·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-04",
+      "title": "第4章 提示词上下文Memory",
+      "summary": "提示词结构、上下文窗口与记忆机制的使用（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch04-01",
+          "title": "提示词上下文Memory·导学",
+          "evidence": "todo",
+          "material": false
+        },
+        {
+          "id": "dsh-minimal-usage",
+          "title": "DSH 最小使用：工作区、会话与最小任务",
+          "evidence": "probed",
+          "material": true,
+          "materials": [
+            {
+              "assetId": "handout",
+              "kind": "text/markdown",
+              "title": "讲义"
+            },
+            {
+              "assetId": "slides",
+              "kind": "text/markdown",
+              "title": "课件"
+            },
+            {
+              "assetId": "exercise",
+              "kind": "text/markdown",
+              "title": "练习与验收"
+            },
+            {
+              "assetId": "solution",
+              "kind": "text/markdown",
+              "title": "参考解答"
+            },
+            {
+              "assetId": "skill",
+              "kind": "text/markdown",
+              "title": "Skill 样例（未安装）"
+            }
+          ],
+          "sources": [
+            "docs/user/guide/index.zh.md",
+            "packages/fs/tool-fs/README.zh.md",
+            "docs/subsystems/skills.zh.md",
+            "packages/skill/tool-skill/README.zh.md"
+          ]
+        },
+        {
+          "id": "dsh-readonly-project-preview",
+          "title": "只读项目总结：风格预览（候选）",
+          "evidence": "candidate",
+          "material": true
+        }
+      ]
+    },
+    {
+      "id": "ch-05",
+      "title": "第5章 工具调用与Agent最小闭环",
+      "summary": "工具定义、调用循环与Agent最小可运行闭环（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch05-01",
+          "title": "工具调用与Agent最小闭环·导学",
+          "evidence": "todo",
+          "material": false
+        },
+        {
+          "id": "tool-safety-practice",
+          "title": "工具调用与安全实践：先读后改与变更验收",
+          "evidence": "probed",
+          "material": true,
+          "materials": [
+            {
+              "assetId": "handout",
+              "kind": "text/markdown",
+              "title": "讲义"
+            },
+            {
+              "assetId": "slides",
+              "kind": "text/markdown",
+              "title": "课件"
+            },
+            {
+              "assetId": "exercise",
+              "kind": "text/markdown",
+              "title": "练习与验收"
+            },
+            {
+              "assetId": "solution",
+              "kind": "text/markdown",
+              "title": "参考解答"
+            },
+            {
+              "assetId": "skill",
+              "kind": "text/markdown",
+              "title": "Skill 样例（未安装）"
+            }
+          ],
+          "sources": [
+            "docs/user/guide/index.zh.md",
+            "packages/fs/tool-fs/README.zh.md",
+            "docs/subsystems/skills.zh.md",
+            "packages/skill/tool-skill/README.zh.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch-06",
+      "title": "第6章 协议与能力扩展",
+      "summary": "MCP等协议与能力扩展的接入方式（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch06-01",
+          "title": "协议与能力扩展·导学",
+          "evidence": "todo",
+          "material": false
+        },
+        {
+          "id": "skills-reusable-workflow",
+          "title": "Skills 与可复用工作流：从任务步骤到 Skill",
+          "evidence": "probed",
+          "material": true,
+          "materials": [
+            {
+              "assetId": "handout",
+              "kind": "text/markdown",
+              "title": "讲义"
+            },
+            {
+              "assetId": "slides",
+              "kind": "text/markdown",
+              "title": "课件"
+            },
+            {
+              "assetId": "exercise",
+              "kind": "text/markdown",
+              "title": "练习与验收"
+            },
+            {
+              "assetId": "solution",
+              "kind": "text/markdown",
+              "title": "参考解答"
+            },
+            {
+              "assetId": "skill",
+              "kind": "text/markdown",
+              "title": "Skill 样例（未安装）"
+            }
+          ],
+          "sources": [
+            "docs/user/guide/index.zh.md",
+            "packages/fs/tool-fs/README.zh.md",
+            "docs/subsystems/skills.zh.md",
+            "packages/skill/tool-skill/README.zh.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch-07",
+      "title": "第7章 Graph与持久工作流",
+      "summary": "图式编排与持久化工作流的构建（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch07-01",
+          "title": "Graph与持久工作流·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-08",
+      "title": "第8章 RAG与知识工程",
+      "summary": "检索增强生成与知识库工程实践（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch08-01",
+          "title": "RAG与知识工程·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-09",
+      "title": "第9章 多Agent协作",
+      "summary": "多Agent分工、消息传递与协作模式（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch09-01",
+          "title": "多Agent协作·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-10",
+      "title": "第10章 CodeMap",
+      "summary": "代码地图与大规模代码库的导航方法（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch10-01",
+          "title": "CodeMap·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-11",
+      "title": "第11章 Harness底层实现与产品生态",
+      "summary": "智能体Harness的底层实现与周边产品生态（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch11-01",
+          "title": "Harness底层实现与产品生态·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-12",
+      "title": "第12章 评测观测质量",
+      "summary": "评测集、观测指标与质量回归的建设（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch12-01",
+          "title": "评测观测质量·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-13",
+      "title": "第13章 AI研发方法与工程交付",
+      "summary": "AI辅助研发流程与工程交付方法（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch13-01",
+          "title": "AI研发方法与工程交付·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-14",
+      "title": "第14章 推理服务与企业生产工程",
+      "summary": "推理服务的部署、扩缩与生产工程（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch14-01",
+          "title": "推理服务与企业生产工程·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-15",
+      "title": "第15章 系统安全可信Agent",
+      "summary": "Agent系统的安全边界与可信执行（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch15-01",
+          "title": "系统安全可信Agent·导学",
+          "evidence": "todo",
+          "material": false
+        }
+      ]
+    },
+    {
+      "id": "ch-16",
+      "title": "第16章 Agent交互产品与前沿观察",
+      "summary": "Agent交互产品形态与前沿动态追踪（草案，待逐节充实）",
+      "lessons": [
+        {
+          "id": "ch16-01",
+          "title": "Agent交互产品与前沿观察·导学",
+          "evidence": "todo",
+          "material": false
+        },
+        {
+          "id": "dsh-intro",
+          "title": "DSH 入门：从安装到第一个智能体",
+          "evidence": "probed",
+          "material": true
+        }
+      ]
+    }
+  ]
+}

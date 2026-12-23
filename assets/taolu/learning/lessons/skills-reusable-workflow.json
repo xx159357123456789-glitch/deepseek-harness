@@ -1,0 +1,43 @@
+{
+  "title": "Skills 与可复用工作流：从任务步骤到 Skill",
+  "evidence": "probed",
+  "material": true,
+  "materials": [
+    {
+      "assetId": "handout",
+      "kind": "text/markdown",
+      "title": "讲义：Skills 与可复用工作流",
+      "body": "# 讲义：Skills 与可复用工作流\n\n## 学习目标\n\n- 说出 Skill 被发现的位置（六个被扫描根目录及 rank 顺序）与两种文件形态。\n- 写出一个合法的 SKILL.md（frontmatter 必填键、kebab-case 名）。\n- 区分模型会话目录、`skill` 工具加载、用户 `/name` 显式调用三条路径，以及它们看到的同一规范形态。\n- 判断什么值得固化成 Skill：重复出现、步骤固定、需要一致产出。\n\n## 核心概念\n\n**发现。** 本地提供方按 rank 顺序扫描六个根目录：`<projectRoot>/.dsh/skills`(100)、`<projectRoot>/.agents/skills`(200)、`Config.customSkillDirs`(300)、`<dshHome>/skills`(400)、`<agentsHome>/skills`(500)、bundled 目录(600)。项目根 = 含 `.git` 的最近祖先。形态为目录 bundle `<name>/SKILL.md` 或平铺 `<name>.md`；不支持嵌套 `**/SKILL.md`（出处：skills.zh.md 本地发现优先级表、skill-filesystem README）。\n\n**格式。** 文件以 YAML frontmatter 开头：必填 `name`（kebab-case 正则约束）与 `description`；可选 `whenToUse`、`metadata`、`disable-model-invocation`、`user-invocable`（省略默认 true）。（出处：skill-filesystem README 挂载与格式节）\n\n**目录与正文的关系。** 会话目录只含名称与限长描述，不含正文。两条正文加载路径——模型用 `skill` 工具按精确名称加载、用户 `/name` 显式调用——共享同一规范渲染：返回完整指令正文与 `<skill_content>` 块内的资源指引，核心指令一致（出处：tool-skill README 模型得到什么节）。\n\n**目录是替换不是增量。** 成员/描述/可见性变化会追加**完整替换**目录；删光全部 skill 时追加空目录、停用旧名称。所以「Skill 改名」在模型侧是旧名消失+新名出现，不是历史保留。\n\n**什么值得固化。** 判据三条：①同样的步骤序列重复出现；②步骤顺序固定、容不得即兴发挥；③产出需要一致格式。三者齐备才写 Skill，否则普通提示词更轻。\n\n## 操作步骤（有依据）\n\n1. 选根目录：团队共享放 `<projectRoot>/.agents/skills/`；个人放 `<dshHome>/skills/`。\n2. 建 bundle：`mkdir your-skill-name`，写 `SKILL.md`，frontmatter 两必填键先行。\n3. 正文用祈使句列步骤，把「判断标准」写进步骤而不是放在末尾希望模型自己领会。\n4. 保存后的生效边界：文件系统监视器（watcher）运行且该根目录被提供方扫描时，变更会使提供方目录失效，目录在下个模型步骤更新；外部编辑器等非模型写入的变更到达可能有延迟，不是无条件即时生效。另外正文修改不改变目录 digest——目录只含名称与描述，看到旧目录不代表正文没变。\n5. 验证路径：目录里能看到条目 → 模型用 `skill` 工具能加载正文（含 `<skill_content>` 与资源指引）→ 用户 `/name` 注入的核心指令与工具加载一致。\n\n## 常见失败\n\n- 目录里看不到：`name` 不是 kebab-case、或文件不在根目录顶层（嵌套不发现）。\n- frontmatter 解析失败随警告跳过：YAML 语法错或 `description` 缺失。\n- 改了 Skill 行为没变：先分清改的是 frontmatter 描述（会触发目录替换）还是正文（不改目录 digest，目录不变是正常现象）；验证正文应直接用 `skill` 工具加载。\n- 同名冲突：rank 只在同一注册表层内裁决；更近 scope 层的同名 skill 直接胜出，跨层不看 rank。以为在用 A 实际生效的是 B 时，先确认两层是否同名。"
+    },
+    {
+      "assetId": "slides",
+      "kind": "text/markdown",
+      "title": "课件摘要：Skills 与可复用工作流",
+      "body": "# 课件：Skills 与可复用工作流（独立阅读版）\n\n1. **六个根按 rank 顺序扫描**：项目 .dsh(100) → 项目 .agents(200) → custom(300) → 用户 dsh(400) → 用户 agents(500) → bundled(600)；rank 只在同层裁决，更近 scope 层同名直接胜出。\n2. **两种形态**：`<name>/SKILL.md` 目录 bundle 或 `<name>.md` 平铺；嵌套不发现。\n3. **frontmatter**：必填 name（kebab-case）+ description；可选 whenToUse/metadata/两个调用开关。\n4. **目录只含名称+描述；`skill` 工具与 `/name` 两条正文路径共享 `<skill_content>` 规范渲染，核心指令一致。**\n5. **目录=完整替换**：变化追加整目录；清空会停用旧名。\n6. **生效边界**：watcher 运行且根被扫描时目录在下个模型步骤更新；正文修改不改目录 digest；外部变更可能延迟。\n7. **固化判据**：重复 + 步骤固定 + 产出一致，三者齐备才值得写。"
+    },
+    {
+      "assetId": "exercise",
+      "kind": "text/markdown",
+      "title": "练习与验收清单",
+      "body": "# 练习：把一段重复任务固化成你的第一个 Skill\n\n## 输入材料\n\n- 一个已选中的 DSH 工作区（作为项目根，内含 `.git` 或至少可被识别）。\n- 一段你重复过至少两次的任务指令（自选；建议：会议纪要格式化、代码审查清单、周报模板填充）。\n\n## 任务\n\n1. 选择根目录并在其顶层建 bundle：使用专用临时项目的 `.agents/skills/` 目录（或在你的自定义根 `Config.customSkillDirs` 指向的专用练习目录顶层建 bundle）。**该目录必须是被扫描的根目录**，否则条目不会出现在会话目录中；本练习不改动任何真实业务 Skill。\n2. 写 frontmatter：`name: meeting-notes`（必须与目录同名、kebab-case）、`description:` 一句话说明用途。\n3. 正文写 4–6 步祈使句步骤，其中至少一步包含明确的产出格式要求。\n4. 保存后，在已开启的会话中观察目录替换；新建会话确认目录包含该条目。\n5. 让模型用 `skill` 工具加载 `meeting-notes`，核对返回结果包含 `<skill_content>` 块内的完整指令正文与资源指引，核心指令与 SKILL.md 一致（不要求逐字节相同）。\n6. 用 `/meeting-notes` 显式调用一次，核对注入的核心指令与第 5 步工具加载一致。\n7. 反向验证：把文件改名破坏 kebab-case（如 `MeetingNotes`），观察目录变化并恢复。完成后删除练习目录，恢复原状。\n\n## 通过标准（逐条可观察）\n\n- [ ] 保存后（watcher 运行且根被扫描时）目录替换消息出现该条目（名称+描述）。\n- [ ] 工具加载返回的结果包含 `<skill_content>` 块内的完整指令正文与资源指引，核心指令与 SKILL.md 一致。\n- [ ] `/name` 注入的核心指令与工具加载一致（规范渲染共享的直接证据）。\n- [ ] 破坏命名约定后条目从目录消失，恢复后重新出现。\n- [ ] 练习只操作了专用练习目录，未改动任何真实业务 Skill；练习结束已清理。\n\n## 未执行声明\n\n本课程提供的 Skill 样例均未安装；本练习的安装动作由你在自己环境完成，课程不代注册。"
+    },
+    {
+      "assetId": "solution",
+      "kind": "text/markdown",
+      "title": "参考解答",
+      "body": "# 参考解答（对照用，不代表任何人已执行）\n\n以会议纪要为例，最小合法 SKILL.md：\n\n```markdown\n---\nname: meeting-notes\ndescription: 把会议记录草稿整理成固定五段的纪要。\n---\n\n把用户给出的会议记录整理为以下五段，每段一段话，不加小标题编号：\n\n1. 结论先行：会议做出的全部决定，一条一句。\n2. 待办：每条含负责人与截止日；缺失时写「未指定」。\n3. 讨论：分歧点与各自理由，不裁决。\n4. 信息项：传达但不需行动的事实。\n5. 下次会议：时间与议题；未定则写「未定」。\n\n原文没有的信息不要补写；整理后向用户复述待办清单以确认。\n```\n\n第 5/6 步验证要点：工具加载返回完整正文与 `<skill_content>` 块内的资源指引；`/name` 注入的核心指令与工具加载一致（共享同一规范渲染）。核对以核心指令一致为准，不要求逐字节相同。\n第 7 步预期：`MeetingNotes` 不满足 kebab-case 正则，提供方随警告跳过 → 目录在下个模型步骤替换后条目消失；恢复命名后重新出现。练习结束应删除练习目录。\n\n真实失败场景（与练习第 4/7 步对应）：\n- 场景 A：frontmatter 的 description 缺失，提供方随警告跳过该条目，目录中始终不出现。判定依据：警告来自提供方解析层；修复动作是补齐必填键，而不是换根目录。\n- 场景 B：`.agents/skills/` 与用户目录各有一个同名 skill，会话内生效的是项目层版本。判定依据：更近 scope 层同名直接胜出，与 rank 无关；核对两侧 frontmatter 的 description 即可分辨当前生效来源。\n- 场景 C：只改正 SKILL.md 正文后等待目录更新，目录无变化。判定依据：目录 digest 只覆盖名称与描述，正文不变目录是正常行为；验证正文用 skill 工具加载，而不是盯着目录。\n\n常见偏差：把正文写进 frontmatter（YAML 解析失败）；description 留空（必填校验失败）；步骤写成一个长段落（模型难以逐条遵循）。"
+    },
+    {
+      "assetId": "skill",
+      "kind": "text/markdown",
+      "title": "Skill 样例：meeting-notes（参考样例，未安装）",
+      "body": "# Skill 样例：meeting-notes（完整可下载版）\n\n> **状态：参考样例，未安装。** 下方代码块内的 SKILL.md 是完整可用内容；本课程未把它安装到任何被扫描根目录，也不代表它已对任何部署生效。若你要使用，请把它写入某个被扫描根目录顶层的 `meeting-notes/SKILL.md`（发现规则见出处）。\n\n## 完整 SKILL.md（下载后即可使用）\n\n```markdown\n---\nname: meeting-notes\ndescription: 把会议记录草稿整理成固定五段的纪要。\n---\n\n把用户给出的会议记录整理为以下五段，每段一段话，不加小标题编号：\n\n1. 结论先行：会议做出的全部决定，一条一句。\n2. 待办：每条含负责人与截止日；缺失时写「未指定」。\n3. 讨论：分歧点与各自理由，不裁决。\n4. 信息项：传达但不需行动的事实。\n5. 下次会议：时间与议题；未定则写「未定」。\n\n原文没有的信息不要补写；整理后向用户复述待办清单以确认。\n```\n\n## 为什么它适合做样例\n\n- 满足固化三判据：纪要整理重复出现、五段顺序固定、产出格式一致。\n- 覆盖全部格式要点：kebab-case 名（`^[a-z0-9]+(?:-[a-z0-9]+)*$`）、必填 description、祈使句步骤、步骤内嵌产出格式。\n- 可直接验证加载路径：安装后观察「目录条目→`skill` 工具加载→`/meeting-notes` 显式调用」的核心指令一致性（共享 `<skill_content>` 规范渲染）。\n\n## 安装与验收（若你选择安装；本课程不代做）\n\n- [ ] 放入某被扫描根目录顶层：如 `<projectRoot>/.agents/skills/meeting-notes/SKILL.md`。\n- [ ] watcher 运行且根被扫描时，会话目录替换消息出现该条目（名称+描述）。\n- [ ] `skill` 工具加载返回上文 SKILL.md 的完整正文，含 `<skill_content>` 块与资源指引。\n- [ ] `/meeting-notes` 注入的核心指令与工具加载一致。\n- [ ] 练习结束删除该目录即可卸载（目录替换后条目消失）。\n\n## 出处\n\n- `docs/subsystems/skills.zh.md`：发现优先级、候选与策略模型。\n- `packages/skill/skill-filesystem/README.zh.md`：bundle/平铺形态、frontmatter 必填键、监视与热生效边界。\n- `packages/skill/tool-skill/README.zh.md`：会话目录、`skill` 工具与 `/name` 显式调用。"
+    }
+  ],
+  "sources": [
+    "docs/subsystems/skills.zh.md（发现优先级、策略模型、目录替换语义）",
+    "packages/skill/skill-filesystem/README.zh.md（形态、frontmatter、监视）",
+    "packages/skill/tool-skill/README.zh.md（目录、工具加载、显式调用）",
+    "适用版本：当前本地源码，未据此推断发布版本"
+  ]
+}

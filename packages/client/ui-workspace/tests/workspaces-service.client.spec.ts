@@ -205,7 +205,6 @@ function bench(options: BenchOptions = {}) {
   const sessions = new FakeSessions(options.sessions ?? sessionState([], undefined, 'pending'))
   const uiWorkspace = new UiWorkspaceService(
     ctx,
-    directoryPicker.remote,
     workspaces,
     sessions as unknown as ISessions,
   )
@@ -551,36 +550,5 @@ describe('UiWorkspaceService', () => {
     b.workspaces.onArchive = () => Promise.reject(new Error('archive rejected'))
     await expect(b.uiWorkspace.archiveSession(idle)).rejects.toThrow('archive rejected')
     expect(b.workspaces.archiveCalls).toEqual([idle, idle])
-  })
-
-  it('passes directory operations to the Host and preserves structured browse failures', async () => {
-    const b = bench()
-    b.directoryPicker.onPick = () => Promise.resolve({ ok: true, value: '/w/alpha' })
-    await expect(b.uiWorkspace.pickDirectory()).resolves.toBe('/w/alpha')
-    b.directoryPicker.onPick = () => Promise.resolve({ ok: true, value: null })
-    await expect(b.uiWorkspace.pickDirectory()).resolves.toBeNull()
-    expect(b.directoryPicker.callsOf('pick')).toEqual([{}, {}])
-
-    await expect(b.uiWorkspace.listDirectory()).resolves.toEqual(listing)
-    await expect(b.uiWorkspace.listDirectory('/home/u')).resolves.toEqual(listing)
-    expect(b.directoryPicker.callsOf('list')).toEqual([{ path: undefined }, { path: '/home/u' }])
-    await expect(b.uiWorkspace.createDirectory('/home/u', 'new')).resolves.toBe('/home/u/new')
-    expect(b.directoryPicker.callsOf('createDirectory')).toEqual([{ path: '/home/u', name: 'new' }])
-    b.directoryPicker.onPick = () => Promise.resolve({
-      ok: false, error: new RemoteError('gateway/internal', 'no chooser', {}),
-    })
-    await expect(b.uiWorkspace.pickDirectory()).rejects.toThrow('directory picker failed: no chooser')
-    b.directoryPicker.onList = () => Promise.resolve({
-      ok: false, error: new RemoteError('directory-picker/unreadable', 'denied', { path: '/private' }),
-    })
-    const listFailure = b.uiWorkspace.listDirectory('/private')
-    await expect(listFailure).rejects.toBeInstanceOf(DirectoryBrowseError)
-    await expect(listFailure).rejects.toMatchObject({ rpcError: { code: 'directory-picker/unreadable' } })
-    b.directoryPicker.onCreateDirectory = () => Promise.resolve({
-      ok: false, error: new RemoteError('directory-picker/exists', 'taken', { path: '/home/u/new' }),
-    })
-    await expect(b.uiWorkspace.createDirectory('/home/u', 'new')).rejects.toMatchObject({
-      rpcError: { code: 'directory-picker/exists' },
-    })
   })
 })

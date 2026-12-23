@@ -275,88 +275,140 @@ export function mergePlaceholdersInXml(xml, markerStrings, resolve) {
      第 1 行内单值标记照常填入（等价老行为），其余行置空。 */
 export function datasetParamGroup(param) {
   const s = String(param || '');
+  // 拆分英文名语义（工单 2026-11-26）：命名数据集主标记自成一组（组键=标记本身）
+  const named = s.match(/^\[(单细胞|转录组)数据集\]$/);
+  if (named) return s;
   if (s === '[数据集]') return '[数据集]';
   const qty = s.match(/^\[(训练集|验证集)\s*\d+个\]$/);
   return qty ? `[${qty[1]}]` : null;
 }
 
-const NEW_DS_TOKEN_RE = /\[(?:数据集|(?:训练集|验证集)\s*\d+个)\]/g;
+/* ---------- 数据集槽位重做（工单 item 37 · 2026-11-26） ----------
+   业主定版：数据集行 = 整行拼装文本「编号（物种，组织，分组描述，测序类型）」，
+   内联子字段占位符形态（[X·物种] 等）全库废除；计数键（[1个] 类）实为数据集槽位，
+   已在模板层改为组主标记。生成口径：
+   · 行源优先级：datasets[组键] 行文本数组（新契约，字符串）> values[组键] 数组（表单(+)）>
+     values[标记原文] 字符串（旧路径）；条目对象兼容映射为 e.text ?? e.gse；
+   · 组槽按行展开：N 行 N 条、一行一条、逐字使用行文本；
+   · 0 行 → 槽位诚实保留绿标记；1 行 → 走占位替换层逐字填入（与老用法一致）；
+   · 段落可展开判据改为「首标记前缀 ≤12 字」（修复：带「注意：…」尾注的验证集段
+     曾被整段散文判据误杀 → N 行只出 1 行，业主截图 bug 的根因）。 */
+const DS_MAIN_SRC = '(?:(?:单细胞|转录组))?数据集|(?:训练集|验证集)\\s*\\d+个|疾病\\d+(?:训练集|验证集)\\d+';
+
+const NEW_DS_TOKEN_RE = new RegExp(`\\[(?:${DS_MAIN_SRC})\\]`, 'g');
 const DUAL_DS_RE = /\[(?:疾病\d+)(?:训练集|验证集)\d+\]/;
 
-/* Phase B：数据集信息行展开。返回 null = 该段不展开（占位替换老路）。 */
-function expandDatasetInfoLine(pXml, plain, vals, meta) {
+/** 行源归一（纯函数）：datasets 条目（字符串或对象）→ 行文本数组。 */
+function datasetRowsOf(ds, gk) {
+  const arr = gk && ds ? ds[gk] : null;
+  if (!Array.isArray(arr)) return null;
+  return arr
+    .map((e) => {
+      if (e == null) return '';
+      if (typeof e === 'string') return e.trim();
+      if (typeof e === 'object') return String(e.text != null && e.text !== '' ? e.text : (e.gse == null ? '' : e.gse)).trim();
+      return String(e).trim();
+    })
+    .filter((x) => x.length > 0);
+}
+
+/* Phase B：数据集组槽按行展开。返回 null = 该段不展开（占位替换老路）。 */
+function expandDatasetInfoLine(pXml, plain, vals, meta, datasets) {
   NEW_DS_TOKEN_RE.lastIndex = 0;
-  if (!NEW_DS_TOKEN_RE.test(plain)) return null;
+  const tokensAll = [...plain.matchAll(NEW_DS_TOKEN_RE)];
+  if (!tokensAll.length) return null;
   if (DUAL_DS_RE.test(plain)) return null; // Phase A 领地
   if (plain.includes('{{')) return null; // curly 混排不展开
   const t = meta || {};
   for (const mk of [...(t.userMarkers || []), ...(t.aiMarkers || [])]) {
     if (!datasetParamGroup(mk) && plain.includes(mk)) return null; // 混其他登记参数
   }
-  const label = plain
-    .replace(/\[(?:数据集|(?:训练集|验证集)\s*\d+个)\]/g, '')
-    .replace(/[（(][^（）()]*[)）]/g, '')
-    .replace(/[^\p{L}\p{N}]/gu, '');
-  if (label.length > 12) return null; // 散文句不展开
-  const tokens = [...new Set(plain.match(NEW_DS_TOKEN_RE) || [])];
+  // 槽位段判据（工单 item 37）：「标签冒号紧邻」——首标记前缀里最近一个冒号到标记
+  // 之间 ≤12 字且无句读（。！？；），或前缀归一后 ≤6 字。修复两头：
+  // · 「GEO数据集用作验证队列：[验证集 1个]（包含预后信息）注意：…」带尾注段 → 可展开
+  //   （业主截图 bug 根因：旧整段标签判据把它误判散文 → N 行只出 1 行）；
+  // · 「采用 limma 包对 [训练集 1个] 队列…」散文句（无冒号标签）→ 不展开（前缀 9 字
+  //   曾漏过纯长度判据 → limma 句被复制）。
+  const firstAt = tokensAll[0].index;
+  const prefixRaw = plain.slice(0, firstAt);
+  const norm = (x) => x.replace(/[（(][^（）()]*[)）]/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+  const lastColon = Math.max(prefixRaw.lastIndexOf('：'), prefixRaw.lastIndexOf(':'));
+  let slotLike = false;
+  if (lastColon >= 0) {
+    const tail = norm(prefixRaw.slice(lastColon + 1));
+    slotLike = tail.length <= 12 && !/[。！？；]/.test(tail);
+  } else {
+    slotLike = norm(prefixRaw).length <= 6;
+  }
+  if (!slotLike) return null;
+  const ds = datasets && typeof datasets === 'object' && !Array.isArray(datasets) ? datasets : {};
+  const tokens = [...new Set(tokensAll.map((x) => x[0]))];
   const groups = tokens.map((tok) => {
     const g = datasetParamGroup(tok);
+    const rows = datasetRowsOf(ds, g);
     const arr = Array.isArray(vals[g]) ? vals[g] : Array.isArray(vals[tok]) ? vals[tok] : null;
     const s = typeof vals[tok] === 'string' ? vals[tok] : '';
-    const list = (arr || (s.trim() ? [s] : []))
-      .map((x) => String(x).trim())
+    const strList = (arr || (s.trim() ? [s] : []))
+      .map((x) => String(x == null ? '' : x).trim())
       .filter((x) => x.length > 0);
+    const list = rows && rows.length ? rows : strList;
     return { tok, k: plain.split(tok).length - 1, list };
   });
-  const rows = Math.max(1, ...groups.map((gr) => Math.ceil(gr.list.length / gr.k)));
+  const rows = Math.max(1, ...groups.map((gr) => gr.list.length));
   if (rows <= 1) return null; // 0/1 条：不展开，老路零变化
+  const NUL = '\u0000';
   let block = '';
   for (let i = 1; i <= rows; i++) {
     const seen = {};
-    block += mergePlaceholdersInXml(pXml, tokens, (mk) => {
+    let rowXml = mergePlaceholdersInXml(pXml, tokens, (mk) => {
       const gr = groups.find((x) => x.tok === mk);
       if (!gr) return null;
       seen[mk] = (seen[mk] || 0) + 1;
       const idx = (i - 1) * gr.k + seen[mk] - 1;
-      if (gr.list.length >= 2) {
-        return idx < gr.list.length ? xmlEscape(gr.list[idx]) : ' ';
-      }
-      if (gr.list.length === 1) return i === 1 ? xmlEscape(gr.list[0]) : ' ';
-      return ' '; // 0 条：展开段内置空格（占位层已无值可填）
+      return idx < gr.list.length ? xmlEscape(gr.list[idx]) : NUL; // 该组行数不足 → 哨兵移除
     });
+    rowXml = rowXml.replace(new RegExp(NUL, 'g'), '').replace(/  +/g, ' ');
+    block += rowXml;
   }
   return block;
 }
 
-export function expandDatasetUnits(xml, vals, meta) {
+export function expandDatasetUnits(xml, vals, meta, datasets) {
   const v = vals || {};
+  const ds = datasets && typeof datasets === 'object' && !Array.isArray(datasets) ? datasets : {};
   const strip = (s) => s.replace(/<[^>]+>/g, '');
   const re = /<w:p[\s>][\s\S]*?<\/w:p>|<w:p\/>/g;
+  /* Phase A 单元段（双疾病类）：全匹配「训练集N：[疾病N训练集M]」——子字段废除后
+     恢复旧全匹配口径（迁移模板的子字段尾注已随模板手术删除）。 */
   const unitRe = /^\s*(训练集|验证集)(\d+)：(\[[^\[\]]+?\d+\])\s*$/;
   let m;
   let result = '';
   let last = 0;
   while ((m = re.exec(xml))) {
-    const u = strip(m[0]).match(unitRe);
+    const plain = strip(m[0]);
+    const u = plain.match(unitRe);
     if (u && /^\[(疾病\d+)(训练集|验证集)\d+\]$/.test(u[3])) {
       const groupKey = u[3].replace(/\d+\]$/, ']');
-      const arr = (Array.isArray(v[groupKey]) ? v[groupKey] : [v[u[3]]])
+      const rows = datasetRowsOf(ds, groupKey);
+      const strings = (Array.isArray(v[groupKey]) ? v[groupKey] : [v[u[3]]])
         .map((x) => (typeof x === 'string' ? x.trim() : ''))
         .filter((x) => x.length > 0);
-      if (arr.length > 0) {
+      const list = rows && rows.length ? rows : strings;
+      if (list.length > 0) {
         let block = '';
-        for (let i = 0; i < arr.length; i++) {
+        for (let i = 0; i < list.length; i++) {
           const idx = i + 1;
-          block += mergePlaceholdersInXml(m[0], [u[3], `${u[1]}${u[2]}：`], (mk) => (
-            mk === u[3] ? xmlEscape(arr[i]) : `${u[1]}${idx}：`
-          ));
+          block += mergePlaceholdersInXml(m[0], [u[3], `${u[1]}${u[2]}：`], (mk) => {
+            if (mk === u[3]) return xmlEscape(list[i]);
+            return `${u[1]}${idx}：`;
+          });
         }
         result += xml.slice(last, m.index) + block;
         last = m.index + m[0].length;
       }
       continue; // 空数组：保留原标记（诚实原则，占位替换层不再有值）
     }
-    const lineBlock = expandDatasetInfoLine(m[0], strip(m[0]), v, meta);
+    const lineBlock = expandDatasetInfoLine(m[0], strip(m[0]), v, meta, datasets);
     if (lineBlock != null) {
       result += xml.slice(last, m.index) + lineBlock;
       last = m.index + m[0].length;
@@ -430,12 +482,14 @@ export function replaceExposureSlots(xml, exposureBlocks) {
    values 以参数名为键；必填项空值/AI 项空值均保留原标记（诚实原则）。
    迭代10：document 部件先做数据集可重复组展开，再做逐标记替换。
    迭代12：占位层取值对数据集类标记取组键数组归一（组键数组优先，回退参数名）——
-   [数据集] 组键与参数同名，表单路径以数组覆盖字符串；未展开段（0/1 条、混排/散文段）
-   内残留标记：0 条诚实保留标记，1 条取首条等价填入（与单值逐字节一致），
-   ≥2 条以顿号串联填入（不丢条目）。
+   未展开段（0/1 条、混排/散文段）内残留标记：0 条诚实保留标记，1 条取首条等价填入
+   （与单值逐字节一致），≥2 条以顿号串联填入（不丢条目）。
+   数据集槽位重做（工单 item 37 · 2026-11-26）：第 5 参 datasets 可选——
+   { 组键: [整行拼装文本数组] }（字符串；兼容条目对象取 e.text ?? e.gse）。
+   行文本逐字使用、不拆字段；内联子字段机制已随模板手术废除。
    暴露标准件（工单：双暴露下拉）：第 4 参 exposureBlocks 可选；槽段整段替换在标记
    替换之后做（标准件文本永不进占位层匹配，杜绝公式/文献文本被误当标记）。 */
-export function generateDocx(templateBuffer, meta, values, exposureBlocks) {
+export function generateDocx(templateBuffer, meta, values, exposureBlocks, datasets) {
   const t = meta || {};
   const vals = values || {};
   const fillOf = (x) => {
@@ -444,10 +498,27 @@ export function generateDocx(templateBuffer, meta, values, exposureBlocks) {
     if (l.length === 0) return undefined;
     return l.length === 1 ? l[0] : l.join('、');
   };
-  /* 数据集类标记：组键数组优先（表单(+)真实值），无组键回退参数名（旧字符串路径） */
+  /* 数据集类标记：组键数组优先（表单(+)真实值），无组键回退参数名（旧字符串路径）；
+     组键与参数名皆无时回退 datasets 行文本（datasets 直调路径）。 */
+  const dsRowsIn = (gk) => {
+    const arr = gk && datasets && typeof datasets === 'object' && !Array.isArray(datasets) ? datasets[gk] : null;
+    if (!Array.isArray(arr)) return null;
+    return arr
+      .map((e) => {
+        if (e == null) return '';
+        if (typeof e === 'string') return e.trim();
+        if (typeof e === 'object') return String(e.text != null && e.text !== '' ? e.text : (e.gse == null ? '' : e.gse)).trim();
+        return String(e).trim();
+      })
+      .filter((x) => x.length > 0);
+  };
   const datasetValOf = (m) => {
     const g = datasetParamGroup(m);
-    return g != null && vals[g] != null ? vals[g] : vals[m];
+    const rows = dsRowsIn(g);
+    if (rows && rows.length) return rows.length === 1 ? rows[0] : rows;
+    if (g != null && vals[g] != null) return vals[g];
+    if (vals[m] != null) return vals[m];
+    return undefined;
   };
   const markerMap = new Map();
   for (const v of t.curlyVars || []) markerMap.set(`{{${v}}}`, fillOf(vals[v]));
@@ -459,7 +530,7 @@ export function generateDocx(templateBuffer, meta, values, exposureBlocks) {
   const out = entries.map((e) => {
     if (e.dir || !docPart.test(e.name)) return e;
     const xml = e.data.toString('utf8');
-    const expanded = expandDatasetUnits(xml, vals, t);
+    const expanded = expandDatasetUnits(xml, vals, t, datasets);
     const replaced = mergePlaceholdersInXml(expanded, [...markerMap.keys()], (mk) => {
       const v = markerMap.get(mk);
       return typeof v === 'string' && v.length > 0 ? xmlEscape(v) : null;

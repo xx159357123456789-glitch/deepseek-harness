@@ -53,6 +53,8 @@ export interface GeoTermReport {
 export interface GeoSelection {
   /** The best datasets, highest relevance first, bounded by the configured match limit. */
   readonly ranked: readonly GeoRankedDataset[]
+  /** Every dataset the terms selected, highest relevance first, before the match bound. */
+  readonly allRanked: readonly GeoRankedDataset[]
   /** Datasets in the filtered set that matched at least one scored term. */
   readonly totalMatched: number
   /** One entry per request term, in request order. */
@@ -230,7 +232,7 @@ export function selectMatches(
     }
     termReport.push({ term, matched })
   }
-  const ranked = [...accumulated.values()]
+  const allRanked = [...accumulated.values()]
     .map(match => ({
       record: match.record,
       gse: match.record.gse,
@@ -239,6 +241,35 @@ export function selectMatches(
       matchedTerms: match.terms,
     }))
     .sort(byRelevance)
-    .slice(0, limits.maxMatches)
-  return { ranked, totalMatched: accumulated.size, termReport }
+  return { ranked: allRanked.slice(0, limits.maxMatches), allRanked, totalMatched: accumulated.size, termReport }
+}
+
+/**
+ * Merge a curated selection and an index selection into one: the curated
+ * entries lead, an accession appears once with the curated entry winning it,
+ * and the per-term report counts the merged union, so a dataset reached
+ * through both sources is counted once.
+ * @param curated - the selection over the curated library.
+ * @param full - the selection over the built index.
+ * @param maxMatches - the configured match bound the merged list is held to.
+ * @returns the merged selection.
+ */
+export function mergeSelections(curated: GeoSelection, full: GeoSelection, maxMatches: number): GeoSelection {
+  const seen = new Set<string>()
+  const allRanked: GeoRankedDataset[] = []
+  for (const entry of [...curated.allRanked, ...full.allRanked]) {
+    if (seen.has(entry.gse)) continue
+    seen.add(entry.gse)
+    allRanked.push(entry)
+  }
+  const termReport = full.termReport.map(report => ({
+    term: report.term,
+    matched: allRanked.filter(entry => entry.matchedTerms.includes(report.term)).length,
+  }))
+  return {
+    ranked: allRanked.slice(0, maxMatches),
+    allRanked,
+    totalMatched: allRanked.length,
+    termReport,
+  }
 }

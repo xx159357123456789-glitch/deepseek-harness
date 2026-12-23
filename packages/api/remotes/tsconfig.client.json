@@ -82,6 +82,12 @@
     },
     {
       "path": "../../feedback/command-feedback"
+    },
+    {
+      "path": "../../taolu/scheme-task"
+    },
+    {
+      "path": "../../taolu/learning"
     }
   ]
 }

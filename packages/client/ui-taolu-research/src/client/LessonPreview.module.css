@@ -1,0 +1,169 @@
+.page {
+  display: grid;
+  gap: var(--dsh-space-4, 16px);
+  overflow: auto;
+  padding-block-end: var(--dsh-space-4, 16px);
+  min-height: 0;
+}
+
+.goalCard, .steps, .evidence, .exercise, .terms, .sample {
+  border: 1px solid var(--dsh-border-subtle, rgba(0, 0, 0, 0.08));
+  border-radius: var(--dsh-radius-sm, 6px);
+  padding: var(--dsh-space-3, 12px);
+  display: grid;
+  gap: var(--dsh-space-2, 8px);
+}
+
+.goalTitle, .sectionTitle {
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin: 0;
+  color: var(--dsh-text-primary, inherit);
+}
+
+.goalTask {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--dsh-text-primary, inherit);
+}
+
+.goalWhy, .goalDone, .stepWhy, .stepSuccess, .disclaimer, .exerciseInput, .sampleHint, .termPlain {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--dsh-text-secondary, rgba(0, 0, 0, 0.55));
+}
+
+.stepWhat, .exerciseTask {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--dsh-text-primary, inherit);
+}
+
+.stepTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dsh-space-1, 4px);
+}
+
+.stepTab {
+  border: 1px solid var(--dsh-border-subtle, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: var(--dsh-text-secondary, rgba(0, 0, 0, 0.55));
+  border-radius: var(--dsh-radius-sm, 6px);
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 0.78rem;
+}
+
+.stepTabActive {
+  background: var(--dsh-surface-active, rgba(0, 0, 0, 0.08));
+  color: var(--dsh-text-primary, inherit);
+  border-color: var(--dsh-border-strong, rgba(0, 0, 0, 0.24));
+}
+
+.stepBody {
+  display: grid;
+  gap: var(--dsh-space-2, 8px);
+}
+
+.disclaimer {
+  border-inline-start: 3px solid var(--dsh-border-strong, rgba(0, 0, 0, 0.24));
+  padding-inline-start: var(--dsh-space-2, 8px);
+}
+
+.evidenceList, .checkList, .termList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--dsh-space-2, 8px);
+}
+
+.evidenceItem {
+  display: grid;
+  gap: 2px;
+  font-size: 0.82rem;
+}
+
+.evidenceClaim {
+  color: var(--dsh-text-primary, inherit);
+}
+
+.evidenceSource {
+  color: var(--dsh-text-secondary, rgba(0, 0, 0, 0.55));
+  font-size: 0.76rem;
+}
+
+.evidenceFile {
+  font-family: var(--dsh-font-mono, monospace);
+  font-size: 0.74rem;
+  color: var(--dsh-text-secondary, rgba(0, 0, 0, 0.55));
+}
+
+.checkItem {
+  list-style: none;
+}
+
+.checkLabel {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dsh-space-2, 8px);
+  font-size: 0.82rem;
+  color: var(--dsh-text-primary, inherit);
+  cursor: pointer;
+}
+
+.checkbox {
+  accent-color: var(--dsh-accent, currentColor);
+}
+
+.termEntry {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--dsh-space-2, 8px);
+  align-items: baseline;
+}
+
+.termName {
+  font-weight: 500;
+  font-size: 0.82rem;
+  color: var(--dsh-text-primary, inherit);
+}
+
+.downloadButton {
+  justify-self: start;
+  border: 1px solid var(--dsh-border-subtle, rgba(0, 0, 0, 0.12));
+  background: var(--dsh-surface-raised, transparent);
+  color: var(--dsh-text-primary, inherit);
+  border-radius: var(--dsh-radius-sm, 6px);
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 520px) {
+  .termEntry {
+    grid-template-columns: 1fr;
+  }
+}
+.sampleFiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--dsh-space-2, 8px);
+}
+
+.sampleFiles li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dsh-space-2, 8px);
+}
+
+.samplePath {
+  font-family: var(--dsh-font-mono, monospace);
+  font-size: 0.78rem;
+  color: var(--dsh-text-primary, inherit);
+}

@@ -1,0 +1,3883 @@
+{
+ "fetchedAt": "2026-11-30T01:31:37.275Z",
+ "source": "feishu-bitable",
+ "app": "I6XzbLsdOasEoMs6Ev5cKUIjnQc",
+ "table": "tblz6NxDhEQiaCCZ",
+ "rowCount": 237,
+ "rows": [
+  {
+   "recordId": "reczz28TEZHUa4UV",
+   "templateId": null,
+   "fileName": "10+eQTL+scQTL+单细胞方案-0901活动.docx",
+   "posterName": "10+eQTL+scQTL+单细胞方案-0901活动",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+eQTL+scQTL+单细胞方案-0901活动",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXgmH",
+   "templateId": null,
+   "fileName": "20250711-2+网络毒理学.docx",
+   "posterName": "20250711-2+网络毒理学",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "20250711-2+网络毒理学",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaco8",
+   "templateId": null,
+   "fileName": "20250711-4+-肿瘤-网络毒理学.docx",
+   "posterName": "20250711-4+-肿瘤-网络毒理学",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "20250711-4+-肿瘤-网络毒理学",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZ5de",
+   "templateId": null,
+   "fileName": "20250711-4+-非肿瘤-网络毒理学.docx",
+   "posterName": "20250711-4+-非肿瘤-网络毒理学",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "20250711-4+-非肿瘤-网络毒理学",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZRrh",
+   "templateId": null,
+   "fileName": "20250910-生煎包-未分化甲状腺癌10+AI 药物设计方案.docx",
+   "posterName": "20250910-生煎包-未分化甲状腺癌10+AI 药物设计方案",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "20250910-生煎包-未分化甲状腺癌10+AI 药物设计方案",
+   "customer": "生煎包"
+  },
+  {
+   "recordId": "reczz28TEZHUYRh7",
+   "templateId": null,
+   "fileName": "20250912-Shine-骨关节炎的10+孟德尔多组学方案-0901活动.docx",
+   "posterName": "多组学MR",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "多组学MR",
+   "customer": "Shine"
+  },
+  {
+   "recordId": "reczz28TEZHUZigL",
+   "templateId": null,
+   "fileName": "20250912-何祥宇-骨关节炎+WGCNA+百种机器学习+GWAS 6+方案-0901活动.docx",
+   "posterName": "20250912-何祥宇-骨关节炎+WGCNA+百种机器学习+GWAS 6+方案-0901活动",
+   "categories": [],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "20250912-何祥宇-骨关节炎+WGCNA+百种机器学习+GWAS 6+方案-0901活动",
+   "customer": "何祥宇"
+  },
+  {
+   "recordId": "reczz28TEZHUXfvu",
+   "templateId": null,
+   "fileName": "6+肿瘤网药网毒.docx",
+   "posterName": "6+肿瘤网药网毒",
+   "categories": [
+    "网络药理学",
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+肿瘤网药网毒",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUazNK",
+   "templateId": null,
+   "fileName": "6+肿瘤转录组+单细胞+药物预测+分子对接-0901直播间套路.docx",
+   "posterName": "6+肿瘤转录组+单细胞+药物预测+分子对接-0901直播间套路",
+   "categories": [
+    "单细胞",
+    "转录组"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+肿瘤转录组+单细胞+药物预测+分子对接-0901直播间套路",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUb4YE",
+   "templateId": null,
+   "fileName": "6+非肿瘤网药网毒.docx",
+   "posterName": "6+非肿瘤网药网毒",
+   "categories": [
+    "网络药理学",
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+非肿瘤网药网毒",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYjq7",
+   "templateId": null,
+   "fileName": "8+ 转录组MR.docx",
+   "posterName": "8+ 转录组MR",
+   "categories": [
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "8+ 转录组MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYxEP",
+   "templateId": null,
+   "fileName": "非肿瘤+WGCNA+百种机器学习+GWAS 6+方案.docx",
+   "posterName": "非肿瘤+WGCNA+百种机器学习+GWAS 6+方案",
+   "categories": [],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤+WGCNA+百种机器学习+GWAS 6+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUY9G8",
+   "templateId": null,
+   "fileName": "非肿瘤4+方案24.11.6.docx",
+   "posterName": "常规非肿瘤4+方案24.11.6",
+   "categories": [],
+   "activityTags": [
+    "0901"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "常规非肿瘤4+方案24.11.6",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYyNV",
+   "templateId": null,
+   "fileName": "20250417-Janice -脓毒症心肌病 蛋白组代谢组 5+方案.docx",
+   "posterName": "20250417-Janice -脓毒症心肌病 蛋白组代谢组 5+方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "20250417-Janice -脓毒症心肌病 蛋白组代谢组 5+方案",
+   "customer": "Janice"
+  },
+  {
+   "recordId": "reczz28TEZHUXbYb",
+   "templateId": null,
+   "fileName": "20250506缺血性卒中-MR 5+毒理学方案.docx",
+   "posterName": "MR+毒理学 5+方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MR+毒理学 5+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUbCDX",
+   "templateId": null,
+   "fileName": "双疾病单药毒 两个药4+方案阿尔法狗.docx",
+   "posterName": "双疾病单药毒 两个药 alphafold 4+方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "双疾病单药毒 两个药 alphafold 4+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXfTN",
+   "templateId": null,
+   "fileName": "20251024-Lcccccc-AD+PD+双疾病+MR+毒理学-5+方案.docx",
+   "posterName": "双疾病+MR+毒理学-5+方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "双疾病+MR+毒理学-5+方案",
+   "customer": "Lcccccc"
+  },
+  {
+   "recordId": "reczz28TEZHUZ1L0",
+   "templateId": null,
+   "fileName": "618-3.8w（活动价2.8w）-FAERS数据库挖掘-多种药物疗法比较.docx",
+   "posterName": "FAERS多药物比较",
+   "categories": [
+    "FAERS数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "FAERS多药物比较",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZa7P",
+   "templateId": null,
+   "fileName": "618-3.8w（活动价2.8w）-MIMIC数据库挖掘-回顾性关联研究-二级人群分层.docx",
+   "posterName": "单队列回顾性关联研究",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "单队列回顾性关联研究",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUbBQH",
+   "templateId": null,
+   "fileName": "618-3.8w（活动价2.8w）-肿瘤-网络毒理学+机器学习+分子对接+基础分子动力学模拟方案.docx",
+   "posterName": "618-3.8w（活动价2.8w）-肿瘤-网络毒理学+机器学习+分子对接+基础分子动力学模拟方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "618-3.8w（活动价2.8w）-肿瘤-网络毒理学+机器学习+分子对接+基础分子动力学模拟方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUbV9C",
+   "templateId": null,
+   "fileName": "618-3.8w（活动价2.8w）-非肿瘤-网络毒理学+机器学习+分子对接+基础分子动力学模拟方案.docx",
+   "posterName": "618-3.8w（活动价2.8w）-非肿瘤-网络毒理学+机器学习+分子对接+基础分子动力学模拟方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "618-3.8w（活动价2.8w）-非肿瘤-网络毒理学+机器学习+分子对接+基础分子动力学模拟方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXyRM",
+   "templateId": null,
+   "fileName": "(618活动5.8w)6.8w-套路1.docx",
+   "posterName": "(618活动5.8w)6.8w-套路1",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "(618活动5.8w)6.8w-套路1",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaZFP",
+   "templateId": null,
+   "fileName": "(618活动5.8w)6.8W-套路2.docx",
+   "posterName": "(618活动5.8w)6.8W-套路2",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "(618活动5.8w)6.8W-套路2",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaIy0",
+   "templateId": null,
+   "fileName": "(618活动5.8w)6.8W-套路3-MR+GBD+文献计量学.docx",
+   "posterName": "GBD+文献计量学+MR",
+   "categories": [
+    "孟德尔随机化",
+    "文献计量学",
+    "GBD"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "GBD+文献计量学+MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUbFVP",
+   "templateId": null,
+   "fileName": "(618活动5.8w)6.8W-套路4-泛癌单细胞+百余种机器学习组合+免疫微环境+药物预测-1.docx",
+   "posterName": "(618活动5.8w)6.8W-套路4-泛癌单细胞+百余种机器学习组合+免疫微环境+药物预测-1",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "(618活动5.8w)6.8W-套路4-泛癌单细胞+百余种机器学习组合+免疫微环境+药物预测-1",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXxLk",
+   "templateId": null,
+   "fileName": "（618活动8.8w）9.8w-套路3-模型类shiny搭建.docx",
+   "posterName": "（618活动8.8w）9.8w-套路3-模型类shiny搭建",
+   "categories": [
+    "Shiny"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "（618活动8.8w）9.8w-套路3-模型类shiny搭建",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYVJn",
+   "templateId": null,
+   "fileName": "8+CellOracle细胞命运推断方案.docx",
+   "posterName": "8+CellOracle细胞命运推断方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "8+CellOracle细胞命运推断方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXVmF",
+   "templateId": null,
+   "fileName": "20251114-manbaolulu-阿尔兹海默症10+AI虚拟药物筛选.docx",
+   "posterName": "AI虚拟筛选",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "AI虚拟筛选",
+   "customer": "manbaolulu"
+  },
+  {
+   "recordId": "reczz28TEZHUZMIw",
+   "templateId": null,
+   "fileName": "（618活动8.8w）9.8w-套路1-AI+虚拟筛选（限额5名）.docx",
+   "posterName": "AI虚拟筛选",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "AI虚拟筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaBI0",
+   "templateId": null,
+   "fileName": "20250415-套路3-FAERS数据库+MR-IF=9.7-v2.docx",
+   "posterName": "FAERS数据库+MR 3+方案",
+   "categories": [
+    "孟德尔随机化",
+    "FAERS数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "FAERS数据库+MR 3+方案",
+   "customer": "套路3"
+  },
+  {
+   "recordId": "reczz28TEZHUXdXM",
+   "templateId": null,
+   "fileName": "6+FAERS多分类信号.docx",
+   "posterName": "FAERS多分类信号 6+方案",
+   "categories": [
+    "FAERS数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "FAERS多分类信号 6+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYkXk",
+   "templateId": null,
+   "fileName": "套路2-FAERS数据库8+套路  6.8w - 直播间宣发.docx",
+   "posterName": "套路2-FAERS数据库8+套路  6.8w - 直播间宣发",
+   "categories": [
+    "FAERS数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "套路2-FAERS数据库8+套路  6.8w - 直播间宣发",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXeqH",
+   "templateId": null,
+   "fileName": "10+关联机器学习的模版-二分类结局.docx",
+   "posterName": "10+关联机器学习的模版-二分类结局",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+关联机器学习的模版-二分类结局",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYHAd",
+   "templateId": null,
+   "fileName": "10+关联机器学习的模版-生存时间.docx",
+   "posterName": "10+关联机器学习的模版-生存时间",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+关联机器学习的模版-生存时间",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUb8Mk",
+   "templateId": null,
+   "fileName": "6-7+关联机器学习的分析模版.docx",
+   "posterName": "6-7+关联机器学习的分析模版",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6-7+关联机器学习的分析模版",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZqPD",
+   "templateId": null,
+   "fileName": "9+关联机器学习的模版-二分类结局.docx",
+   "posterName": "9+关联机器学习的模版-二分类结局",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "9+关联机器学习的模版-二分类结局",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUa46z",
+   "templateId": null,
+   "fileName": "9+关联机器学习的模版-生存时间.docx",
+   "posterName": "9+关联机器学习的模版-生存时间",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "9+关联机器学习的模版-生存时间",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaTU2",
+   "templateId": null,
+   "fileName": "3+MIMIC回顾性研究.docx",
+   "posterName": "MIMIC回顾性研究 3+方案",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MIMIC回顾性研究 3+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZ8fO",
+   "templateId": null,
+   "fileName": "4+MIMIC回顾性研究.docx",
+   "posterName": "MIMIC回顾性研究 4+方案",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MIMIC回顾性研究 4+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYmdT",
+   "templateId": null,
+   "fileName": "5+MIMIC回顾性研究.docx",
+   "posterName": "MIMIC回顾性研究 5+方案",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MIMIC回顾性研究 5+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZAqt",
+   "templateId": null,
+   "fileName": "6+MIMIC回顾性研究.docx",
+   "posterName": "MIMIC回顾性研究 6+方案",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MIMIC回顾性研究 6+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYj42",
+   "templateId": null,
+   "fileName": "10+多队列&多中心研究.docx",
+   "posterName": "多队列&多中心研究 10+方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "多队列&多中心研究 10+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUbZB9",
+   "templateId": null,
+   "fileName": "6+多队列&多中心研究.docx",
+   "posterName": "多队列&多中心研究 6+方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "多队列&多中心研究 6+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXYMa",
+   "templateId": null,
+   "fileName": "7+多队列&多中心研究.docx",
+   "posterName": "多队列&多中心研究 7+方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "多队列&多中心研究 7+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUb85l",
+   "templateId": null,
+   "fileName": "8+多队列&多中心研究.docx",
+   "posterName": "多队列&多中心研究 8+方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "多队列&多中心研究 8+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZ32Y",
+   "templateId": null,
+   "fileName": "9+多队列&多中心研究.docx",
+   "posterName": "多队列&多中心研究 9+方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "多队列&多中心研究 9+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXbre",
+   "templateId": null,
+   "fileName": "20231214-琴瑟在御-炎症性肠病2+MR方案.docx",
+   "posterName": "MR 2+方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MR 2+方案",
+   "customer": "琴瑟在御"
+  },
+  {
+   "recordId": "reczz28TEZHUazNG",
+   "templateId": null,
+   "fileName": "20240426-@羊-主动脉夹层3+MR方案(1).docx",
+   "posterName": "MR 3+方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MR 3+方案",
+   "customer": "@羊"
+  },
+  {
+   "recordId": "reczz28TEZHUXTiz",
+   "templateId": null,
+   "fileName": "20231214-琴瑟在御-炎症性肠病4+MR方案.docx",
+   "posterName": "MR 4+方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MR 4+方案",
+   "customer": "琴瑟在御"
+  },
+  {
+   "recordId": "reczz28TEZHUa5jQ",
+   "templateId": null,
+   "fileName": "20231214-琴瑟在御-炎症性肠病5+MR方案.docx",
+   "posterName": "MR 5+方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MR 5+方案",
+   "customer": "琴瑟在御"
+  },
+  {
+   "recordId": "reczz28TEZHUYgke",
+   "templateId": null,
+   "fileName": "20231214-琴瑟在御-炎症性肠病6+MR方案.docx",
+   "posterName": "MR 6+方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MR 6+方案",
+   "customer": "琴瑟在御"
+  },
+  {
+   "recordId": "reczz28TEZHUZMYJ",
+   "templateId": null,
+   "fileName": "20231214-琴瑟在御-炎症性肠病7+MR方案.docx",
+   "posterName": "MR 7+方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "MR 7+方案",
+   "customer": "琴瑟在御"
+  },
+  {
+   "recordId": "reczz28TEZHUYEFm",
+   "templateId": null,
+   "fileName": "NHANES+机器学习 4+方案.docx",
+   "posterName": "NHANES+多种机器学习 4+方案",
+   "categories": [
+    "NHANES数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "NHANES+多种机器学习 4+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUY8kk",
+   "templateId": null,
+   "fileName": "中介孟德尔&虚拟筛选6+方案.docx",
+   "posterName": "中介孟德尔+虚拟筛选 6+方案",
+   "categories": [
+    "孟德尔随机化",
+    "AI"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "中介孟德尔+虚拟筛选 6+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUacnO",
+   "templateId": null,
+   "fileName": "中国人横断面3-5+方案.docx",
+   "posterName": "横截面队列研究",
+   "categories": [
+    "中国人数据库"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "横截面队列研究",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZMso",
+   "templateId": null,
+   "fileName": "肿瘤 5+单基因方案-1.docx",
+   "posterName": "肿瘤单基因 5+方案",
+   "categories": [
+    "转录组"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "肿瘤单基因 5+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUb91k",
+   "templateId": null,
+   "fileName": "肿瘤2+单基因方案.docx",
+   "posterName": "肿瘤单基因 2+方案",
+   "categories": [
+    "转录组"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "肿瘤单基因 2+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUbVHn",
+   "templateId": null,
+   "fileName": "肿瘤3+单基因方案.docx",
+   "posterName": "肿瘤单基因 3+方案",
+   "categories": [
+    "转录组"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "肿瘤单基因 3+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXgRT",
+   "templateId": null,
+   "fileName": "非肿瘤 3+单基因.docx",
+   "posterName": "非肿瘤单基因 3+方案",
+   "categories": [
+    "转录组"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤单基因 3+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZVDu",
+   "templateId": null,
+   "fileName": "非肿瘤2+单基因方案.docx",
+   "posterName": "非肿瘤单基因 2+方案",
+   "categories": [
+    "转录组"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤单基因 2+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUbCBg",
+   "templateId": null,
+   "fileName": "非肿瘤5+单基因方案.docx",
+   "posterName": "非肿瘤单基因 5+方案",
+   "categories": [
+    "转录组"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤单基因 5+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXeg2",
+   "templateId": null,
+   "fileName": "10+机器学习单细胞肿瘤项目24.11.26(1).docx",
+   "posterName": "机器学习单细胞肿瘤 10+方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "机器学习单细胞肿瘤 10+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZKHj",
+   "templateId": null,
+   "fileName": "2024.09.05-乳腺癌6+单细胞空转.docx",
+   "posterName": "单细胞空转 6+方案",
+   "categories": [
+    "单细胞",
+    "空转"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "单细胞空转 6+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUY7sN",
+   "templateId": null,
+   "fileName": "2024.09.05-乳腺癌7+单细胞空转.docx",
+   "posterName": "单细胞空转 7+方案",
+   "categories": [
+    "单细胞",
+    "空转"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "单细胞空转 7+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaFYW",
+   "templateId": null,
+   "fileName": "肿瘤6+单细胞（1个细胞簇分析）.docx",
+   "posterName": "肿瘤单细胞 6+方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "肿瘤单细胞 6+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaEde",
+   "templateId": null,
+   "fileName": "肿瘤7+单细胞（2个细胞簇分析）.docx",
+   "posterName": "肿瘤单细胞 7+方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "肿瘤单细胞 7+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaF9N",
+   "templateId": null,
+   "fileName": "肿瘤8+单细胞（3个细胞簇分析）.docx",
+   "posterName": "肿瘤单细胞 8+方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "肿瘤单细胞 8+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZSjo",
+   "templateId": null,
+   "fileName": "10+CellOracle细胞命运推断方案.docx",
+   "posterName": "CellOracle细胞命运推断 10+方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "CellOracle细胞命运推断 10+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZMXp",
+   "templateId": null,
+   "fileName": "非肿瘤6+单细胞（1个细胞簇分析）.docx",
+   "posterName": "非肿瘤单细胞 6+方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤单细胞 6+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUayu3",
+   "templateId": null,
+   "fileName": "非肿瘤7+单细胞方案（2个细胞簇分析）.docx",
+   "posterName": "非肿瘤单细胞 7+方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤单细胞 7+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYZVx",
+   "templateId": null,
+   "fileName": "非肿瘤8+单细胞方案（3个细胞簇分析）.docx",
+   "posterName": "非肿瘤单细胞 8+方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤单细胞 8+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUau88",
+   "templateId": null,
+   "fileName": "（活动价6.8w）非肿瘤-单细胞-机器学习7+.docx",
+   "posterName": "非肿瘤单细胞机器学习 7+方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤单细胞机器学习 7+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZju8",
+   "templateId": null,
+   "fileName": "20241018-雷百瑞-三阴性乳腺癌6+单细胞空转.docx",
+   "posterName": "单细胞空转 6+方案",
+   "categories": [
+    "单细胞",
+    "空转"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "单细胞空转 6+方案",
+   "customer": "雷百瑞"
+  },
+  {
+   "recordId": "reczz28TEZHUZu3O",
+   "templateId": null,
+   "fileName": "20250716-木子·DAN-心力衰竭（双表型）7+单细胞空转.docx",
+   "posterName": "单细胞空转 7+方案",
+   "categories": [
+    "单细胞",
+    "空转"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "单细胞空转 7+方案",
+   "customer": "木子·DAN"
+  },
+  {
+   "recordId": "reczz28TEZHUbOjB",
+   "templateId": null,
+   "fileName": "肿瘤10+机器学习单细胞空转项目.docx",
+   "posterName": "肿瘤机器学习单细胞空转 10+方案",
+   "categories": [
+    "单细胞",
+    "空转"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "肿瘤机器学习单细胞空转 10+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaPfn",
+   "templateId": null,
+   "fileName": "非肿瘤 5+单细胞空转.docx",
+   "posterName": "非肿瘤单细胞空转 5+方案",
+   "categories": [
+    "单细胞",
+    "空转"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤单细胞空转 5+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaeEF",
+   "templateId": null,
+   "fileName": "10+ 孟德尔+虚拟药物筛选.docx",
+   "posterName": "孟德尔+虚拟药物筛选 10+方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "孟德尔+虚拟药物筛选 10+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaQor",
+   "templateId": null,
+   "fileName": "10+AI 药物组合设计.docx",
+   "posterName": "AI 药物组合设计 10+方案",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "AI 药物组合设计 10+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYjOV",
+   "templateId": null,
+   "fileName": "202507-4+网药方案.docx",
+   "posterName": "网药 4+方案",
+   "categories": [
+    "网络药理学"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "网药 4+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYCZ3",
+   "templateId": null,
+   "fileName": "20251027-源代码-动脉粥样硬化 10+五库联合.docx",
+   "posterName": "五库联合 10+方案",
+   "categories": [],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "五库联合 10+方案",
+   "customer": "源代码"
+  },
+  {
+   "recordId": "reczz28TEZHUa5KD",
+   "templateId": null,
+   "fileName": "20251028-let it be-炎症性肠病孟德尔单细胞6+.docx",
+   "posterName": "孟德尔单细胞 6+方案",
+   "categories": [
+    "单细胞",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "孟德尔单细胞 6+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUarSC",
+   "templateId": null,
+   "fileName": "4+-肿瘤-网毒+机器学习+分子对接+基础分子动力学模拟-0901活动.docx",
+   "posterName": "肿瘤-网毒+机器学习+分子对接+基础分子动力学模拟 4+方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "肿瘤-网毒+机器学习+分子对接+基础分子动力学模拟 4+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYkjL",
+   "templateId": null,
+   "fileName": "4+-非肿瘤-网毒+机器学习+分子对接+基础分子动力学模拟-0901活动.docx",
+   "posterName": "非肿瘤-网毒+机器学习+分子对接+基础分子动力学模拟 4+-",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "非肿瘤-网毒+机器学习+分子对接+基础分子动力学模拟 4+-",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUbJeA",
+   "templateId": null,
+   "fileName": "4+FAERS-多药物的安全性和时间序列比较.docx",
+   "posterName": "4+FAERS多药物比较方案",
+   "categories": [
+    "FAERS数据库"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+FAERS多药物比较方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYuSe",
+   "templateId": null,
+   "fileName": "4+MIMIC回顾性研究.docx",
+   "posterName": "4+MIMIC回顾性研究方案",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+MIMIC回顾性研究方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUXgyC",
+   "templateId": null,
+   "fileName": "4+单细胞信号传递机制研究-双十一活动套路-方案说明.docx",
+   "posterName": "4+单细胞信号传递机制研究方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+单细胞信号传递机制研究方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZfMP",
+   "templateId": null,
+   "fileName": "4+转录组单细胞.docx",
+   "posterName": "4+转录组单细胞方案",
+   "categories": [
+    "单细胞",
+    "转录组"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+转录组单细胞方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaGGd",
+   "templateId": null,
+   "fileName": "6+ 转录组MR.docx",
+   "posterName": "6+ 转录组MR方案",
+   "categories": [
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "6+ 转录组MR方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUbYw3",
+   "templateId": null,
+   "fileName": "6+MR+多变量+中介.docx",
+   "posterName": "6+MR+多变量+中介方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+MR+多变量+中介方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUahTq",
+   "templateId": null,
+   "fileName": "6+单细胞+孟德尔 双十一活动套路.docx",
+   "posterName": "6+单细胞+孟德尔方案",
+   "categories": [
+    "单细胞",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+单细胞+孟德尔方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUa7aF",
+   "templateId": null,
+   "fileName": "6+肿瘤转录组+单细胞+药物预测+分子对接-0901直播间套路.docx",
+   "posterName": "6+肿瘤转录组+单细胞+药物预测+分子对接方案",
+   "categories": [
+    "单细胞",
+    "转录组"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+肿瘤转录组+单细胞+药物预测+分子对接方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUYyTf",
+   "templateId": null,
+   "fileName": "8+非肿瘤-AI虚拟筛选+AI驱动全面毒性评估+网络毒理学-双十一活动套路.docx",
+   "posterName": "8+非肿瘤-AI虚拟筛选+AI驱动全面毒性评估+网络毒理学-双十一活动套路",
+   "categories": [
+    "网络毒理学",
+    "AI"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "8+非肿瘤-AI虚拟筛选+AI驱动全面毒性评估+网络毒理学-双十一活动套路",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZcmv",
+   "templateId": null,
+   "fileName": "NHANES+机器学习 4+方案.docx",
+   "posterName": "4+NHANES+多种机器学习方案",
+   "categories": [
+    "NHANES数据库"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+NHANES+多种机器学习方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZgHf",
+   "templateId": null,
+   "fileName": "单细胞空转虚拟敲减肺腺癌 8+-双十一.docx",
+   "posterName": "8+肿瘤单细胞空转虚拟敲减方案",
+   "categories": [
+    "单细胞",
+    "空转"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "8+肿瘤单细胞空转虚拟敲减方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUaQxa",
+   "templateId": null,
+   "fileName": "炎症性肠病4+MR+多变量方案.docx",
+   "posterName": "4+MR+多变量方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+MR+多变量方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUY2fq",
+   "templateId": null,
+   "fileName": "肿瘤-转录单细胞+虚拟敲减的4+方案-双十一活动.docx",
+   "posterName": "4+肿瘤-转录单细胞+虚拟敲减方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+肿瘤-转录单细胞+虚拟敲减方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZHUZJSR",
+   "templateId": null,
+   "fileName": "非肿瘤4+单细胞虚拟敲减-双十一活动.docx",
+   "posterName": "4+非肿瘤-转录单细胞-虚拟敲减方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "双十一"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+非肿瘤-转录单细胞-虚拟敲减方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJlCv",
+   "templateId": null,
+   "fileName": "20241025 - 双疾病5+方案.docx",
+   "posterName": "20241025 - 双疾病5+方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "20241025 - 双疾病5+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjH3HG",
+   "templateId": null,
+   "fileName": "2024 - 双疾病2+方案.docx",
+   "posterName": "2+双疾病方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "2+双疾病方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJP0O",
+   "templateId": null,
+   "fileName": "2024 - 双疾病4+方案.docx",
+   "posterName": "4+双疾病方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+双疾病方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjK1rP",
+   "templateId": null,
+   "fileName": "20241017 -双疾病3+方案.docx",
+   "posterName": "3+双疾病方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "3+双疾病方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIJuR",
+   "templateId": null,
+   "fileName": "20241025- 双疾病6+方案.docx",
+   "posterName": "6+双疾病方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+双疾病方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIkrc",
+   "templateId": null,
+   "fileName": "20250709-人鱼-脑卒中和肌少症（双疾病）5+方案.docx",
+   "posterName": "5+双疾病方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "5+双疾病方案",
+   "customer": "人鱼"
+  },
+  {
+   "recordId": "reczz28TEZJjK5IN",
+   "templateId": null,
+   "fileName": "10+AI 药物组合设计.docx",
+   "posterName": "10+AI 药物组合设计方案",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+AI 药物组合设计方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIsHl",
+   "templateId": null,
+   "fileName": "10+eQTL+scQTL+单细胞方案-五库联合.docx",
+   "posterName": "10+eQTL+scQTL+单细胞方案-五库联合方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+eQTL+scQTL+单细胞方案-五库联合方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIzFN",
+   "templateId": null,
+   "fileName": "10+模型类shiny搭建.docx",
+   "posterName": "10+模型类shiny搭建方案",
+   "categories": [
+    "Shiny"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+模型类shiny搭建方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKv93",
+   "templateId": null,
+   "fileName": "4+FAERS-多药物的安全性和时间序列比较.docx",
+   "posterName": "4+FAERS多药物比较方案",
+   "categories": [
+    "FAERS数据库"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+FAERS多药物比较方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKgYM",
+   "templateId": null,
+   "fileName": "4+单细胞信号传递机制方案.docx",
+   "posterName": "4+单细胞信号传递机制方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+单细胞信号传递机制方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJeG2",
+   "templateId": null,
+   "fileName": "4+转录组单细胞.docx",
+   "posterName": "4+转录组单细胞方案",
+   "categories": [
+    "单细胞",
+    "转录组"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+转录组单细胞方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHJDq",
+   "templateId": null,
+   "fileName": "6+MIMIC死亡率.docx",
+   "posterName": "4+MIMIC死亡率队列研究方案",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+MIMIC死亡率队列研究方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHXaA",
+   "templateId": null,
+   "fileName": "6+MR+多变量+中介.docx",
+   "posterName": "6+MR+多变量+中介方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+MR+多变量+中介方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjH6Ba",
+   "templateId": null,
+   "fileName": "6+中国人数据库单队列-纵向连续变量.docx",
+   "posterName": "6+纵向连续变量研究方案",
+   "categories": [
+    "中国人数据库"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+纵向连续变量研究方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKhqf",
+   "templateId": null,
+   "fileName": "6+单细胞+孟德尔+双疾病.docx",
+   "posterName": "6+单细胞+孟德尔+双疾病方案",
+   "categories": [
+    "单细胞",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+单细胞+孟德尔+双疾病方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHGX9",
+   "templateId": null,
+   "fileName": "6+多结局或多暴露的表型eQTL研究.docx",
+   "posterName": "6+多结局或多暴露的表型eQTL研究方案",
+   "categories": [],
+   "activityTags": [
+    "国庆套路"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+多结局或多暴露的表型eQTL研究方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIRjD",
+   "templateId": null,
+   "fileName": "3+文献计量学.docx",
+   "posterName": "3+文献计量学方案",
+   "categories": [
+    "文献计量学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "3+文献计量学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJgWU",
+   "templateId": null,
+   "fileName": "5+文献计量学.docx",
+   "posterName": "5+文献计量学方案",
+   "categories": [
+    "文献计量学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "5+文献计量学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjI5Qc",
+   "templateId": null,
+   "fileName": "文献计量学-方案设计 4+.docx",
+   "posterName": "4+文献计量学方案",
+   "categories": [
+    "文献计量学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+文献计量学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHqHR",
+   "templateId": null,
+   "fileName": "20250411-套路1第2篇6.8+毒理学AlphaFold蛋白结构预测方案.docx",
+   "posterName": "7+毒理学AlphaFold蛋白结构预测方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "7+毒理学AlphaFold蛋白结构预测方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIMg3",
+   "templateId": null,
+   "fileName": "10+泛癌（聚焦胶质瘤）单细胞免疫治疗多组学方案.docx",
+   "posterName": "10+泛癌单细胞免疫治疗多组学方案",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+泛癌单细胞免疫治疗多组学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIXFI",
+   "templateId": null,
+   "fileName": "单一癌种&单基因泛癌5+方案.docx",
+   "posterName": "单一癌种&单基因泛癌5+方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "单一癌种&单基因泛癌5+方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJdgl",
+   "templateId": null,
+   "fileName": "泛癌单基因2+方案.docx",
+   "posterName": "2+泛癌单基因方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "2+泛癌单基因方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKuFL",
+   "templateId": null,
+   "fileName": "泛癌单基因3+方案.docx",
+   "posterName": "3+泛癌单基因方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "3+泛癌单基因方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHZCX",
+   "templateId": null,
+   "fileName": "泛癌单基因5+方案.docx",
+   "posterName": "5+泛癌单基因方案",
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "5+泛癌单基因方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJVhx",
+   "templateId": null,
+   "fileName": "20250711-2+网络毒理学.docx",
+   "posterName": "2+网络毒理学方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "2+网络毒理学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHmPl",
+   "templateId": null,
+   "fileName": "20250711-3+网络毒理学.docx",
+   "posterName": "3+网络毒理学方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "3+网络毒理学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjH5wx",
+   "templateId": null,
+   "fileName": "20250711-4+-肿瘤-网络毒理学.docx",
+   "posterName": "4+肿瘤网络毒理学方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+肿瘤网络毒理学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKixV",
+   "templateId": null,
+   "fileName": "20250711-4+-非肿瘤-网络毒理学.docx",
+   "posterName": "4+非肿瘤网络毒理学方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+非肿瘤网络毒理学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIPxL",
+   "templateId": null,
+   "fileName": "20250711-5+-肿瘤-网络毒理学.docx",
+   "posterName": "5+肿瘤网络毒理学方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "5+肿瘤网络毒理学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHjAV",
+   "templateId": null,
+   "fileName": "20250711-5+非肿瘤-网络毒理学.docx",
+   "posterName": "5+非肿瘤网络毒理学方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "5+非肿瘤网络毒理学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJ0uR",
+   "templateId": null,
+   "fileName": "20250711-6+-肿瘤-网络毒理学.docx",
+   "posterName": "6+肿瘤网络毒理学方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+肿瘤网络毒理学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJmYV",
+   "templateId": null,
+   "fileName": "20250711-6+非肿瘤-网络毒理学.docx",
+   "posterName": "6+非肿瘤网络毒理学方案",
+   "categories": [
+    "网络毒理学"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+非肿瘤网络毒理学方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJIO7",
+   "templateId": null,
+   "fileName": "20250711-王阳-自身免疫性肝炎5+MR药靶.docx",
+   "posterName": "5+MR药靶方案",
+   "categories": [
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "5+MR药靶方案",
+   "customer": "王阳"
+  },
+  {
+   "recordId": "reczz28TEZJjIkvY",
+   "templateId": null,
+   "fileName": "10+MR转录组单细胞.docx",
+   "posterName": "10+MR转录组单细胞",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+MR转录组单细胞",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJDxU",
+   "templateId": null,
+   "fileName": "10+MR转录组方案（无单细胞-中介版）.docx",
+   "posterName": "10+MR转录组方案（无单细胞-中介版）",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+MR转录组方案（无单细胞-中介版）",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKD82",
+   "templateId": null,
+   "fileName": "10+转录组单细胞MR-复杂版.docx",
+   "posterName": "10+转录组单细胞MR-复杂版",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+转录组单细胞MR-复杂版",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJIKV",
+   "templateId": null,
+   "fileName": "10+ 转录组单细胞MR.docx",
+   "posterName": "10+ 转录组单细胞MR",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+ 转录组单细胞MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIFW6",
+   "templateId": null,
+   "fileName": "6+ 转录组MR.docx",
+   "posterName": "6+ 转录组MR",
+   "categories": [
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "6+ 转录组MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHNbg",
+   "templateId": null,
+   "fileName": "7+ 转录组MR.docx",
+   "posterName": "7+ 转录组MR",
+   "categories": [
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "7+ 转录组MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJtE7",
+   "templateId": null,
+   "fileName": "8+ 转录组MR.docx",
+   "posterName": "8+ 转录组MR",
+   "categories": [
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "8+ 转录组MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKA2v",
+   "templateId": null,
+   "fileName": "8+ 转录组单细胞MR.docx",
+   "posterName": "8+ 转录组单细胞MR",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "8+ 转录组单细胞MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJCkZ",
+   "templateId": null,
+   "fileName": "9+转录组单细胞MR.docx",
+   "posterName": "9+转录组单细胞MR",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "9+转录组单细胞MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJpS4",
+   "templateId": null,
+   "fileName": "（MR在前）10+ 转录组单细胞MR.docx",
+   "posterName": "（MR在前）10+ 转录组单细胞MR",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "（MR在前）10+ 转录组单细胞MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjL4DG",
+   "templateId": null,
+   "fileName": "（转录在前）10+ 转录组单细胞MR.docx",
+   "posterName": "（转录在前）10+ 转录组单细胞MR",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "孟德尔随机化"
+   ],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "（转录在前）10+ 转录组单细胞MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJyu2",
+   "templateId": null,
+   "fileName": "4+网络毒理学+AI毒性评估+分子对接+分子动力学模拟.docx",
+   "posterName": "4+网络毒理学+AI毒性评估+分子对接+分子动力学模拟",
+   "categories": [
+    "网络毒理学",
+    "AI"
+   ],
+   "activityTags": [
+    "122直播套路"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "4+网络毒理学+AI毒性评估+分子对接+分子动力学模拟",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJZwI",
+   "templateId": null,
+   "fileName": "4+网络药理学+AI毒性评估+分子对接+分子动力学模拟.docx",
+   "posterName": "4+网络药理学+AI毒性评估+分子对接+分子动力学模拟",
+   "categories": [
+    "网络药理学",
+    "AI"
+   ],
+   "activityTags": [
+    "122直播套路"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "4+网络药理学+AI毒性评估+分子对接+分子动力学模拟",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIwot",
+   "templateId": null,
+   "fileName": "4+肿瘤-药代动力学+AI虚拟筛选.docx",
+   "posterName": "4+肿瘤-药代动力学+AI虚拟筛选",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "122直播套路"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "4+肿瘤-药代动力学+AI虚拟筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJyNO",
+   "templateId": null,
+   "fileName": "4+转录组+AI虚拟筛选工具+单细胞多组学-肿瘤.docx",
+   "posterName": "4+转录组+AI虚拟筛选工具+单细胞多组学-肿瘤",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "AI"
+   ],
+   "activityTags": [
+    "122直播套路"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "4+转录组+AI虚拟筛选工具+单细胞多组学-肿瘤",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIVKE",
+   "templateId": null,
+   "fileName": "4+转录组+AI虚拟筛选工具+单细胞多组学.docx",
+   "posterName": "4+转录组+AI虚拟筛选工具+单细胞多组学",
+   "categories": [
+    "单细胞",
+    "转录组",
+    "AI"
+   ],
+   "activityTags": [
+    "122直播套路"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "4+转录组+AI虚拟筛选工具+单细胞多组学",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKmEx",
+   "templateId": null,
+   "fileName": "4+非肿瘤-药代动力学+AI虚拟筛选.docx",
+   "posterName": "4+非肿瘤-药代动力学+AI虚拟筛选",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "122直播套路"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "4+非肿瘤-药代动力学+AI虚拟筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIbep",
+   "templateId": null,
+   "fileName": "5+文本挖掘+生信分析.docx",
+   "posterName": "文本挖掘",
+   "categories": [],
+   "activityTags": [
+    "122直播套路"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "文本挖掘",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIYA4",
+   "templateId": null,
+   "fileName": "6+单细胞+细胞命运推断（nature算法）+空转.docx",
+   "posterName": "6+单细胞+细胞命运推断（nature算法）+空转",
+   "categories": [
+    "单细胞",
+    "空转"
+   ],
+   "activityTags": [
+    "122直播套路"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "6+单细胞+细胞命运推断（nature算法）+空转",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKLMf",
+   "templateId": null,
+   "fileName": "8+多模态孟德尔 +AI 虚拟筛选.docx",
+   "posterName": "8+多模态孟德尔 +AI 虚拟筛选",
+   "categories": [
+    "孟德尔随机化",
+    "AI"
+   ],
+   "activityTags": [
+    "122直播套路"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "8+多模态孟德尔 +AI 虚拟筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKSEl",
+   "templateId": null,
+   "fileName": "4+AIDD重定位（AI驱动药物重定位）[会员日].docx",
+   "posterName": "4+AIDD重定位（AI驱动药物重定位）[会员日]",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "4+AIDD重定位（AI驱动药物重定位）[会员日]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJvxk",
+   "templateId": null,
+   "fileName": "4+非肿瘤药物通路智绘[会员日].docx",
+   "posterName": "4+非肿瘤药物通路智绘[会员日]",
+   "categories": [],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "4+非肿瘤药物通路智绘[会员日]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKr28",
+   "templateId": null,
+   "fileName": "6+MIMIC 心电图机器学习[会员日].docx",
+   "posterName": "6+MIMIC 心电图机器学习[会员日]",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "6+MIMIC 心电图机器学习[会员日]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKhkH",
+   "templateId": null,
+   "fileName": "6+MIMIC临床心电图回顾性研究[会员日].docx",
+   "posterName": "6+MIMIC临床心电图回顾性研究[会员日]",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "6+MIMIC临床心电图回顾性研究[会员日]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKHqz",
+   "templateId": null,
+   "fileName": "6+单细胞因果靶向研究[会员日].docx",
+   "posterName": "单细胞因果靶向研究",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "单细胞因果靶向研究",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHyVM",
+   "templateId": null,
+   "fileName": "6+单细胞虚拟给药方案[会员日].docx",
+   "posterName": "6+单细胞虚拟给药方案[会员日]",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "6+单细胞虚拟给药方案[会员日]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHxwB",
+   "templateId": null,
+   "fileName": "8+单细胞因果靶向研究[会员日].docx",
+   "posterName": "单细胞因果靶向研究",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "单细胞因果靶向研究",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJ7cD",
+   "templateId": null,
+   "fileName": "改-临床随机试验（RCT）分段生存分析[会员日].docx",
+   "posterName": "临床随机试验（RCT）分段生存分析",
+   "categories": [],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "临床随机试验（RCT）分段生存分析",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKFMj",
+   "templateId": null,
+   "fileName": "改-药物通路智绘[会员日].docx",
+   "posterName": "改-药物通路智绘[会员日]",
+   "categories": [],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "改-药物通路智绘[会员日]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjH6q1",
+   "templateId": null,
+   "fileName": "改-高干性多组学图谱[会员日].docx",
+   "posterName": "改-高干性多组学图谱[会员日]",
+   "categories": [],
+   "activityTags": [
+    "会员日-212"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "改-高干性多组学图谱[会员日]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKX0I",
+   "templateId": null,
+   "fileName": "4+单细胞药物活性预测[618].docx",
+   "posterName": "【260602】单细胞+药物活性预测",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "618-2026"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260602】单细胞+药物活性预测",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIqUm",
+   "templateId": null,
+   "fileName": "4+国自然热点表型套路组合[618].docx",
+   "posterName": "【260601】国自然热点表型的花式套路组合",
+   "categories": [],
+   "activityTags": [
+    "618-2026"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260601】国自然热点表型的花式套路组合",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJT5W",
+   "templateId": null,
+   "fileName": "6+M²D 亚型因果介导药靶分析[618].docx",
+   "posterName": "【260605】M²D 亚型因果介导药靶分析",
+   "categories": [],
+   "activityTags": [
+    "618-2026"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260605】M²D 亚型因果介导药靶分析",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKZtU",
+   "templateId": null,
+   "fileName": "6+双病进展介导靶点挖掘[618][自动注释].docx",
+   "posterName": "【260606】双病进展介导靶点挖掘",
+   "categories": [],
+   "activityTags": [
+    "618-2026"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260606】双病进展介导靶点挖掘",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJ7gQ",
+   "templateId": null,
+   "fileName": "6+空间免疫代谢重编程-肿瘤[618].docx",
+   "posterName": "【260603】空间免疫代谢重编程",
+   "categories": [],
+   "activityTags": [
+    "618-2026"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260603】空间免疫代谢重编程",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHZzQ",
+   "templateId": null,
+   "fileName": "6+空间免疫代谢重编程-非肿瘤[618].docx",
+   "posterName": "【260603】空间免疫代谢重编程",
+   "categories": [],
+   "activityTags": [
+    "618-2026"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260603】空间免疫代谢重编程",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJWF8",
+   "templateId": null,
+   "fileName": "6+网络毒理智能AI筛选[618].docx",
+   "posterName": "【260607】网络毒理智能AI筛选",
+   "categories": [
+    "网络毒理学",
+    "AI"
+   ],
+   "activityTags": [
+    "618-2026"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260607】网络毒理智能AI筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHV1H",
+   "templateId": null,
+   "fileName": "6+蛋白靶免因果链分析[618].docx",
+   "posterName": "【260604】蛋白靶免因果链分析",
+   "categories": [],
+   "activityTags": [
+    "618-2026"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260604】蛋白靶免因果链分析",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKWJM",
+   "templateId": null,
+   "fileName": "4+免疫治疗通路神经网络[会员日].docx",
+   "posterName": "【260301】免疫治疗通路神经网络",
+   "categories": [],
+   "activityTags": [
+    "会员日-319"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260301】免疫治疗通路神经网络",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHnbr",
+   "templateId": null,
+   "fileName": "5+毒理学虚拟敲除[会员日][自动注释].docx",
+   "posterName": "【260305】毒理学虚拟敲除",
+   "categories": [],
+   "activityTags": [
+    "会员日-319"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260305】毒理学虚拟敲除",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKOpU",
+   "templateId": null,
+   "fileName": "5+药源病因多组学[会员日].docx",
+   "posterName": "【260303】药源病因多组学",
+   "categories": [],
+   "activityTags": [
+    "会员日-319"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260303】药源病因多组学",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJB9i",
+   "templateId": null,
+   "fileName": "5+跨器官疾病分子串扰研究[会员日][手动注释].docx",
+   "posterName": "【260304】跨器官疾病分子串扰研究",
+   "categories": [],
+   "activityTags": [
+    "会员日-319"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260304】跨器官疾病分子串扰研究",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJrTt",
+   "templateId": null,
+   "fileName": "8+智能药物多模态文本挖掘[会员日].docx",
+   "posterName": "【260306】智能药物多模态文本挖掘",
+   "categories": [],
+   "activityTags": [
+    "会员日-319"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260306】智能药物多模态文本挖掘",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIpUO",
+   "templateId": null,
+   "fileName": "三重AI虚拟筛选[会员日]-最终版 5+（会员价3.8w）自动注释.docx",
+   "posterName": "【260403】三重AI虚拟筛选",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "会员日-423"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260403】三重AI虚拟筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIO7I",
+   "templateId": null,
+   "fileName": "反向中药网络共病多组学[会员日] 5+（会员价3.8w）自动注释.docx",
+   "posterName": "【260405】反向中药网络共病多组学",
+   "categories": [],
+   "activityTags": [
+    "会员日-423"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260405】反向中药网络共病多组学",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKavO",
+   "templateId": null,
+   "fileName": "反向虚拟筛选[会员日] 7+（会员价5.8w）.docx",
+   "posterName": "【260408】反向虚拟筛选",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "会员日-423"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260408】反向虚拟筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJd9J",
+   "templateId": null,
+   "fileName": "改-单细胞风险量化研究[会员日]4+（会员价2.8w）自动注释.docx",
+   "posterName": "【260402】单细胞风险量化研究",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "会员日-423"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260402】单细胞风险量化研究",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKcVA",
+   "templateId": null,
+   "fileName": "改-药食同源虚拟酶解（4+（会员价2.8w））.docx",
+   "posterName": "【260401】药食同源虚拟酶解",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "会员日-423"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260401】药食同源虚拟酶解",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjK37e",
+   "templateId": null,
+   "fileName": "虚拟药敏多组学 5+（会员价3.8w）自动注释.docx",
+   "posterName": "【260404】虚拟药敏多组学",
+   "categories": [],
+   "activityTags": [
+    "会员日-423"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260404】虚拟药敏多组学",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIqAR",
+   "templateId": null,
+   "fileName": "非肿瘤单细胞药敏(1).docx",
+   "posterName": "非肿瘤单细胞药敏(1)",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "会员日-423"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "非肿瘤单细胞药敏(1)",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjIyfF",
+   "templateId": null,
+   "fileName": "4+TransPath-AI（双阶段转录药路智绘）[会员日].docx",
+   "posterName": "【260502】TransPath-AI（双阶段转录药路智绘）",
+   "categories": [
+    "AI"
+   ],
+   "activityTags": [
+    "会员日-521"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260502】TransPath-AI（双阶段转录药路智绘）",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjJmsw",
+   "templateId": null,
+   "fileName": "4+单细胞双虚拟KO、OE[会员日].docx",
+   "posterName": "【260501】单细胞双虚拟KO/OE",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "会员日-521"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260501】单细胞双虚拟KO/OE",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjHSf5",
+   "templateId": null,
+   "fileName": "6+单细胞空间生态域分型推断-限定肿瘤[会员日].docx",
+   "posterName": "【260504】空间生态域分型推断",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "会员日-521"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260504】空间生态域分型推断",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28TEZJjKyZE",
+   "templateId": null,
+   "fileName": "6+虚拟多肽智能筛选[会员日].docx",
+   "posterName": "【260505】虚拟多肽智能筛选",
+   "categories": [],
+   "activityTags": [
+    "会员日-521"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": "【260505】虚拟多肽智能筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28b1lGfQolV",
+   "templateId": null,
+   "fileName": "4+MIMIC回顾性研究[28DAY][v11月]",
+   "posterName": "MIMIC回顾性研究[28DAY][v11月]",
+   "categories": [
+    "MIMIC数据库"
+   ],
+   "activityTags": [
+    "28DAY",
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": "4",
+   "productName": "MIMIC回顾性研究[28DAY][v11月]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28b1lLhtnKh",
+   "templateId": null,
+   "fileName": "6+三重虚拟筛选[v11月]",
+   "posterName": "三重虚拟筛选",
+   "categories": [
+    "转录组",
+    "单细胞"
+   ],
+   "activityTags": [
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": "6",
+   "productName": "三重虚拟筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28b1lPaii1R",
+   "templateId": null,
+   "fileName": "3+双疾病方案[28DAY][v11月]",
+   "posterName": "双疾病方案[28DAY][v11月]",
+   "categories": [
+    "转录组"
+   ],
+   "activityTags": [
+    "28DAY",
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": "3",
+   "productName": "双疾病方案[28DAY][v11月]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28b1lRgG73K",
+   "templateId": null,
+   "fileName": "4+单细胞标靶通讯[28DAY][v11月]",
+   "posterName": "单细胞标靶通讯[28DAY][v11月]",
+   "categories": [
+    "单细胞"
+   ],
+   "activityTags": [
+    "28DAY",
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": "4",
+   "productName": "单细胞标靶通讯[28DAY][v11月]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28b1lUgrWr0",
+   "templateId": null,
+   "fileName": "4+多组学+AI预测靶点[28DAY][v11月]",
+   "posterName": "多组学+AI预测靶点[28DAY][v11月]",
+   "categories": [
+    "转录组",
+    "单细胞"
+   ],
+   "activityTags": [
+    "28DAY",
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": "4",
+   "productName": "多组学+AI预测靶点[28DAY][v11月]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28b1lYS3cfL",
+   "templateId": null,
+   "fileName": "5+多组学虚拟敲除靶点药物发现[10DAY][v11月]",
+   "posterName": "多组学虚拟敲除靶点药物发现[10DAY][v11月]",
+   "categories": [
+    "转录组",
+    "单细胞"
+   ],
+   "activityTags": [
+    "10DAY",
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": "5",
+   "productName": "多组学虚拟敲除靶点药物发现[10DAY][v11月]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dlT3bj5gD",
+   "templateId": null,
+   "fileName": "20260528-纪文翔-肺癌免疫治疗-6+单细胞空间生态域分型推断-限定肿瘤[会员日][个性化调整].docx",
+   "posterName": "6+单细胞空间生态域分型推断-限定肿瘤[会员日][个性化调整]",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+单细胞空间生态域分型推断-限定肿瘤[会员日][个性化调整]",
+   "customer": "纪文翔"
+  },
+  {
+   "recordId": "reczz28dlT7Lnk9m",
+   "templateId": null,
+   "fileName": "20260306-木子丁-急性髓系白血病-10+MR转录组单细胞空转方案.docx",
+   "posterName": "10+MR转录组单细胞空转方案",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "10+MR转录组单细胞空转方案",
+   "customer": "木子丁"
+  },
+  {
+   "recordId": "reczz28dlTAnEqJp",
+   "templateId": null,
+   "fileName": "20260225-Seven777-肺癌-6+单细胞+细胞命运推断（nature算法）+空转+虚拟敲减方案.docx",
+   "posterName": "6+单细胞+细胞命运推断（nature算法）+空转+虚拟敲减方案",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "6+单细胞+细胞命运推断（nature算法）+空转+虚拟敲减方案",
+   "customer": "Seven777"
+  },
+  {
+   "recordId": "reczz28dn9NreuF2",
+   "templateId": null,
+   "fileName": "4+药物通路智绘[v11月]-卵巢癌",
+   "posterName": "4+非肿瘤药物通路智绘[会员日]",
+   "categories": [],
+   "activityTags": [
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "4+非肿瘤药物通路智绘[会员日]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9NreiED",
+   "templateId": null,
+   "fileName": "4+CHARLS方案[v11月]",
+   "posterName": "CHARLS方案[v11月]",
+   "categories": [],
+   "activityTags": [
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "CHARLS方案[v11月]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9Nrfhwu",
+   "templateId": null,
+   "fileName": "6+多组学扰动量化评分[v11月]",
+   "posterName": "多组学扰动量化评分[v11月]",
+   "categories": [],
+   "activityTags": [
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "多组学扰动量化评分[v11月]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9NrfZKT",
+   "templateId": null,
+   "fileName": "10+多组学扰动量化评分[v11月]-脓毒症急性肺损伤",
+   "posterName": "多组学扰动量化评分[v11月]",
+   "categories": [],
+   "activityTags": [
+    "v11月"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "多组学扰动量化评分[v11月]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9NrhDLr",
+   "templateId": null,
+   "fileName": "4+菌群代谢相关分型与疗效预测[1102]",
+   "posterName": "菌群代谢相关分型与疗效预测[1102]",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "菌群代谢相关分型与疗效预测[1102]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9NrgGZl",
+   "templateId": null,
+   "fileName": "4+菌群代谢相关分型与疗效预测[1102]-膜性肾病",
+   "posterName": "菌群代谢相关分型与疗效预测[1102]",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "菌群代谢相关分型与疗效预测[1102]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9NreMIC",
+   "templateId": null,
+   "fileName": "5+单细胞标靶通讯-特发性肺纤维化",
+   "posterName": "单细胞标靶通讯[28DAY][v11月]",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "单细胞标靶通讯[28DAY][v11月]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9PuCLC3",
+   "templateId": null,
+   "fileName": "5+MR方案-精神分裂症",
+   "posterName": "20231214-琴瑟在御-炎症性肠病5+MR方案",
+   "categories": [],
+   "activityTags": [
+    "售后项目"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "20231214-琴瑟在御-炎症性肠病5+MR方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9PuDjZC",
+   "templateId": null,
+   "fileName": "8+ 转录组MR-产后抑郁",
+   "posterName": "8+ 转录组MR",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "8+ 转录组MR",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9PuFEjr",
+   "templateId": null,
+   "fileName": "5+多组学药物筛选-哮喘",
+   "posterName": "多组学药物筛选",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "多组学药物筛选",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9PuEyii",
+   "templateId": null,
+   "fileName": "慢性鼻窦炎伴鼻息肉方案",
+   "posterName": "慢性鼻窦炎伴鼻息肉方案",
+   "categories": [],
+   "activityTags": [
+    "小额付费-生信方案设计类"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "慢性鼻窦炎伴鼻息肉方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9PuEI6y",
+   "templateId": null,
+   "fileName": "4+AI患者智教系统搭建",
+   "posterName": "AI患者智教系统搭建",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "AI患者智教系统搭建",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9PuBwGN",
+   "templateId": null,
+   "fileName": "5+GSFM通路棱镜",
+   "posterName": "GSFM通路棱镜",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "GSFM通路棱镜",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9PuCKjr",
+   "templateId": null,
+   "fileName": "10+单细胞遗传因果推断成药分析[0705]",
+   "posterName": "单细胞遗传因果推断成药分析[0705]",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "单细胞遗传因果推断成药分析[0705]",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dn9PuDvzf",
+   "templateId": null,
+   "fileName": "出血性脑卒中院内新发感染3+方案",
+   "posterName": "出血性脑卒中院内新发感染方案",
+   "categories": [],
+   "activityTags": [],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": "出血性脑卒中院内新发感染方案",
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjCTFfVj",
+   "templateId": null,
+   "fileName": "2+单细胞方案-肿瘤",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjG1AAFb",
+   "templateId": null,
+   "fileName": "3+单细胞方案-肿瘤",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjJZlaDd",
+   "templateId": null,
+   "fileName": "4+单细胞方案-肿瘤",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjNdWQo5",
+   "templateId": null,
+   "fileName": "5+单细胞方案-肿瘤",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjR5nfjR",
+   "templateId": null,
+   "fileName": "2+单细胞方案-非肿瘤",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjUmPEul",
+   "templateId": null,
+   "fileName": "3+单细胞方案-非肿瘤",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjYPGGxj",
+   "templateId": null,
+   "fileName": "4+单细胞方案-非肿瘤",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjbsXWCc",
+   "templateId": null,
+   "fileName": "5+单细胞方案-非肿瘤",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjgJVCBc",
+   "templateId": null,
+   "fileName": "8+ 双疾病转录组MR-4",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjjvVYZV",
+   "templateId": null,
+   "fileName": "2+网药方案-中药",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjnRAIy2",
+   "templateId": null,
+   "fileName": "2+网药方案-化合物",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjqzfzXN",
+   "templateId": null,
+   "fileName": "3+网药方案-中药",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjuUSxXm",
+   "templateId": null,
+   "fileName": "3+网药方案-化合物",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnjyAzUPx",
+   "templateId": null,
+   "fileName": "肿瘤 2+方案-预后基础",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnk1eS8Tt",
+   "templateId": null,
+   "fileName": "肿瘤 3+方案-预后基础",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnk5Idn7X",
+   "templateId": null,
+   "fileName": "肿瘤 4+方案-预后基础",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnk9N4DhD",
+   "templateId": null,
+   "fileName": "肿瘤 5+方案-预后基础",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnkCu91Gw",
+   "templateId": null,
+   "fileName": "肿瘤 6+方案-预后+免疫治疗",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnkGbhS5U",
+   "templateId": null,
+   "fileName": "肿瘤 7+方案-预后+免疫治疗",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnkKHp7ZY",
+   "templateId": null,
+   "fileName": "肿瘤 8+方案-预后多亚型+免疫治疗",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnkNnCZzV",
+   "templateId": null,
+   "fileName": "肿瘤10+方案-预后多亚型+免疫治疗",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnkRHrpwZ",
+   "templateId": null,
+   "fileName": "非肿瘤2+方案-转录组基础",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnkUmY88u",
+   "templateId": null,
+   "fileName": "非肿瘤3+方案-转录组基础",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnkYJxPT7",
+   "templateId": null,
+   "fileName": "非肿瘤5+方案-转录组基础",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28dnkbrlxe1",
+   "templateId": null,
+   "fileName": "非肿瘤6+方案-转录组基础",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": true,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28do62MyJJQ",
+   "templateId": null,
+   "fileName": "4+网药方案-中药",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  },
+  {
+   "recordId": "reczz28do67FfKRx",
+   "templateId": null,
+   "fileName": "4+网药方案-化合物",
+   "posterName": null,
+   "categories": [],
+   "activityTags": [
+    "常驻-分类目录"
+   ],
+   "saleStatus": null,
+   "standardized": false,
+   "workload": null,
+   "productName": null,
+   "customer": ""
+  }
+ ]
+}

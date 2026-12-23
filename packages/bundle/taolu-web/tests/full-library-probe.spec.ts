@@ -1,7 +1,7 @@
 /**
  * E2E-BC-001: the breast-cancer full-library research probe. Boots the shipped
  * taolu composition through the real Loader (the same source-plane mechanism
- * entry-composition.spec.ts proves), mounts the fangan preset on one session,
+ * entry-composition.spec.ts proves), mounts the shouqian preset on one session,
  * and runs one real-model round of 全库调研. The verdict evidence lands in
  * .artifacts/batch2/. Skips itself without DEEPSEEK_API_KEY, like every
  * real-API suite in this repository.
@@ -101,8 +101,8 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('full-library breast-cancer probe
       const handle = await ctx.agents.create({
         sessionId: SessionId('breast-cancer-probe'),
         agentOptions: { provider: 'deepseek-official', model: 'deepseek-flash' },
-        meta: { cwd: process.cwd(), agentPreset: 'fangan' },
-        setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'fangan') },
+        meta: { cwd: process.cwd(), agentPreset: 'shouqian' },
+        setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'shouqian') },
       })
       const agent = handle.agent
 

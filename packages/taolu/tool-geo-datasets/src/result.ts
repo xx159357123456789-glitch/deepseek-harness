@@ -19,14 +19,17 @@ import {
 } from './constants.ts'
 import type { GeoLibraryIndex } from './library.ts'
 import type { GeoSelection } from './match.ts'
-import { resultSchema, type TaoluGeoDatasetResult } from './wire.ts'
+import type { TaoluGeoDatasetCuratedSource, TaoluGeoDatasetExecutableResult } from './wire.ts'
+import { resultSchema } from './wire.ts'
 
 /** Everything one result is built from. */
 export interface GeoResultInput {
-  /** What the terms selected from the filtered index. */
+  /** What the terms selected from the filtered sources. */
   readonly selection: GeoSelection
   /** The index the answer came from, for the provenance report. */
   readonly index: GeoLibraryIndex
+  /** The curated source behind the answer, present only when one is configured. */
+  readonly curatedSource?: TaoluGeoDatasetCuratedSource | undefined
 }
 
 /**
@@ -34,12 +37,14 @@ export interface GeoResultInput {
  *
  * The envelope is validated before it is returned, so a record or a term that
  * violates a wire bound fails the call rather than reaching a reader that would
- * have to interpret it.
- * @param input - the selection and the index it was selected from.
+ * have to interpret it. A search without a curated source produces exactly the
+ * envelope the capability has always produced: the curated field is omitted,
+ * not carried as a null.
+ * @param input - the selection, the index it was selected from, and the curated source when configured.
  * @returns the validated result value.
  * @throws {import('zod').ZodError} when a produced value violates a wire bound.
  */
-export function buildResult(input: GeoResultInput): TaoluGeoDatasetResult {
+export function buildResult(input: GeoResultInput): TaoluGeoDatasetExecutableResult {
   const datasets = input.selection.ranked.map(ranked => ({
     gse: ranked.record.gse,
     disease: ranked.record.disease,
@@ -78,7 +83,8 @@ export function buildResult(input: GeoResultInput): TaoluGeoDatasetResult {
       sha256: input.index.sha256,
       recordsRead: input.index.records.length,
     },
-  })
+    ...(input.curatedSource === undefined ? {} : { curatedSource: input.curatedSource }),
+  }) as TaoluGeoDatasetExecutableResult
 }
 
 /**
@@ -88,7 +94,7 @@ export function buildResult(input: GeoResultInput): TaoluGeoDatasetResult {
  * @param value - the canonical result value.
  * @returns the bounded text block.
  */
-export function renderResult(value: TaoluGeoDatasetResult): string {
+export function renderResult(value: TaoluGeoDatasetExecutableResult): string {
   const source = value.provenance
   const lines = [
     value.conclusion,
@@ -96,6 +102,12 @@ export function renderResult(value: TaoluGeoDatasetResult): string {
     `索引：${source.path}（${String(source.bytes)} 字节，sha256 ${source.sha256}，读取 ${String(source.recordsRead)} 条记录）`,
     `命中 ${String(value.totalMatched)} 个数据集，返回 ${String(value.datasets.length)} 个。`,
   ]
+  const curated = value.curatedSource
+  if (curated !== undefined) {
+    lines.push(
+      `精选库：${curated.path}（${String(curated.bytes)} 字节，sha256 ${curated.sha256}，读取 ${String(curated.recordsRead)} 条，跳过 ${String(curated.skippedLines)} 行${curated.sourceTruncated ? '，记录数超过配置上限只读取了前一部分' : ''}）；返回列表中 ${String(curated.curatedMatches)} 个数据集来自精选库。`,
+    )
+  }
   if (value.sourceTruncated) lines.push('该索引的记录数超过配置上限，只读取了前一部分记录。')
   if (value.matchTruncated) lines.push('命中数超过配置上限，只返回了排序最前的一部分数据集。')
   if (value.recordsTruncated > 0) lines.push(`返回的数据集中有 ${String(value.recordsTruncated)} 个的分组文本在整理时被截断。`)

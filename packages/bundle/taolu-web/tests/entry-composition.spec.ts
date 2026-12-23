@@ -1,23 +1,7 @@
 /**
- * Execution-level composition of the shipped taolu product: the real Loader
- * boots `dsh-base` + `dsh-web-app` + `dsh-taolu-web`, each entry preset mounts
- * onto a real Session, and the resolved tool set is read from that Session's own
- * catalog.
- *
- * This is the evidence for the REQ-W3-005 capability set: the seven research
- * modules are shared by every entry through the same preset rows, the
- * preset-scoped taolu tools stay with the entries that name them, and no
- * product tool leaks onto the Host plane. The cordis configuration gates anchor
- * their globs at `packages/preset/agent-presets/presets/*` and compare row ids,
- * so neither observes a preset shipped inside a bundle: a Host-tool row left in
- * `cordis.patch.yml` would register its tools for the whole process and every
- * entry would resolve them, with both gates green.
- *
- * Source plane: the Loader imports each row through this spec's own dynamic
- * import, so workspace packages resolve through the tsconfig path map to `src`.
- * Everything else is the product's own machinery 鈥?the shipped `dsh.profile`
- * bundle tuple, the three patch files, the four `agent.cordis.yml`
- * compositions, and the module fallback a profile launch heals.
+ * Boot the shipped taolu profile through the real Loader and inspect the sole
+ * presales preset's resolved tools. Workspace imports use source-path mapping;
+ * the bundle tuple, patch layers, preset discovery, and scoped executor are real.
  */
 
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -51,7 +35,7 @@ const BIN = 'taolu-entry-composition'
 /** The dsh installation whose dependency closure a profile launch heals. */
 const INSTALL_ANCHOR = fileURLToPath(new URL('../../../../apps/cli/package.json', import.meta.url))
 
-/** The four entry compositions this bundle ships. */
+/** The product-owned root containing the sole presales composition. */
 const PRESET_ROOT = fileURLToPath(new URL('../presets', import.meta.url))
 
 /** Tool packages the product's entries may compose, and nothing else may. */
@@ -417,39 +401,35 @@ function rows(): { id: unknown; name: unknown; disabled: boolean; state: number 
   }))
 }
 
-describe('the entry roster the product ships', () => {
-  it('lists exactly the four entries, in entry order, and no coding preset', async () => {
+describe('the sole identity the product ships', () => {
+  it('lists only the healthy presales preset, including when a user root contains another identity', async () => {
+    const privatePreset = join(home, '.agent-presets', 'other-identity')
+    await mkdir(privatePreset, { recursive: true })
+    await writeFile(join(privatePreset, 'agent.cordis.yml'), '- id: instructions\n  name: "@deepseek-ai/dsh-agent-instructions"\n')
     const roster = await rosterOf(ctx).list()
+    expect(roster.map(preset => preset.id)).toEqual(['shouqian'])
+    expect(roster.map(preset => preset.broken)).toEqual([undefined])
+    expect(rosterOf(ctx).defaultId).toBe('shouqian')
+    expect(rosterOf(ctx).authorable).toBe(false)
+  })
 
-    expect(roster.map(preset => preset.id)).toEqual(['yunying', 'shouqian', 'fangan', 'shouhou'])
-    // A broken preset still lists, so health is what proves each composition's
-    // rows resolve from the profile the product launches.
-    expect(roster.map(preset => preset.broken)).toEqual([undefined, undefined, undefined, undefined])
-    for (const coding of ['standard', 'ptc', 'cordis', 'minimal']) {
-      expect(roster.map(preset => preset.id)).not.toContain(coding)
+  it('scans only the product-owned preset root', () => {
+    expect(rosterOf(ctx).roots).toEqual([{ path: resolve(PRESET_ROOT), trust: 'system' }])
+  })
+
+  it('refuses retired identities through mounting and authoring operations', async () => {
+    for (const id of ['yunying', 'fangan', 'shouhou']) {
+      await expect(mountEntry(id)).rejects.toThrow(`preset "${id}" not found`)
     }
-  })
-
-  it('defaults to the entry whose composition names every product tool', () => {
-    // The roster's default must let a session created without naming an entry
-    // reach the product's whole capability set (REQ-W3-005), so it is the
-    // entry whose composition carries every taolu tool.
-    expect(rosterOf(ctx).defaultId).toBe('fangan')
-  })
-
-  it('reads the bundle\'s own presets and leaves locally authored presets possible', () => {
-    expect(rosterOf(ctx).roots).toEqual([
-      { path: resolve(PRESET_ROOT), trust: 'system' },
-      { path: join(home, '.agent-presets'), trust: 'user' },
-    ])
+    await expect(rosterOf(ctx).copy('shouqian', 'another-identity')).rejects.toThrow()
   })
 })
 
-/** The four entry compositions this bundle ships, in roster order. */
-const ENTRY_IDS = ['yunying', 'shouqian', 'fangan', 'shouhou'] as const
+/** The product ships one agent composition. */
+const ENTRY_IDS = ['shouqian'] as const
 
 describe('the module-scope row every entry carries', () => {
-  it('mounts taolu-module-selection in all four entry compositions', async () => {
+  it('mounts taolu-module-selection in the presales composition', async () => {
     // Read from the compositions themselves rather than from a booted tree:
     // what an entry composition must prove here is that it names the row at
     // all, and the row's effect on a running session is the package's own REAL
@@ -478,77 +458,64 @@ describe('the module-scope row every entry carries', () => {
 })
 
 describe('the shipped layers', () => {
-  it('registers no taolu Host-tool row and no global product tool', () => {
-    // A surviving Host row is the capability leak the plane split exists to
-    // prevent: its tools would be global, so an entry that must not have them
-    // would resolve them anyway.
-    expect(rows().filter(row => PRODUCT_PACKAGES.includes(String(row.name)))).toEqual([])
-    expect(rows().filter(row => /^taolu-.*-host$/.test(String(row.id)))).toEqual([])
-    expect(ctx.tools.schemas().map(schema => schema.name).filter(name => PRODUCT_TOOL_NAMES.includes(name))).toEqual([])
+  it('mounts one deployment-wide connector bridge without lifting preset-owned research tools', () => {
+    const presetPackages = PRODUCT_PACKAGES.filter(name => name !== '@deepseek-ai/dsh-connector-bridge')
+    expect(rows().filter(row => presetPackages.includes(String(row.name)))).toEqual([])
+    expect(rows().filter(row => row.name === '@deepseek-ai/dsh-connector-bridge')).toHaveLength(1)
+    // Exactly two taolu Host rows ship, both read/write-bounded and mounted
+    // once: the Session-scoped scheme-task commands and the global read-only
+    // learning content. Any further taolu-*-host row is a wiring mistake, not
+    // a ranking, so the assertion names both ids and nothing else. The
+    // learning Host contributes no tool schema: the tool roster below stays
+    // exactly the connector-bridge's, which is what proves the learning
+    // module holds no research-scope vote and no model surface.
+    expect(rows().filter(row => /^taolu-.*-host$/.test(String(row.id))).map(row => row.id).sort())
+      .toEqual(['taolu-learning-host', 'taolu-scheme-task-host'])
+    expect(ctx.tools.schemas().map(schema => schema.name).filter(name => PRODUCT_TOOL_NAMES.includes(name)).sort()).toEqual([...CONNECTOR_TOOL_NAMES].sort())
   })
 
-  it('keeps model and plugin settings hidden while enabling General, presets, and the settings document', () => {
+  it('keeps identity, model, and plugin settings hidden while enabling General and the settings document', () => {
     const byId = new Map(rows().map(row => [String(row.id), row]))
 
-    for (const id of ['ui-settings-models', 'ui-settings-plugin-inventory', 'ui-settings-plugins']) {
+    for (const id of ['ui-agent-preset', 'ui-settings-models', 'ui-settings-plugin-inventory', 'ui-settings-plugins']) {
       expect(byId.get(id)?.disabled, id).toBe(true)
     }
     for (const id of ['ui-settings-general', 'settings']) {
       expect(byId.get(id)?.disabled, id).toBe(false)
     }
     expect(ctx.settings.get('session-log-deepseek')).toEqual({ enabled: false })
-    expect(ctx.settings.get('session-telemetry-otel')).toEqual({ mode: 'DISABLED' })
+    expect(ctx.settings.get('connector-bridge')?.enabledConnectors).toHaveLength(20)
+    expect(ctx.sessionTelemetry.sharing).toBe('disabled')
   })
 })
 
 describe('the entry capability matrix', () => {
-  it('mounts exactly the shared research set for the two entries that name no preset-scoped taolu tool', async () => {
-    // REQ-W3-005: the seven research modules are shared by every entry, and
-    // these two compositions name no other taolu row.
-    expect((await mountEntry('yunying')).productTools).toEqual([...RESEARCH_TOOL_NAMES].sort())
-    expect((await mountEntry('shouhou')).productTools).toEqual([...RESEARCH_TOOL_NAMES].sort())
-  })
-
-  it('composes the general stack for every entry', async () => {
-    for (const entry of ['yunying', 'shouhou']) {
-      const { toolNames } = await mountEntry(entry)
-      for (const tool of GENERAL_STACK) expect(toolNames, `${entry}: ${tool}`).toContain(tool)
-    }
-  }, 60_000)
-
   it('refuses an entry whose deployment inputs are unset instead of composing it partially', async () => {
     // Both taolu rows validate their configured path at activation, so an unset
     // variable fails the mount, naming the row and the key 鈥?never a session
     // that answers from an empty source.
     await expect(mountEntry('shouqian')).rejects.toThrow(/taolu-gbd[\s\S]*dataPath must not be blank/u)
-    await expect(mountEntry('fangan')).rejects.toThrow(/taolu-gbd[\s\S]*dataPath must not be blank/u)
   }, 60_000)
 
   it('reports SOURCE_MISSING when the configured workbook is not there', async () => {
     setEnv('TAOLU_GBD_DATA_PATH', join(home, 'fixture', 'absent.xlsx'))
 
-    for (const entry of ['shouqian', 'fangan']) {
+    for (const entry of ENTRY_IDS) {
       const failure = await mountFailure(entry)
       expect(failure.message, entry).toMatch(/taolu-gbd[\s\S]*the configured GBD workbook does not exist/u)
       expect(failureCodes(failure), entry).toContain('SOURCE_MISSING')
     }
   }, 60_000)
 
-  it('mounts the shared research set, GBD, and literature once the workbook is readable', async () => {
+  it('requires the knowledge-base service as well as the research workbook', async () => {
     setEnv('TAOLU_GBD_DATA_PATH', workbookPath)
-
-    const { productTools } = await mountEntry('shouqian')
-
-    expect(productTools).toEqual([...RESEARCH_TOOL_NAMES, TAOLU_GBD_TOOL_NAME, ...TAOLU_LIT_TOOL_NAMES].sort())
-    // The scheme-answer tools stay out of an entry that must not answer from
-    // the knowledge base, with the qa-service checkout still unconfigured.
-    await expect(mountEntry('fangan')).rejects.toThrow(/taolu-qa[\s\S]*qaServiceRoot must not be blank/u)
+    await expect(mountEntry('shouqian')).rejects.toThrow(/taolu-qa[\s\S]*qaServiceRoot must not be blank/u)
   }, 60_000)
 
   it('reports SERVICE_ROOT_MISSING when the configured checkout lacks its modules', async () => {
     setEnv('TAOLU_QA_SERVICE_ROOT', incompleteServiceRoot)
 
-    const failure = await mountFailure('fangan')
+    const failure = await mountFailure('shouqian')
 
     expect(failure.message).toMatch(/taolu-qa[\s\S]*is not a readable file/u)
     expect(failureCodes(failure)).toContain('SERVICE_ROOT_MISSING')
@@ -557,38 +524,23 @@ describe('the entry capability matrix', () => {
   it('mounts the whole product set for the entry whose composition names them all', async () => {
     setEnv('TAOLU_QA_SERVICE_ROOT', serviceRoot)
 
-    const { productTools } = await mountEntry('fangan')
+    const { productTools, toolNames } = await mountEntry('shouqian')
 
     expect(productTools).toEqual([...RESEARCH_TOOL_NAMES, ...ENTRY_TOOL_NAMES].sort())
+    for (const tool of GENERAL_STACK) expect(toolNames, tool).toContain(tool)
   }, 60_000)
 
-  it('refuses a tool the entry never names, through the executor itself', async () => {
-    setEnv('TAOLU_GBD_DATA_PATH', workbookPath)
-    const { agent } = await mountEntry('yunying')
-
-    // The registry resolves the name through the CALLER's view 鈥?`get(name,
-    // agent)` in `packages/core/tools/src/index.ts:1370` 鈥?and the dispatch
-    // stage turns an unresolved name into `ToolNotFoundError` before any tool
-    // body runs (`:1536-1538`). A catalog that merely omits a schema is not
-    // what refuses this call. Two callers reach the executor here: the session
-    // that owns the composition, and one that names no agent at all and so
-    // reads the global layer 鈥?the same call a bypass would have to take.
-    const calls = [
-      ['session agent', await executeTool(TAOLU_GBD_TOOL_NAME, agent)],
-      ['no agent', await executeTool(TAOLU_GBD_TOOL_NAME, undefined)],
-    ] as const
-
-    for (const [caller, outcome] of calls) {
-      expect(outcome.isError, caller).toBe(true)
-      expect(outcome.error?.info, caller).toEqual({ name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' })
-      expect(outcome.error?.message, caller).toContain(`unknown tool "${TAOLU_GBD_TOOL_NAME}"`)
-    }
+  it('refuses preset-owned tools at the Host executor without a Session', async () => {
+    const outcome = await executeTool(TAOLU_GBD_TOOL_NAME, undefined)
+    expect(outcome.isError).toBe(true)
+    expect(outcome.error?.info).toEqual({ name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' })
+    expect(outcome.error?.message).toContain(`unknown tool "${TAOLU_GBD_TOOL_NAME}"`)
   }, 60_000)
 
   it('reaches that tool from the entry whose composition names it', async () => {
     setEnv('TAOLU_GBD_DATA_PATH', workbookPath)
     setEnv('TAOLU_QA_SERVICE_ROOT', serviceRoot)
-    const { agent } = await mountEntry('fangan')
+    const { agent } = await mountEntry('shouqian')
 
     const outcome = await executeTool(TAOLU_GBD_TOOL_NAME, agent)
 
@@ -632,13 +584,13 @@ describe('a deployment that names no preset root', () => {
     // root and conjure presets out of any directory that happens to hold an
     // `agent.cordis.yml`.
     expect(roster.config.roots).toEqual([])
-    expect(roster.roots).toEqual([{ path: join(named.home, '.agent-presets'), trust: 'user' }])
+    expect(roster.roots).toEqual([])
     expect(roster.roots.map(root => resolve(expandHomePath(root.path)))).not.toContain(resolve(process.cwd()))
 
     // With no root to read, the roster supplies nothing and substitutes
     // nothing: its default entry fails loud at resolution instead of composing
     // a session from an entry the deployment never named.
     await expect(roster.list()).resolves.toEqual([])
-    await expect(roster.resolve()).rejects.toThrow(/preset "fangan" not found \(available: none\)/u)
+    await expect(roster.resolve()).rejects.toThrow(/preset "shouqian" not found \(available: none\)/u)
   }, 60_000)
 })

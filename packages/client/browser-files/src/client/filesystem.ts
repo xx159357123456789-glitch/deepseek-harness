@@ -130,7 +130,9 @@ export async function executeLocalOperation(
   check()
   try {
     await root.getFileHandle(exportName, { create: false })
-    throw new BrowserFileProtocolError('TARGET_EXISTS', 'The export target already exists; no existing file was opened for writing.')
+    throw new BrowserFileProtocolError('TARGET_EXISTS', operation.kind === 'write'
+      ? 'The export target already exists; no existing file was opened for writing.'
+      : 'A file with that name already exists; the ordinary write never replaces an existing file.')
   } catch (error) {
     if (typeof error !== 'object' || error === null || !('name' in error) || error.name !== 'NotFoundError') throw error
   }

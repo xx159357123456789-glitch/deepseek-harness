@@ -12,14 +12,14 @@ function makeServer() {
 
 const header = (res, name) => res.headers.get(name) || '';
 
-test('①① / 响应：no-cache + 资源引用全部带 ?v=（index.html 直引三项+存在性）', async () => {
+test('①① / 响应：no-cache + 资源引用全部带 ?v=（index.html 直引两项+存在性）', async () => {
   const app = await makeServer();
   try {
     const res = await fetch(`http://127.0.0.1:${app.address().port}/`);
     assert.equal(res.status, 200);
     assert.equal(header(res, 'cache-control'), 'no-cache', 'index.html 每次协商校验');
     const html = await res.text();
-    for (const f of ['app.js', 'styles.css', 'qa.js']) {
+    for (const f of ['app.js', 'styles.css']) {
       assert.ok(html.includes(`/${f}?v=${ASSET_VERSION}`), `index 引用版本化：${f}`);
       assert.ok(!html.includes(`href="/${f}"`) && !html.includes(`src="/${f}"`), `旧裸引用清零：${f}`);
     }
@@ -32,7 +32,7 @@ test('①② 版本化请求：?v=ASSET_VERSION → immutable 一年；裸路径
   const app = await makeServer();
   try {
     const b = `http://127.0.0.1:${app.address().port}`;
-    for (const f of ['app.js', 'styles.css', 'qa.js', 'editor.js', 'mimic.js', 'mimic-ui.js', 'faers.js', 'faers-ui.js', 'geo-needs.mjs']) {
+    for (const f of ['app.js', 'styles.css', 'editor.js', 'mimic.js', 'mimic-ui.js', 'faers.js', 'faers-ui.js', 'geo-needs.mjs']) {
       const versioned = await fetch(`${b}/${f}?v=${ASSET_VERSION}`);
       assert.equal(versioned.status, 200, `${f} 带版本应 200`);
       assert.equal(header(versioned, 'cache-control'), 'public, max-age=31536000, immutable', `${f} 带版本 → immutable`);

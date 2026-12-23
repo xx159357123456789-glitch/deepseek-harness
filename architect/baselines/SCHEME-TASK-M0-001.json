@@ -1,0 +1,35 @@
+{
+  "taskId": "SCHEME-TASK-M0-001",
+  "cwd": "D:\\sqtl",
+  "head": "f9a06b6f8e8c57dea3878a19cdc4acf9f4057931",
+  "porcelain": " M architect/audits/NHANES-L2-S1-MANIFESTS.md\n M packages/bundle/taolu-web/tests/entry-composition.spec.ts\n M packages/session/session-log-deepseek/src/index.ts\n M packages/taolu/connector-bridge/src/index.ts\n M packages/taolu/connector-bridge/tests/registration.spec.ts\n M packages/taolu/connector-bridge/tsconfig.json\n?? architect/plans/SCHEME-TASK-M0-001.json\n?? packages/session/session-log-deepseek/tsdown.config.ts\n?? packages/taolu/connector-bridge/tsdown.config.ts\n",
+  "allow": [
+    "packages/taolu/scheme-task/",
+    "packages/client/ui-taolu-research/",
+    "packages/bundle/taolu-web/",
+    "packages/api/remotes/",
+    "packages/api/remote-host/",
+    "tsconfig.base.json",
+    "tsconfig.host.json",
+    "pnpm-lock.yaml",
+    "docs/persistence-catalog.md",
+    "docs/persistence-catalog.zh.md",
+    "docs/persistence-catalog.i18n.yaml",
+    "packages/core/session/src/known-event-types.ts",
+    "packages/taolu/README.md",
+    "packages/taolu/README.zh.md",
+    "packages/taolu/README.i18n.yaml",
+    ".agents/notes/implemented/architecture/"
+  ],
+  "fingerprints": {
+    "architect/audits/NHANES-L2-S1-MANIFESTS.md": "74e87cfa2fa2b9daffdb57e612ae72c2793cdf3c50d63844e0c852641da7b692",
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts": "cb1e7cf638a5e019b5364b4d931e0d137bba40c0fd5d69e518325217c41e69ee",
+    "packages/session/session-log-deepseek/src/index.ts": "f212cb0c5bceabc0e5cf7292171684c1c54bf0612184365fad3f9e0214298466",
+    "packages/taolu/connector-bridge/src/index.ts": "00d94f8b8719a8fc24fce092292db72ce67cc976e4fc930097a8e2d143eb9a98",
+    "packages/taolu/connector-bridge/tests/registration.spec.ts": "64744df79437843189e1c47a5b2015d7eb2f9e5b43581ddf3e8d3b9b9ea7e4f5",
+    "packages/taolu/connector-bridge/tsconfig.json": "b8a45bedc54ebf350faa8e30b3c8a3a75804e369c6fb4bd38f74825b07ec948c",
+    "architect/plans/SCHEME-TASK-M0-001.json": "db1f846c1cee0d7faf4798b4c871cbd1f86aa982df688f28a69ec6892e8edeaa",
+    "packages/session/session-log-deepseek/tsdown.config.ts": "9374cc6bcd789fa1f6bee92031508940eb4ed3608a7b26df5b0ae80c2141fbd3",
+    "packages/taolu/connector-bridge/tsdown.config.ts": "9374cc6bcd789fa1f6bee92031508940eb4ed3608a7b26df5b0ae80c2141fbd3"
+  }
+}

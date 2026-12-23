@@ -41,7 +41,15 @@ param(
   # Directory holding the CHARLS/CLHLS dictionaries the taolu_cohort_variable_search tool reads in place.
   [string]$CohortDictDir = 'D:\claude\taolu\assets\CLHLS-CHARLS',
   # Built JSONL Geo dataset index the taolu_geo_dataset_search tool reads in place.
-  [string]$GeoLibraryPath = 'D:\claude\taolu\assets\GEO\geo-datasets.jsonl'
+  [string]$GeoLibraryPath = 'D:\claude\taolu\assets\GEO\geo-datasets.jsonl',
+  # Manifest of the reviewed scheme templates the scheme-generate tool and the
+  # session-owned scheme-task host row read.
+  [string]$SchemeManifestPath = 'D:\sqtl\assets\scheme\manifest.json',
+  # Directory of the reviewed .docx scheme templates.
+  [string]$SchemeTemplatesDir = 'D:\sqtl\assets\scheme\templates',
+  # Directory generated scheme documents are written to; the product home keeps
+  # them out of the repository tree.
+  [string]$SchemeOutputDir = 'D:\sqtl\.dsh-taolu-home\scheme-output'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -98,6 +106,18 @@ if (-not (Test-Path -LiteralPath $env:TAOLU_COHORT_DICT_DIR)) {
 $env:TAOLU_GEO_LIBRARY_PATH = $GeoLibraryPath
 if (-not (Test-Path -LiteralPath $env:TAOLU_GEO_LIBRARY_PATH)) {
   Write-Warning "start-taolu: no GEO dataset index at $($env:TAOLU_GEO_LIBRARY_PATH); that row will fail at session creation."
+}
+$env:TAOLU_SCHEME_MANIFEST_PATH = $SchemeManifestPath
+if (-not (Test-Path -LiteralPath $env:TAOLU_SCHEME_MANIFEST_PATH)) {
+  Write-Warning "start-taolu: no scheme manifest at $($env:TAOLU_SCHEME_MANIFEST_PATH); the scheme-task row fails at load and scheme generation fails at session creation."
+}
+$env:TAOLU_SCHEME_TEMPLATES_DIR = $SchemeTemplatesDir
+if (-not (Test-Path -LiteralPath $env:TAOLU_SCHEME_TEMPLATES_DIR)) {
+  Write-Warning "start-taolu: no scheme templates at $($env:TAOLU_SCHEME_TEMPLATES_DIR); scheme generation fails at session creation."
+}
+$env:TAOLU_SCHEME_OUTPUT_DIR = $SchemeOutputDir
+if (-not (Test-Path -LiteralPath $env:TAOLU_SCHEME_OUTPUT_DIR)) {
+  New-Item -ItemType Directory -Path $env:TAOLU_SCHEME_OUTPUT_DIR -Force | Out-Null
 }
 
 # The MIMIC and FAERS rows read their PostgreSQL credentials from the process
@@ -158,6 +178,7 @@ Write-Host "start-taolu: TAOLU_MIMIC_SQL_TEMPLATE_DIR=$env:TAOLU_MIMIC_SQL_TEMPL
 Write-Host "start-taolu: TAOLU_MR_CATALOG_DIR=$env:TAOLU_MR_CATALOG_DIR"
 Write-Host "start-taolu: TAOLU_COHORT_DICT_DIR=$env:TAOLU_COHORT_DICT_DIR"
 Write-Host "start-taolu: TAOLU_GEO_LIBRARY_PATH=$env:TAOLU_GEO_LIBRARY_PATH"
+Write-Host "start-taolu: TAOLU_SCHEME_MANIFEST_PATH=$env:TAOLU_SCHEME_MANIFEST_PATH"
 Write-Host "start-taolu: NCBI_CONTACT_EMAIL=$env:NCBI_CONTACT_EMAIL"
 Write-Host "start-taolu: TAOLU_PRESET_ROOT=$env:TAOLU_PRESET_ROOT"
 Write-Host "start-taolu: port=$Port"

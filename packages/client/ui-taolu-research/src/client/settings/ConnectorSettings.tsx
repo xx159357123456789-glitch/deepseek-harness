@@ -14,7 +14,7 @@ export function ConnectorSettings({ useProductSettings, setEnabled, save, t }: P
       <div className={css.notice}>{t('settings.connector.notice')}</div>
       <div className={css.toolbar}>
         <span className={css.count}>{t('settings.connector.count', { enabled: String(enabled.size), total: String(CONNECTOR_IDS.length) })}</span>
-        <button type="button" className={css.secondary} disabled={!state.writable} onClick={() => { setEnabled(enabled.size === CONNECTOR_IDS.length ? [] : [...CONNECTOR_IDS]) }}>
+        <button type="button" className={css.secondary} disabled={!state.writable || !state.connectorAvailable || state.status === 'saving'} onClick={() => { setEnabled(enabled.size === CONNECTOR_IDS.length ? [] : [...CONNECTOR_IDS]) }}>
           {enabled.size === CONNECTOR_IDS.length ? t('settings.connector.disableAll') : t('settings.connector.enableAll')}
         </button>
       </div>
@@ -24,7 +24,7 @@ export function ConnectorSettings({ useProductSettings, setEnabled, save, t }: P
             <input
               type="checkbox"
               checked={enabled.has(id)}
-              disabled={!state.writable || state.status === 'saving'}
+              disabled={!state.writable || !state.connectorAvailable || state.status === 'saving'}
               onChange={() => {
                 setEnabled(CONNECTOR_IDS.filter(candidate => candidate === id ? !enabled.has(candidate) : enabled.has(candidate)))
               }}
@@ -34,8 +34,10 @@ export function ConnectorSettings({ useProductSettings, setEnabled, save, t }: P
         ))}
       </div>
       <div className={css.footer}>
+        {!state.connectorAvailable && <p className={css.notice} role="status">{t('settings.unavailable')}</p>}
+        {state.saved && <p role="status">{t('settings.saved')}</p>}
         {state.message !== null && <p className={css.error} role="alert">{state.message}</p>}
-        <button type="button" className={css.primary} disabled={!state.writable || state.status === 'saving'} onClick={() => { void save('connector-bridge', state.enabled) }}>
+        <button type="button" className={css.primary} disabled={!state.writable || !state.connectorAvailable || state.status === 'saving'} onClick={() => { void save('connector-bridge', state.enabled) }}>
           {state.status === 'saving' ? t('settings.saving') : t('settings.save')}
         </button>
       </div>

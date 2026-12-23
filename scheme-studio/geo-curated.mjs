@@ -6,7 +6,8 @@
 // 匹配/投影/合并全部抽成纯函数，单测见 tests/geo-survey.spec.mjs（fixtures 小样本，
 // 任何测试不得碰真实精选库/全量索引文件）。
 import { readFileSync, existsSync } from 'node:fs';
-import { safeHttpLink, truncateText, DISEASE_TRUNCATE, GROUPS_TRUNCATE } from './geo-search.mjs';
+import { safeHttpLink } from './geo-search.mjs';
+import { registeredFlag } from './survey-constraints.mjs';
 
 /** 本地默认精选库路径；云端部署由管家通过 CURATED_LIBRARY_PATH 环境变量配置。 */
 export const CURATED_LOCAL_DEFAULT_PATH = 'D:\\sqtl\\assets\\GEO\\curated-library.jsonl';
@@ -50,6 +51,8 @@ export function normalizeCuratedRecord(raw) {
     groups: one(raw.groups),
     seqType: one(raw.seqType),
     seqTech: one(raw.seqTech),
+    ...(registeredFlag(raw.hasClinical ?? raw.clinical) !== null ? { hasClinical: registeredFlag(raw.hasClinical ?? raw.clinical) } : {}),
+    ...(registeredFlag(raw.hasPrognosis ?? raw.prognosis) !== null ? { hasPrognosis: registeredFlag(raw.hasPrognosis ?? raw.prognosis) } : {}),
     links,
     fieldSource: String(raw.fieldSource == null ? '' : raw.fieldSource).trim(),
     warnings: (Array.isArray(raw.warnings) ? raw.warnings : [])
@@ -129,6 +132,7 @@ export function matchCuratedEntries(entries, query, limit = null) {
 /**
  * 精选条目投影（纯函数）：与 searchGeoLibrary 结果行同构（前端表格零改动复用），
  * 另带 curated:true（前端编号列「精选」徽章的依据）；链接过 http(s) 白名单。
+ * 2026-11-25 业主裁定：disease/groups 不再截断（与全量投影同口径，长文本完整换行展示）。
  */
 export function projectCuratedRecord(rec) {
   const r = rec || {};
@@ -137,15 +141,15 @@ export function projectCuratedRecord(rec) {
     r.links && typeof r.links === 'object' && !Array.isArray(r.links) ? r.links : {};
   return {
     gse: String(r.gse || ''),
-    disease: truncateText(one(r.diseases), DISEASE_TRUNCATE),
+    disease: one(r.diseases),
     seqType: one(r.seqType),
     seqTech: String(r.seqTech == null ? '' : r.seqTech),
     species: one(r.species),
     tissue: String(r.tissue == null ? '' : r.tissue),
     tumorType: '',
-    hasClinical: false,
-    hasPrognosis: false,
-    groups: truncateText(one(r.groups), GROUPS_TRUNCATE),
+    hasClinical: registeredFlag(r.hasClinical ?? r.clinical) === true,
+    hasPrognosis: registeredFlag(r.hasPrognosis ?? r.prognosis) === true,
+    groups: one(r.groups),
     geoLink: safeHttpLink(links.geo),
     geo2rLink: safeHttpLink(links.geo2r),
     pubmedLink: safeHttpLink(links.pubmed),

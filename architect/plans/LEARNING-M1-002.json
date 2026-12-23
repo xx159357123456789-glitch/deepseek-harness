@@ -1,0 +1,72 @@
+{
+  "taskId": "LEARNING-M1-002",
+  "title": "补齐学习中心Remote客户端项目引用",
+  "intentType": "production",
+  "userQuestion": "M1真实页面学习中心空白，Remote客户端装配需要课程包项目引用",
+  "userConfirmation": "沿用用户已确认的M1本地实施范围；仅补全编译接线，不新增业务功能、不部署",
+  "userVisibleResult": "浏览器可挂载课程Remote并读取真实目录，消除因接口未挂载造成的空白",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "补齐课程Remote客户端项目引用",
+      "userVisibleResult": "真实sqtl学习中心可请求并显示课程"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/api/remotes/tsconfig.client.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "在既有scheme-task引用后增加packages/taolu/learning引用，使客户端Remote装配类型和项目依赖完整"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "增加learning引用，重建api-remotes客户端并验证taoluLearning挂载",
+      "dependsOn": [],
+      "owner": "impl-learning",
+      "evidence": "tsc/bundle退出码和浏览器taoluLearning请求"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "remotes客户端项目引用包含learning且保留scheme-task",
+      "evidence": "配置diff与项目构建退出码"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "浏览器挂载taoluLearning并发出catalog请求，学习页显示真实16章",
+      "evidence": "网络请求与页面快照"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "仅修改编译配置，不新增模型工具、不部署服务器",
+      "evidence": "scope_check和未部署事实"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 1,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "跳过项目引用仅改产物会留下不可复现构建，不接受",
+  "whyNotSmaller": "单配置文件项目引用是M1缺失的最小构建接线",
+  "stopConditions": [
+    "需要修改其他业务文件则停止报告"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（最小编译配置补卡）",
+    "notes": "真实页面已证明无taoluLearning请求；仅补齐已确认M1接口的编译依赖，无新增业务接口"
+  }
+}

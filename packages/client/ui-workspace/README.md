@@ -67,7 +67,7 @@ The package is one composition: both target slots are declared by other plugins,
 
 ### The directory-flow hole
 
-Each registration declares a **directory-flow child hole** (`single` kind: `conversation.hero.workspace.directoryFlow` / `sidebar.workspaces.directoryFlow`) that the composed picker package's client half fills with its picking interaction — the `-native` backend's renderless OS-chooser driver, an in-app browsing dialog under a `-browse` composition. The flat **Add workspace...** action renders only while the surface's hole is occupied; an empty hole means the composition has no picking affordance. This package owns the trigger and the adoption: the occupant reports one picked path per open through the hole's owner conversation (`open`/`busy`/`onPicked`/`onCancel`/`onError`), and the owner adopts it through the object layer, selecting the committed Workspace only after its list projection has refreshed.
+Each registration declares a **directory-flow child hole** (`single` kind: `conversation.hero.workspace.directoryFlow` / `sidebar.workspaces.directoryFlow`). A composed picker fills it with the chosen interaction: a Host OS chooser, an in-app Host directory browser, or the [browser-local folder flow](../browser-files/README.md). The flat **Add workspace...** action renders only while its hole is occupied. The occupant reports one selection through `open`/`busy`/`onPicked`/`onCancel`/`onError`; the owner adopts it through the object layer and selects the Workspace after its list projection refreshes. Workspace navigation does not require a Host directory-picker namespace when a browser-local flow is composed.
 
 ### View state
 
@@ -112,7 +112,7 @@ These limits define the search depth, the archive surface, and the picking carri
 - **No fuzzy content search or event deep links** — the content backend uses literal token/phrase matching, and selecting a result opens the Session rather than the matching event.
 - **No Session deletion or unarchive control** — sessions can be archived, but archived sessions have no viewing or unarchive surface, and Workspace registration deletion does not delete Sessions.
 - **Pending user interaction is not aggregated into collapsed groups** — a waiting row inside a collapsed group lights no group-header indicator and becomes visible only after that group is expanded.
-- **Native folder selection depends on the local Host carrier** — under the `-native` composition, in-process or remote browser deployments cannot open a local operating-system dialog; remote-capable picking is the `-browse` composition's in-app flow.
+- **Host picking and browser-local picking access different machines** — `-native` opens a chooser on the Host display, and `-browse` lists Host directories. Neither grants access to a remote browser user's disk. Browser-local selection is provided by the separately composed browser-files flow and requires a supporting secure browser.
 
 <a id="dev-note"></a>
 ### Dev Note

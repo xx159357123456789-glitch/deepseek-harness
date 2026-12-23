@@ -1,0 +1,72 @@
+{
+  "taskId": "LEARNING-UI-001",
+  "title": "扩大研究模块弹窗阅读空间",
+  "intentType": "production",
+  "userQuestion": "用户认为当前课程弹窗太小，要求扩大",
+  "userConfirmation": "用户直接要求“当前的弹窗太小了，帮我扩大”",
+  "userVisibleResult": "桌面端研究模块弹窗占据更宽更高的阅读区域，保留24px边距、关闭按钮与内部滚动，小屏行为不变",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "扩大桌面研究模块弹窗并验证实际页面",
+      "userVisibleResult": "课程正文和练习有更大的可读空间"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/ui-taolu-research/src/client/ModuleWorkbench.module.css",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-dialog",
+      "purpose": "仅调整.dialog桌面width/height，保留padding/border-radius和移动媒体查询"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "修改桌面弹窗尺寸，构建客户端并在真实浏览器验证",
+      "dependsOn": [],
+      "owner": "impl-dialog",
+      "evidence": "聚焦检查与浏览器尺寸"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "桌面弹窗比1120×760显著扩大且保留24px外边距",
+      "evidence": "浏览器布局测量与截图"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "小屏现有尺寸规则不被覆盖，内容滚动和关闭仍可用",
+      "evidence": "CSS检查与真实交互"
+    },
+    {
+      "id": "A3",
+      "layer": "L1",
+      "scenario": "仅修改弹窗样式，不改课程、研究scope或部署",
+      "evidence": "scope_check"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 1,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "只调整课程组件无法扩大整个弹窗，仍受1120×760限制",
+  "whyNotSmaller": "单一样式文件的两行尺寸修改即可满足需求",
+  "stopConditions": [
+    "需要修改其他组件或全局overlay机制则停止"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（单文件L1样式修改）",
+    "notes": "点位明确ModuleWorkbench.module.css:4-5，保留媒体查询和overlay原语"
+  }
+}

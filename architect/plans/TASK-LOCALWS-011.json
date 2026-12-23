@@ -1,0 +1,108 @@
+{
+  "taskId": "TASK-LOCALWS-011",
+  "title": "补 4 个 taolu 并行包 host leaf tsconfig（010 围栏命中遗漏，TS6307 清零收尾）",
+  "intentType": "production",
+  "userQuestion": "010 实施发现 tool-product-matching/route-screening/scheme-generate/topic-recommendation 四包 leaf 不在 010 账本，写入被围栏拒绝",
+  "userConfirmation": "用户已裁定“整体修完再推”，该 4 包与 010 已批 5 个同构同源（taolu 并行新包 TS6307），承接为独立单文件组小卡。",
+  "userVisibleResult": "TS6307 全量清零，全仓 tsc 只剩 mimic 并行源码错误与 jszip 单列。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "创建 4 个 leaf tsconfig.host.json（内容=各包 src 枚举+自身真实 references）",
+      "userVisibleResult": "TS6307 清零"
+    },
+    {
+      "id": "M2",
+      "goal": "全仓 tsc 终跑分类",
+      "userVisibleResult": "剩余错误全部单列归因"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/taolu/tool-product-matching/tsconfig.host.json",
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-localws",
+      "purpose": "新建 host leaf：src 枚举 + 自身 references；内容与 010 已批 5 包同构"
+    },
+    {
+      "path": "packages/taolu/tool-route-screening/tsconfig.host.json",
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-localws",
+      "purpose": "新建 host leaf：src 枚举 + 自身 references；内容与 010 已批 5 包同构"
+    },
+    {
+      "path": "packages/taolu/tool-scheme-generate/tsconfig.host.json",
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-localws",
+      "purpose": "新建 host leaf：src 枚举 + 自身 references；内容与 010 已批 5 包同构"
+    },
+    {
+      "path": "packages/taolu/tool-topic-recommendation/tsconfig.host.json",
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-localws",
+      "purpose": "新建 host leaf：src 枚举 + 自身 references；内容与 010 已批 5 包同构"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "创建 4 个 leaf",
+      "dependsOn": [],
+      "owner": "impl-localws",
+      "evidence": "4 文件存在且内容合理"
+    },
+    {
+      "id": "T2",
+      "action": "全仓 tsc 终跑分类",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-localws",
+      "evidence": "退出码+分类计数"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "TS6307 = 0",
+      "evidence": "tsc 输出"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "4 文件均为新建、内容同构 010 已批包",
+      "evidence": "diff"
+    },
+    {
+      "id": "A3",
+      "layer": "L3",
+      "scenario": "scope_check 本卡全落账本",
+      "evidence": "scope_check"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 4,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "无更小方案：缺一行注册即一个 TS6307。",
+  "whyNotSmaller": "4 包各需一个 leaf 文件，无法合并。",
+  "stopConditions": [
+    "创建后发现包内另有类型错误 → 归入单列清单",
+    "需改源码 → 停止报告"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（本会话）",
+    "notes": "010 围栏命中属实；该 4 包与已批 5 包完全同构，独立小卡保持 010 不可变。"
+  }
+}

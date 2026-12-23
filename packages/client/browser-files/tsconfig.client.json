@@ -1,13 +1,14 @@
 {
   "extends": "../../../tsconfig.base.client.json",
   "compilerOptions": { "rootDir": "src", "outDir": "lib/types", "tsBuildInfoFile": "lib/tsconfig.client.tsbuildinfo" },
-  "files": ["src/client/index.ts", "src/client/Access.tsx", "src/client/runtime.ts", "src/client/filesystem.ts", "src/client/store.ts", "src/client/locales.ts", "src/client/css-modules.d.ts", "src/types.ts", "src/protocol.ts"],
+  "files": ["src/client/index.ts", "src/client/Access.tsx", "src/client/WorkspaceFlow.tsx", "src/client/runtime.ts", "src/client/filesystem.ts", "src/client/store.ts", "src/client/locales.ts", "src/client/css-modules.d.ts", "src/types.ts", "src/protocol.ts"],
   "references": [
     { "path": "../../../vendor/cordis" }, { "path": "../../util/brand" }, { "path": "../../util/values" },
     { "path": "../../core/session" }, { "path": "../../typert/protocol" },
     { "path": "../../api/gateway/tsconfig.client.json" }, { "path": "../../api/remotes/tsconfig.client.json" },
     { "path": "../../api/session-controller/tsconfig.client.json" },
     { "path": "../connection/tsconfig.client.json" }, { "path": "../locale" }, { "path": "../store" },
-    { "path": "../ui-conversation" }, { "path": "../ui-primitives" }, { "path": "../ui-renderer" }, { "path": "../ui-session" }, { "path": "../ui-slots" }
+    { "path": "../ui-conversation" }, { "path": "../ui-primitives" }, { "path": "../ui-renderer" }, { "path": "../ui-session" }, { "path": "../ui-slots" },
+    { "path": "../ui-workspace" }
   ]
 }

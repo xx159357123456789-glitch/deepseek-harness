@@ -1,0 +1,256 @@
+{
+  "taskId": "SCHEME-TASK-M0-001",
+  "title": "DSH 原生方案任务 M0：需求版本、路线候选与人工确认可恢复",
+  "intentType": "production",
+  "cwd": "D:\\sqtl",
+  "userConfirmation": "用户已确认一任务一 DSH Session、一任务多次运行、不得重写引擎，并指定架构师计划、编码与测试子 agent 使用 zai-coding-cn/glm-5.3-flash。",
+  "userVisibleResult": "方案页可确认需求并发起 DSH 路线匹配；候选来自真实工具结果；人工选路线后，刷新或重开 Session 仍保持需求版本、候选与选择。保留现有模板生成路径。",
+  "fileLedger": [
+    {
+      "path": "packages/taolu/scheme-task/",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-scheme-task",
+      "purpose": "Host 业务命令、log-only 事件、候选结果工具、taoluSchemeTask 投影、真实 Loader 组合与包文档"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/scheme-task-view.ts",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-scheme-ui",
+      "purpose": "方案任务只读视图映射"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/SchemeTaskPanel.tsx",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-scheme-ui",
+      "purpose": "需求版本、运行、候选与人工选择的最小工作区"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/SchemeTaskPanel.module.css",
+      "operation": "add",
+      "kind": "production",
+      "owner": "impl-scheme-ui",
+      "purpose": "任务工作区样式"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/SchemeWorkspace.tsx",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-scheme-ui",
+      "purpose": "组合最小任务工作区并接现有 Session Remote"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-scheme-ui",
+      "purpose": "全部产品文案归字典"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/scheme-task.client.spec.tsx",
+      "operation": "add",
+      "kind": "test",
+      "owner": "verify-scheme-task",
+      "purpose": "独立行为验收：版本、候选来源、人工确认、过期结果"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/package.json",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-scheme-task",
+      "purpose": "type-only 新投影依赖声明"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tsconfig.json",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-scheme-task",
+      "purpose": "新包类型引用"
+    },
+    {
+      "path": "packages/bundle/taolu-web/",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "architect",
+      "purpose": "方案任务工具和 Host 服务的真实组合接线"
+    },
+    {
+      "path": "packages/api/remotes/",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "architect",
+      "purpose": "方案任务 Remote 装配"
+    },
+    {
+      "path": "packages/api/remote-host/",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "architect",
+      "purpose": "若现有装配要求，登记方案任务 Host Remote"
+    },
+    {
+      "path": "tsconfig.base.json",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "architect",
+      "purpose": "新包 paths"
+    },
+    {
+      "path": "tsconfig.host.json",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "architect",
+      "purpose": "新包 Host 引用"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "operation": "modify",
+      "kind": "generated",
+      "owner": "architect",
+      "purpose": "新包 importers"
+    },
+    {
+      "path": "docs/persistence-catalog.md",
+      "operation": "modify",
+      "kind": "generated",
+      "owner": "architect",
+      "purpose": "Session 事件目录"
+    },
+    {
+      "path": "docs/persistence-catalog.zh.md",
+      "operation": "modify",
+      "kind": "generated",
+      "owner": "architect",
+      "purpose": "中文目录配对"
+    },
+    {
+      "path": "docs/persistence-catalog.i18n.yaml",
+      "operation": "modify",
+      "kind": "generated",
+      "owner": "architect",
+      "purpose": "目录配对记录"
+    },
+    {
+      "path": "packages/core/session/src/known-event-types.ts",
+      "operation": "modify",
+      "kind": "generated",
+      "owner": "architect",
+      "purpose": "事件目录生成物；不改 Session 引擎"
+    },
+    {
+      "path": "packages/taolu/README.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "新包目录"
+    },
+    {
+      "path": "packages/taolu/README.zh.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "中文目录配对"
+    },
+    {
+      "path": "packages/taolu/README.i18n.yaml",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "目录配对记录"
+    },
+    {
+      "path": ".agents/notes/implemented/architecture/",
+      "operation": "add",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "任务与运行归属、版本隔离与验证边界"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "D1",
+      "owner": "impl-scheme-task",
+      "dependsOn": [],
+      "action": "实现最小 Host 闭环：需求版本与运行单调标识、Host 命令服务、候选工具、路线确认和取消事件、taoluSchemeTask 投影；真实 Loader 组合与版本隔离测试。",
+      "evidence": "包内测试和类型检查退出码、diff 清单"
+    },
+    {
+      "id": "D2",
+      "owner": "verify-scheme-task",
+      "dependsOn": [
+        "D1"
+      ],
+      "action": "只读生产实现并独立验收过期候选、重复启动、人工确认、取消和恢复；仅写授权测试文件。",
+      "evidence": "独立验收报告与聚焦测试输出"
+    },
+    {
+      "id": "D3",
+      "owner": "impl-scheme-ui",
+      "dependsOn": [
+        "D1"
+      ],
+      "action": "现有方案页增加最小任务工作区，所有候选只读投影，通过 Remote 发起命令和人工选择；不做新任务数据库。",
+      "evidence": "现有包相关测试与类型检查、diff 清单"
+    },
+    {
+      "id": "D4",
+      "owner": "architect",
+      "dependsOn": [
+        "D1",
+        "D2",
+        "D3"
+      ],
+      "action": "共享装配、生成目录、文档、范围与真实页面集成验收。",
+      "evidence": "范围检查、构建与 GUI 相关验证；未验证项如实列出"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "V1 候选迟到时，已提交 V2 需求；V1 候选不成为当前候选，V2 运行不被覆盖。",
+      "evidence": "Host 投影测试"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "同版本重复启动、重复选择、取消与旧版本选择均不会形成冲突的有效状态。",
+      "evidence": "Host 行为测试"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "候选来自真实工具结果；UI 无伪造候选通道；人工选定随 Session 重放恢复。",
+      "evidence": "真实 Loader 组合与客户端行为测试"
+    },
+    {
+      "id": "A4",
+      "layer": "L3",
+      "scenario": "现有模板筛选和文档生成路径保持，新增最小任务区可读需求版本、运行与选择。",
+      "evidence": "客户端测试与实际页面验证；未完成真实模型测试须明示"
+    }
+  ],
+  "stopConditions": [
+    "需要改 agent-loop、工具调度、Session 持久化实现或新建任务数据库即停止",
+    "需要伪造候选或绕过 Host 写业务事实即停止",
+    "需要改未授权共享文件即停止并报告"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 5,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 1,
+    "productionFiles": 9,
+    "writingAgents": 3
+  },
+  "smallestAlternative": "只做事件和投影无 UI，不能完成用户指定的业务闭环，故保留最小工作区；不做调研、任务中心、文档适配与其他业务。",
+  "whyNotSmaller": "版本隔离必须经由用户可见闭环验证，不能只证明内部事件存在。",
+  "planReview": {
+    "reviewer": "glm-5.3-flash 独立只读复审 1bb9f840-7367-4b8e-97fc-817943477a6d",
+    "status": "accepted",
+    "summary": "采纳 Host 持有用户需求事实、版本隔离、工具结果作为 AI 产物来源、真实 Loader 与恢复验证；不采纳删除真实结构化候选及人工确认持久化，因为那是已确认的业务闭环。工具未直接提供 architect_plan_register，按仓库先例手写入册，不冒称工具注册成功。"
+  }
+}

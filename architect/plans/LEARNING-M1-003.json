@@ -1,0 +1,79 @@
+{
+  "taskId": "LEARNING-M1-003",
+  "title": "补齐课程Remote生成代码的zod运行时依赖",
+  "intentType": "production",
+  "userQuestion": "课程Remote客户端因缺少zod运行时导致真实页面插件加载失败",
+  "userConfirmation": "沿用用户已确认M1本地实施范围，仅修复已生成接口的依赖声明，不部署",
+  "userVisibleResult": "本地sqtl客户端插件恢复加载，课程接口可调用",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "使课程Remote生成产物具备可解析的zod运行时依赖",
+      "userVisibleResult": "页面恢复并可使用学习中心"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/taolu/learning/package.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "按scheme-task生成Remote的依赖先例增加zod 4.4.3 dependencies，保留schemastery配置校验"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "kind": "generated",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "登记课程包zod运行时依赖"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "声明zod运行时依赖并重新安装锁定、重建learning和api-remotes",
+      "dependsOn": [],
+      "owner": "impl-learning",
+      "evidence": "安装/构建退出码与浏览器插件恢复"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "learning dependencies含zod 4.4.3且lockfile一致",
+      "evidence": "package diff与pnpm安装输出"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "api-remotes不再产生zod缺失模块表错误",
+      "evidence": "真实页面插件加载成功"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "仅补依赖和lock，不改研究工具、不部署",
+      "evidence": "scope_check与既有组合测试"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 1,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "不声明zod会复现客户端模块表缺失误，不能靠缓存掩盖",
+  "whyNotSmaller": "一个包依赖声明与生成lockfile是修复最小范围",
+  "stopConditions": [
+    "需改其他包或降级依赖则停止报告"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（真实浏览器故障定位）",
+    "notes": "tsdown明确warning zod unresolved，页面证明require(zod) missed module table；采用scheme-task相同版本"
+  }
+}

@@ -163,6 +163,21 @@ export class WorkspaceRegistry extends Service {
   }
 
   /**
+   * Create or reuse a workspace for a browser-authorized local folder. The
+   * record carries an opaque `browser://workspace/<uuid>` URI never resolved
+   * against the host filesystem; `label` (the folder name the browser
+   * reported) becomes the display title. Repeated calls mint distinct
+   * workspaces: the host cannot tell two same-named browser folders apart.
+   * A newly created workspace is prepended to the durable registry order.
+   * @param label - Folder name the authorizing browser reported (its only host-visible fact).
+   * @returns the newly durable workspace.
+   */
+  async createBrowser(label: string): Promise<Workspace> {
+    const path = `browser://workspace/${randomUUID()}`
+    return await this.enqueueOperation(() => this.createCanonical(path, label, 'browser'))
+  }
+
+  /**
    * Look up a workspace by id.
    * @param id - Workspace id.
    * @returns the workspace, or `undefined` when unknown.
@@ -269,11 +284,20 @@ export class WorkspaceRegistry extends Service {
   /**
    * Resolve by canonical directory path without creating or mutating a
    * workspace. A missing path rejects during `realpath`; an existing unowned
-   * directory returns `undefined`.
-   * @param path - Existing directory path in a fully qualified spelling.
-   * @returns the workspace owning the canonical path, when one exists.
+   * directory returns `undefined`. A `browser://workspace/<uuid>` URI (a
+   * browser workspace's opaque identity) skips `realpath` — the URI has no
+   * host directory — and matches an existing record by string equality.
+   * @param path - Existing directory path in a fully qualified spelling, or a
+   *   browser workspace URI.
+   * @returns the workspace owning the canonical path or URI, when one exists.
    */
   async resolveByPath(path: string): Promise<Workspace | undefined> {
+    if (path.startsWith('browser://')) {
+      for (const entity of this.entities.values()) {
+        if (entity.path === path) return entity
+      }
+      return undefined
+    }
     const canonical = await realpathNormalize(path)
     for (const entity of this.entities.values()) {
       if (entity.path === canonical) return entity
@@ -281,7 +305,7 @@ export class WorkspaceRegistry extends Service {
     return undefined
   }
 
-  private async createCanonical(canonical: string, title?: string): Promise<WorkspaceEntity> {
+  private async createCanonical(canonical: string, title: string | undefined, origin: 'host' | 'browser' = 'host'): Promise<WorkspaceEntity> {
     for (const entity of this.entities.values()) {
       if (entity.path === canonical) return entity
     }
@@ -294,6 +318,7 @@ export class WorkspaceRegistry extends Service {
     const record: WorkspaceRecord = {
       path: canonical,
       title: workspaceName,
+      origin,
       sessionIds: [],
       createdAt: now,
       updatedAt: now,
@@ -459,6 +484,7 @@ export class WorkspaceRegistry extends Service {
         const record: WorkspaceRecord = {
           path: group.path,
           title: defaultWorkspaceTitle(group.path),
+          origin: group.path.startsWith('browser://') ? 'browser' : 'host',
           sessionIds,
           createdAt,
           updatedAt: createdAt,
@@ -573,6 +599,13 @@ export class WorkspaceRegistry extends Service {
     this.sessionPaths.delete(header.id)
     if (header.cwd === undefined) {
       this.invalidSessionPaths.set(header.id, 'header has no cwd')
+      return
+    }
+    // A browser workspace's cwd is an opaque URI with no host directory to
+    // realpath; the raw string is itself the canonical identity.
+    if (header.cwd.startsWith('browser://')) {
+      this.sessionPaths.set(header.id, header.cwd)
+      this.invalidSessionPaths.delete(header.id)
       return
     }
     try {

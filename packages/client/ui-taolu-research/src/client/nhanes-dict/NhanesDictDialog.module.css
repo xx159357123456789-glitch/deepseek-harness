@@ -1,0 +1,218 @@
+/* The NHANES Step 1 research dialog. Chrome (mask, heading, close) is the
+   shipped Modal primitive's; this sheet owns the card size, the scroll body,
+   the artifact markup styles, and the action bar. Structure and rules are
+   adapted from the two-table dialog mockup nhanes-diabetes-mockup.html
+   (.dialog/.head/.body/.footbar) and the render output
+   architect/launch/nhanes-step1/render_output.html; the artifact palette is
+   reproduced literally because the preview presents that render verbatim,
+   independent of the app theme. The artifact's own class names are reached
+   through :global — they arrive inside dangerouslySetInnerHTML, so CSS
+   Modules cannot hash them. */
+
+.dialog {
+  width: min(1200px, 100%);
+  max-height: calc(100vh - 48px);
+  border-radius: 10px;
+  background: #faf9f2;
+}
+
+.previewScroll {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.preview {
+  padding: 18px 24px;
+}
+
+.preview :global(.sec) {
+  margin-bottom: 26px;
+}
+
+.preview :global(h3) {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.preview :global(h3 small) {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: normal;
+  color: #8a8a80;
+}
+
+.preview :global(table) {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #e0dccc;
+  background: #fff;
+}
+
+.preview :global(th),
+.preview :global(td) {
+  padding: 7px 9px;
+  border: 1px solid #e8e4d5;
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-align: left;
+  vertical-align: top;
+}
+
+.preview :global(th) {
+  background: #eef0e6;
+  color: #4a5240;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.preview :global(code) {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #eef2ec;
+  font-size: 12px;
+  color: #22563a;
+  white-space: nowrap;
+}
+
+.preview :global(.lg) {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.preview :global(.lg.and) {
+  background: #e8eef8;
+  color: #2b5aa8;
+}
+
+.preview :global(.lg.or) {
+  background: #f3ecdf;
+  color: #8a6413;
+}
+
+.preview :global(.st) {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.preview :global(.ok) {
+  color: #22683d;
+}
+
+.preview :global(.warn) {
+  color: #8a6413;
+}
+
+.preview :global(.rec) {
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: #2e6b45;
+  font-size: 11px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.preview :global(.quote) {
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-left: 3px solid #d9a441;
+  background: #f6f4ea;
+  font-size: 11.5px;
+  color: #5a5245;
+}
+
+.preview :global(.quote .loc) {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #8a8676;
+}
+
+.preview :global(.legend) {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #8a8a80;
+}
+
+.preview :global(.litname) {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.preview :global(.journal) {
+  color: #5a5245;
+}
+
+.preview :global(.if) {
+  font-size: 11.5px;
+  color: #9c6b13;
+}
+
+.preview :global(.radio) {
+  margin-right: 6px;
+}
+
+.preview :global(tr.sub th) {
+  background: #f6f6ee;
+  font-size: 11.5px;
+  font-weight: normal;
+  color: #8a8676;
+}
+
+.preview :global(.cov-matrix td),
+.preview :global(.cov-matrix th) {
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.preview :global(.cov-matrix td:first-child),
+.preview :global(.cov-matrix th:first-child) {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.preview :global(.defs td:first-child) {
+  text-align: center;
+}
+
+.preview :global(a) {
+  color: #2e6b45;
+}
+
+.footbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid #e2ded2;
+}
+
+.footNote {
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #8a8a80;
+}
+
+.secondaryAction {
+  padding: 8px 20px;
+  border: 1px solid #cfcaba;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.primaryAction {
+  padding: 8px 20px;
+  border: 1px solid #2e6b45;
+  border-radius: 6px;
+  background: #2e6b45;
+  font-size: 13px;
+  color: #fff;
+  cursor: pointer;
+}

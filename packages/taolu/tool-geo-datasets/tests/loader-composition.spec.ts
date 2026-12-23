@@ -25,6 +25,7 @@ import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { TAOLU_GEO_DATASET_TOOL_NAME } from '../src/constants.ts'
 import * as TaoluGeoDatasets from '../src/index.ts'
 import { geoDatasetResultMeta } from '../src/tool.ts'
+import { curatedLine, writeCuratedLibrary } from './fixtures/curated.ts'
 import { geoRecord, writeLibrary } from './fixtures/library.ts'
 
 const roots: string[] = []
@@ -83,7 +84,7 @@ async function fixtureLibrary(): Promise<string> {
  */
 async function loadComposition(
   libraryPath: string,
-  overrides: Record<string, number> = {},
+  overrides: Record<string, number | string> = {},
 ): Promise<Context> {
   const root = await tempDir('dsh-geo-composition-')
   const configPath = join(root, 'cordis.yml')
@@ -234,6 +235,45 @@ describe('real Loader composition', () => {
   it('refuses activation for a configuration over a ceiling', async () => {
     await expect(loadComposition(await fixtureLibrary(), { maxMatches: 500 }))
       .rejects.toThrow(/maxMatches must be a positive integer no greater than 200/u)
+  })
+
+  it('merges a curated library ahead of the index when the row enables it', async () => {
+    const libraryPath = await fixtureLibrary()
+    const curatedPath = await writeCuratedLibrary(await tempDir('dsh-geo-curated-'), [
+      curatedLine({ gse: 'GSE900', diseases: ['非小细胞肺癌'], groups: '精选：非小细胞肺癌', species: '人' }),
+    ])
+    const loaded = await loadComposition(libraryPath, { curatedPath, maxCuratedBytes: 1_048_576 })
+
+    const executed = await call(loaded, 'geo-curated', { diseaseTerms: ['非小细胞肺癌'] })
+
+    expect(executed.isError).toBe(false)
+    const meta = geoDatasetResultMeta(executed.meta)
+    expect(meta?.datasets.map(dataset => dataset.gse)).toEqual(['GSE900', 'GSE100'])
+    expect(meta?.totalMatched).toBe(2)
+    expect(meta?.curatedSource).toMatchObject({
+      path: curatedPath,
+      recordsRead: 1,
+      skippedLines: 0,
+      sourceTruncated: false,
+      curatedMatches: 1,
+    })
+    expect(meta?.curatedSource?.sha256).toMatch(/^[0-9a-f]{64}$/u)
+    expect(executed.content[0]).toMatchObject({ type: 'text' })
+  })
+
+  it('reports a configured curated file that cannot be read by name', async () => {
+    const libraryPath = await fixtureLibrary()
+    const loaded = await loadComposition(libraryPath, {
+      curatedPath: 'D:/absent/curated-library.jsonl',
+      maxCuratedBytes: 1_048_576,
+    })
+
+    const executed = await call(loaded, 'geo-curated-missing', { diseaseTerms: ['非小细胞肺癌'] })
+
+    expect(executed.isError).toBe(true)
+    expect(executed.error?.message).toContain('curated')
+    expect(executed.error?.message).toContain('D:/absent/curated-library.jsonl')
+    expect(executed.meta).toBeUndefined()
   })
 
   it('removes the tool when the tree is disposed', async () => {

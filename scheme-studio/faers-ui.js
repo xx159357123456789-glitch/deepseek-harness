@@ -5,6 +5,7 @@ import {
   mockResolveDrug,
   mockSignalTable,
   rowsToCsv,
+  normalizeFaersRows, // A2 最小接线（工单 2026-11-25 sqtl-faers-original-ui）：原版调用了本函数但原文件未定义（真库成功路径必抛错落示例）——补导入即按原设计意图工作
 } from './faers.js';
 
 export function createFaersState() {

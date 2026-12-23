@@ -470,10 +470,14 @@ export class ApiSessionAgentController {
       }
     }
 
-    try {
-      await mkdir(cwd, { recursive: true })
-    } catch (error: unknown) {
-      throw new Error(`failed to ensure project directory "${cwd}": ${String(error)}`, { cause: error })
+    // A browser workspace cwd is an opaque URI with no host directory to
+    // ensure; only a host path names a project directory to create.
+    if (!cwd.startsWith('browser://')) {
+      try {
+        await mkdir(cwd, { recursive: true })
+      } catch (error: unknown) {
+        throw new Error(`failed to ensure project directory "${cwd}": ${String(error)}`, { cause: error })
+      }
     }
     const composition = await this.composeAgent(presetId)
     return (await this.ctx.agents.create({

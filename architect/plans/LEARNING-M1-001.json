@@ -1,0 +1,361 @@
+{
+  "taskId": "LEARNING-M1-001",
+  "title": "sqtl 原生学习中心 M1：模块课程浏览与 DSH 侧栏视频",
+  "intentType": "production",
+  "userQuestion": "在 sqtl 研究模块的其他分组加入学习中心；用户只审本地版本后再部署",
+  "userConfirmation": "用户回复确认 M1，并明确先修改本地代码，看完没有问题之后再推上去",
+  "userVisibleResult": "本地 sqtl 研究模块→其他→学习中心可浏览16章课程草案、选择微课查看资料，视频经受控DSH右侧栏打开；缺失内容标待补充，研究工具权限和研序不变。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "交付原生DSH课程目录、微课读取和侧栏视频最小闭环",
+      "userVisibleResult": "用户可在本地模块面板选课、看资料、打开视频，状态与课程证据一致"
+    },
+    {
+      "id": "M2",
+      "goal": "后续按内容批次补齐真实小课、Skill与练习",
+      "userVisibleResult": "草案与待补充项被核实内容替代，本任务不实施"
+    },
+    {
+      "id": "M3",
+      "goal": "用户审查通过后另行发布sqtl",
+      "userVisibleResult": "服务器8443呈现已审查版本，本任务不部署"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "architect/codemap.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "登记学习后端包、学习资产、既有客户端内学习页和侧栏扩展归属",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "assets/taolu/learning/",
+      "kind": "production",
+      "operation": "add",
+      "purpose": "版本化16章草案、1节DSH入门演示微课和证据状态；不复制视频或完整字幕",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/taolu/learning/",
+      "kind": "production",
+      "operation": "add",
+      "purpose": "按lesson id读取资产的Host Remote、边界校验、测试、包文档和真实Loader组合",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/modules.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "13起注册learning，76 misc模块，92/127字典键，末尾视频kind",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "80注入Remote/侧栏，95 opener，131学习页，受控视频页签",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/faces.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "学习中心打开回调",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/ModulePicker.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "学习模块无研究scope勾选框，不计入研究勾选统计",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/ModuleScopePicker.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "Host研究scope全集排除learning",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/ModuleState.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "复用图标库登记学习中心图标",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "学习中心与视频页签中英文字典",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningWorkspace.tsx",
+      "kind": "production",
+      "operation": "add",
+      "purpose": "章/微课/资料选择、加载失败重试、证据状态和待补充展示",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningWorkspace.module.css",
+      "kind": "production",
+      "operation": "add",
+      "purpose": "沿用产品语义token的课程工作区布局",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningVideo.tsx",
+      "kind": "production",
+      "operation": "add",
+      "purpose": "基于useTabInfo的受控B站embed侧栏页签",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningVideo.module.css",
+      "kind": "production",
+      "operation": "add",
+      "purpose": "视频页签自适应布局",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/learning-workspace.client.spec.tsx",
+      "kind": "test",
+      "operation": "add",
+      "purpose": "目录选择、微课资料、失败重试、打开视频",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/learning-video.client.spec.tsx",
+      "kind": "test",
+      "operation": "add",
+      "purpose": "受控视频地址渲染与非法地址拒绝",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/workbench.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "purpose": "保留基线并覆盖学习模块不污染研究scope",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/module-picker.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "purpose": "保留基线并覆盖学习模块无scope checkbox",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/package.json",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "学习类型依赖",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tsconfig.json",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "学习包类型引用",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "学习页和受控视频页签行为与限制",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "中文同步",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "kind": "generated",
+      "operation": "modify",
+      "purpose": "翻译配对记录",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/bundle/taolu-web/cordis.patch.yml",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "91起Host课程服务行和assetRoot配置",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/bundle/taolu-web/package.json",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "课程后端依赖",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "purpose": "真实产品组合包含课程服务且不改变研究工具清单",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/api/remotes/src/client/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "13/32/155装配learning Remote并保留scheme-task",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/api/remotes/package.json",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "课程Remote依赖",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "tsconfig.base.json",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "296附近learning paths，保留scheme-task",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "318附近learning Host引用",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/taolu/README.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "41附近登记学习包",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/taolu/README.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "中文同步",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "packages/taolu/README.i18n.yaml",
+      "kind": "generated",
+      "operation": "modify",
+      "purpose": "翻译配对记录",
+      "owner": "impl-learning"
+    },
+    {
+      "path": ".agents/notes/implemented/architecture/",
+      "kind": "documentation",
+      "operation": "add",
+      "purpose": "课程全局只读归属与lesson-id-only读取持久设计三件套",
+      "owner": "impl-learning"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "kind": "generated",
+      "operation": "modify",
+      "purpose": "新包和依赖锁定",
+      "owner": "impl-learning"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "单编码员先写课程边界与页面失败测试，再实现资产、Host Remote、学习页、侧栏视频及组合接线",
+      "dependsOn": [],
+      "owner": "impl-learning",
+      "evidence": "先红摘要、后绿命令退出码、文件diff"
+    },
+    {
+      "id": "T2",
+      "action": "课程包测试、客户端学习与模块基线、受影响tsconfig和bundle、真实产品组合验证",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-learning",
+      "evidence": "聚焦命令退出码，仅新增行为测试"
+    },
+    {
+      "id": "T3",
+      "action": "独立GLM只读审查；架构师范围核查、构建与本地浏览器验收",
+      "dependsOn": [
+        "T2"
+      ],
+      "owner": "review-learning",
+      "evidence": "scope_check、GLM问题闭环、真实页面/视频iframe验证"
+    },
+    {
+      "id": "T4",
+      "action": "交付本地URL和已知缺口供用户审查，不部署",
+      "dependsOn": [
+        "T3"
+      ],
+      "owner": "review-learning",
+      "evidence": "本地验收报告与未验证项"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "研究模块→其他出现学习中心，16章可选；一节演示微课显示真实资料，其余待补充",
+      "evidence": "组件测试和真实浏览器"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "仅索引lesson id可读；非法id、超大文档、越界文件、非https或非player.bilibili.com均拒绝",
+      "evidence": "Host测试含assetRoot join后仍越界"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "学习模块无研究scope勾选，Host研究工具清单、已有模块和研序不变",
+      "evidence": "模块基线30条无新增失败+真实组合"
+    },
+    {
+      "id": "A4",
+      "layer": "L2",
+      "scenario": "点视频关闭课程弹窗，在DSH右侧栏打开player.bilibili.com iframe；实际渲染按网络证据报告",
+      "evidence": "组件测试和真实页面手动验证"
+    },
+    {
+      "id": "A5",
+      "layer": "L2",
+      "scenario": "不修改服务器、不部署，改动在账本且不覆盖既有并行工作",
+      "evidence": "architect_scope_check与git diff"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 21,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 1,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "纯静态展示不满足Host受控资料读取、真实接口与长期内容维护目标",
+  "whyNotSmaller": "复用现有ModuleWorkbench和sidebarRight；只新增只读后端与前端工作页，不新建应用、播放器、数据库或Session事件",
+  "stopConditions": [
+    "需要改DSH核心、研序或服务器则停止",
+    "点位不符或需要账本外文件则停止",
+    "验收命令环境缺失则停止"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "独立GLM zai-coding-cn/glm-5.3-flash a0af4fc5-e626-4f77-bff4-7a0747b7aae0",
+    "notes": "补齐locales、player.bilibili.com精确白名单与真实iframe验收、Host四类边界用例和两个模块测试账本"
+  }
+}

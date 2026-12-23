@@ -10,7 +10,7 @@ The taolu business runs on a three-step paradigm — AI standardizes a template,
 
 ## Decision
 
-Standardize the validated GSFM algorithm into a deterministic engine with machine verification, and let the AI own only the slot-recognition half. Three artifacts ship together: `scripts/template-standardize.ts` (the engine CLI), `scripts/template-vars.json` (variable dictionary v1), and the business skill `assets/taolu/skills/template-standardize.md` registered in the skills READMEs. The workflow: AI reads `extract` output, produces a mapping json (`[{ find, replace, expected }]`) against the dictionary, and the engine applies it run-aware and self-verifies through six gates — all green delivers the standardized docx plus an audit report with no human review, any red gate names the offending mapping and writes nothing.
+The deterministic engine applies dictionary-based mappings (`[{ find, replace, expected }]`) and checks six mechanical properties. The [skill](../../../../assets/taolu/skills/template-standardize.md) first reads preserved document structure, associates field labels with existing values, and records every reference before choosing variables from [the dictionary](../../../../scripts/template-vars.json). Independent business review precedes application; actual output comparison and two complete test fills follow it. Green mechanical gates permit a local candidate, not a claim that field recognition, business content, or Word pages have passed. Any red gate names the offending mapping and writes no deliverable.
 
 ### The six gates carry the proof
 
@@ -22,7 +22,17 @@ The first implementation compared literal strippings — remove every `find` fro
 
 ### The dictionary is the extension point, and pending entry is the escalation
 
-Dictionary v1 holds the curly variables (the TEMPLATE_SPEC word list plus the GSFM increments 训练集数据集/验证集数据集 and 研究对象), the bracket-marker patterns (`[数据集]`, `[训练集 N个]`, `[验证集 N个]`, `[N个]`, `[英文名]`, `[英文检索式]`), the recognition hints (line-start labels, `GSE\d+`, the GEO-pair line), the data-quality tag vocabulary from the Feishu routine word list, and the pending-entry policy. A slot type the dictionary cannot express goes into the audit report's pending section for human review and enters as a dictionary version — adding a variable never touches engine code.
+Dictionary v2 contains curly variables, bracket-marker patterns, recognition hints, data-quality tags, and the pending-entry policy. New entries require authorized review and retain their source; adding a variable does not change the engine or the dictionary schema number. Topic selection follows document roles, not a literal-text hint. A missing concept stops only the affected field and remains recorded as a capability gap.
+
+### Family routing and evidence for variability
+
+The [skill](../../../../assets/taolu/skills/template-standardize.md#3-先建字段原值与全部引用表) routes bibliometrics, FAERS, network pharmacology/toxicology, and omics/combined analyses before selecting slots. A variable needs document-role or explicit user evidence that it changes with the case; a field label, dictionary entry, or absence of a prohibition supplies none. Platforms, concrete datasets, and database menus serve different roles. The current owner-specified bibliometric scheme retains `Web of Science Core Collection (WoSCC)` and varies only its topic references and complete query; this does not restrict every bibliometric scheme to that database. Network and omics routing provides a role-assessment framework, not unconfirmed keyword-replacement rules. Unknown families remain unlearned, and combined schemes are assessed per analysis part.
+
+The skill is an execution guide, not a runtime guard. Actual DOCX comparisons reject a changed fixed database even when the six mechanical checks accept its mapping. Existing FAERS identity/pairing rules, method and tier preservation, species evidence, and attachment safeguards remain in force.
+
+### Topic roles and the narrow return-bookmark rule
+
+`{{研究主题}}` denotes a bibliometric topic or field, including combined disease-and-technology topics; `{{研究对象}}` retains its sample-source/population meaning. Literal wording alone cannot choose either role. Adjacent zero-width `_GoBack` start/end nodes inside one complete field may end at the replacement-slot edge only after structural inspection and a second package search prove that they enclose no content and have no package-internal REF, PAGEREF, or link reference. Name, id, both elements, order, and paragraph remain unchanged. Content bookmarks, comments, fields, and links have no such exception. Application return navigation and unknown external references are not verified by package comparison.
 
 ### Wiring
 
@@ -34,7 +44,7 @@ Dictionary v1 holds the curly variables (the TEMPLATE_SPEC word list plus the GS
 
 **Rebuild documents through a docx object-model library.** A DOM-based writer rewrites the whole document, so byte stability outside the replaced runs is lost by construction, and the dependency would be new rather than already in the tree. The run-aware block rewrite over raw XML keeps every `w:t`-external byte identical, which is what G1 asserts. Rejected.
 
-**Human review before every delivery.** The owner set the direction explicitly: autonomy must be machine-proven, with humans as the escalation path, not a mandatory reader. The gates are that proof; review is reserved for red gates, low-confidence slots, and pending dictionary entries. Rejected as the default path.
+**Treat green mechanical gates as complete acceptance.** The gates check a supplied mapping, not whether the original field values and every reference were identified. The skill therefore requires independent business review and comparison of actual artifacts; missing page evidence remains explicitly unverified.
 
 ## Consequences
 
@@ -42,4 +52,4 @@ Standardizing a raw docx is now a repeatable pipeline with a machine-checkable d
 
 ## Testing
 
-`pnpm exec vitest run scripts/template-standardize.spec.ts` — 12 passing. The golden path pins the six-gate green run, the placeholder counts (`{{疾病}}`7, `{{疾病_英文}}`1, `{{表型}}`7, `{{训练集数据集}}`3, `{{验证集数据集}}`3), the 54 non-empty paragraphs, the byte-equal stripped equivalence, and the full CLI delivery (output docx plus audit report). The run-split case proves the trap is real (the phrase is absent from the raw XML) and handled. Three bad mappings go through the real CLI: a dictionary-external variable trips G3 with the pending-entry hint, a wrong `expected` and a nonexistent `find` each trip G6 — all three exit nonzero, name the gate, and write no output file. Dictionary integrity pins the required curly variables and compiles every bracket pattern against sample tokens. Synthetic docx bytes pin the self-referential allowance and a cross-run replacement at kernel level.
+The focused suite in `scripts/template-standardize.spec.ts` exercises the GSFM six-gate path, actual CLI output, dictionary rejection, incorrect hit counts, self-reference, and cross-run replacement. Additional cases distinguish a research topic from a sample source and demonstrate the permitted zero-width return-bookmark result and excluded structures. Mechanical fixtures do not prove autonomous recognition on a new document. Business verification compares every field and reference in actual full-document outputs, tests two distinct complete fills, and rejects retained original values, duplicate definitions, fixed WoSCC converted to a slot, and fixed WoSCC replaced by another database. The focused regression suite writes and rereads real DOCX samples for the fixed-source cases; it does not install a production semantic guard. Word/page verification is reported separately and requires real visible evidence.

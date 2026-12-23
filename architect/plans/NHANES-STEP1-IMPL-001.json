@@ -1,0 +1,148 @@
+{
+  "taskId": "NHANES-STEP1-IMPL-001",
+  "intentType": "production",
+  "planReview": {
+    "status": "accepted",
+    "method": "independent subagent_fork review (2 rounds)",
+    "round1": "rejected — 区块B文献数据缺来源契约",
+    "round2": "accepted — render 输入固定为 availability.json + literature.json 双契约；两条非阻断备注：totals 按 indicator 行合计；cycle_cover 周期键需显式映射且 fixture 含部分周期条件",
+    "reviewedAt": "2026 session, independent fork reviewer"
+  },
+  "userConfirmation": {
+    "source": "会话内用户审定",
+    "items": [
+      "界面规格：弹窗+双表、以文献为单元（nhanes-step1-research-ui-spec.md 确认稿）",
+      "本地工单方案 B（文献人工审核后入库）",
+      "只收录 1999–2018",
+      "明确指示「开工」"
+    ]
+  },
+  "goal": "实现 Step 1 调研模块核心引擎：真实查询层 queries.py（云端 DuckDB 只读）+ 双契约渲染器 render.py（availability.json + literature.json → 弹窗双表 HTML）+ fixture 测试",
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "action": "实现 queries.py：availability.json schema（indicator→table_range/weight_col/cycles{exists,nn,weight_pos}/totals 按 indicator 行合计），SSH 只读云端 v2.0.0（source venv；base64 -d | python3 -；正斜杠）",
+      "owner": "implementer",
+      "evidence": "queries.py 文件落盘且本地 import 无语法错误",
+      "output": "architect/launch/nhanes-step1/queries.py"
+    },
+    {
+      "id": "A2",
+      "action": "编写 literature.json 糖尿病 fixture：Menke 2015/Selvin 2014/ADA 三文献，definitions.logic.conditions 含至少一个部分周期条件（LBXGLT 6/10），周期键显式映射",
+      "owner": "implementer",
+      "evidence": "literature.json 可被 json.load 且含 3 条文献、每条含 definitions",
+      "output": "architect/launch/nhanes-step1/literature.json"
+    },
+    {
+      "id": "A3",
+      "action": "实现 render.py：读双契约渲染弹窗双表 HTML（区块A 10 周期矩阵+●/○+合计+副表加权行；区块B 文献为单元：单选框、AND/OR 标签、全文摘录框、可评估周期、推荐标记），布局对齐 nhanes-diabetes-mockup.html",
+      "owner": "implementer",
+      "evidence": "对 fixture 跑 render 得到完整 HTML 文件",
+      "output": "architect/launch/nhanes-step1/render.py"
+    },
+    {
+      "id": "A4",
+      "action": "实现 test_render.py：fixture 离线渲染断言（字段齐全、⚠️/✅/●/○ 状态、推荐标记位置）+ availability schema 断言",
+      "owner": "implementer",
+      "evidence": "python test_render.py 退出码 0",
+      "output": "architect/launch/nhanes-step1/test_render.py"
+    },
+    {
+      "id": "A5",
+      "action": "云端冒烟：实跑 queries 查 DIQ010，十周期非空合计=96,802、自报'是'=6,807；SSH 不可达则如实标注未跑",
+      "owner": "implementer",
+      "evidence": "冒烟输出记录（含数字或如实标注 SSH 失败原因）",
+      "output": "test 报告行（README 附）"
+    },
+    {
+      "id": "A6",
+      "action": "编写 README.md：模块说明、运行方式、冒烟结果",
+      "owner": "implementer",
+      "evidence": "README.md 落盘",
+      "output": "architect/launch/nhanes-step1/README.md"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "architect/launch/nhanes-step1/queries.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer",
+      "purpose": "指标可得性查询层（只读云端）"
+    },
+    {
+      "path": "architect/launch/nhanes-step1/literature.json",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer",
+      "purpose": "文献工单 fixture（糖尿病三文献）"
+    },
+    {
+      "path": "architect/launch/nhanes-step1/render.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer",
+      "purpose": "双契约→弹窗双表 HTML 渲染器"
+    },
+    {
+      "path": "architect/launch/nhanes-step1/test_render.py",
+      "operation": "add",
+      "kind": "test",
+      "owner": "implementer",
+      "purpose": "fixture 离线渲染与 schema 测试"
+    },
+    {
+      "path": "architect/launch/nhanes-step1/README.md",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer",
+      "purpose": "模块说明与运行方式"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "scenario": "离线：python test_render.py 全绿——fixture 渲染出含区块A（10 周期矩阵、●/○、合计）与区块B（3 文献行、单选框、AND/OR 标签、全文摘录框、推荐标记）的 HTML",
+      "evidence": "test_render.py 退出码 0 + 渲染产物 HTML",
+      "layer": "L1"
+    },
+    {
+      "id": "S2",
+      "scenario": "部分周期路径：LBXGLT（6/10）条件的 cycle_cover 经显式映射后显示 ⚠️ 6/10 而非 ✅",
+      "evidence": "渲染 HTML 中该条件片段断言",
+      "layer": "L1"
+    },
+    {
+      "id": "S3",
+      "scenario": "schema：availability.json 各 indicator 的 cycles 键与 totals（行合计）结构通过断言",
+      "evidence": "test_render.py schema 断言通过",
+      "layer": "L1"
+    },
+    {
+      "id": "S4",
+      "scenario": "云端冒烟：实跑 DIQ010 十周期非空合计=96,802、自报'是'=6,807（SSH 不可达时如实标注未跑，不阻塞 S1-S3）",
+      "evidence": "冒烟输出记录（README 附）",
+      "layer": "L2"
+    },
+    {
+      "id": "S5",
+      "scenario": "越界检查：architect_scope_check 显示改动全部在 architect/launch/nhanes-step1/ 内",
+      "evidence": "scope_check 报告",
+      "layer": "L2"
+    }
+  ],
+  "stopConditions": [
+    "云端 SSH 不可达：离线部分（S1-S3）先行交付，冒烟 S4 如实标注未跑",
+    "实现中发现规格歧义或需要发明新字段：停止并上报架构师，不自行发明",
+    "需要写 architect/launch/nhanes-step1/ 之外的文件：停止上报"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 5,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 1,
+    "productionFiles": 4,
+    "writingAgents": 1
+  }
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>NHANES 变量字典 · 糖尿病调研</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Microsoft YaHei",system-ui,sans-serif; background:#8a8a80; color:#2b2b2b; font-size:13px; padding:24px; display:flex; justify-content:center; }
+  .dialog { background:#faf9f2; border-radius:10px; width:100%; max-width:1200px; box-shadow:0 12px 40px rgba(0,0,0,.25); overflow:hidden; display:flex; flex-direction:column; max-height:calc(100vh - 48px); }
+  .head { background:#fff; border-bottom:1px solid #e2ded2; padding:16px 24px; display:flex; align-items:flex-start; gap:12px; }
+  .head .ico { width:36px; height:36px; border-radius:8px; background:#eef4ef; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+  .head h2 { font-size:18px; }
+  .head p { font-size:12px; color:#8a8a80; margin-top:2px; line-height:1.5; }
+  .head .close { margin-left:auto; color:#8a8a80; font-size:18px; cursor:pointer; }
+  .body { flex:1; overflow:auto; padding:18px 24px; }
+  h3 { font-size:14px; margin:0 0 10px; }
+  h3 small { font-weight:normal; color:#8a8a80; font-size:12px; margin-left:8px; }
+  .sec { margin-bottom:26px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e0dccc; }
+  th, td { border:1px solid #e8e4d5; padding:7px 9px; text-align:left; vertical-align:top; font-size:12.5px; line-height:1.6; }
+  th { background:#eef0e6; color:#4a5240; font-weight:bold; white-space:nowrap; }
+  code { background:#eef2ec; padding:1px 6px; border-radius:4px; font-size:12px; color:#22563a; white-space:nowrap; }
+  .lg { display:inline-block; font-size:11px; padding:1px 7px; border-radius:4px; font-weight:bold; margin-right:4px; }
+  .lg.and { background:#e8eef8; color:#2b5aa8; } .lg.or { background:#f3ecdf; color:#8a6413; }
+  .st { font-size:12px; white-space:nowrap; }
+  .ok { color:#22683d; } .warn { color:#8a6413; }
+  .rec { background:#2e6b45; color:#fff; font-size:11px; padding:2px 9px; border-radius:10px; white-space:nowrap; }
+  .quote { background:#f6f4ea; border-left:3px solid #d9a441; padding:6px 10px; margin-top:4px; font-size:11.5px; color:#5a5245; }
+  .quote .loc { display:block; color:#8a8676; font-size:10.5px; margin-top:3px; }
+  .legend { font-size:12px; color:#8a8a80; margin-top:8px; }
+  .litname { font-weight:bold; font-size:13px; }
+  .journal { color:#5a5245; }
+  .if { color:#9c6b13; font-size:11.5px; }
+  .radio { margin-right:6px; }
+  .footbar { background:#fff; border-top:1px solid #e2ded2; padding:12px 24px; display:flex; gap:10px; align-items:center; }
+  .footbar .note { color:#8a8a80; font-size:12px; flex:1; line-height:1.5; }
+  .footbar button { border-radius:6px; padding:8px 20px; font-size:13px; cursor:pointer; border:1px solid #cfcaba; background:#fff; }
+  .footbar button.pri { background:#2e6b45; color:#fff; border-color:#2e6b45; }
+  a { color:#2e6b45; }
+  tr.sub th { background:#f6f6ee; font-weight:normal; color:#8a8676; font-size:11.5px; }
+  .cov-matrix td, .cov-matrix th { text-align:center; padding:6px 8px; }
+  .cov-matrix td:first-child, .cov-matrix th:first-child { text-align:left; white-space:nowrap; }
+  .defs td:first-child { text-align:center; }
+</style>
+</head>
+<body>
+<div class="dialog">
+  <div class="head">
+    <div class="ico">🗂</div>
+    <div>
+      <h2>NHANES 变量字典 · 糖尿病调研</h2>
+      <p>Step 1 · 调研：库依据 + 文献依据 · 仅收录 1999–2018（P_ 前疫情周期与 2021-2023 周期数据隐藏）· 所有数字为云端 DuckDB v2.0.0 实际 COUNT 值</p>
+    </div>
+    <span class="close">✕</span>
+  </div>
+  <div class="body">
+<div class="sec"><h3>指标可得性 × 周期样本量 <small>● 该周期有数据（含非空样本数）· ○ 该周期库中无此数据</small></h3><table class="cov-matrix"><tr class="sub"><th>指标（库表 · 加权用权重）</th><th>99-00</th><th>01-02</th><th>03-04</th><th>05-06</th><th>07-08</th><th>09-10</th><th>11-12</th><th>13-14</th><th>15-16</th><th>17-18</th><th>合计</th></tr><tr data-var="DIQ010"><td>自报糖尿病 <code>DIQ010</code>（WTMEC2YR）</td><td>● 9,488</td><td>● 10,468</td><td>● 9,645</td><td>● 9,822</td><td>● 9,666</td><td>● 10,109</td><td>● 9,363</td><td>● 9,769</td><td>● 9,575</td><td>● 8,897</td><td class="ok">96,802</td></tr><tr data-var="DIQ160"><td>自报糖尿病前期 <code>DIQ160</code>（WTMEC2YR）</td><td>○</td><td>○</td><td>○</td><td>● 6,651</td><td>● 6,305</td><td>● 6,692</td><td>● 6,000</td><td>● 6,287</td><td>● 6,045</td><td>● 5,694</td><td class="ok">43,674</td></tr><tr data-var="LBXGH"><td>HbA1c (%) <code>LBXGH</code>（GHB_D~J · WTMEC2YR）</td><td>○</td><td>○</td><td>○</td><td>● 6,493</td><td>● 6,427</td><td>● 6,930</td><td>● 6,145</td><td>● 6,643</td><td>● 6,326</td><td>● 6,045</td><td class="ok">45,009</td></tr><tr data-var="LBXGLU"><td>空腹血糖 (mg/dL) <code>LBXGLU</code>（GLU_D~J · WTSAF2YR）</td><td>○</td><td>○</td><td>○</td><td>● 3,128</td><td>● 3,110</td><td>● 3,386</td><td>● 3,033</td><td>● 3,172</td><td>● 2,972</td><td>● 2,891</td><td class="ok">21,692</td></tr><tr data-var="LBXGLT"><td>2hPG 口服糖耐量 (mg/dL) <code>LBXGLT</code>（OGTT_D~I · WTSOG2YR）</td><td>○</td><td>○</td><td>○</td><td>● 2,319</td><td>● 2,233</td><td>● 2,574</td><td>● 2,287</td><td>● 2,345</td><td>● 2,084</td><td>○</td><td class="ok">13,842</td></tr><tr class="sub"><td>加权子样本（权重&gt;0）</td><th></th><th></th><th></th><th></th><th>FPG 2,870 · OGTT 2,497</th><th>FPG 2,800 · OGTT 2,527</th><th>FPG 3,185 · OGTT 2,864</th><th>FPG 2,842 · OGTT 2,571</th><th>FPG 2,927 · OGTT 2,600</th><th>FPG 2,743 · OGTT 2,414</th><th>FPG 2,711</th><th></th></tr></table><div class="legend">自报"是"（DIQ010=1）合计 6,807 人；DIQ_J 值分布实测：1=893 · 2=7,816 · 3=临界 184 · 9=不知道 4（7=拒绝、9 不能当缺失置空）。周期合并加权用 WTMEC2YR/2 规则。</div></div>
+    <div class="sec">
+      <h3>文献依据对照 <small>以文献为单元：分析时选一篇文献，整套抄它的定义配置 · 点行首单选</small></h3>
+      <table class="defs">
+        <tr class="sub"><th style="width:34px">选择</th><th style="width:200px">文献</th><th>该文提出的定义配置（含条件逻辑与库指标映射）</th><th style="width:120px">可评估周期</th><th style="width:96px">推荐</th></tr>
+<tr data-lit="menke-2015"><td><input type="radio" name="lit" class="radio"></td><td><span class="litname">Menke 2015</span><br><span class="journal">Menke A, Casagrande S, Geiss L, Cowie CC. Prevalence of and Trends in Diabetes Among Adults in the United States, 1988-2012. JAMA. 2015;314(10):1021-9</span><br>PMID <a href="https://pubmed.ncbi.nlm.nih.gov/26348752/">26348752</a><br><span class="if">IF 未核验</span></td><td>① 自报糖尿病：<span class="lg and">AND</span><code>DIQ010= 1</code> <span class="st ok">✅ 10/10</span><br>② 未诊断·口径一（不含 2hPG）：<span class="lg and">AND</span><code>DIQ010IN (2, 3)</code> <span class="st ok">✅ 10/10</span> + （<span class="lg or">OR</span><code>LBXGH&gt;= 6.5</code> <span class="st warn">⚠️ 7/10</span> / <span class="lg or">OR</span><code>LBXGLU&gt;= 126</code> <span class="st warn">⚠️ 7/10</span>）<br>③ 总患病率：<span class="lg or">OR</span><code>DIQ010= 1</code> <span class="st ok">✅ 10/10</span> / <span class="lg or">OR</span><code>LBXGH/LBXGLU无自报 AND (LBXGH&gt;=6.5 OR LBXGLU&gt;=126)</code> <span class="st warn">⚠️ 7/10</span><br></td><td class="warn">2005–2018</td><td><span class="rec">🏆 推荐</span></td></tr><tr data-lit="selvin-2014"><td><input type="radio" name="lit" class="radio"></td><td><span class="litname">Selvin 2014</span><br><span class="journal">Selvin E, Parrinello CM, Sacks DB, Coresh J. Trends in Prevalence and Control of Diabetes in the United States, 1988-1994 and 1999-2010. Ann Intern Med. 2014;160(8):517-25</span><br>PMID <a href="https://pubmed.ncbi.nlm.nih.gov/24733192/">24733192</a><br><span class="if">IF 未核验</span></td><td>① 未诊断糖尿病：<span class="lg and">AND</span><code>DIQ010IN (2, 3)</code> <span class="st ok">✅ 10/10</span> + <span class="lg and">AND</span><code>LBXGH&gt;= 6.5</code> <span class="st warn">⚠️ 7/10</span> + <span class="lg and">AND</span><code>LBXGLU&gt;= 126</code> <span class="st warn">⚠️ 7/10</span> + <span class="lg and">AND</span><code>LBXGLT&gt;= 200</code> <span class="st warn">⚠️ 6/10</span><br><div class="quote">&quot;Undiagnosed diabetes was defined as no self-reported diagnosis and HbA1c ≥ 6.5% or FPG ≥ 126 mg/dL.&quot;<span class="loc">— Methods, p.518（全文摘录）</span></div></td><td class="warn">2005–2016</td><td><span class="st">—</span></td></tr><tr data-lit="ada-standards"><td><input type="radio" name="lit" class="radio"></td><td><span class="litname">ADA Standards of Care</span><br><span class="journal">American Diabetes Association. Standards of Medical Care in Diabetes—预防期口径（通行标准）</span><br>PMID 补录中<br><span class="if">IF 未核验</span></td><td>① 糖尿病前期：<span class="lg or">OR</span><code>LBXGHBETWEEN 5.7 AND 6.4</code> <span class="st warn">⚠️ 7/10</span> / <span class="lg or">OR</span><code>LBXGLUBETWEEN 100 AND 125</code> <span class="st warn">⚠️ 7/10</span> / <span class="lg or">OR</span><code>LBXGLTBETWEEN 140 AND 199</code> <span class="st warn">⚠️ 6/10</span><br></td><td class="warn">2005–2016</td><td><span class="st">—</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="footbar">
+    <span class="note">调研结论：糖尿病「有数据」——自报定义全周期可用；实验室定义 2005 起；含 2hPG 的 2005–2016。选定文献后，其定义配置带入 Step 2 分析。</span><button>导出调研工单</button><button class="pri">确认选中文献 → 进入分析</button>
+  </div>
+</div>
+</body>
+</html>

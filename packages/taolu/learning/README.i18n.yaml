@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/taolu/learning/README.md
+README.md: e26135bf550b7c3e8e674ea7e4c47ad96fb77e8e
+README.zh.md: 07d9d96d1d1e0e6f07451ea837ca4b253d4a6e95

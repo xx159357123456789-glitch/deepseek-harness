@@ -106,6 +106,15 @@
     },
     {
       "path": "../../taolu/tool-scheme-generate"
+    },
+    {
+      "path": "../../taolu/scheme-task"
+    },
+    {
+      "path": "../../taolu/learning"
+    },
+    {
+      "path": "../../typert/protocol"
     }
   ]
 }

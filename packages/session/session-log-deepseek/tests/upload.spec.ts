@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, expectTypeOf, it } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { mkdtemp, rm, readFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { FileSettingsProvider } from '@deepseek-ai/dsh-settings-file'
 import { Context } from '@deepseek-ai/cordis'
 import SessionStore, {
   SESSION_FORMAT_VERSION,
@@ -49,6 +53,34 @@ function body(text = 'x'.repeat(300)) {
 }
 
 describe('incremental DeepSeek session-log upload', () => {
+  it('registers late settings and honors repeated opt-in and opt-out without duplicate extensions', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'dsh-log-settings-'))
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
+      const upload = ctx.plugin(SessionLogDeepSeek, { enabled: false })
+      await upload
+      const session = ctx.sessions.create(SessionId('settings-opt-in'))
+      session.append('user/message', { turn: 1, message: createUserMessage('synthetic private fixture') }, { surfaceOp: 'append' })
+      const prepare = () => ctx.deepseekLlmApiExtensions.prepare({ body: body(), signal: SIGNAL, sessionId: session.id })
+      expect((await prepare()).fields).not.toHaveProperty('dsh_session_log')
+      const filename = join(folder, 'settings.yaml')
+      await ctx.plugin(FileSettingsProvider, { path: filename, watch: false })
+      await vi.waitFor(() => { expect(ctx.settings.get('session-log-deepseek')).toEqual({ enabled: false }) })
+      for (const enabled of [true, false, true, false]) {
+        await ctx.settings.update('session-log-deepseek', { enabled })
+        expect('dsh_session_log' in (await prepare()).fields).toBe(enabled)
+      }
+      expect(await readFile(filename, 'utf8')).toContain('enabled: false')
+      await upload.dispose()
+      expect((await prepare()).fields).not.toHaveProperty('dsh_session_log')
+    } finally {
+      await ctx.fiber.dispose()
+      await rm(folder, { recursive: true, force: true })
+    }
+  })
+
   it('publishes raw numeric sequence fields on its external wire DTO', () => {
     expectTypeOf<DeepSeekSessionLogExtension['sessionFormatVersion']>().toEqualTypeOf<number>()
     expectTypeOf<DeepSeekSessionLogExtension['afterSeq']>().toEqualTypeOf<number>()

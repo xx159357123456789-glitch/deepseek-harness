@@ -37,6 +37,8 @@ kind: "package-reference"
 
 -----
 
+
+`resolve` 还接受与 `cwd` 并列的不透明 `actor` 值。按会话路由的后端（如浏览器授权工作区下的 `fs-sandbox`）以它为键把目标路由进调用方的执行世界；本地后端忽略它。
 <a id="understand-the-implementation"></a>
 ## 理解实现
 

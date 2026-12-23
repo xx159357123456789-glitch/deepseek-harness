@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方案设计 · 填表式 SaaS 形态 · 设计预览</title>
+<style>
+  :root{
+    --paper:#faf9f2;        /* 页面底 */
+    --card:#fffef9;         /* 卡片 */
+    --card-tint:#f6f6ee;    /* 卡片内衬 */
+    --border:#e0dccc;       /* 边线 */
+    --border-soft:#e8e4d5;
+    --ink:#3d4436;          /* 正文墨色 */
+    --ink-deep:#22563a;     /* 深绿标题 */
+    --muted:#8a8a80;        /* 次要文字 */
+    --green:#2e6b45;        /* 主操作绿 */
+    --green-hover:#22563a;
+    --green-bg:#eef2ec;
+    --blue:#2b5aa8;         /* 信息蓝 */
+    --blue-bg:#e8eef8;
+    --amber:#9c6b13;        /* AI 标记琥珀 */
+    --amber-bg:#f3ecdf;
+    --amber-border:#e6d9bd;
+    --red:#a8442b;
+    --shadow:0 1px 2px rgba(61,68,54,.06),0 4px 14px rgba(61,68,54,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    background:#efece0;color:var(--ink);font-size:14px;line-height:1.65;
+  }
+  .banner{
+    background:var(--ink-deep);color:#f6f6ee;text-align:center;
+    font-size:12.5px;letter-spacing:.06em;padding:6px 12px;
+  }
+  .app{
+    display:grid;gap:14px;padding:14px;max-width:1620px;margin:0 auto;align-items:start;
+    grid-template-columns:212px minmax(430px,1.06fr) minmax(400px,.94fr);
+  }
+  @media (max-width:1200px){
+    .app{grid-template-columns:200px minmax(420px,1fr)}
+    .app .right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  }
+
+  /* ---------- 左侧导航 ---------- */
+  .side{
+    background:var(--card);border:1px solid var(--border);border-radius:12px;
+    box-shadow:var(--shadow);padding:14px 10px;position:sticky;top:14px;
+    display:flex;flex-direction:column;min-height:calc(100vh - 60px);
+  }
+  .brand{padding:4px 10px 12px;border-bottom:1px solid var(--border-soft);margin-bottom:10px}
+  .brand b{font-size:16px;color:var(--ink-deep);letter-spacing:.02em;display:block}
+  .brand span{font-size:12px;color:var(--muted)}
+  .group{font-size:12px;color:var(--muted);padding:10px 10px 4px;letter-spacing:.08em}
+  .nav{
+    display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;
+    color:var(--ink);text-decoration:none;cursor:pointer;font-size:13.5px;
+  }
+  .nav:hover{background:var(--card-tint)}
+  .nav.active{background:var(--green-bg);color:var(--ink-deep);font-weight:600}
+  .nav .dot{width:7px;height:7px;border-radius:50%;background:var(--border);flex:none}
+  .nav.active .dot{background:var(--green)}
+  .side-foot{margin-top:auto;border-top:1px dashed var(--border-soft);padding-top:8px}
+  .side-note{font-size:12px;color:var(--muted);padding:2px 10px 6px;margin:0}
+
+  /* ---------- 通用卡片 ---------- */
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:12px;
+    box-shadow:var(--shadow);padding:16px 18px;
+  }
+  .card-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .card-head h2{font-size:15.5px;margin:0;color:var(--ink-deep)}
+  .step-no{
+    font-size:11.5px;font-weight:700;letter-spacing:.05em;color:#f6f6ee;
+    background:var(--green);border-radius:6px;padding:2px 8px;
+  }
+  .count{font-size:12.5px;color:var(--muted);margin-left:auto}
+  .card-foot{display:flex;align-items:center;gap:12px;margin-top:14px}
+  .hint{font-size:12.5px;color:var(--muted);margin:0}
+  .flash{animation:flash 1.2s ease}
+  @keyframes flash{
+    0%{box-shadow:0 0 0 0 rgba(46,107,69,.45)}
+    60%{box-shadow:0 0 0 8px rgba(46,107,69,0)}
+    100%{box-shadow:var(--shadow)}
+  }
+
+  /* ---------- 表单控件 ---------- */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  .filters label.grow{flex:1;min-width:160px}
+  input,select{
+    font:inherit;color:var(--ink);background:#fff;border:1px solid var(--border);
+    border-radius:8px;padding:7px 10px;outline:none;min-width:0;width:100%;
+  }
+  input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,107,69,.12)}
+  .btn{
+    font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--border);
+    background:#fff;color:var(--ink);padding:7px 16px;white-space:nowrap;
+  }
+  .btn:hover{border-color:#cfcaba;background:var(--card-tint)}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+  .btn.primary:hover{background:var(--green-hover)}
+  .btn.primary:disabled{background:#b9c6ba;border-color:#b9c6ba;cursor:not-allowed}
+  .btn.ai{
+    background:var(--amber-bg);border-color:var(--amber-border);color:var(--amber);
+    font-weight:600;
+  }
+  .btn.ai:hover{background:#efe4cc}
+  .btn.ai:disabled{opacity:.55;cursor:progress}
+  .btn.ghost{background:#fff}
+  .btn.sm{padding:4px 12px;font-size:13px}
+  .btn:disabled:not(.primary){opacity:.5;cursor:not-allowed}
+
+  /* ---------- 套路卡片 ---------- */
+  .tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:560px){.tpl-grid{grid-template-columns:1fr}}
+  .tpl{
+    border:1px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;
+    background:#fff;transition:border-color .15s, background .15s;
+  }
+  .tpl:hover{border-color:#cfcaba}
+  .tpl b{display:block;font-size:13.5px;color:var(--ink)}
+  .tpl .meta{font-size:12px;color:var(--muted);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tpl .tag{
+    font-size:11px;background:var(--green-bg);color:var(--ink-deep);
+    border-radius:5px;padding:0 6px;
+  }
+  .tpl.selected{border-color:var(--green);background:var(--green-bg)}
+  .tpl.selected b{color:var(--ink-deep)}
+
+  /* ---------- Step 2 字段 ---------- */
+  .field{margin-bottom:14px}
+  .field>label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:5px}
+  .row{display:flex;gap:8px}
+  .tip{font-size:12px;color:var(--muted);margin:4px 0 0}
+  .ai-chip{
+    font-size:11.5px;font-weight:600;color:var(--amber);background:var(--amber-bg);
+    border:1px solid var(--amber-border);border-radius:6px;padding:1px 8px;
+  }
+  .ds-panel{margin-top:8px;border:1px dashed var(--border);border-radius:10px;padding:8px;background:var(--card-tint)}
+  .ds-title{font-size:12px;color:var(--muted);padding:2px 4px 6px}
+  .ds-item{
+    display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;
+    cursor:pointer;background:#fff;border:1px solid var(--border-soft);margin-bottom:6px;
+  }
+  .ds-item:hover{border-color:#cfcaba}
+  .ds-item.picked{border-color:var(--green);background:var(--green-bg)}
+  .ds-item .mark{font-weight:800;flex:none;width:18px;text-align:center}
+  .ds-item.ok .mark{color:var(--green)}
+  .ds-item.no .mark{color:var(--red)}
+  .ds-item b{font-size:13px}
+  .ds-item p{margin:0;font-size:12.5px;color:var(--muted)}
+
+  /* ---------- 生成与进度 ---------- */
+  .gen-area{display:flex;align-items:center;gap:14px;margin-top:4px}
+  .btn.big{padding:10px 30px;font-size:15px}
+  .progress{border:1px dashed var(--green);border-radius:10px;background:var(--card-tint);padding:12px 14px;margin-top:4px}
+  .p-step{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:13.5px;color:var(--muted)}
+  .p-step .ico{width:18px;height:18px;flex:none;border-radius:50%;
+    border:2px solid var(--border);background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  .p-step.doing{color:var(--ink);font-weight:600}
+  .p-step.doing .ico{border-color:var(--green);border-top-color:transparent;animation:spin 1s linear infinite}
+  .p-step.done{color:var(--ink)}
+  .p-step.done .ico{border-color:var(--green);background:var(--green);color:#fff}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- 右栏预览 ---------- */
+  .empty{
+    border:1.5px dashed var(--border);border-radius:10px;padding:26px 18px;
+    text-align:center;color:var(--muted);font-size:13px;background:var(--card-tint);
+  }
+  .plan-doc{border:1px solid var(--border-soft);border-radius:10px;padding:14px 16px;background:#fff}
+  .plan-doc.editing{border-color:var(--green);outline:2px dashed rgba(46,107,69,.35);outline-offset:2px}
+  .plan-doc h3{font-size:15.5px;color:var(--ink-deep);margin:2px 0 8px;line-height:1.5}
+  .plan-doc h4{font-size:13.5px;margin:12px 0 4px;color:var(--ink)}
+  .plan-doc p{margin:4px 0;font-size:13px}
+  .plan-doc ul{margin:4px 0;padding-left:20px;font-size:13px}
+  .src{
+    display:inline-block;font-size:11px;color:var(--blue);background:var(--blue-bg);
+    border-radius:5px;padding:0 6px;margin-left:4px;vertical-align:1px;
+  }
+  .legend{font-size:12px;color:var(--muted);margin:10px 2px 0}
+  .finding{
+    border:1px solid var(--border-soft);border-left:3px solid var(--green);
+    border-radius:8px;padding:8px 12px;margin-bottom:8px;background:#fff;
+    animation:rise .35s ease;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+  .finding b{font-size:13px;color:var(--ink-deep)}
+  .finding p{margin:2px 0;font-size:12.5px}
+  .finding .src{margin-left:0;margin-top:4px}
+
+  /* ---------- 弹出提示 ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:34px;transform:translateX(-50%);
+    background:var(--ink-deep);color:#f6f6ee;border-radius:9px;padding:9px 20px;
+    font-size:13.5px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:99;
+    animation:rise .25s ease;
+  }
+</style>
+</head>
+<body>
+<div class="banner">设计预览稿 · 可直接点击体验 · 所有数据均为示例，非正式界面</div>
+
+<div class="app">
+
+  <!-- ============ 左：导航 ============ -->
+  <aside class="side">
+    <div class="brand">
+      <b>售前方案台</b>
+      <span>SaaS 形态 · 支线预览</span>
+    </div>
+    <div class="group">调研</div>
+    <a class="nav"><span class="dot"></span>数据调研</a>
+    <a class="nav"><span class="dot"></span>文献调研</a>
+    <div class="group">方案</div>
+    <a class="nav active"><span class="dot"></span>方案设计</a>
+    <div class="side-foot">
+      <div class="group">更多</div>
+      <a class="nav"><span class="dot"></span>AI 自由问（聊天）</a>
+      <p class="side-note">复杂、模糊的需求可转入聊天模式</p>
+    </div>
+  </aside>
+
+  <!-- ============ 中：分步表单 ============ -->
+  <main class="col">
+    <header class="card-head" style="padding:2px 4px">
+      <h1 style="font-size:20px;margin:0;color:var(--ink-deep)">方案设计</h1>
+      <span class="ai-chip">填表式 · AI 辅助</span>
+    </header>
+    <p class="hint" style="padding:0 4px;margin-top:-8px">
+      三步出方案：选套路 → 填需求 → 点生成。AI 只在你按按钮时出手，填进每一格的内容都可以改。
+    </p>
+
+    <!-- Step 1 -->
+    <section class="card" id="step1">
+      <div class="card-head">
+        <span class="step-no">STEP 1</span><h2>套路选择</h2>
+        <span class="count" id="tplCount"></span>
+      </div>
+      <div class="filters">
+        <label>研究类型
+          <select id="fType">
+            <option value="all">全部</option>
+            <option value="cross">横断面</option>
+            <option value="trend">趋势分析</option>
+            <option value="surv">生存分析</option>
+            <option value="mr">孟德尔随机化</option>
+            <option value="bio">生信挖掘</option>
+          </select>
+        </label>
+        <label>数据方向
+          <select id="fSource">
+            <option value="all">全部</option>
+            <option value="NHANES">NHANES</option>
+            <option value="GBD">GBD</option>
+            <option value="MIMIC">MIMIC</option>
+            <option value="SEER">SEER</option>
+            <option value="GEO">GEO</option>
+            <option value="GWAS">GWAS</option>
+          </select>
+        </label>
+        <label class="grow">套路名
+          <input id="fName" placeholder="搜索套路名，如：糖尿病">
+        </label>
+      </div>
+      <div class="tpl-grid" id="tplGrid">
+        <div class="tpl selected" data-type="cross" data-source="NHANES" data-name="nhanes 慢病横断面关联研究 糖尿病">
+          <b>NHANES 慢病横断面关联研究</b>
+          <span class="meta">NHANES · 横断面 · 快（2–3 天）<span class="tag">热门</span></span>
+        </div>
+        <div class="tpl" data-type="trend" data-source="GBD" data-name="gbd 疾病负担趋势分析">
+          <b>GBD 疾病负担趋势分析</b>
+          <span class="meta">GBD · 趋势分析 · 快（1–2 天）</span>
+        </div>
+        <div class="tpl" data-type="surv" data-source="MIMIC" data-name="mimic 危重症预后研究">
+          <b>MIMIC 危重症预后研究</b>
+          <span class="meta">MIMIC · 生存分析 · 中（3–5 天）</span>
+        </div>
+        <div class="tpl" data-type="mr" data-source="GWAS" data-name="孟德尔随机化 mr 因果推断">
+          <b>孟德尔随机化因果推断</b>
+          <span class="meta">GWAS 汇总数据 · MR · 中（3–4 天）</span>
+        </div>
+        <div class="tpl" data-type="surv" data-source="SEER" data-name="seer 肿瘤生存分析">
+          <b>SEER 肿瘤生存分析</b>
+          <span class="meta">SEER · 生存分析 · 中（3–5 天）</span>
+        </div>
+        <div class="tpl" data-type="bio" data-source="GEO" data-name="geo 表达谱差异分析 生信">
+          <b>GEO 表达谱差异分析</b>
+          <span class="meta">GEO · 生信挖掘 · 中（2–4 天）</span>
+        </div>
+      </div>
+      <div class="card-foot">
+        <p class="hint" id="tplHint"></p>
+        <button class="btn ghost" id="nextBtn" style="margin-left:auto">下一步 ↓</button>
+      </div>
+    </section>
+
+    <!-- Step 2 -->
+    <section class="card" id="step2">
+      <div class="card-head"><span class="step-no">STEP 2</span><h2>客户需求</h2></div>
+
+      <div class="field">
+        <label>疾病</label>
+        <input id="disease" value="2 型糖尿病">
+        <p class="tip">客户关注或项目指定的疾病，可直接修改。</p>
+      </div>
+
+      <div class="field">
+        <label>表型 / 研究焦点 <span class="ai-chip" id="phenoChip" hidden>✦ AI 已生成 · 可直接修改</span></label>
+        <div class="row">
+          <input id="pheno" placeholder="自己填，或点右侧按钮让 AI 起草">
+          <button class="btn ai" id="phenoBtn">✦ AI 生成</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>数据集 <span class="ai-chip" id="dsChip" hidden>✦ AI 推荐 · 可改选</span></label>
+        <div class="row">
+          <select id="dataset">
+            <option value="">请选择数据集</option>
+            <option>NHANES</option>
+            <option>GBD</option>
+            <option>MIMIC</option>
+            <option>CHARLS</option>
+            <option>SEER</option>
+          </select>
+          <button class="btn ai" id="dsBtn">✦ AI 推荐</button>
+        </div>
+        <div class="ds-panel" id="dsPanel" hidden>
+          <div class="ds-title">AI 结合所选套路与疾病给出推荐——点一条即可选定，也可用上方下拉改：</div>
+          <div class="ds-item ok" data-v="NHANES">
+            <span class="mark">✓</span>
+            <div><b>推荐 · NHANES</b>
+              <p>覆盖 2007–2018 周期，胰岛素与维生素 D 检测变量齐全，预估可用样本约 2,404 人。</p>
+            </div>
+          </div>
+          <div class="ds-item no" data-v="CHARLS" style="margin-bottom:0">
+            <span class="mark">✗</span>
+            <div><b>不推荐 · CHARLS</b>
+              <p>中国老年队列，无维生素 D 检测变量，与本套路不匹配。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gen-area" id="genArea">
+        <button class="btn primary big" id="genBtn" disabled>生成方案</button>
+        <p class="hint" id="genHint"></p>
+      </div>
+      <div class="progress" id="progress" hidden>
+        <div class="p-step" id="ps1"><span class="ico"></span>调研数据可行性</div>
+        <div class="p-step" id="ps2"><span class="ico"></span>匹配模板与变量</div>
+        <div class="p-step" id="ps3"><span class="ico"></span>撰写方案草稿</div>
+        <p class="hint" style="margin-top:6px">后台任务运行中——关闭或刷新页面不会中断，回来可继续查看。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ 右：预览 ============ -->
+  <aside class="col right">
+
+    <section class="card">
+      <div class="card-head">
+        <h2>方案预览</h2>
+        <div class="row" style="margin-left:auto">
+          <button class="btn ghost sm" id="editBtn" disabled>在线编辑</button>
+          <button class="btn ghost sm" id="dlBtn" disabled>下载</button>
+        </div>
+      </div>
+      <div class="empty" id="planEmpty">
+        完成左侧两步后，方案在此生成。<br>生成后可直接在线编辑、下载。
+      </div>
+      <div class="plan-doc" id="planDoc" hidden></div>
+      <p class="legend" id="planLegend" hidden>
+        <span class="ai-chip">✦</span> AI 依据调研撰写的内容，均可在「在线编辑」里修改。
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>调研预览</h2></div>
+      <p class="hint" id="findHint">
+        点「生成方案」后，AI 会先做数据可行性调研——过程与结论在此实时展示，并自动写入方案的「数据与方法」和「限制」。
+      </p>
+      <div id="findings"></div>
+    </section>
+
+  </aside>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- 套路：筛选 + 选中 ---------- */
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.tpl'));
+  var selectedTpl = cards[0];
+  function tplName(c){ return c.querySelector('b').textContent; }
+  function renderCount(n){ $('tplCount').textContent = '命中 ' + n + ' / 共 ' + cards.length + ' 个套路'; }
+  function renderTplHint(){ $('tplHint').textContent = '已选：' + tplName(selectedTpl); }
+  function applyFilters(){
+    var t = $('fType').value, s = $('fSource').value,
+        q = $('fName').value.trim().toLowerCase(), n = 0;
+    cards.forEach(function(c){
+      var ok = (t==='all'||c.dataset.type===t) &&
+               (s==='all'||c.dataset.source===s) &&
+               (!q||c.dataset.name.indexOf(q)>-1);
+      c.style.display = ok?'':'none';
+      if(ok) n++;
+    });
+    renderCount(n);
+  }
+  cards.forEach(function(c){
+    c.addEventListener('click', function(){
+      selectedTpl.classList.remove('selected');
+      selectedTpl = c; c.classList.add('selected');
+      renderTplHint();
+    });
+  });
+  ['fType','fSource'].forEach(function(id){ $(id).addEventListener('change', applyFilters); });
+  $('fName').addEventListener('input', applyFilters);
+  applyFilters(); renderTplHint();
+
+  $('nextBtn').addEventListener('click', function(){
+    var el = $('step2');
+    el.scrollIntoView({behavior:'smooth', block:'start'});
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  });
+
+  /* ---------- 校验：何时可生成 ---------- */
+  function updateGen(){
+    var d = $('disease').value.trim(), p = $('pheno').value.trim(), v = $('dataset').value;
+    var ok = !!(d && p && v);
+    $('genBtn').disabled = ok ? false : true;
+    $('genHint').textContent =
+      !d ? '请先填写疾病。' :
+      !p ? '填写表型，或点「AI 生成」让 AI 起草（仍可修改）。' :
+      !v ? '选定数据集，或点「AI 推荐」看 AI 的判断。' :
+      '可以生成了。预计 1 分钟内完成（演示约 6 秒）。';
+  }
+  ['disease','pheno'].forEach(function(id){ $(id).addEventListener('input', updateGen); });
+  $('dataset').addEventListener('change', function(){
+    Array.prototype.forEach.call(document.querySelectorAll('.ds-item'), function(i){ i.classList.remove('picked'); });
+    updateGen();
+  });
+  updateGen();
+
+  /* ---------- AI 生成表型 ---------- */
+  $('phenoBtn').addEventListener('click', function(){
+    var b = $('phenoBtn');
+    b.disabled = true; b.textContent = 'AI 生成中…';
+    setTimeout(function(){
+      $('pheno').value = '血清 25-羟维生素 D 水平与胰岛素抵抗（HOMA-IR）的关联';
+      $('phenoChip').hidden = false;
+      b.disabled = false; b.textContent = '✦ 重新生成';
+      showToast('AI 已起草表型——内容已填入输入框，可直接修改');
+      updateGen();
+    }, 900);
+  });
+
+  /* ---------- AI 推荐数据集 ---------- */
+  $('dsBtn').addEventListener('click', function(){
+    var b = $('dsBtn');
+    b.disabled = true; b.textContent = 'AI 推荐中…';
+    setTimeout(function(){
+      $('dsPanel').hidden = false;
+      b.disabled = false; b.textContent = '✦ 重新推荐';
+    }, 1100);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.ds-item'), function(item){
+    item.addEventListener('click', function(){
+      Array.prototype.forEach.call(document.querySelectorAll('.ds-item'), function(i){ i.classList.remove('picked'); });
+      item.classList.add('picked');
+      $('dataset').value = item.dataset.v;
+      $('dsChip').hidden = false;
+      updateGen();
+    });
+  });
+
+  /* ---------- 生成方案：进度 + 调研流式呈现 + 方案渲染 ---------- */
+  var generating = false;
+  function stepState(id, state){
+    var el = $(id);
+    el.classList.remove('doing','done');
+    if(state) el.classList.add(state);
+    el.querySelector('.ico').textContent = state==='done' ? '✓' : '';
+  }
+  function addFinding(title, body, src){
+    var d = document.createElement('div');
+    d.className = 'finding';
+    d.innerHTML = '<b>'+title+'</b><p>'+body+'</p><span class="src">来源：'+src+'</span>';
+    $('findings').appendChild(d);
+  }
+  $('genBtn').addEventListener('click', function(){
+    if(generating) return;
+    generating = true;
+    $('progress').hidden = false;
+    $('genBtn').disabled = true;
+    $('phenoBtn').disabled = true; $('dsBtn').disabled = true;
+    $('findings').innerHTML = '';
+    $('findHint').hidden = true;
+    stepState('ps1','doing'); stepState('ps2',''); stepState('ps3','');
+
+    setTimeout(function(){ addFinding('数据可行性',
+      'NHANES 2007–2018 周期合并，按套路排除规则（剔除妊娠、关键变量缺失）后，可用样本约 2,404 人。',
+      '队列变量字典'); }, 700);
+    setTimeout(function(){ addFinding('变量核查',
+      '25-羟维生素 D 仅在 2007–2014 周期测定，2015 年后无该变量——将写入方案「限制」部分。',
+      'NHANES 变量字典'); }, 1500);
+    setTimeout(function(){ stepState('ps1','done'); stepState('ps2','doing'); }, 1600);
+    setTimeout(function(){ addFinding('文献支持',
+      '近 5 年同类横断面设计 12 篇，其中 3 篇发表于内分泌领域期刊——选题有发表先例。',
+      '文献调研'); }, 2400);
+    setTimeout(function(){ stepState('ps2','done'); stepState('ps3','doing'); }, 3000);
+    setTimeout(function(){
+      stepState('ps3','done');
+      renderPlan();
+      $('dlBtn').disabled = false; $('editBtn').disabled = false;
+      $('genBtn').textContent = '重新生成';
+      $('genBtn').disabled = false;
+      $('phenoBtn').disabled = false; $('dsBtn').disabled = false;
+      generating = false;
+      showToast('方案已生成，右侧可预览、编辑、下载');
+    }, 5200);
+  });
+
+  function renderPlan(){
+    var d = $('disease').value.trim() || '2 型糖尿病';
+    var p = $('pheno').value.trim() || '血清 25-羟维生素 D 水平与胰岛素抵抗（HOMA-IR）的关联';
+    var v = $('dataset').value || 'NHANES';
+    $('planDoc').innerHTML =
+      '<h3>'+d+'患者'+p+'：基于 '+v+' 的横断面研究</h3>' +
+      '<span class="ai-chip">✦ 全文 AI 依据调研撰写，均可编辑</span>' +
+      '<h4>一、研究背景</h4>' +
+      '<p>维生素 D 除参与钙磷代谢外，还与胰岛素分泌及外周敏感性相关；观察性研究提示其水平与胰岛素抵抗呈负相关，但在糖尿病患者中的证据仍不一致，值得在规范设计下进一步量化。</p>' +
+      '<h4>二、数据与方法 <span class="src">含调研结论 3 条</span></h4>' +
+      '<p>采用 '+v+' 2007–2018 连续周期，合并后按纳入排除规则得到约 2,404 名参与者；维生素 D 按血清 25-羟维生素 D 分组，胰岛素抵抗以 HOMA-IR 定义，分析采用加权模型并校正年龄、性别、BMI 等混杂因素。</p>' +
+      '<h4>三、分析思路</h4>' +
+      '<ul><li>加权 Logistic 回归：按维生素 D 四分位组估计关联强度</li>' +
+      '<li>亚组分析：按性别、年龄、肥胖状态分层</li>' +
+      '<li>敏感性分析：剔除极端值、调整 unbias 协变量集</li></ul>' +
+      '<h4>四、限制</h4>' +
+      '<p>25-羟维生素 D 仅在 2007–2014 周期测定，2015 年后周期不纳入该变量分析；横断面设计不支持因果推断。</p>' +
+      '<h4>五、交付内容</h4>' +
+      '<ul><li>完整研究方案（Word 文档）</li><li>变量清单与纳排说明</li><li>分析代码说明与图表初稿</li></ul>';
+    $('planDoc').hidden = false;
+    $('planEmpty').hidden = true;
+    $('planLegend').hidden = false;
+  }
+
+  /* ---------- 在线编辑 / 下载 ---------- */
+  $('editBtn').addEventListener('click', function(){
+    var doc = $('planDoc'), b = $('editBtn');
+    if(doc.hidden) return;
+    var on = doc.isContentEditable;
+    doc.contentEditable = on ? 'false' : 'true';
+    doc.classList.toggle('editing', !on);
+    b.textContent = on ? '在线编辑' : '退出编辑';
+    showToast(on ? '已退出编辑' : '已进入在线编辑（演示）——直接点文字修改');
+  });
+  $('dlBtn').addEventListener('click', function(){
+    showToast('预览演示：正式版将把方案导出为 Word 文档下载到本地');
+  });
+
+  /* ---------- 轻提示 ---------- */
+  var toastTimer = null;
+  function showToast(msg){
+    var t = $('toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.hidden = true; }, 2600);
+  }
+})();
+</script>
+</body>
+</html>

@@ -89,3 +89,7 @@ whenToUse: 处理方案答疑、客户提问清单、答疑工单分派时必先
 - **表型查重快照**：`assets/taolu/phenotypes/data/*.json`（单表型/多表型 + 推荐等级 + 肿瘤专属表型 + 登记序号）——`phenotype-recommendation` 技能做选型与答辩时使用；飞书《表型查重》表仍为正本。
 - **B 类调研的落点**：调研工单里的"查什么库"可直接落到产品已挂的研究模块工具——GBD 可行性、文献计量、GEO、MIMIC、FAERS、MR 目录、队列变量字典、网络药理学。
 - **工具映射（DSH 产品内）**：`qa_answer` = POST /v1/answer；`qa_triage` = /v1/triage；`qa_phenotype_source` = /v1/phenotype-source；`qa_knowledge` = /v1/knowledge。技能文本里提到的 `scripts/answer.ts` 等 CLI 是 qa-service 侧的等价入口，产品会话内一律走 `qa_*` 工具。
+
+---
+
+> **已合并（2026-12-02）**：本技能内容已并入唯一答疑技能 C:/Users/xiaozhan/Desktop/答疑测试/方案答疑Skill/（主文件 SKILL.md 及 references/）。本文件保留作历史参照；新技能正式部署前，现行运行规则仍以本文件为准，部署后本文件退役。

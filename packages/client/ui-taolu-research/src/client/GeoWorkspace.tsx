@@ -33,7 +33,7 @@ import {
   GEO_DISEASE_TERM_LIMIT, GEO_GSE_LIMIT, GEO_NO, GEO_OUTCOME_KEYS, GEO_REQUIREMENT_CHARS,
   GEO_SEQ_TYPE_KEYS, GEO_SEQ_TYPE_VALUES, GEO_SPECIES_KEYS, GEO_SPECIES_VALUES, GEO_STATUS_KEYS,
   GEO_TISSUE_CHARS, GEO_YES, EMPTY_GEO_DATASET_FORM, composeGeoDatasetRequest,
-  geoDatasetFieldOr, geoDatasetHitText, geoDatasetRefusal, geoDatasetResultOf, geoDatasetRunOf,
+  geoDatasetFieldOr, geoDatasetRefusal, geoDatasetResultOf, geoDatasetRunOf,
   geoDatasetViewOf, geoStatusDetailKey, geoViewOf, splitDiseaseTerms,
   type GeoDatasetForm, type GeoDatasetRefusal, type GeoDatasetView, type GeoView,
 } from './geo-view.ts'
@@ -56,12 +56,20 @@ export interface GeoWorkspaceProps extends PropsLocale<'taoluResearch'> {
   composerFree: boolean
   /** Submit one GEO request through the owning Session's composer input. */
   onSubmitRequest(request: string): void
+  /** Leave the configuration dialog after either valid form reaches the composer. */
+  onSubmitted?: (() => void) | undefined
 }
 
 /** Full props of the page: the tab's runtime share and the locale seat. */
 export type GeoResearchPanelProps =
   PropsRuntime<'taolu.workbench.module'>
   & PropsLocale<'taoluResearch'>
+  & {
+    /** Open the results-only view in the right sidebar instead of the dialog forms. */
+    results?: boolean
+    /** Close the dialog and open its results page after a valid submission. */
+    onSubmitted?: (() => void) | undefined
+  }
 
 /**
  * Render the right column's GEO data page: the tab's own reads, then the
@@ -73,7 +81,7 @@ export type GeoResearchPanelProps =
  * @returns the page element.
  */
 export function GeoResearchPanel({
-  useSession, useProjection, useInput, inputActions, t,
+  useSession, useProjection, useInput, inputActions, t, results = false, onSubmitted,
 }: GeoResearchPanelProps) {
   const running = useSession(state => state.running)
   const input = useInput(state => state)
@@ -90,6 +98,8 @@ export function GeoResearchPanel({
           inputActions.setDraft(request)
           inputActions.submit()
         }}
+        onSubmitted={onSubmitted}
+        results={results}
         t={t}
       />
     </section>
@@ -119,16 +129,32 @@ export function composeGeoRequest(gseId: string, t: GeoT): string {
  * @returns the workspace element.
  */
 export function GeoWorkspace({
-  running, projection, datasetProjection, composerFree, onSubmitRequest, t,
-}: GeoWorkspaceProps) {
+  running, projection, datasetProjection, composerFree, onSubmitRequest, onSubmitted, results = false, t,
+}: GeoWorkspaceProps & { results?: boolean }) {
   const view = geoViewOf(projection, running)
   const datasetView = geoDatasetViewOf(datasetProjection, running)
+  if (results) {
+    return (
+      <>
+        {view.kind === 'empty' ? <EmptyRun t={t} /> : <RunRecord view={view} t={t} />}
+        <DatasetRecord view={datasetView} t={t} />
+      </>
+    )
+  }
   return (
     <>
-      <GeoControls composerFree={composerFree} onSubmitRequest={onSubmitRequest} t={t} />
-      <DatasetControls composerFree={composerFree} onSubmitRequest={onSubmitRequest} t={t} />
-      {view.kind === 'empty' ? <EmptyRun t={t} /> : <RunRecord view={view} t={t} />}
-      <DatasetRecord view={datasetView} t={t} />
+      <GeoControls
+        composerFree={composerFree}
+        onSubmitRequest={onSubmitRequest}
+        onSubmitted={onSubmitted}
+        t={t}
+      />
+      <DatasetControls
+        composerFree={composerFree}
+        onSubmitRequest={onSubmitRequest}
+        onSubmitted={onSubmitted}
+        t={t}
+      />
     </>
   )
 }
@@ -140,9 +166,10 @@ export function GeoWorkspace({
  * composer holding a draft, an attachment, or a submission in flight is the
  * user's, and this control refuses rather than replacing it.
  */
-function GeoControls({ composerFree, onSubmitRequest, t }: {
+function GeoControls({ composerFree, onSubmitRequest, onSubmitted, t }: {
   composerFree: boolean
   onSubmitRequest: (request: string) => void
+  onSubmitted?: (() => void) | undefined
   t: GeoT
 }) {
   const [gseId, setGseId] = useState('')
@@ -164,6 +191,7 @@ function GeoControls({ composerFree, onSubmitRequest, t }: {
     }
     setError(undefined)
     onSubmitRequest(request)
+    onSubmitted?.()
   }
   return (
     <div className={css.controls}>
@@ -225,9 +253,10 @@ const REFUSAL_KEYS = {
  * either locale. The request starts only while the Session composer is empty
  * and idle, as the accession control does.
  */
-function DatasetControls({ composerFree, onSubmitRequest, t }: {
+function DatasetControls({ composerFree, onSubmitRequest, onSubmitted, t }: {
   composerFree: boolean
   onSubmitRequest: (request: string) => void
+  onSubmitted?: (() => void) | undefined
   t: GeoT
 }) {
   const [form, setForm] = useState<GeoDatasetForm>(EMPTY_GEO_DATASET_FORM)
@@ -248,6 +277,7 @@ function DatasetControls({ composerFree, onSubmitRequest, t }: {
     }
     setRefusal(undefined)
     onSubmitRequest(composeGeoDatasetRequest(form, t))
+    onSubmitted?.()
   }
   return (
     <div className={css.controls}>
@@ -482,22 +512,27 @@ function DatasetInput({ view, t }: { view: GeoDatasetView; t: GeoT }) {
   )
 }
 
-/** The hit totals and the three truncation disclosures. */
+/** The result's own counts in a compact overview, then its three truncation disclosures. */
 function DatasetTotals({ result, t }: { result: TaoluGeoDatasetResult; t: GeoT }) {
+  const stats = [
+    {
+      label: 'geo.dataset.stats.terms',
+      value: result.terms.filter(term => term.matched > 0).length,
+    },
+    { label: 'geo.dataset.stats.matched', value: result.totalMatched },
+    { label: 'geo.dataset.stats.returned', value: result.datasets.length },
+    { label: 'geo.dataset.stats.recordsRead', value: result.provenance.recordsRead },
+  ] as const
   return (
     <div className={css.group}>
-      <p className={css.text}>
-        {t('geo.dataset.datasets', {
-          returned: String(result.datasets.length),
-          total: String(result.totalMatched),
-        })}
-      </p>
-      <p className={css.muted}>
-        {t('geo.dataset.total', {
-          total: String(result.totalMatched),
-          returned: String(result.datasets.length),
-        })}
-      </p>
+      <div className={css.stats}>
+        {stats.map(stat => (
+          <p className={css.stat} key={stat.label}>
+            <span className={css.statLabel}>{t(stat.label)}</span>
+            <strong className={css.statValue}>{stat.value}</strong>
+          </p>
+        ))}
+      </div>
       {/* The three are separate facts about three different bounds, so each
           keeps its own line rather than one "truncated" flag. */}
       {result.sourceTruncated && <p className={css.attention}>{t('geo.dataset.truncated.source')}</p>}
@@ -531,43 +566,76 @@ function DatasetTerms({ result, t }: { result: TaoluGeoDatasetResult; t: GeoT })
   )
 }
 
-/** One returned dataset, in the order the envelope fixes. */
+/** Every returned dataset as one row of the same fixed-column table. */
 function DatasetArticles({ result, t }: { result: TaoluGeoDatasetResult; t: GeoT }) {
   if (result.datasets.length === 0) return null
+  const columns = [
+    'geo.dataset.table.gse',
+    'geo.dataset.table.disease',
+    'geo.dataset.table.species',
+    'geo.dataset.table.tissue',
+    'geo.dataset.table.seqTech',
+    'geo.dataset.table.seqType',
+    'geo.dataset.table.clinical',
+    'geo.dataset.table.prognosis',
+    'geo.dataset.table.groups',
+    'geo.dataset.table.links',
+  ] as const
   return (
-    <ul className={css.list}>
-      {result.datasets.map(dataset => (
-        <li key={dataset.gse} className={css.article}>
-          <p className={css.articleTitle}>
-            {dataset.gse} · {t('geo.dataset.score', { score: String(dataset.score) })}
-          </p>
-          <p className={css.muted}>{t('geo.dataset.field.species', {
-            species: dataset.species.length === 0
+    <div className={css.tableScroll}>
+      <table
+        className={css.datasetTable}
+        aria-label={t('geo.dataset.table.aria', { count: String(result.datasets.length) })}
+      >
+        <colgroup>
+          <col className={css.colGse} />
+          <col className={css.colDisease} />
+          <col className={css.colSpecies} />
+          <col className={css.colTissue} />
+          <col className={css.colSeqTech} />
+          <col className={css.colSeqType} />
+          <col className={css.colFlag} />
+          <col className={css.colFlag} />
+          <col className={css.colGroups} />
+          <col className={css.colLinks} />
+        </colgroup>
+        <thead>
+          <tr>{columns.map(column => <th key={column} scope="col">{t(column)}</th>)}</tr>
+        </thead>
+        <tbody>
+          {result.datasets.map((dataset) => {
+            const disease = geoDatasetFieldOr(dataset.disease, t)
+            const species = dataset.species.length === 0
               ? t('geo.dataset.field.none')
-              : dataset.species.join('、'),
-          })}</p>
-          <p className={css.muted}>{t('geo.dataset.field.tissue', {
-            tissue: geoDatasetFieldOr(dataset.tissue, t),
-          })}</p>
-          <p className={css.muted}>{t('geo.dataset.field.seqType', {
-            seqType: dataset.seqType.length === 0
+              : dataset.species.join('、')
+            const tissue = geoDatasetFieldOr(dataset.tissue, t)
+            const seqTech = geoDatasetFieldOr(dataset.seqTech, t)
+            const seqType = dataset.seqType.length === 0
               ? t('geo.dataset.field.none')
-              : dataset.seqType.join('、'),
-          })}</p>
-          <p className={css.muted}>{t('geo.dataset.hits', { terms: geoDatasetHitText(dataset, t) })}</p>
-          <p className={css.text}>{dataset.disease}</p>
-          {/* The index's own text, never presented as a verified sample
-              composition: the page states the boundary below. */}
-          <p className={css.text}>
-            {dataset.groups === ''
-              ? t('geo.dataset.groups.none')
-              : t('geo.dataset.groups', { groups: dataset.groups })}
-            {dataset.groupsTruncated && t('geo.dataset.groups.truncated')}
-          </p>
-          <DatasetLinks dataset={dataset} t={t} />
-        </li>
-      ))}
-    </ul>
+              : dataset.seqType.join('、')
+            const groups = dataset.groups === ''
+              ? t('geo.dataset.field.none')
+              : dataset.groups + (dataset.groupsTruncated ? t('geo.dataset.groups.truncated') : '')
+            return (
+              <tr key={dataset.gse}>
+                <td>{dataset.gse}</td>
+                <td title={disease}>{disease}</td>
+                <td title={species}>{species}</td>
+                <td title={tissue}>{tissue}</td>
+                <td title={seqTech}>{seqTech}</td>
+                <td title={seqType}>{seqType}</td>
+                <td>{dataset.hasClinical ? t('geo.dataset.yes') : t('geo.dataset.no')}</td>
+                <td>{dataset.hasPrognosis ? t('geo.dataset.yes') : t('geo.dataset.no')}</td>
+                {/* The index's own text, never presented as a verified sample
+                    composition: the page states the boundary below. */}
+                <td title={groups}>{groups}</td>
+                <td className={css.linkCell}><DatasetLinks dataset={dataset} t={t} /></td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -581,13 +649,13 @@ function DatasetLinks({ dataset, t }: { dataset: TaoluGeoDatasetMatch; t: GeoT }
   const present = links.filter(link => link.href !== '')
   if (present.length === 0) return <p className={css.muted}>{t('geo.dataset.link.none')}</p>
   return (
-    <p className={css.list}>
+    <div className={css.datasetLinks}>
       {present.map(link => (
         <a key={link.field} className={css.sourceLink} href={link.href} target="_blank" rel="noreferrer">
           {t(GEO_DATASET_LINK_KEYS[link.field])}
         </a>
       ))}
-    </p>
+    </div>
   )
 }
 

@@ -118,6 +118,40 @@ async function fixtureDataRoot(): Promise<string> {
   return dataRoot
 }
 
+/** One per-disease research asset directory, in the schema the NHANES pipeline writes. */
+async function researchFixture(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-nhanes-research-'))
+  extraRoots.push(dir)
+  await writeFile(join(dir, 'diabetes.json'), JSON.stringify({
+    provenance: { generatedAt: '2026-11-07T00:00:00.000Z', source: '云端 DuckDB v2.0.0 实查快照' },
+    query: 'diabetes',
+    cycles: ['99-00', '01-02'],
+    availability: {
+      indicators: {
+        DIQ010: {
+          label: '自报糖尿病',
+          table_range: 'DIQ_*',
+          weight_col: 'WTMEC2YR',
+          cycles: { '99-00': { exists: true, nn: 9488, weight_pos: null }, '01-02': { exists: true, nn: 10468, weight_pos: null } },
+          totals: { nn: 19956, weight_pos: null },
+        },
+      },
+    },
+    literature: [{
+      id: 'menke-2015',
+      citation: 'Menke A, et al. JAMA. 2015',
+      journal: 'JAMA',
+      year: 2015,
+      pmid: '26348752',
+      if_note: 'IF 未核验',
+      quote: null,
+      recommend: true,
+      definitions: [{ name: '自报糖尿病', logic: { type: 'AND', conditions: [{ 'var': 'DIQ010', expr: '= 1', cycle_cover: 'all' }] }, note: '' }],
+    }],
+  }))
+  return dir
+}
+
 /** Boot webserver + taolu-gateway over one fixture data root through the real Loader. */
 async function boot(overrides: Record<string, unknown> = {}): Promise<string> {
   const dir = await fixtureDataRoot()
@@ -296,6 +330,60 @@ describe('the retrieval endpoints', () => {
     const nested = await fetch(`${origin}/api/geo/gse/GSE1/extra`)
     expect(nested.status).toBe(400)
     expect(await nested.json()).toMatchObject({ code: 'INVALID_INPUT' })
+  })
+})
+
+describe('the NHANES research availability endpoint', () => {
+  it('serves the matched asset for the English and the Chinese disease name', async () => {
+    const origin = await boot({ nhanesResearchDir: await researchFixture() })
+    for (const q of ['diabetes', '糖尿病', ' Diabetes ']) {
+      const response = await fetch(`${origin}/api/nhanes/availability?q=${encodeURIComponent(q)}`)
+      expect(response.status).toBe(200)
+      const body = await response.json() as Record<string, unknown>
+      expect(body).toMatchObject({
+        query: q,
+        status: 'matched',
+        totalMatches: 1,
+        provenance: { generatedAt: '2026-11-07T00:00:00.000Z', source: '云端 DuckDB v2.0.0 实查快照' },
+      })
+      expect(body.cycles).toEqual(['99-00', '01-02'])
+      const availability = body.availability as { indicators: Record<string, { totals: { nn: number } }> }
+      expect(availability.indicators.DIQ010.totals.nn).toBe(19956)
+      expect(Array.isArray(body.literature)).toBe(true)
+      expect(Array.isArray(body.limitations)).toBe(true)
+    }
+  })
+
+  it('answers no_research for an unresearched disease instead of a 404', async () => {
+    const origin = await boot({ nhanesResearchDir: await researchFixture() })
+    const response = await fetch(`${origin}/api/nhanes/availability?q=cancer`)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ query: 'cancer', status: 'no_research', totalMatches: 0 })
+  })
+
+  it('requires q and refuses a blank one', async () => {
+    const origin = await boot({ nhanesResearchDir: await researchFixture() })
+    const missing = await fetch(`${origin}/api/nhanes/availability`)
+    expect(missing.status).toBe(400)
+    expect(await missing.json()).toMatchObject({ code: 'MISSING_PARAM' })
+    const blank = await fetch(`${origin}/api/nhanes/availability?q=${encodeURIComponent('   ')}`)
+    expect(blank.status).toBe(400)
+    expect(await blank.json()).toMatchObject({ code: 'INVALID_INPUT' })
+  })
+
+  it('answers 503 NOT_CONFIGURED while the directory is not configured', async () => {
+    const origin = await boot()
+    const response = await fetch(`${origin}/api/nhanes/availability?q=diabetes`)
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({ code: 'NOT_CONFIGURED' })
+  })
+
+  it('answers 500 SOURCE_MISSING when the configured directory is absent', async () => {
+    root = await mkdtemp(join(tmpdir(), 'dsh-taolu-gateway-'))
+    const origin = await boot({ nhanesResearchDir: join(root, 'absent-research') })
+    const response = await fetch(`${origin}/api/nhanes/availability?q=diabetes`)
+    expect(response.status).toBe(500)
+    expect(await response.json()).toMatchObject({ code: 'SOURCE_MISSING' })
   })
 })
 

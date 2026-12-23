@@ -79,6 +79,8 @@ export const WIRE_BOUNDS = {
 export const CONFIG_CEILINGS = {
   /** Bytes read from the configured index. */
   maxLibraryBytes: 268_435_456,
+  /** Bytes read from the configured curated library; consulted while its path is set. */
+  maxCuratedBytes: 67_108_864,
   /** Records examined from the index. */
   maxRecords: 250_000,
   /** Disease terms one request may carry. */
@@ -140,6 +142,30 @@ export const provenanceSchema = z.object({
   recordsRead: z.number().int().nonnegative(),
 }).strict()
 
+/**
+ * The identity of the curated library one curated-enabled result was answered
+ * from, present only while the deployment configured a curated path. Its
+ * absence on a stored result is how a pre-curated record reads: as a search
+ * that ran without a curated source.
+ */
+export const curatedSourceSchema = z.object({
+  path: boundedText(WIRE_BOUNDS.path),
+  /** Bytes of the curated library file this read consumed. */
+  bytes: z.number().int().nonnegative(),
+  /** Modification time of the curated library file, ms since epoch. */
+  mtimeMs: z.number().nonnegative(),
+  /** SHA-256 of the curated bytes this read consumed. */
+  sha256: boundedText(WIRE_BOUNDS.sha256Hex),
+  /** Entries this read projected, after the record bound. */
+  recordsRead: z.number().int().nonnegative(),
+  /** Lines that were neither blank nor a gate-accepted entry, each counted. */
+  skippedLines: z.number().int().nonnegative(),
+  /** Whether the curated file held more entries than the configured record bound. */
+  sourceTruncated: z.boolean(),
+  /** Returned datasets whose accession the curated selection reached. */
+  curatedMatches: z.number().int().nonnegative(),
+}).strict()
+
 /** One request term and what the index held for it. */
 export const termReportSchema = z.object({
   term: boundedText(WIRE_BOUNDS.term),
@@ -167,16 +193,33 @@ export const resultSchema = z.object({
   recordsTruncated: z.number().int().nonnegative(),
   terms: z.array(termReportSchema).max(WIRE_BOUNDS.terms),
   provenance: provenanceSchema,
+  /** The curated source behind this answer, present only when one is configured. */
+  curatedSource: curatedSourceSchema.optional(),
 }).strict()
 
 /** The canonical result value one settled call returns. */
 export type TaoluGeoDatasetResult = z.infer<typeof resultSchema>
+
+/**
+ * The result value one execute body returns: the canonical value with
+ * `curatedSource` held as a plain option, because the schema literal infers an
+ * optional property without an explicit `undefined` and
+ * `exactOptionalPropertyTypes` refuses the zod-inferred union. The runtime
+ * value is the schema-validated parse output, where a disabled curated source
+ * is an absent key, never a present `undefined`.
+ */
+export type TaoluGeoDatasetExecutableResult = Omit<TaoluGeoDatasetResult, 'curatedSource'> & {
+  curatedSource?: TaoluGeoDatasetCuratedSource
+}
 
 /** One returned dataset as a result reports it. */
 export type TaoluGeoDatasetMatch = z.infer<typeof datasetMatchSchema>
 
 /** The index identity one result carries. */
 export type TaoluGeoDatasetProvenance = z.infer<typeof provenanceSchema>
+
+/** The curated-library identity one curated-enabled result carries. */
+export type TaoluGeoDatasetCuratedSource = z.infer<typeof curatedSourceSchema>
 
 /** Status of one settled call. */
 export type TaoluGeoDatasetResultStatus = z.infer<typeof statusSchema>

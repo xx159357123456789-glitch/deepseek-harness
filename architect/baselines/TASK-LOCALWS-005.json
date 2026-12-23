@@ -1,0 +1,360 @@
+{
+  "taskId": "TASK-LOCALWS-005",
+  "cwd": "D:\\sqtl",
+  "head": "f9a06b6f8e8c57dea3878a19cdc4acf9f4057931",
+  "porcelain": " M .agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.i18n.yaml\n M .agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.md\n M .agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.zh.md\n M architect/audits/NHANES-L2-S1-MANIFESTS.md\n M architect/codemap.md\n M architect/decisions.md\n M architect/requirements.md\n M architect/tasks.md\n M docs/persistence-catalog.i18n.yaml\n M docs/persistence-catalog.md\n M docs/persistence-catalog.zh.md\n M packages/api/remotes/package.json\n M packages/api/remotes/src/client/index.ts\n M packages/api/remotes/tsconfig.client.json\n M packages/api/session-controller/src/agent.ts\n M packages/api/workspace-controller/README.i18n.yaml\n M packages/api/workspace-controller/README.md\n M packages/api/workspace-controller/README.zh.md\n M packages/api/workspace-controller/src/commands.ts\n M packages/api/workspace-controller/src/feed.ts\n M packages/api/workspace-controller/src/types.ts\n M packages/bundle/taolu-web/cordis.patch.yml\n M packages/bundle/taolu-web/package.json\n M packages/bundle/taolu-web/presets/fangan/agent.cordis.yml\n M packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml\n M packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml\n M packages/bundle/taolu-web/presets/yunying/agent.cordis.yml\n M packages/bundle/taolu-web/tests/entry-composition.spec.ts\n M packages/client/browser-files/README.i18n.yaml\n M packages/client/browser-files/README.md\n M packages/client/browser-files/README.zh.md\n M packages/client/browser-files/src/broker.ts\n M packages/client/browser-files/src/client/Access.tsx\n M packages/client/browser-files/src/client/index.ts\n M packages/client/browser-files/src/client/locales.ts\n M packages/client/browser-files/src/client/runtime.ts\n M packages/client/browser-files/src/index.ts\n M packages/client/browser-files/tests/access.client.spec.tsx\n M packages/client/ui-settings-general/README.i18n.yaml\n M packages/client/ui-settings-general/README.md\n M packages/client/ui-settings-general/README.zh.md\n M packages/client/ui-settings-general/package.json\n M packages/client/ui-settings-general/src/client/SettingsRoot.tsx\n M packages/client/ui-settings-general/tests/settings-root.client.spec.tsx\n M packages/client/ui-settings/README.i18n.yaml\n M packages/client/ui-settings/README.md\n M packages/client/ui-settings/README.zh.md\n M packages/client/ui-settings/package.json\n M packages/client/ui-settings/src/client/index.ts\n M packages/client/ui-settings/src/index.ts\n M packages/client/ui-settings/tsconfig.json\n M packages/client/ui-taolu-research/README.i18n.yaml\n M packages/client/ui-taolu-research/README.md\n M packages/client/ui-taolu-research/README.zh.md\n M packages/client/ui-taolu-research/package.json\n M packages/client/ui-taolu-research/src/client/ModuleWorkbench.tsx\n M packages/client/ui-taolu-research/src/client/SchemeWorkspace.module.css\n M packages/client/ui-taolu-research/src/client/SchemeWorkspace.tsx\n M packages/client/ui-taolu-research/src/client/faces.ts\n M packages/client/ui-taolu-research/src/client/index.ts\n M packages/client/ui-taolu-research/src/client/locales.ts\n M packages/client/ui-taolu-research/src/client/settings/ConnectorSettings.tsx\n M packages/client/ui-taolu-research/src/client/settings/UploadSettings.tsx\n M packages/client/ui-taolu-research/src/client/settings/props.ts\n M packages/client/ui-taolu-research/src/client/settings/store.ts\n M packages/client/ui-taolu-research/tests/browser-plugin.client.spec.tsx\n M packages/client/ui-taolu-research/tests/scheme-workspace.client.spec.tsx\n M packages/client/ui-taolu-research/tests/settings.client.spec.ts\n M packages/client/ui-taolu-research/tsconfig.json\n M packages/core/session/src/known-event-types.ts\n M packages/fs/fs-sandbox/README.i18n.yaml\n M packages/fs/fs-sandbox/README.md\n M packages/fs/fs-sandbox/README.zh.md\n M packages/fs/fs-sandbox/src/index.ts\n M packages/fs/fs/README.i18n.yaml\n M packages/fs/fs/README.md\n M packages/fs/fs/README.zh.md\n M packages/fs/fs/src/index.ts\n M packages/fs/tool-fs/README.i18n.yaml\n M packages/fs/tool-fs/README.md\n M packages/fs/tool-fs/README.zh.md\n M packages/fs/tool-fs/src/session-cwd.ts\n M packages/session/session-log-deepseek/README.i18n.yaml\n M packages/session/session-log-deepseek/README.md\n M packages/session/session-log-deepseek/README.zh.md\n M packages/session/session-log-deepseek/package.json\n M packages/session/session-log-deepseek/src/index.ts\n M packages/session/session-log-deepseek/tests/upload.spec.ts\n M packages/taolu/README.i18n.yaml\n M packages/taolu/README.md\n M packages/taolu/README.zh.md\n M packages/taolu/connector-bridge/README.md\n M packages/taolu/connector-bridge/src/index.ts\n M packages/taolu/connector-bridge/tests/registration.spec.ts\n M packages/taolu/connector-bridge/tsconfig.json\n M packages/workspace/workspace/README.i18n.yaml\n M packages/workspace/workspace/README.md\n M packages/workspace/workspace/README.zh.md\n M packages/workspace/workspace/src/entity.ts\n M packages/workspace/workspace/src/index.ts\n M packages/workspace/workspace/src/spec.ts\n M packages/workspace/workspace/src/types.ts\n M pnpm-lock.yaml\n M tsconfig.base.json\n M tsconfig.host.json\n?? %SystemDrive%/ProgramData/SogouInput/Components/Picface/Cloud/sgim_picface_cloud.bin\n?? %SystemDrive%/ProgramData/SogouInput/Components/Picface/Cloud/sgim_picface_cloud_bak.bin\n?? .agents/notes/implemented/architecture/2026-10-30-authenticated-remote-settings.i18n.yaml\n?? .agents/notes/implemented/architecture/2026-10-30-authenticated-remote-settings.md\n?? .agents/notes/implemented/architecture/2026-10-30-authenticated-remote-settings.zh.md\n?? .agents/notes/implemented/architecture/2026-10-30-session-owned-scheme-tasks.i18n.yaml\n?? .agents/notes/implemented/architecture/2026-10-30-session-owned-scheme-tasks.md\n?? .agents/notes/implemented/architecture/2026-10-30-session-owned-scheme-tasks.zh.md\n?? .agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.i18n.yaml\n?? .agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.md\n?? .agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.zh.md\n?? architect/audits/LOCALWS-BASELINE.md\n?? architect/audits/LOCALWS-RECOVERY.md\n?? architect/audits/SCHEME-TASK-M0-001-REVIEW.md\n?? architect/baselines/SCHEME-TASK-M0-001.json\n?? architect/baselines/TASK-LOCALWS-001.json\n?? architect/baselines/TASK-LOCALWS-002.json\n?? architect/baselines/TASK-LOCALWS-003.json\n?? architect/baselines/TASK-LOCALWS-004.json\n?? architect/plans/SCHEME-TASK-M0-001.json\n?? architect/plans/TASK-LOCALWS-001.json\n?? architect/plans/TASK-LOCALWS-002.json\n?? architect/plans/TASK-LOCALWS-003.json\n?? architect/plans/TASK-LOCALWS-004.json\n?? architect/plans/TASK-LOCALWS-005-PROPOSAL.md\n?? architect/plans/TASK-LOCALWS-005.json\n?? packages/client/browser-files/tests/workspace-flow.spec.tsx\n?? packages/client/ui-settings/tests/deployment-persistence.client.spec.ts\n?? packages/client/ui-taolu-research/src/client/SchemeTaskPanel.module.css\n?? packages/client/ui-taolu-research/src/client/SchemeTaskPanel.tsx\n?? packages/client/ui-taolu-research/src/client/scheme-task-view.ts\n?? packages/client/ui-taolu-research/tests/scheme-task.client.spec.tsx\n?? packages/fs/fs-sandbox/src/browser.ts\n?? packages/fs/fs-sandbox/src/channel.ts\n?? packages/fs/fs-sandbox/tests/browser-routing.spec.ts\n?? packages/session/session-log-deepseek/tsdown.config.ts\n?? packages/taolu/connector-bridge/tsdown.config.ts\n?? packages/taolu/scheme-task/README.i18n.yaml\n?? packages/taolu/scheme-task/README.md\n?? packages/taolu/scheme-task/README.zh.md\n?? packages/taolu/scheme-task/package.json\n?? packages/taolu/scheme-task/src/agent.ts\n?? packages/taolu/scheme-task/src/constants.ts\n?? packages/taolu/scheme-task/src/errors.ts\n?? packages/taolu/scheme-task/src/host.ts\n?? packages/taolu/scheme-task/src/index.ts\n?? packages/taolu/scheme-task/src/projection.ts\n?? packages/taolu/scheme-task/src/service.ts\n?? packages/taolu/scheme-task/src/tool.ts\n?? packages/taolu/scheme-task/src/types.ts\n?? packages/taolu/scheme-task/src/wire.ts\n?? packages/taolu/scheme-task/tests/loader-composition.spec.ts\n?? packages/taolu/scheme-task/tests/projection.spec.ts\n?? packages/taolu/scheme-task/tests/service.spec.ts\n?? packages/taolu/scheme-task/tsconfig.json\n?? packages/taolu/scheme-task/tsdown.config.ts\n",
+  "allow": [
+    "packages/client/browser-files/src/client/index.ts",
+    "packages/client/browser-files/src/client/WorkspaceFlow.tsx",
+    "packages/client/browser-files/src/client/runtime.ts",
+    "packages/client/browser-files/src/client/filesystem.ts",
+    "packages/client/browser-files/src/client/Access.tsx",
+    "packages/client/browser-files/src/client/store.ts",
+    "packages/client/browser-files/src/client/locales.ts",
+    "packages/client/browser-files/src/index.ts",
+    "packages/client/browser-files/src/broker.ts",
+    "packages/client/browser-files/src/types.ts",
+    "packages/client/browser-files/src/protocol.ts",
+    "packages/client/browser-files/tests/runtime.client.spec.ts",
+    "packages/client/browser-files/tests/filesystem.client.spec.ts",
+    "packages/client/browser-files/tests/workspace-flow.spec.tsx",
+    "packages/client/browser-files/tests/browser-files.host.spec.ts",
+    "packages/client/browser-files/tests/workspace-real-flow.spec.ts",
+    "packages/client/browser-files/tests/access.client.spec.tsx",
+    "packages/client/browser-files/package.json",
+    "packages/client/browser-files/tsconfig.json",
+    "packages/client/ui-workspace/src/client/index.ts",
+    "packages/client/ui-workspace/src/client/navigation.ts",
+    "packages/client/ui-workspace/tests/apply.client.spec.ts",
+    "packages/client/ui-workspace/tests/workspaces-service.client.spec.ts",
+    "packages/client/ui-workspace/tests/rename-assembly.client.spec.tsx",
+    "packages/client/ui-workspace/tests/host-home-staleness.client.spec.tsx",
+    "packages/client/ui-workspace/package.json",
+    "packages/client/ui-workspace/tsconfig.json",
+    "packages/fs/fs-sandbox/src/index.ts",
+    "packages/fs/fs-sandbox/src/browser.ts",
+    "packages/fs/fs-sandbox/src/channel.ts",
+    "packages/fs/fs-sandbox/tests/browser-routing.spec.ts",
+    "packages/fs/fs-sandbox/package.json",
+    "packages/fs/fs-sandbox/tsconfig.json",
+    "packages/workspace/workspace/tests/workspace.spec.ts",
+    "packages/bundle/taolu-web/package.json",
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+    "pnpm-lock.yaml",
+    "packages/client/browser-files/README.md",
+    "packages/client/browser-files/README.zh.md",
+    "packages/client/browser-files/README.i18n.yaml",
+    "packages/client/ui-workspace/README.md",
+    "packages/client/ui-workspace/README.zh.md",
+    "packages/client/ui-workspace/README.i18n.yaml",
+    "packages/fs/fs-sandbox/README.md",
+    "packages/fs/fs-sandbox/README.zh.md",
+    "packages/fs/fs-sandbox/README.i18n.yaml",
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.md",
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.zh.md",
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.i18n.yaml"
+  ],
+  "fingerprints": {
+    ".agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.i18n.yaml": "5083693561656ca5d684c1d6cfa15410954f6c79",
+    ".agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.md": "eac23bc52cb62713c54209f6838ef7288f664a45",
+    ".agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.zh.md": "d0d8b4e3e9e349e425bfc5af68c243e7b608af2e",
+    "architect/audits/NHANES-L2-S1-MANIFESTS.md": "bbda70b33b7b78da3fea452272ab6d39587ff5c0",
+    "architect/codemap.md": "76e225ebf203e011a5687fdd0428299b5e76b7c1",
+    "architect/decisions.md": "f0b0ec170165f78d3d84f6afff0b2b77c9171fb1",
+    "architect/requirements.md": "fb17e1bf807829d4f9a6d60c7b301c3ce5af83b2",
+    "architect/tasks.md": "77ccf68cd0867fca4d7a13b78ade6b47fcc69439",
+    "docs/persistence-catalog.i18n.yaml": "6b479d938d6ef3ff1e383fb5c0de1c1b69ad64c1",
+    "docs/persistence-catalog.md": "ac64565a3a599d1104704e85bd2985a370845bfa",
+    "docs/persistence-catalog.zh.md": "2d84f7df6a6ab50c63afb6f2208808df8f54fe72",
+    "packages/api/remotes/package.json": "ed669a3bd8a47e4a2b6d76297664de87b14b2379",
+    "packages/api/remotes/src/client/index.ts": "24ec3067131e278aa35edf6e8bf227948c3bb570",
+    "packages/api/remotes/tsconfig.client.json": "0519eef04f301af0783718d5eab5017cb587b243",
+    "packages/api/session-controller/src/agent.ts": "87b61f49c5caa93646ee956713f82d14bfecb277",
+    "packages/api/workspace-controller/README.i18n.yaml": "87f25e595e78d83680b8c344019e491bcb392fd4",
+    "packages/api/workspace-controller/README.md": "45427b3c4f1aa8c995768af572524f6738a059df",
+    "packages/api/workspace-controller/README.zh.md": "7535b776d08866b4c39ec87fa57c258e4000eef3",
+    "packages/api/workspace-controller/src/commands.ts": "cfb78ff73c47462f141b892d06f59b57558073c8",
+    "packages/api/workspace-controller/src/feed.ts": "9f783b85a9acab32b9a8127b432e1e5ea315020f",
+    "packages/api/workspace-controller/src/types.ts": "7d82a7c2c653f949fa1fd5b53b4b48b1bafddf86",
+    "packages/bundle/taolu-web/cordis.patch.yml": "645f04473459d3c6643e8733cf3eb5541d33a3d2",
+    "packages/bundle/taolu-web/package.json": "572d0bd44ce9423c9b6edc6cfa27da1bb187fc53",
+    "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml": "83c345adf28e03d869745a44e8103a49b667dbb9",
+    "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml": "a669fb065c7a486c1b9f95014e872ab35eb003ac",
+    "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml": "f104a45c3e4495ab7ebf645a56c45505d03bf2bd",
+    "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml": "5e211db0b5419a00b3cb12ff2d343e16fdb1f25f",
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts": "cd7f570d2a1b24a2ab17295cdfb1739e4c9a02f3",
+    "packages/client/browser-files/README.i18n.yaml": "1706b56adefc437752ae6beb0d45d54ac85d4015",
+    "packages/client/browser-files/README.md": "c19f2c2729c320e915ba91a9bdae38278ceb8d9d",
+    "packages/client/browser-files/README.zh.md": "8cd68fbb39a8a5dad6bc98390fd9d7d756424040",
+    "packages/client/browser-files/src/broker.ts": "fb736be937b6d7504779f7070a59f80aafb48007",
+    "packages/client/browser-files/src/client/Access.tsx": "8e9def9da731461dae3ad53088d462ef1cffe9e3",
+    "packages/client/browser-files/src/client/index.ts": "f43eae6d153c4aa351a805e17e12a848d1e6a85a",
+    "packages/client/browser-files/src/client/locales.ts": "ea52b59d8a4394cda93f1891218613449807e979",
+    "packages/client/browser-files/src/client/runtime.ts": "34f337a528c7e653ecede6c43138e9e15155dfd0",
+    "packages/client/browser-files/src/index.ts": "25b0b70b8ad202388a3c698d94f55146006e1bf9",
+    "packages/client/browser-files/tests/access.client.spec.tsx": "16cfc2c37284cf5eeb6abe24eff8c1c6062d0afc",
+    "packages/client/ui-settings-general/README.i18n.yaml": "dc156c9a999647dfb918b371af315526ad5b80a7",
+    "packages/client/ui-settings-general/README.md": "7c18c64d1bee7c68c99c15a97cfde5eb05cd8e0b",
+    "packages/client/ui-settings-general/README.zh.md": "db5d6650d31f8239f64c15a723f3cb884db628aa",
+    "packages/client/ui-settings-general/package.json": "bf1dfac2461b4e7b66734309c06c42eb25f77019",
+    "packages/client/ui-settings-general/src/client/SettingsRoot.tsx": "49462cc0d319d5cb83546207229fbe7fe50c1a64",
+    "packages/client/ui-settings-general/tests/settings-root.client.spec.tsx": "5b7aefa792a65e03afb78ad87c8ec0688a8834e7",
+    "packages/client/ui-settings/README.i18n.yaml": "cc95c864d8bcff9ac6a1982b47a63b3492109f53",
+    "packages/client/ui-settings/README.md": "112d021eb42b72c088585ff986e0466fbdd7ed0e",
+    "packages/client/ui-settings/README.zh.md": "15a9149b9e67879498723029678c1a77c5cf6084",
+    "packages/client/ui-settings/package.json": "3246da98b8ec693d27fd5539970acd65c4a3ccd2",
+    "packages/client/ui-settings/src/client/index.ts": "5c031bfb0a4589c3c5fb84095af655ab0ffa191c",
+    "packages/client/ui-settings/src/index.ts": "e685dd181133b957fde86a07dd17cc528e3bd4ab",
+    "packages/client/ui-settings/tsconfig.json": "78b72aa96e8a1da4f7f711358ab75b77ee158baa",
+    "packages/client/ui-taolu-research/README.i18n.yaml": "3165ab8da9f05d0063312d16ebe5996072ccae63",
+    "packages/client/ui-taolu-research/README.md": "767b2e2d990c5d3ff3261c2a239e1b6b59a57921",
+    "packages/client/ui-taolu-research/README.zh.md": "278367954fde724727ce7799fa18334a7554604e",
+    "packages/client/ui-taolu-research/package.json": "4dfb5c9e1163af696efec43b8247976ef031e930",
+    "packages/client/ui-taolu-research/src/client/ModuleWorkbench.tsx": "f5d2408d5132879c0381997e81bdde4bcba84c4e",
+    "packages/client/ui-taolu-research/src/client/SchemeWorkspace.module.css": "689edb3f08f04f44a2175e69deee065968220a1f",
+    "packages/client/ui-taolu-research/src/client/SchemeWorkspace.tsx": "04a07135456572f915efa3cdb71dd6226ce53ea6",
+    "packages/client/ui-taolu-research/src/client/faces.ts": "c351d8c284b18896dd2709f258d3e72797fe0a19",
+    "packages/client/ui-taolu-research/src/client/index.ts": "cbad5a7113910fb1444737eb5e99cb605402d3ca",
+    "packages/client/ui-taolu-research/src/client/locales.ts": "9b23734b3b8c40c3d8a5c00be016d8c214e76db8",
+    "packages/client/ui-taolu-research/src/client/settings/ConnectorSettings.tsx": "b1bb07ad65d2509ffa9ce6ef1f5bcb1711fc7108",
+    "packages/client/ui-taolu-research/src/client/settings/UploadSettings.tsx": "d113a9f99747cb2227a315575120e84a26757525",
+    "packages/client/ui-taolu-research/src/client/settings/props.ts": "3fd424c2f7532a1f285e066a767afe08f9d4912f",
+    "packages/client/ui-taolu-research/src/client/settings/store.ts": "e8529c79c89027eb5e6d192fb6f385eb31b68614",
+    "packages/client/ui-taolu-research/tests/browser-plugin.client.spec.tsx": "5dd7bf56293d79c71b0246e3a75e72452f59c827",
+    "packages/client/ui-taolu-research/tests/scheme-workspace.client.spec.tsx": "172b23224442d733fd2bb866b63e8416fe3c12c7",
+    "packages/client/ui-taolu-research/tests/settings.client.spec.ts": "067f7b0773cf44d3e8d2be5ffb823e2d2b50a569",
+    "packages/client/ui-taolu-research/tsconfig.json": "c69a920adbc48cd24ad9afcfd37aca44af9e1599",
+    "packages/core/session/src/known-event-types.ts": "b884e5e165ae5ea25cbc1869071d7e160383293e",
+    "packages/fs/fs-sandbox/README.i18n.yaml": "ba81ada16eac78619bd76e37d64e3a16f61088fe",
+    "packages/fs/fs-sandbox/README.md": "e3a21fa1b82db5da8369afdd50ee9f55de1e31dc",
+    "packages/fs/fs-sandbox/README.zh.md": "13d3c3cff3e8123337ff839ca4f828324c1f7012",
+    "packages/fs/fs-sandbox/src/index.ts": "cf4d6dae6a59c668973037f45171b80a7eea10cf",
+    "packages/fs/fs/README.i18n.yaml": "b892111253fe4d0c80f4fd1ea46f72aaea8265be",
+    "packages/fs/fs/README.md": "f23dba106f8626810dcdb106393fa38b57a1032d",
+    "packages/fs/fs/README.zh.md": "58db0746c0b8f393ad34612b0fc07a1ab7af430d",
+    "packages/fs/fs/src/index.ts": "defe4ba7695c06818f4d091b7f4b6450059f7e92",
+    "packages/fs/tool-fs/README.i18n.yaml": "76e35d96b9326e55f02aa4f851b99e03c3f5f132",
+    "packages/fs/tool-fs/README.md": "f9f85c90eb7852389cd0c0928c3c65a10813d8f6",
+    "packages/fs/tool-fs/README.zh.md": "1096d6c780e0294f89b632c96d5927f20d4d015a",
+    "packages/fs/tool-fs/src/session-cwd.ts": "9310d2476fc8d650f1d4d51ce520eaabc94c31e6",
+    "packages/session/session-log-deepseek/README.i18n.yaml": "43c13995880b91dae358e59a27089c7316660b89",
+    "packages/session/session-log-deepseek/README.md": "f795c4eaced25f30b8f0f414d3a749ea05054592",
+    "packages/session/session-log-deepseek/README.zh.md": "ebc9bf6fbca096321dca80c97ccc0f82b3926b5d",
+    "packages/session/session-log-deepseek/package.json": "cceb94273713f70e9ebab53b225798c52b512ad8",
+    "packages/session/session-log-deepseek/src/index.ts": "ff48c68bd9fd8cec52ee71b15cc94a402d082d55",
+    "packages/session/session-log-deepseek/tests/upload.spec.ts": "31eccc124e680349515d795445ea2028d0515c2c",
+    "packages/taolu/README.i18n.yaml": "c21fa82a169da3d5891f195314ebe2f369978d80",
+    "packages/taolu/README.md": "5395a5ae81c1b5629b55699305a90fb7f08d0897",
+    "packages/taolu/README.zh.md": "14050de59c1f94fd658613750010fd2e0d127a50",
+    "packages/taolu/connector-bridge/README.md": "72aab255b72eaf770a3d0cd6852afdaa3abdfb7a",
+    "packages/taolu/connector-bridge/src/index.ts": "824f9b024391e0fdd001c25aa87b26704c3fbac5",
+    "packages/taolu/connector-bridge/tests/registration.spec.ts": "3abecde5e18dd180c498afc2d282fe8b1be14560",
+    "packages/taolu/connector-bridge/tsconfig.json": "294820d4e3742561e735cbfac59ff9f162826071",
+    "packages/workspace/workspace/README.i18n.yaml": "148f1742af87183ac51decf4a3b2ad8eee77fc04",
+    "packages/workspace/workspace/README.md": "72d9beb9f91d6f12c75e7e5679d3a274e3eb054d",
+    "packages/workspace/workspace/README.zh.md": "c9dc9266f1df28507334977eed246edff522db57",
+    "packages/workspace/workspace/src/entity.ts": "8ad11c5d147eea5b8261009ccfc22e5662a725ab",
+    "packages/workspace/workspace/src/index.ts": "d597d5430830c30a04a95f1f320b3e7073f352e8",
+    "packages/workspace/workspace/src/spec.ts": "47b398a019c432b055d79da0c5bf08285adc221e",
+    "packages/workspace/workspace/src/types.ts": "8c26f0de4cf282fe03660daee39d76bfabd3ccb2",
+    "pnpm-lock.yaml": "e2c00bd267d7d8a4b67e3d7effe517ab3a8556a1",
+    "tsconfig.base.json": "2cd284098409de97eea191e1e05cc3931e6661d5",
+    "tsconfig.host.json": "8e457662351fee990826715ff2179117255fcccf",
+    "%SystemDrive%/ProgramData/SogouInput/Components/Picface/Cloud/sgim_picface_cloud.bin": "306921d17ea0219b7c0867ebd380f5d568685811",
+    "%SystemDrive%/ProgramData/SogouInput/Components/Picface/Cloud/sgim_picface_cloud_bak.bin": "306921d17ea0219b7c0867ebd380f5d568685811",
+    ".agents/notes/implemented/architecture/2026-10-30-authenticated-remote-settings.i18n.yaml": "eca91a4cef7a1b5a6322340dfe3fa5e8840d21f7",
+    ".agents/notes/implemented/architecture/2026-10-30-authenticated-remote-settings.md": "16d84f66735cc3a1e4ef719eb5e02885e950974b",
+    ".agents/notes/implemented/architecture/2026-10-30-authenticated-remote-settings.zh.md": "4de4bfcf48ab7fcb218e81245f42ac78ee74468e",
+    ".agents/notes/implemented/architecture/2026-10-30-session-owned-scheme-tasks.i18n.yaml": "7b3cef1dabe0b310af7c59bb3100376d9fc38e9b",
+    ".agents/notes/implemented/architecture/2026-10-30-session-owned-scheme-tasks.md": "8641f01cea88feb6fd40b49081887d2edf91d2bc",
+    ".agents/notes/implemented/architecture/2026-10-30-session-owned-scheme-tasks.zh.md": "ff30619d8dae9e2810093ae43752f5409470880e",
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.i18n.yaml": "dff7065b6ead6af0cca5f8606cdc6b2dc1c5ccf8",
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.md": "54c5631feee756960b2d6c4d506ba841ea850917",
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.zh.md": "6aa6031b81373e7d9a83453815f3cc8884c12f4c",
+    "architect/audits/LOCALWS-BASELINE.md": "5c9d0673490df3775200beb5498ac641b4de5b75",
+    "architect/audits/LOCALWS-RECOVERY.md": "235b21be1a44e7a7c231e0a9c53ada328fd4fe9e",
+    "architect/audits/SCHEME-TASK-M0-001-REVIEW.md": "3b13dd480829efa4d24579d37866129cd8d61761",
+    "packages/client/browser-files/tests/workspace-flow.spec.tsx": "cd38be2653129b7717fe0ecca826337e36145839",
+    "packages/client/ui-settings/tests/deployment-persistence.client.spec.ts": "b399a7917afc80b9786cb91b3048343a633e2805",
+    "packages/client/ui-taolu-research/src/client/SchemeTaskPanel.module.css": "507f1ebd4c5a42515c836cd7b16f45e7daede19b",
+    "packages/client/ui-taolu-research/src/client/SchemeTaskPanel.tsx": "38d9d24681c3aafc69cfafeea508652d5e444269",
+    "packages/client/ui-taolu-research/src/client/scheme-task-view.ts": "a2f9b00f3d91837d5eccb4a14e56047e4c600bfa",
+    "packages/client/ui-taolu-research/tests/scheme-task.client.spec.tsx": "d03e7b561469b712ccf9335d852e220fc91595dc",
+    "packages/fs/fs-sandbox/src/browser.ts": "175111a0605f344209c15280999a76f2cd837a99",
+    "packages/fs/fs-sandbox/src/channel.ts": "9c5dd1c8507da78a88e97c5b9e6d78634703eab1",
+    "packages/fs/fs-sandbox/tests/browser-routing.spec.ts": "98fee637f2ca14f765bd9467bec076863d7e0d0b",
+    "packages/session/session-log-deepseek/tsdown.config.ts": "e746c4b15f786c251fa83671abf3b015067ec2d0",
+    "packages/taolu/connector-bridge/tsdown.config.ts": "e746c4b15f786c251fa83671abf3b015067ec2d0",
+    "packages/taolu/scheme-task/README.i18n.yaml": "bf0bb2f60bfd3ff507b31d753b66d5527fdba37b",
+    "packages/taolu/scheme-task/README.md": "c8eaf66e02b88c8f13570ab3e15b600785944fac",
+    "packages/taolu/scheme-task/README.zh.md": "dcc1c63bed58a76459b2027da29cd6518a83bd72",
+    "packages/taolu/scheme-task/package.json": "8bca0a16974fa0100b3b9e499f1d6b7c939d9f4f",
+    "packages/taolu/scheme-task/src/agent.ts": "9e6a51293a7f650c7a6ca859fc0a3bea53beabf1",
+    "packages/taolu/scheme-task/src/constants.ts": "ab0c251b233fe6a9f37e40cbdd89a313bba23d89",
+    "packages/taolu/scheme-task/src/errors.ts": "a933b73ddb4048285c8c81710bd3c7a01e4f8195",
+    "packages/taolu/scheme-task/src/host.ts": "92bd4b737b8979b22b3db402492312a7da5259f8",
+    "packages/taolu/scheme-task/src/index.ts": "69e778d97896cf84b1b43627d64821bca41d94d5",
+    "packages/taolu/scheme-task/src/projection.ts": "7bb5f7866188fb2867bae103570ceeeb91901972",
+    "packages/taolu/scheme-task/src/service.ts": "193dbf10fa57924edeee7a2bb5e15abff738fc2f",
+    "packages/taolu/scheme-task/src/tool.ts": "471d3de752b3d49c78a18e36a008792291303dd7",
+    "packages/taolu/scheme-task/src/types.ts": "ac20c81fa63e79071f3080b556424d895b2bb8c3",
+    "packages/taolu/scheme-task/src/wire.ts": "62296f85911f8b3764bf7a2d7e6656ae733d3fb0",
+    "packages/taolu/scheme-task/tests/loader-composition.spec.ts": "239133da3b383e065b9b58b18b0ae04406b642cd",
+    "packages/taolu/scheme-task/tests/projection.spec.ts": "83223e755d5a4d63751b83ed8cc09b78ba0385df",
+    "packages/taolu/scheme-task/tests/service.spec.ts": "ceed9466a908187172c89ff22c66f7fdbb1fc8f8",
+    "packages/taolu/scheme-task/tsconfig.json": "ebbb4f600c22974228df25ff94e9fbffaf35fad3",
+    "packages/taolu/scheme-task/tsdown.config.ts": "e8014a3ea67757b770ed235355f2e4487d57cc02"
+  },
+  "externalFingerprints": {
+    "packages/client/browser-files/src/client/index.ts": {
+      "sha256": "3623454dc572ec3c55106c4bbf87e4d23a70eb7ba77fe4225129a2974b0f3d8c"
+    },
+    "packages/client/browser-files/src/client/WorkspaceFlow.tsx": {
+      "absent": true
+    },
+    "packages/client/browser-files/src/client/runtime.ts": {
+      "sha256": "ab8f77d3ae85516a5764839c0de29ca74dbbf4869a4d055f7d09016a7685a5ca"
+    },
+    "packages/client/browser-files/src/client/filesystem.ts": {
+      "sha256": "17697544eb29684c99bd4cb4cb075c9bbf3871e67d50d996ad76a3cd6014e1a7"
+    },
+    "packages/client/browser-files/src/client/Access.tsx": {
+      "sha256": "5eb871a5b6da10badb80f6e9533445b1cdc387981453fbb887254e9b0e862c4b"
+    },
+    "packages/client/browser-files/src/client/store.ts": {
+      "sha256": "48d13012a68404a171cf04acfa25ab1d637e6ce444f70ed15f91c2cff2f6cca6"
+    },
+    "packages/client/browser-files/src/client/locales.ts": {
+      "sha256": "6b6e7a3852184cf071c21f7778b03489f5270394cf048f43143b24dddb2aaf70"
+    },
+    "packages/client/browser-files/src/index.ts": {
+      "sha256": "183815a20d30fde0c313ee5b706617650552a665be66f5ba6f93f68551e3b209"
+    },
+    "packages/client/browser-files/src/broker.ts": {
+      "sha256": "d7febe088675f2e77aad76d38549e1c6e3e0568b6665bcf7a88eaab94bbe0ade"
+    },
+    "packages/client/browser-files/src/types.ts": {
+      "sha256": "9986ea969db2b90d416fbf9ca00402ba75bfa93fcf63866100b7cbb69d0ef6b2"
+    },
+    "packages/client/browser-files/src/protocol.ts": {
+      "sha256": "f29f91979fef3d7815727251d801f6e27c87814469c47ef96878b281ca63a277"
+    },
+    "packages/client/browser-files/tests/runtime.client.spec.ts": {
+      "sha256": "6d72a068c2bbe7b92dda92c8cd5c13592a10aa1d4b4f1d957e243d16ff1af17f"
+    },
+    "packages/client/browser-files/tests/filesystem.client.spec.ts": {
+      "sha256": "1dc6f2d0cbc5d1aa20b7ca3082af1866cea4b7243998b448facf409d90578de3"
+    },
+    "packages/client/browser-files/tests/workspace-flow.spec.tsx": {
+      "sha256": "0675ab54a76bf7f9cb20bff7acf2d5a46459e3452c29b61c450c17cf062007c5"
+    },
+    "packages/client/browser-files/tests/browser-files.host.spec.ts": {
+      "sha256": "157dd7b75eb281ad303b59756a12e99021f04be92e144a6ba7ed8344272ec546"
+    },
+    "packages/client/browser-files/tests/workspace-real-flow.spec.ts": {
+      "absent": true
+    },
+    "packages/client/browser-files/tests/access.client.spec.tsx": {
+      "sha256": "8dbc58525cf3d95c1bb8fd92dd0b8ecef0e9e3dff3eef6be65c5586b6c18a221"
+    },
+    "packages/client/browser-files/package.json": {
+      "sha256": "7fd0f0fd701a4a9e6ae57f7271b2017888cff6c4172e390510096dc49e4b7354"
+    },
+    "packages/client/browser-files/tsconfig.json": {
+      "sha256": "e30a636b5a82a045850af7a72eb146d5ff11c22bf5af39fa1472533185ce65d4"
+    },
+    "packages/client/ui-workspace/src/client/index.ts": {
+      "sha256": "3b58473ba4394c146fa2b95c84afe927242ae0903fa50b4d4a692368eb50754f"
+    },
+    "packages/client/ui-workspace/src/client/navigation.ts": {
+      "sha256": "b475bc5d14ad78a55597237cdee8d5dde28b96bbbc464f6265a195442cdebe72"
+    },
+    "packages/client/ui-workspace/tests/apply.client.spec.ts": {
+      "sha256": "7d205b7d17083880bfe83a46a62e1508fdc8773fd55430501929df8a8cb26b6a"
+    },
+    "packages/client/ui-workspace/tests/workspaces-service.client.spec.ts": {
+      "sha256": "ddce1f02b2f1b8e016c01608935e437e98d7b7ea5c95fdfe9dbcd7e5fe22d882"
+    },
+    "packages/client/ui-workspace/tests/rename-assembly.client.spec.tsx": {
+      "sha256": "216128a39b7817bd581495653acc3f963b2a71b46b25707453b587dac7f8ea86"
+    },
+    "packages/client/ui-workspace/tests/host-home-staleness.client.spec.tsx": {
+      "sha256": "47cf78e6121905e6b7b1d488be7326bbb99e3413b9ac75b39924b6bcc33fe499"
+    },
+    "packages/client/ui-workspace/package.json": {
+      "sha256": "cf883bf65b7d1d81b969698902703954dff7eb05fb43b11d1f6e0a9623365d60"
+    },
+    "packages/client/ui-workspace/tsconfig.json": {
+      "sha256": "47d743c489f3feebe81cde214a302921dc5c81906e401651656d1a3e5285fa5c"
+    },
+    "packages/fs/fs-sandbox/src/index.ts": {
+      "sha256": "152759f2d9f665bec1754bd9d2bac6ed142b6bf3f49f83569b5d7ceade710568"
+    },
+    "packages/fs/fs-sandbox/src/browser.ts": {
+      "sha256": "57ede9edeaabaeb05d0abd001a40d7099ca17df9d7b860e3ace4de0f66fc1259"
+    },
+    "packages/fs/fs-sandbox/src/channel.ts": {
+      "sha256": "b3d3cca86eaaca953424c5c64a63b322bd8e731a14f8da53cd6a2b337ff0fa1e"
+    },
+    "packages/fs/fs-sandbox/tests/browser-routing.spec.ts": {
+      "sha256": "ac716cc614b429bfce240eb2504f7f8ffcc58e2130be38add98bf12c98371159"
+    },
+    "packages/fs/fs-sandbox/package.json": {
+      "sha256": "8b578be7f5bb44f6e51105d5e9c672df1b7962b8ccf297164a97aaf26de859b6"
+    },
+    "packages/fs/fs-sandbox/tsconfig.json": {
+      "sha256": "23026edadc7c75ab3bc8357f5149d1b41e605cbdf7ef872db2c6d6fc9e45ff89"
+    },
+    "packages/workspace/workspace/tests/workspace.spec.ts": {
+      "sha256": "6c1296586438ed72cf0e75818f00cd7c7b551e7641a6b32a45e02c162d56927b"
+    },
+    "packages/bundle/taolu-web/package.json": {
+      "sha256": "e228cc381ad1cfd5590e86739944aa991218d78f7ad0501422932fd01b049fa2"
+    },
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts": {
+      "sha256": "97cfc46709f14973116d12f120927d7120f30e9ee96d8d461067057a79867f56"
+    },
+    "pnpm-lock.yaml": {
+      "sha256": "594d8fb590464a80641defda95984030935c94615d63068d26d64887d50c3902"
+    },
+    "packages/client/browser-files/README.md": {
+      "sha256": "b181491ac0b1743c7bc45441f74b7614915a80a70a73823938082cb13c1fa1af"
+    },
+    "packages/client/browser-files/README.zh.md": {
+      "sha256": "ff04994119ab727a1794e70d3d4b67afe17976b42f71a416faa6de454d9aba06"
+    },
+    "packages/client/browser-files/README.i18n.yaml": {
+      "sha256": "790f5d4621aa875c8a298ff8c5de86e05eedbff185e47b3d091ce91e3612f32e"
+    },
+    "packages/client/ui-workspace/README.md": {
+      "sha256": "37a04d64353f1f39bf63b7751909921bc94b107a7371cdc807b07675d0d77d43"
+    },
+    "packages/client/ui-workspace/README.zh.md": {
+      "sha256": "5e571d206a0c1479704ce6dc5823dcb8298f1dc0a380d8abeec5f87ad8158cd1"
+    },
+    "packages/client/ui-workspace/README.i18n.yaml": {
+      "sha256": "638b6891ceb39e9c4368764d538cb5103d7b4af40222d88c91f69b8e60ce3b60"
+    },
+    "packages/fs/fs-sandbox/README.md": {
+      "sha256": "b94307082193c76cc782f87cfb09f360e5c4573ae019e0e63130a9776a23da21"
+    },
+    "packages/fs/fs-sandbox/README.zh.md": {
+      "sha256": "e72c93ee4cb25da0da4e7b199b42d0e633216637fcadced7598ea737d6688f91"
+    },
+    "packages/fs/fs-sandbox/README.i18n.yaml": {
+      "sha256": "16f762b5bb8fb99f52140c1bc2e69d265eb5a8606c00702beabc1264d43767b9"
+    },
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.md": {
+      "sha256": "9de7a606a7e583064a3fb7960484a4c7fda96c7ae05a2f841d9995eb7d854b96"
+    },
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.zh.md": {
+      "sha256": "ce0a57408836ee0d571763cf93021d259192024685615ce1662bbaa35b260e10"
+    },
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.i18n.yaml": {
+      "sha256": "152ea2cf8fdffdeae68dfa36b5315610018d2f1f77815cfa093b938a1983f0b3"
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\TASK-LOCALWS-005.json",
+  "planDigest": "50a6fc29f0512732dfb3bc5b9a4bee41b738b80a9604144da33a3df4e572a177",
+  "createdAt": "2026-10-30T07:10:41.323Z"
+}

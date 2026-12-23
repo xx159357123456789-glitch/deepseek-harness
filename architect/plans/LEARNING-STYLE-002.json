@@ -1,0 +1,72 @@
+{
+  "taskId": "LEARNING-STYLE-002",
+  "title": "更新风格预览课程数量断言",
+  "intentType": "production",
+  "userQuestion": "新增候选预览课后，旧学习资产数量断言需要包含新课",
+  "userConfirmation": "沿用用户已确认的风格原型范围，仅更新对应测试，不部署",
+  "userVisibleResult": "学习资产测试准确覆盖原有课程与候选预览课",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "在课程资产断言中纳入风格预览课",
+      "userVisibleResult": "相关测试可正确验收新增预览内容"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/taolu/learning/tests/learning-assets.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-preview",
+      "purpose": "在material课程期望数组中增加dsh-readonly-project-preview，保持其他草稿todo"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "更新一行课程id断言并运行learning-assets测试",
+      "dependsOn": [],
+      "owner": "impl-preview",
+      "evidence": "测试退出码"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "课程资产测试接受新增预览id且其他草稿仍待补充",
+      "evidence": "learning-assets测试通过"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "只修改测试文件，不改课程内容或部署",
+      "evidence": "scope_check"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "原型新增不削弱原有三节和dsh-intro断言",
+      "evidence": "完整学习资产测试"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 0,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "删除或跳过数量断言会掩盖真实课程范围变化，不接受",
+  "whyNotSmaller": "一行测试预期是已确认原型新增的最小配套变更",
+  "stopConditions": [
+    "需要修改其他文件则停止"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（编码员明确报告的一行范围缺口）",
+    "notes": "原型新增导致测试数量预期变化，按最小测试补卡"
+  }
+}

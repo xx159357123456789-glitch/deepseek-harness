@@ -1,5 +1,5 @@
 ---
-description: "把 taolu 研究工作台、其四个入口预设及其 taolu 工具组合与本产品的默认模型路由作为一个 patch 层加入 Web profile。"
+description: "把售前工作台、唯一的研究与方案答疑预设及默认模型路由加入 Web profile。"
 kind: "package-bundle"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-`dsh-taolu-web` 是 `dsh --profile taolu` 背后的产品层：[taolu 研究工作台](../../client/ui-taolu-research/README.zh.md)、其组合携带 taolu 工具的四个入口预设，以及本产品默认的智谱 GLM 路由。它在 `@deepseek-ai/dsh-web-app` 之后应用，重述 profile 的默认模型并插入浏览器名录行；工具行随附在预设里——预设私有的 GBD、文献与方案答疑行，加上 REQ-W3-005 对全部入口共享的六个研究模块行。部署输入全部来自环境，不存在机器级或仓库级默认值，`ZHIPU_API_KEY` 携带模型凭据。未设置或不可读取的输入会让其所在行在会话创建时失败。
+在同一个[售前工作台](../../client/ui-taolu-research/README.zh.md)中完成客户方案答疑、数据与文献可行性调研及方案准备。`taolu` profile 只提供 `shouqian`，研究工具与已审核知识库工具属于同一 Session，用户无需选择身份。部署数据路径和服务位置由环境变量显式提供。必需输入未设置或不可读时拒绝创建 Session，而不是返回缺乏依据的结论。
 
 ## 目录
 
@@ -63,7 +63,7 @@ ZHIPU_API_KEY=... dsh --profile taolu
 
 ### 你将获得
 
-每个入口的会话组合其预设点名的 taolu 工具——六个共享研究模块处处可见，GBD 与文献在 `shouqian` 和 `fangan`，方案答疑在 `fangan`——并默认使用 `glm-5.3-flash`；右侧栏获得 taolu 研究工作台。[taolu 工具包](../../taolu/README.zh.md)拥有各自的工具、边界与投影键；[`@deepseek-ai/dsh-client-ui-taolu-research`](../../client/ui-taolu-research/README.zh.md) 拥有浏览器导航、GBD 工作区、产品品牌与产品配色。
+新 Session 使用唯一的 `shouqian` 预设，包含 GBD、文献、方案答疑和研究模块工具。部署排除编程及用户自建预设目录，并停用身份选择器和对应设置分区。通用设置、OpenScience 和 Skills 仍然可用。[工具包](../../taolu/README.zh.md)拥有执行与证据限制；[工作台](../../client/ui-taolu-research/README.zh.md)拥有展示。
 
 -----
 
@@ -88,7 +88,7 @@ ZHIPU_API_KEY=... dsh --profile taolu
 |---|---|
 | `ui-taolu-research` | `@deepseek-ai/dsh-client-ui-taolu-research`——浏览器名录行 |
 
-工具随附在 [`presets/`](presets/) 下的四个入口预设里：`shouqian` 与 `fangan` 点名 GBD 与文献行，`fangan` 点名方案答疑行，四个预设都挂载同一组六个研究模块行（REQ-W3-005），各自从环境解析其部署输入。
+[`presets/shouqian/agent.cordis.yml`](presets/shouqian/agent.cordis.yml) 拥有 Session 作用域内的工具。`TAOLU_PRESET_ROOT` 必须指向仅包含该身份的随附 [`presets/`](presets/) 目录。`includeShippedRoot: false` 和 `includeUserRoot: false` 排除其他目录；`ui-agent-preset` 被停用。[单身份决策](../../../.agents/notes/implemented/simplification/2026-11-02-presales-only-identity.zh.md)记录能力合并与持久数据约束。
 
 这个静态组合包不持有可变状态，也不安装运行时 invariant。
 

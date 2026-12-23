@@ -23,6 +23,7 @@ export type TaoluModuleId =
   | 'cohort-dictionary'
   | 'nhanes'
   | 'scheme-design'
+  | 'learning'
 
 /**
  * Whether a module is connected to something this workbench can reach in this
@@ -86,6 +87,9 @@ export const TAOLU_MODULES: readonly TaoluModule[] = [
   { id: 'mr', availability: 'connected', group: 'omics' },
   { id: 'cohort-dictionary', availability: 'connected', group: 'clinical' },
   { id: 'nhanes', availability: 'connected', group: 'clinical' },
+  // Learning is a global read-only page: it joins the registry so the palette
+  // can list it, but it owns no research capability and no scope vote.
+  { id: 'learning', availability: 'connected', group: 'misc' },
 ]
 
 /** Localized key naming each module wherever the registry is presented. */
@@ -102,6 +106,7 @@ export const MODULE_LABEL_KEYS = {
   'cohort-dictionary': 'module.cohortDictionary',
   nhanes: 'module.nhanes',
   'scheme-design': 'module.schemeDesign',
+  learning: 'module.learning',
 } as const satisfies Record<TaoluModuleId, TaoluResearchKey>
 
 /** Localized key naming each availability state. */
@@ -137,6 +142,7 @@ export const MODULE_DESCRIPTION_KEYS = {
   'cohort-dictionary': 'module.cohortDictionary.desc',
   nhanes: 'module.nhanes.desc',
   'scheme-design': 'module.schemeDesign.desc',
+  learning: 'module.learning.desc',
 } as const satisfies Record<TaoluModuleId, TaoluResearchKey>
 
 /**
@@ -195,3 +201,9 @@ export const TAOLU_NETWORK_PHARMACOLOGY_KIND = 'taolu-network-pharmacology'
 
 /** This package's right-Sidebar page kind for the phenotype-recommendation module. */
 export const TAOLU_PHENOTYPE_KIND = 'taolu-phenotype'
+
+/** This package's right-Sidebar page kind for the learning center. */
+export const TAOLU_LEARNING_KIND = 'taolu-learning'
+
+/** This package's right-Sidebar page kind for one lesson's controlled video tab. */
+export const TAOLU_LEARNING_VIDEO_KIND = 'taolu-learning-video'

@@ -7,12 +7,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../serve.mjs';
-import { generateDocx, parseZip } from '../generate.mjs';
+import { generateDocx, parseZip, buildZip } from '../generate.mjs';
 import {
   matchLayer,
   projectRecord,
   collectMatches,
   searchGeoLibrary,
+  findByGse,
   resolveGeoLibraryPath,
   truncateText,
   safeHttpLink,
@@ -23,16 +24,16 @@ import {
 import {
   datasetSurveyBlock,
   surveyDefaultTarget,
+  surveyTargets,
+  assembleDatasetRow,
   planSurveyFill,
   datasetCellGroup,
   paramCellsOf,
-  DATASET_COUNT_PARAMS,
-  isDatasetCountParam,
-  isTrainOrValGroupKey,
-  trainValTotalOf,
+  normalizeDatasetEntry,
   surveyRowCells,
   GEO_SURVEY_COLUMNS,
   DEFAULT_SURVEY_PICK,
+  surveySampleTypeOf,
 } from '../app.js';
 import {
   fallbackQueryOf,
@@ -44,6 +45,10 @@ import {
   applyContrastRanking,
   applyCuratedFirst,
   runGeoSurvey,
+  filterBySampleType,
+  isSingleCellRecord,
+  sampleTypeOfText,
+  SAMPLE_TYPE_LABELS,
   SURVEY_MAX_ROUNDS,
 } from '../geo-survey.mjs';
 import {
@@ -55,6 +60,7 @@ import {
   mergeCuratedAndFull,
   CURATED_LOCAL_DEFAULT_PATH,
 } from '../geo-curated.mjs';
+import * as surveyApp from '../app.js';
 import {
   surveyCacheKey,
   formatCacheAge,
@@ -74,6 +80,109 @@ const FIXTURE = fileURLToPath(new URL('./fixtures/geo-mini.jsonl', import.meta.u
 const CURATED_FIXTURE = fileURLToPath(new URL('./fixtures/curated-mini.jsonl', import.meta.url));
 const FIXTURE_LINES = readFileSync(FIXTURE, 'utf8').split('\n').filter((l) => l.trim() !== '');
 const lineFactory = () => FIXTURE_LINES.values(); // 每次调用给新迭代器（每遍从头扫）
+
+test('数据集字段使用简洁名称，调研入口不展示过时说明', () => {
+  const cells = paramCellsOf({ userMarkers: ['[数据集]', '[单细胞数据集]', '[转录组数据集]'] });
+  assert.deepEqual(cells.map((cell) => cell.name), ['数据集', '单细胞数据集', '转录组数据集']);
+  const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.ok(!source.includes('点＋可加多条，或在下方「AI 数据集调研」区块检索回填'));
+  assert.ok(!source.includes('双疾病模板默认回填疾病1侧，可手动调整'));
+  assert.ok(source.includes('按当前表单选择回填目标'));
+});
+
+test('调研约束在配额前过滤类型且排除无关疾病', async () => {
+  const lines = [...Array.from({ length: 25 }, (_, i) => JSON.stringify({ gse: `GSE${i}`, diseaseKeywords: ['sepsis'], seqType: 'bulk RNA-seq' })), JSON.stringify({ gse: 'GSE999', diseaseKeywords: ['sepsis'], seqType: 'scRNA-seq' })];
+  const out = await collectMatches(() => lines.values(), 'sepsis', 1, { sampleType: 'singlecell' });
+  assert.deepEqual(out.results.map((r) => r.gse), ['GSE999']);
+  assert.deepEqual(filterBySampleType([{ seqType: 'spatial transcriptomics' }, { seqType: '' }, { seqType: 'bulk RNA-seq' }], 'bulk').map((r) => r.seqType), ['bulk RNA-seq']);
+  assert.equal(sampleTypeOfText('sepsis scRNA-seq'), 'singlecell');
+});
+
+test('测序类型中英文变体和空间、未知类型互不混淆', () => {
+  const rows = ['单细胞转录组', 'single-cell RNA-seq', 'scRNA-seq', 'bulk RNA-seq', '普通转录组', 'spatial transcriptomics', '空间转录组', '未知'].map((seqType) => ({ seqType }));
+  assert.deepEqual(filterBySampleType(rows, 'singlecell').map((r) => r.seqType), ['单细胞转录组', 'single-cell RNA-seq', 'scRNA-seq']);
+  assert.equal(sampleTypeOfText('脓毒症 spatial transcriptomics'), 'spatial');
+  assert.deepEqual(filterBySampleType(rows, 'spatial').map((r) => r.seqType), ['spatial transcriptomics', '空间转录组']);
+  assert.deepEqual(filterBySampleType(rows, 'bulk').map((r) => r.seqType), ['bulk RNA-seq', '普通转录组']);
+});
+
+test('归类目标对应全部表单组且仅回填选中组', () => {
+  const targets = surveyTargets([
+    { label: '训练集 / 验证集', groups: { train: '[训练集]', val: '[验证集]' } },
+    { label: '单细胞数据集', groups: { all: '[单细胞数据集]' } },
+    { label: '疾病2', groups: { train: '[疾病2训练集]', val: '[疾病2验证集]' } },
+  ]);
+  assert.deepEqual(targets.map((x) => x.label), ['训练集（bulk 转录组）', '验证集（bulk 转录组）', '单细胞数据集', '疾病2 · 训练集（bulk 转录组）', '疾病2 · 验证集（bulk 转录组）']);
+  const plan = planSurveyFill([{ gse: 'GSE10', species: '人', seqType: '转录组', seqTech: 'RNA-seq', pick: '[单细胞数据集]' }, { gse: 'GSE11', pick: 'none' }], { targets, existing: { '[训练集]': ['GSE1'] } });
+  assert.deepEqual(plan, { '[单细胞数据集]': ['GSE10（人，转录组 / RNA-seq）'] });
+  assert.equal(assembleDatasetRow({ gse: 'GSE2', seqType: 'RNA-seq', seqTech: 'RNA-seq' }), 'GSE2（RNA-seq）');
+});
+
+test('混合组学选中目标、多行和缓存签名均独立', () => {
+  const blocks = [
+    { label: '训练集 / 验证集', groups: { train: '[训练集]', val: '[验证集]' } },
+    { label: '单细胞数据集', groups: { all: '[单细胞数据集]' } },
+  ];
+  const targets = surveyTargets(blocks);
+  const rows = [
+    { gse: 'GSE11', species: '人', tissue: '血', groups: '病例对照', seqType: '单细胞', seqTech: 'scRNA-seq', pick: '[单细胞数据集]' },
+    { gse: 'GSE12', seqTech: 'scRNA-seq', pick: '[单细胞数据集]' },
+    { gse: 'GSE13', pick: '[验证集]' },
+  ];
+  const plan = planSurveyFill(rows, { targets, existing: { '[训练集]': ['GSE已有'] } });
+  assert.deepEqual(plan, { '[单细胞数据集]': ['GSE11（人，血，病例对照，单细胞 / scRNA-seq）', 'GSE12（scRNA-seq）'], '[验证集]': ['GSE13'] });
+  const store = createSurveyCacheStore();
+  const first = surveyCacheKey({ needText: '脓毒症', sampleType: 'bulk', values: {} });
+  const changed = surveyCacheKey({ needText: '糖尿病', sampleType: 'bulk', values: {} });
+  store.save(first, { results: rows });
+  store.savePicks(first, { GSE11: '[单细胞数据集]' });
+  assert.equal(store.get(changed), null);
+  assert.equal(surveyTargets([{ label: '数据集', groups: { all: '[数据集]' } }])[0].sampleType, null);
+  assert.equal(surveyTargets([{ label: '单细胞数据集', groups: { all: '[单细胞数据集]' } }])[0].sampleType, 'singlecell');
+  const dual = surveyTargets([{ groups: { train: '[疾病1训练集]', val: '[疾病1验证集]' } }, { groups: { train: '[疾病2训练集]', val: '[疾病2验证集]' } }]);
+  assert.deepEqual(dual.map((t) => t.key), ['[疾病1训练集]', '[疾病1验证集]', '[疾病2训练集]', '[疾病2验证集]']);
+});
+
+test('精选配额先过滤且需求中单细胞覆盖目标推断', async () => {
+  const curatedEntries = [
+    ...Array.from({ length: 25 }, (_, i) => ({ gse: `GSE${i}`, diseases: ['脓毒症'], seqType: '转录组' })),
+    { gse: 'GSE999', diseases: ['脓毒症'], seqType: 'scRNA-seq' },
+    { gse: 'GSE998', diseases: ['肾病'], seqType: 'scRNA-seq' },
+  ];
+  const out = await runGeoSurvey({ needText: '脓毒症 单细胞', sampleType: 'bulk', curatedEntries, geoPath: 'missing', limit: 1, perTermLimit: 1, llmFactory: fakeLlm(['{"intent":"disease","keywords":["脓毒症","单细胞"]}', '{"action":"stop"}']).factory });
+  assert.equal(out.sampleType, 'singlecell');
+  assert.deepEqual(out.results.map((r) => r.gse), ['GSE999']);
+  assert.deepEqual(out.keywords, ['脓毒症']);
+  const fallback = await runGeoSurvey({ needText: '脓毒症 单细胞', curatedEntries, geoPath: 'missing', limit: 1, llmFactory: fakeLlm([new Error('offline')]).factory });
+  assert.deepEqual(fallback.results.map((r) => r.gse), ['GSE999']);
+  assert.deepEqual(fallback.keywords, ['脓毒症']);
+});
+
+test('疾病条件独立约束首轮关键词', async () => {
+  const out = await runGeoSurvey({
+    values: { 疾病: '脓毒症' }, needText: '脓毒症 单细胞', sampleType: 'bulk', geoPath: FIXTURE,
+    llmFactory: fakeLlm(['{"intent":"disease","diseaseTerms":["脓毒症"],"keywords":["肾病"]}', '{"action":"stop"}']).factory,
+  });
+  assert.deepEqual(out.diseaseTerms, ['脓毒症']);
+  assert.deepEqual(out.results, []);
+});
+
+test('补词不能跨越独立疾病条件，精选和全量均受约束', async () => {
+  const curatedEntries = [{ gse: 'GSEbad', diseases: ['肾病'], seqType: '单细胞' }];
+  const out = await runGeoSurvey({ values: { 疾病: '脓毒症' }, geoPath: FIXTURE, curatedEntries, sampleType: 'singlecell', llmFactory: fakeLlm(['{"intent":"disease","diseaseTerms":["脓毒症"],"keywords":["脓毒症"]}', '{"action":"search","terms":["肾病"]}', '{"action":"stop"}']).factory });
+  assert.equal(out.rounds.length, 2);
+  assert.deepEqual(out.results, []);
+});
+
+test('只有药物字段不能被模型当成疾病检索', async () => {
+  await assert.rejects(() => runGeoSurvey({ values: { 药物: '黄芪' }, geoPath: FIXTURE, llmFactory: fakeLlm(['{"intent":"disease_drug","diseaseTerms":["黄芪"],"keywords":["黄芪"]}']).factory }), (e) => e.code === 'SURVEY_NO_QUERY');
+});
+
+test('纯测序类型请求不发起泛检索', async () => {
+  const llm = fakeLlm(['{"intent":"disease","diseaseTerms":["糖尿病"],"keywords":["糖尿病"]}']);
+  await assert.rejects(() => runGeoSurvey({ needText: '单细胞', geoPath: FIXTURE, llmFactory: llm.factory }), (e) => e.code === 'SURVEY_NO_REQUIREMENT');
+  assert.equal(llm.calls.length, 0);
+});
 
 /* ---------- ① 匹配纯函数 ---------- */
 
@@ -132,12 +241,27 @@ test('GEO③ projectRecord：精简字段（无长字段原样外泄）、数组
   assert.equal(p.hasClinical, true);
   assert.equal(p.hasPrognosis, false, '非布尔真值一律按 false');
   assert.ok(!('diseaseKeywords' in p) && !('terms' in p), '不回传全文长字段');
-  assert.equal(p.disease.length, 121, 'disease 截断 120+省略号');
-  assert.ok(p.disease.endsWith('…'));
-  assert.equal(p.groups.length, 161, 'groups 截断 160+省略号');
+  assert.equal(p.disease.length, 300, 'disease 不截断：300 字原样返回（2026-11-25 业主裁定）');
+  assert.ok(!p.disease.endsWith('…'), '正文无省略号');
+  assert.equal(p.groups.length, 300, 'groups 不截断：300 字原样返回（超旧上限 160）');
+  assert.ok(!p.groups.endsWith('…'), 'groups 无省略号');
   assert.equal(p.geoLink, 'https://ok.example/');
   assert.equal(p.geo2rLink, '', '坏协议链接置空');
   assert.equal(p.pubmedLink, '');
+});
+
+test('GEO③-2 超旧上限长文本原样返回：projectRecord 与 projectCuratedRecord 均不截断（2026-11-25 业主裁定）', () => {
+  const longDisease = '病'.repeat(1000);
+  const longGroups = '长'.repeat(1200);
+  const p = projectRecord({ gse: 'G1', disease: longDisease, groups: longGroups });
+  assert.equal(p.disease, longDisease, '1000 字疾病超旧上限 120，原样返回');
+  assert.equal(p.groups, longGroups, '1200 字分组超旧上限 160，原样返回无省略号');
+  const c = projectCuratedRecord({ gse: 'G2', diseases: [longDisease], groups: longGroups, links: {} });
+  assert.equal(c.disease, longDisease, '精选投影：疾病全文');
+  assert.equal(c.groups, longGroups, '精选投影：分组全文');
+  const emptyish = projectRecord({ gse: 'G3' });
+  assert.equal(emptyish.disease, '', '缺字段仍归空串不炸');
+  assert.equal(emptyish.groups, '');
 });
 
 /* ---------- ① 收集与文件检索 ---------- */
@@ -290,8 +414,10 @@ test('GEO⑪ POST /api/geo-search：截断投影与坏协议链接过滤走通�
   const body = await res.json();
   assert.deepEqual(body.results.map((r) => r.gse), ['GSE900006']);
   const r = body.results[0];
-  assert.equal(r.disease.length, 121, '服务端就截断：300 字 disease → 120+…');
-  assert.equal(r.groups.length, 161, '服务端就截断：300 字 groups → 160+…');
+  assert.equal(r.disease.length, 300, '服务端不截断：300 字 disease 原样返回（2026-11-25 裁定）');
+  assert.ok(!r.disease.endsWith('…'), '接口正文无省略号');
+  assert.equal(r.groups.length, 300, '服务端不截断：300 字 groups 原样返回（超旧上限 160）');
+  assert.ok(!r.groups.endsWith('…'), '接口正文无省略号');
   assert.equal(r.geoLink, '', 'javascript: 链接不出接口');
   assert.equal(r.geo2rLink, '', 'ftp: 链接不出接口');
   assert.match(r.pubmedLink, /^HTTPS:\/\//, 'http(s) 大写协议原样放行');
@@ -372,27 +498,32 @@ test('GEO⑮ fallbackQueryOf 降级取词：疾病→疾病1→疾病2 首个非
   assert.equal(fallbackQueryOf(null), '');
 });
 
-test('GEO⑯ planSurveyFill：pair 模式三分归组 + 已有值去重；single 模式勾选即入选', () => {
+test('GEO⑯ planSurveyFill：pair 模式三分归组 + 已有值按编号去重；single 模式勾选即入选（拼装文本）', () => {
   const plan = planSurveyFill(
     [
-      { gse: 'GSE1', pick: 'train' },
+      { gse: 'GSE1', pick: 'train', species: '人', tissue: 'T1', groups: 'G1', seqType: '转录组' },
       { gse: 'GSE2', pick: 'train' },
-      { gse: 'GSE3', pick: 'val' },
+      { gse: 'GSE3', pick: 'val', species: '小鼠', tissue: 'T3', groups: 'G3', seqType: '单细胞转录组' },
       { gse: 'GSE4', pick: 'none' },
       { gse: 'GSE1', pick: 'val' },
     ],
-    { groups: { train: '[训练集]', val: '[验证集]' }, existing: { '[训练集]': ['GSE1'] } }
+    { groups: { train: '[训练集]', val: '[验证集]' }, existing: { '[训练集]': ['GSE1（人，T1，G1，转录组）'] } }
   );
-  assert.deepEqual(plan, { '[训练集]': ['GSE2'], '[验证集]': ['GSE3', 'GSE1'] }, 'train 去重后只补 GSE2；val 全收且保序');
+  assert.deepEqual(plan['[训练集]'], ['GSE2'], 'train 按编号去重后只补 GSE2（拼装文本）');
+  assert.deepEqual(
+    plan['[验证集]'],
+    ['GSE3（小鼠，T3，G3，单细胞转录组）', 'GSE1'],
+    'val 全收且保序；无元数据的 picks 拼装=编号（不伪填）'
+  );
   const single = planSurveyFill(
     [
-      { gse: 'A', pick: 'in' },
+      { gse: 'A', pick: 'in', species: '人', tissue: '全血', groups: '40 vs 40', seqType: '转录组' },
       { gse: 'B', pick: 'none' },
       { gse: 'A', pick: 'in' },
     ],
     { groups: { all: '[数据集]' }, existing: {} }
   );
-  assert.deepEqual(single, { '[数据集]': ['A'] }, 'single：非 none 即入选，重复去重');
+  assert.deepEqual(single['[数据集]'], ['A（人，全血，40 vs 40，转录组）'], 'single：非 none 即入选，重复去重，四节拼装');
   const none = planSurveyFill([{ gse: 'X', pick: 'none' }], { groups: { all: '[数据集]' } });
   assert.deepEqual(none, {}, '全不用 → 无回填');
   const empty = planSurveyFill([], { groups: { train: '[训练集]', val: '[验证集]' } });
@@ -401,7 +532,7 @@ test('GEO⑯ planSurveyFill：pair 模式三分归组 + 已有值去重；single
     [{ gse: 'T', pick: 'train' }, { gse: 'V', pick: 'val' }],
     { groups: { train: '[疾病1训练集]' } }
   );
-  assert.deepEqual(partial, { '[疾病1训练集]': ['T'] }, '组键缺失的一侧静默不填（防御）');
+  assert.deepEqual(partial['[疾病1训练集]'], ['T'], '组键缺失的一侧静默不填（防御）');
 });
 
 /* ---------- 增补：AI 数据集调研（服务端 agentic RAG 循环，假 LLM 驱动） ---------- */
@@ -536,7 +667,7 @@ function fakeLlm(responses) {
   return { factory, calls };
 }
 
-const STRATEGY_DIABETES = '{"intent":"disease","keywords":["糖尿病"],"reason":"单疾病调研"}';
+const STRATEGY_DIABETES = '{"intent":"disease","diseaseTerms":["糖尿病"],"keywords":["糖尿病"],"reason":"单疾病调研"}';
 
 test('GEO㉒ runGeoSurvey：两轮循环（查→读→自评→补词），去重溯源+对比倾向生效', async () => {
   const llm = fakeLlm([
@@ -559,10 +690,9 @@ test('GEO㉒ runGeoSurvey：两轮循环（查→读→自评→补词），去�
   assert.equal(out.rounds[1].decision, 'stop', '第2轮自评：覆盖足够停住');
   assert.equal(out.rounds[1].reason, '覆盖足够');
   const byGse = new Map(out.results.map((r) => [r.gse, r]));
-  assert.ok(byGse.has('GSE900001') && byGse.has('GSE900007'));
+  assert.ok(!byGse.has('GSE900007'), '补词不得引入不含疾病的无关队列');
+  assert.ok(byGse.has('GSE900001'));
   assert.deepEqual(byGse.get('GSE900001').hitBy, [{ round: 1, term: '糖尿病' }], '溯源：第1轮命中');
-  assert.deepEqual(byGse.get('GSE900007').hitBy, [{ round: 2, term: '复发' }], '溯源：第2轮补词命中');
-  assert.equal(out.results[0].gse, 'GSE900007', '对比分组意图：groups 含「复发」的排最前');
   assert.equal(llm.calls.length, 3, '策略 1 次 + 自评 2 次');
   assert.ok(llm.calls[1].includes('命中 3 条'), 'agent 自评读得到上一轮命中数');
 });
@@ -782,7 +912,7 @@ test('GEO㉝ 真实需求 → 循环不受哨兵误伤（回归）', async () =>
 
 /* ---------- 增补（终验后 UI 改版）：结果区表格化 ---------- */
 
-test('GEO㉞ 结果表投影：字段→列（截断带全文、seqTech 并入提示、徽章、链接白名单）', () => {
+test('GEO㉞ 结果表投影：字段→列（长文本全文不再截断、seqTech 并入提示、徽章、链接白名单）', () => {
   assert.deepEqual(
     GEO_SURVEY_COLUMNS.map((c) => c.label),
     ['编号', '疾病', '物种', '组织', '测序类型', '分组描述', '标记', '外链'],
@@ -803,15 +933,16 @@ test('GEO㉞ 结果表投影：字段→列（截断带全文、seqTech 并入�
     pubmedLink: 'https://b.example/',
   });
   assert.equal(c.gse, 'GSE1');
-  assert.equal(c.disease.text.length, 73, '疾病列截断 72+省略号（弹窗放大后放宽）');
-  assert.ok(c.disease.text.endsWith('…'));
-  assert.equal(c.disease.full.length, 100, '悬停全文保留');
+  assert.equal(c.disease.text.length, 100, '疾病列展示全文（2026-11-25 裁定不再截断）');
+  assert.ok(!c.disease.text.endsWith('…'), '正文无省略号');
+  assert.equal(c.disease.full.length, 100, '悬停全文与正文一致');
   assert.equal(c.species, '人');
   assert.equal(c.tissue, '全血');
   assert.equal(c.seqType.text, '转录组');
   assert.equal(c.seqType.full, '转录组 / 芯片', 'seqTech 并入悬停提示');
-  assert.equal(c.groups.text.length, 101, '分组列截断 100+省略号（弹窗放大后放宽）');
-  assert.equal(c.groups.full.length, 120);
+  assert.equal(c.groups.text.length, 120, '分组列展示全文（2026-11-25 裁定不再截断，超旧上限 100）');
+  assert.ok(!c.groups.text.endsWith('…'), '分组正文无省略号');
+  assert.equal(c.groups.full.length, 120, '悬停全文与正文一致');
   assert.deepEqual(c.flags, [{ label: '临床', on: true }, { label: '预后', on: false }]);
   assert.deepEqual(
     c.links,
@@ -831,10 +962,10 @@ test('GEO㉞ 结果表投影：字段→列（截断带全文、seqTech 并入�
   assert.equal(short.groups.text, '5例试验');
 });
 
-test('GEO㉟ 三态默认一律未选 + 确认严格按用户点选计数回填', () => {
+test('GEO㉟ 三态默认一律未选 + 确认严格按用户点选计数回填（拼装文本）', () => {
   assert.equal(DEFAULT_SURVEY_PICK, 'none', '默认值契约：任何自动代选/预选都不允许');
   const picks = [
-    { gse: 'A', pick: 'train' },
+    { gse: 'A', pick: 'train', species: '人' },
     { gse: 'B', pick: 'train' },
     { gse: 'C', pick: 'val' },
     { gse: 'D', pick: 'none' },
@@ -843,8 +974,8 @@ test('GEO㉟ 三态默认一律未选 + 确认严格按用户点选计数回填'
   const plan = planSurveyFill(picks, { groups: { train: '[训练集]', val: '[验证集]' } });
   assert.deepEqual(
     plan,
-    { '[训练集]': ['A', 'B'], '[验证集]': ['C'] },
-    '选两条训练集就回填两条、验证集同理，未选行零回填'
+    { '[训练集]': ['A（人）', 'B'], '[验证集]': ['C'] },
+    '选两条训练集就回填两条、验证集同理，未选行零回填（无元数据 → 拼装=编号）'
   );
   assert.deepEqual(
     planSurveyFill(
@@ -861,7 +992,7 @@ test('GEO㉟ 三态默认一律未选 + 确认严格按用户点选计数回填'
     ],
     { groups: { all: '[数据集]' } }
   );
-  assert.deepEqual(single, { '[数据集]': ['X'] }, '[数据集] 独块入选同理严格按点选计');
+  assert.deepEqual(single['[数据集]'], ['X'], '[数据集] 独块入选同理严格按点选计');
 });
 
 /* ---------- 布局定稿：唯一入口区块（需求框主需求源 + 回填目标路由） ---------- */
@@ -922,7 +1053,7 @@ test('GEO㊴ 需求框文字驱动循环 + 全空/纯占位打回 + 短需求降
     llmFactory: llm1.factory,
   });
   assert.equal(out1.mode, 'ai', '需求框文字是有效需求源');
-  assert.equal(out1.results.length, 3);
+  assert.deepEqual(out1.results.map(row => row.gse), ['GSE900001', 'GSE900002'], '普通转录组排除单细胞');
   assert.ok(llm1.calls[0].includes('研究 2 型糖尿病的免疫浸润'), '需求原文进策略提示词');
   // 需求框与表单值全空 → 入口打回
   await assert.rejects(
@@ -1180,26 +1311,83 @@ test('CUR⑪ POST /api/geo-survey 接精选：精选排前带徽章标记；缺�
   }
 });
 
-test('CUR⑫ 缓存键：需求原文/目标块/表单值进键——需求变化即新键，旧缓存绝不套用', () => {
-  const base = surveyCacheKey('[疾病1]', '研究脓毒症', { 疾病: '脓毒症' });
-  assert.equal(surveyCacheKey('[疾病1]', '研究脓毒症', { 疾病: '脓毒症' }), base, '同参同键');
-  assert.notEqual(
-    surveyCacheKey('[疾病1]', '研究脓毒症复发', { 疾病: '脓毒症' }),
-    base,
-    '需求文字变化 → 新键'
-  );
-  assert.notEqual(surveyCacheKey('[疾病2]', '研究脓毒症', { 疾病: '脓毒症' }), base, '目标块变化 → 新键');
-  assert.notEqual(
-    surveyCacheKey('[疾病1]', '研究脓毒症', { 疾病: '糖尿病' }),
-    base,
-    '表单值变化 → 新键'
-  );
-  assert.equal(
-    surveyCacheKey('[疾病1]', '研究脓毒症', { 疾病: '脓毒症', 表型: '' }),
-    surveyCacheKey('[疾病1]', '研究脓毒症', { 表型: '', 疾病: '脓毒症' }),
-    '键序无关的稳定序列化'
-  );
-  assert.equal(surveyCacheKey(null, '', null), surveyCacheKey('', '', {}), '空参不炸且稳定');
+test('脓毒症单细胞回填 GSE167363 后重开沿用结果和勾选，不再请求', async () => {
+  let calls = 0;
+  const controller = surveyApp.createSurveyController(async () => {
+    calls++;
+    return { results: [{ gse: 'GSE167363' }], meta: { mode: 'ai' } };
+  });
+  const query = { needText: '脓毒症 单细胞', sampleType: 'singlecell', values: { 疾病: '脓毒症' }, selectionKey: 'template-A' };
+  const first = await controller.open(query);
+  assert.equal(calls, 1);
+  controller.savePicks(query, { GSE167363: '[单细胞数据集]' });
+  const reopened = await controller.open({ ...query, needText: ' 脓毒症  单细胞 ', values: { 疾病: '脓毒症', 单细胞数据集: 'GSE167363', 英文名: 'sepsis' } });
+  assert.equal(calls, 1);
+  assert.deepEqual(reopened.results, first.results);
+  assert.deepEqual(reopened.picks, { GSE167363: '[单细胞数据集]' });
+  assert.equal(reopened.meta.mode, 'ai');
+  assert.equal(reopened.ageLabel, '刚刚');
+  const other = await controller.open({ ...query, selectionKey: 'template-B' });
+  assert.equal(calls, 1);
+  assert.equal(other.picks, null);
+  await controller.open({ ...query, needText: '脓毒症', sampleType: 'bulk' });
+  await controller.open({ ...query, needText: '糖尿病' });
+  assert.equal(calls, 3);
+  await controller.open(query, true);
+  assert.equal(calls, 4);
+});
+
+test('调研在途共用、空结果缓存、失败可重试', async () => {
+  let calls = 0;
+  let finish;
+  const controller = surveyApp.createSurveyController(() => {
+    calls++;
+    return new Promise((resolve) => { finish = resolve; });
+  });
+  const query = { needText: '脓毒症', sampleType: 'bulk', values: {}, selectionKey: 'A' };
+  const first = controller.open(query);
+  const reopened = controller.open(query);
+  assert.equal(calls, 1);
+  finish({ results: [], meta: {} });
+  await Promise.all([first, reopened]);
+  assert.deepEqual((await controller.open(query)).results, []);
+  assert.equal(calls, 1);
+  let attempts = 0;
+  const retry = surveyApp.createSurveyController(async () => {
+    if (++attempts === 1) throw new Error('offline');
+    return { results: [], meta: {} };
+  });
+  await assert.rejects(retry.open(query), /offline/);
+  await retry.open(query);
+  assert.equal(attempts, 2);
+});
+
+test('类型关键词保留疾病条件，输出字段变化复用，临床条件变化重新检索', async () => {
+  const requests = [];
+  const controller = surveyApp.createSurveyController(async (request) => {
+    requests.push(request);
+    return { results: [{ gse: `GSE${requests.length}` }], meta: {} };
+  });
+  const query = { needText: '单细胞', sampleType: 'singlecell', selectionKey: 'A', values: { 疾病: '脓毒症', 表型: '免疫', 药物: '黄芪', 中药: '丹参', 毒物: '砷', 组织: '肺', 某一组织: '肝' } };
+  await controller.open(query);
+  assert.deepEqual(requests[0], { needText: '单细胞', sampleType: 'singlecell', values: { 疾病: '脓毒症', 表型: '免疫', 药物: '黄芪', 中药: '丹参', 毒物: '砷', 组织: '肺', 某一组织: '肝' } });
+  await controller.open({ ...query, values: { ...query.values, 单细胞数据集: 'GSE167363', 英文名: 'sepsis', 文件名: 'test.docx' } });
+  assert.equal(requests.length, 1);
+  await controller.open({ ...query, values: { ...query.values, 疾病: '糖尿病' } });
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].values.疾病, '糖尿病');
+  await controller.open({ ...query, values: { ...query.values, 表型: '炎症' } });
+  assert.equal(requests.length, 3);
+});
+
+test('空需求使用疾病和表型作为上下文，排除数据集输出', async () => {
+  let calls = 0;
+  const controller = surveyApp.createSurveyController(async () => ({ results: [{ gse: String(++calls) }], meta: {} }));
+  const q = { needText: '', sampleType: 'bulk', selectionKey: 'A', values: { 疾病: '脓毒症', 表型: '免疫' } };
+  assert.equal((await controller.open(q)).results[0].gse, '1');
+  assert.equal((await controller.open({ ...q, values: { ...q.values, 训练集: 'GSE1', 英文名: 'sepsis' } })).results[0].gse, '1');
+  assert.equal((await controller.open({ ...q, values: { ...q.values, 疾病: '糖尿病' } })).results[0].gse, '2');
+  assert.equal((await controller.open({ ...q, values: { ...q.values, 表型: '炎症' } })).results[0].gse, '3');
 });
 
 test('CUR⑬ 调研缓存仓：秒显命中+龄标签、异键不串、重新调研覆盖、勾选随关随存', () => {
@@ -1321,110 +1509,97 @@ test('UI③ 导航归位：文献计量学调研条目位于左侧导航「调�
   assert.ok(afterGroup.includes('data-nav="数据调研"'), '同组既有条目（数据调研）在前、文献计量学调研紧随其后');
 });
 
-test('UI② 布局契约：弹窗 2/3 视口尺寸与右栏拉伸的 CSS 在线上（防回归误删）', async () => {
+test('UI② 布局契约：调研弹窗近满屏尺寸+长文本完整换行的 CSS 在线上（防回归误删）', async () => {
   const res = await fetch(base + '/styles.css');
   assert.equal(res.status, 200);
   const css = await res.text();
-  assert.ok(css.includes('width:min(66vw,100%)'), '弹窗宽 = 视口 2/3（小屏回落 100%）');
-  assert.ok(css.includes('height:66vh'), '弹窗高 = 视口 2/3');
+  // 2026-11-25 放大改版（业主裁定）：.geo-panel 修饰类承载尺寸，基类与表型弹窗解耦
+  assert.ok(css.includes('.dlg-panel.geo-panel'), '调研弹窗独立修饰类（不共用基类尺寸）');
+  assert.ok(css.includes('width:min(96vw,1760px)'), '弹窗宽 = 96vw 封顶 1760px');
+  assert.ok(css.includes('height:min(90vh,1000px)'), '弹窗高 = 90vh 封顶 1000px');
+  assert.ok(css.includes('max-height:92vh'), '超高视口仍留关闭余量');
   assert.ok(css.includes('min-width:min(680px,94vw)'), '窄屏宽度保底');
   assert.ok(css.includes('min-height:340px'), '矮窗高度保底');
+  assert.ok(css.includes('table-layout:fixed'), '结果表格固定布局（列比例稳定）');
+  const tdRule = (css.match(/\.geo-table td\{[^}]*\}/) || [''])[0];
+  assert.ok(tdRule.includes('white-space:normal'), '单元格完整换行');
+  assert.ok(tdRule.includes('overflow-wrap:anywhere'), '长英文 token 可断行');
+  assert.ok(
+    !tdRule.includes('text-overflow') && !tdRule.includes('max-width'),
+    '结果表格单元格不再省略号截断/360px 上限（其它板块同名值不在本断言范围）'
+  );
   assert.ok(css.includes('#editorHost[hidden]{display:none}'), 'editorHost 的 [hidden] 显式还原（display:flex 陷阱）');
   assert.ok(css.includes('.app .right>.card{flex:1'), '方案预览卡撑满右栏（吃掉原调研预览空间）');
-  assert.ok(css.includes('max-width:360px'), '结果表格列宽随弹窗放大放宽');
 });
 
-/* ---------- STEP 2 工单（2026-11-25）：数据集个数摘格 + 生成补偿 ----------
-   「唯一入口」标签与「数据集个数」行摘除属 DOM 渲染层（node:test 无浏览器，实拍验收）；
-   本组回归钉住可单测的两半：排除口径（paramCellsOf 不再出格）与补偿口径
-   （训练集条数+验证集条数自动填，算不出 → 标记诚实保留，不崩）。 */
-
-test('GEO㊵ isTrainOrValGroupKey/trainValTotalOf：补偿计数口径=训练集+验证集条数（含双疾病）', () => {
-  assert.equal(isTrainOrValGroupKey('[训练集]'), true);
-  assert.equal(isTrainOrValGroupKey('[验证集]'), true);
-  assert.equal(isTrainOrValGroupKey('[疾病1训练集]'), true, '双疾病变体计入');
-  assert.equal(isTrainOrValGroupKey('[疾病2验证集]'), true, '双疾病变体计入');
-  assert.equal(isTrainOrValGroupKey('[数据集]'), false, '[数据集] 无三态，不计入');
-  assert.equal(isTrainOrValGroupKey('[1个]'), false);
-  assert.equal(isTrainOrValGroupKey('[训练集 1个]'), false, '参数原值不是组键');
-  assert.equal(isTrainOrValGroupKey(''), false);
-  assert.equal(isTrainOrValGroupKey(null), false);
-  // 工单示例：训练集 1 条 + 验证集 1 条 → 填 2
-  assert.equal(trainValTotalOf({ '[训练集]': ['GSE1'], '[验证集]': ['GSE2'] }), 2);
-  // 追加行多条照实累加；双疾病四组求和
-  assert.equal(
-    trainValTotalOf({
-      '[疾病1训练集]': ['GSE1', 'GSE2'],
-      '[疾病1验证集]': ['GSE3'],
-      '[疾病2训练集]': ['GSE4'],
-      '[疾病2验证集]': ['GSE5', 'GSE6'],
-    }),
-    6
-  );
-  // 只有 [数据集]、空组、无组 → 算不出（null）：调用方不填值，如实提示
-  assert.equal(trainValTotalOf({ '[数据集]': ['GSE1', 'GSE2'] }), null);
-  assert.equal(trainValTotalOf({ '[训练集]': [], '[验证集]': [] }), null);
-  assert.equal(trainValTotalOf({}), null);
-  assert.equal(trainValTotalOf(null), null);
+test('GEO㊵ 样本类型纯函数：单细胞记录判定、按类型过滤、手动类型词识别（工单 item 37）', () => {
+  assert.deepEqual(SAMPLE_TYPE_LABELS, { singlecell: '单细胞', bulk: 'bulk 转录组' });
+  const sc = { seqType: ['单细胞转录组'], seqTech: '高通量测序' };
+  const bulk = { seqType: ['转录组'], seqTech: '芯片' };
+  assert.equal(isSingleCellRecord(sc), true);
+  assert.equal(isSingleCellRecord(bulk), false);
+  assert.equal(isSingleCellRecord({ seqTech: 'scRNA-seq' }), true, 'seqTech 英文写法也判单细胞');
+  const rows = [sc, bulk, sc, bulk];
+  assert.deepEqual(filterBySampleType(rows, 'singlecell').length, 2, '单细胞组只留单细胞');
+  assert.deepEqual(filterBySampleType(rows, 'bulk').length, 2, 'bulk 组排除单细胞');
+  assert.deepEqual(filterBySampleType(rows, null).length, 4, 'null 不过滤（降级老路）');
+  assert.equal(sampleTypeOfText('脓毒症；单细胞'), 'singlecell', '手动类型词识别');
+  assert.equal(sampleTypeOfText('脓毒症'), null, '无类型词 → null');
 });
 
-test('GEO㊶ isDatasetCountParam：三键从表单参数集排除，paramCellsOf 不再出格', () => {
-  assert.deepEqual(DATASET_COUNT_PARAMS, ['[1个]', '[2个]', '[3个]']);
-  for (const k of DATASET_COUNT_PARAMS) assert.equal(isDatasetCountParam(k), true);
-  assert.equal(isDatasetCountParam('[数据集]'), false);
-  assert.equal(isDatasetCountParam('[训练集 1个]'), false);
-  assert.equal(isDatasetCountParam('疾病'), false);
-  assert.equal(isDatasetCountParam(''), false);
-  assert.equal(isDatasetCountParam(null), false);
-  // 含个数键的模板：键不成格，其余参数照旧逐一成格（顺序保留）
-  const cells = paramCellsOf({
-    id: '单细胞/肿瘤/2+单细胞方案',
-    curlyVars: ['疾病', '表型'],
-    userMarkers: ['[1个]', '[训练集 1个]', '[验证集 1个]'],
-    aiMarkers: ['[英文名]'],
-  });
-  assert.deepEqual(
-    cells.map((c) => c.param),
-    ['疾病', '表型', '[训练集 1个]', '[验证集 1个]', '[英文名]'],
-    '[1个] 不成格，其余 5 参数照旧'
-  );
-  // 无个数键的模板：零变化
-  const clean = paramCellsOf({
-    id: '示例/无个数键',
-    curlyVars: ['疾病'],
-    userMarkers: ['[数据集]'],
-    aiMarkers: [],
-  });
-  assert.deepEqual(clean.map((c) => c.param), ['疾病', '[数据集]']);
+test('GEO㊶ surveySampleTypeOf：检索类型跟数据集组走（组键/组标签含「单细胞」→ singlecell）', () => {
+  assert.equal(surveySampleTypeOf({ key: '[单细胞数据集]', label: '单细胞数据集' }), 'singlecell');
+  assert.equal(surveySampleTypeOf({ key: '[数据集]', label: '数据集' }), null, '中性组键交类型词裁决（标靶通讯：正文标签单细胞但组键 [数据集]）');
+  assert.equal(surveySampleTypeOf({ key: '[转录组数据集]', label: '转录组数据集' }), 'bulk');
+  assert.equal(surveySampleTypeOf({ key: '[验证集]', label: '训练集 / 验证集' }), 'bulk');
 });
 
-test('GEO㊷ 补偿端到端：values["[1个]"]="2" → 槽位填 2 不残留标记；无补偿 → 标记诚实保留不崩', async () => {
-  const manifest = await (await fetch(base + '/api/manifest')).json();
-  const t = manifest.find((x) => x.id === '单细胞/肿瘤/2+单细胞方案');
-  assert.ok(t, '真清单应含单细胞 2+ 模板');
-  const res = await fetch(base + `/api/template-file?id=${encodeURIComponent(t.id)}`);
-  assert.equal(res.status, 200);
-  const buf = Buffer.from(await res.arrayBuffer());
-  // 补偿路径（工单验收 2 的单测钉）：训练集 1 + 验证集 1 → [1个] 槽填 2
-  const out = generateDocx(buf, t, {
-    疾病: '2 型糖尿病',
-    表型: '免疫浸润',
-    '[1个]': '2',
-    '[训练集]': ['GSE111111'],
-    '[验证集]': ['GSE222222'],
-    '[英文名]': '',
+test('GEO㊷ runGeoSurvey sampleType：单细胞组只出单细胞、bulk 组排除单细胞、类型词进查询池', async () => {
+  // 单细胞组：类型词「单细胞」强制进查询池；策略词「肾病」命中单细胞记录 GSE900003
+  const llmSc = fakeLlm([
+    '{"intent":"disease","keywords":["肾病"],"reason":"疾病调研"}',
+    '{"action":"stop","reason":"覆盖足够"}',
+  ]);
+  const outSc = await runGeoSurvey({
+    values: { 疾病: '肾病' },
+    needText: '肾病；单细胞',
+    sampleType: 'singlecell',
+    geoPath: FIXTURE,
+    llmFactory: llmSc.factory,
   });
-  const plain = parseZip(out)
-    .find((e) => e.name === 'word/document.xml')
-    .data.toString('utf8')
-    .replace(/<[^>]+>/g, '');
-  assert.ok(!plain.includes('[1个]'), '补偿值填入后 [1个] 标记不残留');
-  assert.ok(plain.includes('单细胞：2转录组：'), '单细胞槽位应填入 2（训练集 1 + 验证集 1）');
-  // 不补偿路径（工单边界 3 的单测钉）：表单无训练/验证条目 → 不填值，标记保留，生成照常不崩
-  const out2 = generateDocx(buf, t, { 疾病: 'X', 表型: 'Y', '[训练集]': [], '[验证集]': [] });
-  const plain2 = parseZip(out2)
-    .find((e) => e.name === 'word/document.xml')
-    .data.toString('utf8')
-    .replace(/<[^>]+>/g, '');
-  assert.ok(plain2.includes('单细胞：[1个]转录组：'), '无补偿值 → 占位标记诚实保留（留绿语义）');
+  assert.equal(outSc.ok, true);
+  assert.equal(outSc.sampleType, 'singlecell');
+  assert.deepEqual(outSc.keywords, ['肾病'], '类型不作为独立疾病检索词');
+  assert.ok(outSc.results.every((r) => isSingleCellRecord(r)), '单细胞组结果全部单细胞（30 条全转录组的情况不得再现）');
+  assert.equal(outSc.total, 1, 'fixture 中单细胞记录恰 1 条（GSE900003）');
+  // bulk 组：糖尿病命中 3 条中排除单细胞 1 条 → 2 条
+  const llmBulk = fakeLlm([STRATEGY_DIABETES, '{"action":"stop","reason":"覆盖足够"}']);
+  const outBulk = await runGeoSurvey({
+    values: { 疾病: '糖尿病' },
+    sampleType: 'bulk',
+    geoPath: FIXTURE,
+    llmFactory: llmBulk.factory,
+  });
+  assert.equal(outBulk.sampleType, 'bulk');
+  assert.ok(outBulk.results.every((r) => !isSingleCellRecord(r)), 'bulk 组结果零单细胞');
+  assert.equal(outBulk.total, 2, '糖尿病 3 条命中排除单细胞 GSE900003 → 2 条');
+  // 无类型 → 不过滤（降级老路不变）
+  const llmNone = fakeLlm([STRATEGY_DIABETES, '{"action":"stop","reason":"覆盖足够"}']);
+  const outNone = await runGeoSurvey({
+    values: { 疾病: '糖尿病' },
+    geoPath: FIXTURE,
+    llmFactory: llmNone.factory,
+  });
+  assert.equal(outNone.sampleType, null);
+  assert.equal(outNone.total, 3, '无类型过滤：全量命中（含单细胞 1 条）');
+});
+
+test('GEO몌 buildStrategyPrompt：样本类型硬约束进提示词（意图识别必须含样本类型）', () => {
+  const p1 = buildStrategyPrompt({ 疾病: '脓毒症' }, '脓毒症；单细胞', 'singlecell');
+  assert.ok(p1.includes('只检索单细胞转录组数据集'), '单细胞硬约束指令');
+  assert.ok(p1.includes('类型条件由系统独立过滤'), '类型和疾病分别约束');
+  const p2 = buildStrategyPrompt({ 疾病: '脓毒症' }, '脓毒症', 'bulk');
+  assert.ok(p2.includes('排除单细胞数据集'), 'bulk 硬约束指令');
+  const p3 = buildStrategyPrompt({ 疾病: '脓毒症' }, '脓毒症', null);
+  assert.ok(!p3.includes('样本类型（硬约束）'), '无类型不加约束（降级老路）');
 });

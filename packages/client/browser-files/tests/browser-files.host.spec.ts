@@ -198,12 +198,13 @@ describe('browser-local private broker', () => {
     expect(answer(broker, channel, binaryRequest.id, { ok: true, value: { ...binaryValue, content: 'dGV4dA==' } })).toEqual({ accepted: true })
     await binary
     const write = broker.grant(channel.id, channel.secret, a.id, 'write', 'Export')
-    const exported = broker.request(a, write.id, { kind: 'write', name: 'a.txt', text: 'hi' }, controller.signal)
+    const exported = broker.request(a, write.id, { kind: 'workspaceWrite', name: 'a.txt', text: 'hi' }, controller.signal)
     const writeRequest = await nextRequest(stream)
     expect(answer(broker, channel, writeRequest.id, { ok: true, value: { kind: 'write', name: 'a.txt', bytes: 3 } })).toEqual({ accepted: false })
     expect(answer(broker, channel, writeRequest.id, { ok: true, value: { kind: 'write', name: 'foreign.txt', bytes: 2 } })).toEqual({ accepted: false })
     expect(answer(broker, channel, writeRequest.id, { ok: true, value: { kind: 'write', name: 'a-not-a-uuid.txt', bytes: 2 } })).toEqual({ accepted: false })
-    expect(answer(broker, channel, writeRequest.id, { ok: true, value: { kind: 'write', name: 'a-00000000-0000-4000-8000-000000000001.txt', bytes: 2 } })).toEqual({ accepted: true })
+    expect(answer(broker, channel, writeRequest.id, { ok: true, value: { kind: 'write', name: 'a-00000000-0000-4000-8000-000000000001.txt', bytes: 2 } })).toEqual({ accepted: false })
+    expect(answer(broker, channel, writeRequest.id, { ok: true, value: { kind: 'write', name: 'a.txt', bytes: 2 } })).toEqual({ accepted: true })
     await exported
     controller.abort()
     await stream.next()

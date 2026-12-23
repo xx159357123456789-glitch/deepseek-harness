@@ -1,0 +1,146 @@
+{
+  "taskId": "GEO-TABLE-001",
+  "title": "GEO 数据集检索结果表格化",
+  "intentType": "production",
+  "userQuestion": "当前 GEO 调研的卡片式呈现远不如原网页的数据表，按已确认的 A 范围和静态预览重做结果呈现，不改检索逻辑。",
+  "userConfirmation": "用户先选择 A，只重做结果呈现；随后确认 architect/previews/geo-table-preview.png 符合预期并明确要求按此实施。",
+  "userVisibleResult": "GEO 数据集检索完成后，统计概览下方以固定列紧凑表格连续展示每条返回记录，支持横向滚动并保留原始分组文本和外部链接。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "将 GEO 数据集检索结果由逐条卡片改为数据表",
+      "userVisibleResult": "疾病、物种、组织、测序技术、类型、临床、预后、分组与链接按固定列对齐，统计概览直接可读。"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/ui-taolu-research/src/client/GeoWorkspace.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "将 DatasetArticles 卡片列表替换为语义化数据表，保留真实字段、截断披露与链接。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/GeoWorkspace.module.css",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "实现紧凑行、固定表头、表格横向滚动及长文本可读性。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "增加中英文表格标题、列名、统计与可访问性文案，保留其他已有修改。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/geo-workspace.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "验证全部返回行进入同一表格及中英文字段、链接和限制说明。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "同步 GEO 结果表格呈现和字段边界。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "同步中文 GEO 结果表格说明。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "记录 README 双语配对更新。"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-12-20-geo-dataset-table-presentation.md",
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-geo",
+      "purpose": "记录表格呈现决策、未支持字段与验证证据。"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-12-20-geo-dataset-table-presentation.zh.md",
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-geo",
+      "purpose": "记录中文对应说明。"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-12-20-geo-dataset-table-presentation.i18n.yaml",
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-geo",
+      "purpose": "记录 Agent Note 双语配对。"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "单会话修改 GEO 表格组件、样式、中英文词典及组件测试。",
+      "dependsOn": [],
+      "owner": "impl-geo",
+      "evidence": "聚焦 GEO 测试与包级类型检查。"
+    },
+    {
+      "id": "T2",
+      "action": "同步包 README 双语配对与本次 Agent Note 三件套。",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-geo",
+      "evidence": "文档与实现一致。"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "有多条返回记录时，每条 GSE 均作为同一数据表的一行展示，所有现有核心字段与链接可读。",
+      "evidence": "geo-workspace 组件测试。"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "无命中、截断、失败、索引来源与限制说明保持原有语义，统计只使用真实结果字段。",
+      "evidence": "既有 GEO 测试相对基线无新增失败并覆盖新表格。"
+    },
+    {
+      "id": "A3",
+      "layer": "L1",
+      "scenario": "不修改检索工具、模型提示词、wire 类型或任务范围外文件。",
+      "evidence": "architect_scope_check。"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 3,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "仅调整卡片间距和字体不能形成用户确认的固定列数据表，不满足已确认预览。",
+  "whyNotSmaller": "最小满足方案是替换结果列表结构并补充相应样式、词典和组件测试；工具和数据结构不变。",
+  "stopConditions": [
+    "需要修改账本外文件或公共接口则停止。",
+    "现有结果缺少预览所需数据时不得伪造字段，停止并报告。",
+    "GEO 聚焦验收命令无法运行则停止。"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师 L1 自审",
+    "notes": "单包呈现改造，无公共接口或迁移；一个编码员完成实现与自测，根会话做范围验收。"
+  }
+}

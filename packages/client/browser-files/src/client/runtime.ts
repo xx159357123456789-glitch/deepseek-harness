@@ -49,13 +49,11 @@ export class BrowserFilesRuntime {
    * @param api - This feature's generated Remote namespace.
    * @param activeSession - Fresh owning-session lookup for operation admission and confirmation.
    * @param picker - Browser's native directory chooser, invoked directly on a user gesture.
-   * @param nonce - Cryptographic fresh export suffix; injectable for deterministic tests.
    */
   constructor(
     private readonly api: BrowserFilesApi,
     private readonly activeSession: () => SessionId | undefined,
     private readonly picker: LocalDirectoryPicker | undefined,
-    private readonly nonce: () => string = () => crypto.randomUUID(),
   ) {}
 
   /** Whether the secure browser exposes the required native directory chooser. */
@@ -97,7 +95,7 @@ export class BrowserFilesRuntime {
     this.channelLifetime = lifetime
     const ready = Promise.withResolvers<void>()
     let stream: AsyncIterable<import('../types.ts').BrowserFileFrame>
-    try { stream = await this.api.watch(channel.id, channel.secret, lifetime.signal) }
+    try { stream = await Promise.resolve(this.api.watch(channel.id, channel.secret, lifetime.signal)) }
     catch (error) {
       lifetime.abort()
       await this.api.close(channel.id, channel.secret)
@@ -126,7 +124,11 @@ export class BrowserFilesRuntime {
               continue
             }
             validateBrowserOperation(request.operation, channel.limits)
-            const exportName = request.operation.kind === 'write' ? freshExportName(request.operation.name, this.nonce()) : null
+            const exportName = request.operation.kind === 'write'
+              ? freshExportName(request.operation.name, crypto.randomUUID())
+              : request.operation.kind === 'workspaceWrite'
+                ? request.operation.name
+                : null
             const review: LocalFileReview = { request, exportName, busy: false }
             this.pending.set(request.id, { review, lifetime: new AbortController(), busy: false })
             this.publish()
@@ -168,6 +170,49 @@ export class BrowserFilesRuntime {
       this.publish()
       return grant
     } catch (error) {
+      if (code(error) !== 'AbortError') { this.errorCode = code(error); this.publish() }
+      return undefined
+    }
+  }
+
+  /**
+   * Authorize the picked folder as a browser workspace: one exact directory
+   * handle registers both a read and a write grant over the same folder and
+   * workspace identity, so the session's ordinary read/write tools route
+   * through this browser channel. The pick itself stays with the caller (it
+   * must ride a user gesture and precedes workspace creation); any failure
+   * here revokes whatever was registered and reports nothing to the model.
+   * @param sessionId - Exact live session the grants bind to.
+   * @param handle - Directory handle from the caller's completed pick.
+   * @param workspaceUri - Exact browser workspace URI created for this folder.
+   * @returns the folder label on full success, or undefined.
+   */
+  async authorizeWorkspace(sessionId: SessionId, handle: LocalDirectoryHandle, workspaceUri: string): Promise<string | undefined> {
+    const granted: { grant: BrowserFileGrant }[] = []
+    const channel = this.channel
+    try {
+      if (this.disposed) throw new BrowserFileProtocolError('CLOSED', 'The browser worker is closed.')
+      if (this.activeSession() !== sessionId || this.disposed) throw new BrowserFileProtocolError('SESSION_CHANGED', 'Select the directory again in the original session.')
+      const current = await this.connect()
+      if (this.activeSession() !== sessionId || this.channel !== current) throw new BrowserFileProtocolError('SESSION_CHANGED', 'The browser session changed.')
+      for (const mode of ['read', 'write'] as const) {
+        const grant = value(await this.api.grant(current.id, current.secret, sessionId, mode, handle.name, workspaceUri))
+        if (this.disposed || this.channel !== current || this.activeSession() !== sessionId) {
+          await this.api.revoke(current.id, current.secret, grant.id).catch(() => undefined)
+          throw new BrowserFileProtocolError('SESSION_CHANGED', 'The browser session changed mid-authorization.')
+        }
+        this.grants.set(grant.id, { grant, handle })
+        granted.push({ grant })
+      }
+      this.errorCode = null
+      this.publish()
+      return handle.name
+    } catch (error) {
+      // Any failure revokes every grant this call registered, so a half-authorized workspace never survives.
+      if (channel !== undefined) {
+        for (const item of granted) await this.api.revoke(channel.id, channel.secret, item.grant.id).catch(() => undefined)
+        for (const item of granted) this.grants.delete(item.grant.id)
+      }
       if (code(error) !== 'AbortError') { this.errorCode = code(error); this.publish() }
       return undefined
     }
@@ -220,7 +265,7 @@ export class BrowserFilesRuntime {
           || this.pending.get(id) !== pending || this.activeSession() !== request.grant.sessionId || grant === undefined) {
           throw new BrowserFileProtocolError('REVOKED', 'The local directory operation is no longer authorized.')
         }
-        if ((request.operation.kind === 'write') !== (grant.grant.mode === 'write')) throw new BrowserFileProtocolError('WRONG_MODE', 'Use a separate read or write authorization.')
+        if ((request.operation.kind === 'write' || request.operation.kind === 'workspaceWrite') !== (grant.grant.mode === 'write')) throw new BrowserFileProtocolError('WRONG_MODE', 'Use a separate read or write authorization.')
       }
       try {
         check()

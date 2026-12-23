@@ -27,6 +27,8 @@ English | [中文](README.zh.md)
 
 Mount this backend instead of `fs-local` when the model's file writes and edits must be confined by the session's sandbox mode, while reads stay unconfined. The fence applies per call: the tool layer resolves the calling session's mode and workspace root into the same policy the bash runner receives, so the filesystem and shell families never confine to different roots.
 
+A Session whose cwd is a `browser://workspace/<uuid>` URI routes supported metadata, directory listings, bounded text reads, and new text writes through browser-files. Each resolved target retains its own calling Agent and workspace identity; concurrent Sessions do not share a last-caller slot, and display-title changes do not change authority. Every operation requires browser confirmation, and `read-only` still denies writes. Writes preserve the requested relative path or fail explicitly. Missing authority, revocation, disconnection, invalid paths, and unsupported browser operations fail without invoking Host filesystem operations. Host Sessions retain their existing behavior.
+
 ### Minimal composition
 
 Load the shared policy service, then this backend, then the tools; the read-before-edit policy plugin stays optional.
@@ -47,7 +49,7 @@ The effective mode comes from the calling session's override or escalation grant
 
 ### Observable success and failures
 
-Reads, listings, and metadata work exactly as with `fs-local`. A denied mutation returns an `FS_SANDBOX_DENIED` error carrying the effective mode; through the tools the model sees `[sandbox: file access denied under <mode> mode]` plus the one-approved-wider retry hint, identical to bash's denials. A session with an approved escalation may retry the same operation at a strictly wider mode for that one call.
+For Host Sessions, reads, listings, and metadata behave as with `fs-local`. A denied mutation returns `FS_SANDBOX_DENIED` with the effective mode; tools present `[sandbox: file access denied under <mode> mode]` and the one-approved-wider retry hint. Browser-local targets additionally require a live, exact Session/workspace grant and browser confirmation; these requirements cannot be replaced by a wider sandbox mode. Unsupported streamed reads or edits are refused, not delegated to `fs-local`.
 
 -----
 

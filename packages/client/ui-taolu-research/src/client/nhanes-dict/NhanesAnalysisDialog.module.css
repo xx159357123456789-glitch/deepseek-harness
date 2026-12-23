@@ -1,0 +1,119 @@
+/* The NHANES Step 2 analysis dialog. Chrome (mask, heading, close) is the
+   shipped Modal primitive's; this sheet owns the card size, the scroll body,
+   the static config card, and the SQL draft block. Geometry and the action
+   bar mirror NhanesDictDialog.module.css so the two dialogs read as one
+   flow; the SQL block stays on its own light surface like the Step 1
+   artifact palette, independent of the app theme. */
+
+.dialog {
+  width: min(1200px, 100%);
+  max-height: calc(100vh - 48px);
+  border-radius: 10px;
+  background: #faf9f2;
+}
+
+.previewScroll {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.configCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 18px 24px 0;
+  border: 1px solid #e0dccc;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.configRow {
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px;
+}
+
+.configRow + .configRow {
+  border-top: 1px solid #e8e4d5;
+}
+
+.configTerm {
+  flex: none;
+  width: 96px;
+  font-size: 12.5px;
+  font-weight: bold;
+  color: #4a5240;
+}
+
+.configValue {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #333;
+}
+
+.sqlBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 16px 24px 18px;
+}
+
+.sqlTitle {
+  margin: 0;
+  font-size: 14px;
+}
+
+.sqlNote {
+  margin: 0;
+  font-size: 12px;
+  color: #8a8a80;
+}
+
+.sqlPre {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e0dccc;
+  border-radius: 6px;
+  background: #f6f6ee;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #22563a;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.sqlPre code {
+  font: inherit;
+}
+
+.footbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid #e2ded2;
+}
+
+.secondaryAction {
+  padding: 8px 20px;
+  border: 1px solid #cfcaba;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.primaryAction {
+  padding: 8px 20px;
+  border: 1px solid #2e6b45;
+  border-radius: 6px;
+  background: #2e6b45;
+  font-size: 13px;
+  color: #fff;
+  cursor: pointer;
+}

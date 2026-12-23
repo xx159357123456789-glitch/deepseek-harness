@@ -30,16 +30,18 @@ export function sessionCwd(exec: ToolExecution, requestedPath: string): string |
  * @param exec - the tool-execution context supplying session cwd and cancellation.
  * @param requestedPath - the path the provider will resolve.
  * @param policyWorkspaceRoot - resolved per-call root, when a mutation carries sandbox policy.
- * @returns provider resolution options for the current tool call.
+ * @returns provider resolution options for the current tool call, carrying the
+ *   calling agent as the `actor` a session-routing backend keys off.
  */
 export function sessionResolveOptions(
   exec: ToolExecution,
   requestedPath: string,
   policyWorkspaceRoot?: string,
-): { cwd?: string; signal?: AbortSignal } {
+): { cwd?: string; signal?: AbortSignal; actor?: ToolExecution['agent'] } {
   const cwd = policyWorkspaceRoot ?? sessionCwd(exec, requestedPath)
   return {
     ...cwd !== undefined ? { cwd } : {},
     signal: exec.signal,
+    ...exec.agent !== undefined ? { actor: exec.agent } : {},
   }
 }

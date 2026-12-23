@@ -33,6 +33,7 @@ it('offers separate local read and write actions without submitting a message', 
     [
       "Allow local reading",
       "Allow local writing",
+      "Add local workspace",
       "Local access",
     ]
   `)

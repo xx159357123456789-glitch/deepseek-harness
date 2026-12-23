@@ -194,7 +194,7 @@ function openPalette(props: Partial<ModuleNavigatorProps> = {}): void {
     const triggerRef = useRef<HTMLButtonElement>(null)
     return <ModulePicker
       open={open}
-      openers={{ gbd: vi.fn(), qa: vi.fn(), phenotype: vi.fn(), bibliometrics: vi.fn(), 'scheme-design': vi.fn(), geo: vi.fn(), 'cohort-dictionary': vi.fn(), nhanes: vi.fn(), mimic: vi.fn(), faers: vi.fn(), mr: vi.fn(), 'network-pharmacology': vi.fn() }}
+      openers={{ gbd: vi.fn(), qa: vi.fn(), phenotype: vi.fn(), bibliometrics: vi.fn(), 'scheme-design': vi.fn(), geo: vi.fn(), 'cohort-dictionary': vi.fn(), nhanes: vi.fn(), mimic: vi.fn(), faers: vi.fn(), mr: vi.fn(), 'network-pharmacology': vi.fn(), learning: vi.fn() }}
       checked={TAOLU_MODULES.map(module => module.id)}
       disabled={false}
       pending={false}
@@ -272,7 +272,7 @@ describe('ModulePicker', () => {
       ['Clinical', 'GBD Database', 'MIMIC feasibility', 'FAERS signals', 'Cohort dictionaries', 'NHANES dictionary'],
       ['Omics', 'Network pharmacology', 'GEO data', 'Mendelian randomization'],
       ['Scheme', 'Scheme answers', 'Phenotype recommendation', 'Scheme design'],
-      ['Other', 'Bibliometrics'],
+      ['Other', 'Bibliometrics', 'Learning center'],
     ])
     // Two columns per group.
     expect(pickerCss).toMatch(/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
@@ -290,6 +290,10 @@ describe('ModulePicker', () => {
     expect(gbd.querySelector('svg')).not.toBeNull()
     // The scope box is the row's own decision, beside the row that opens a page.
     expect(gbd.querySelector('input[type="checkbox"]')).not.toBeNull()
+    // Learning is visible but holds no scope vote: its row renders without the
+    // checkbox the research rows carry.
+    const learning = row(en['module.learning'])
+    expect(learning.querySelector('input[type="checkbox"]')).toBeNull()
     // Every registry module names a description the dictionary holds.
     for (const module of TAOLU_MODULES) {
       expect(en[MODULE_DESCRIPTION_KEYS[module.id]]).toBeTruthy()
@@ -301,10 +305,15 @@ describe('ModulePicker', () => {
     openPalette()
 
     const footer = screen.getByText(en['navigator.picker.keys']).parentElement as HTMLElement
+    // The counts speak for the research scope only: learning is global
+    // read-only content, listed but holding no scope vote, so the totals stay
+    // at the twelve research modules even with its row on screen.
+    const scopeModules = TAOLU_MODULES.filter(module => module.id !== 'learning')
     expect(textOf(footer)).toContain(copy(en, 'navigator.picker.count', {
-      connected: String(TAOLU_MODULES.length),
-      total: String(TAOLU_MODULES.length),
+      connected: String(scopeModules.length),
+      total: String(scopeModules.length),
     }))
+    expect(screen.getByText(en['module.learning'])).toBeTruthy()
     expect(textOf(footer)).toContain(en['navigator.picker.search.hint'])
   })
 
@@ -443,7 +452,8 @@ describe('ModulePicker', () => {
     fireEvent.keyDown(search(), { key: 'ArrowUp' })
     expect(activeDescendant()).toBe('taolu-module-option-gbd')
     fireEvent.keyDown(search(), { key: 'ArrowUp' })
-    expect(activeDescendant()).toBe('taolu-module-option-bibliometrics')
+    // Learning is the palette's last row now, so the wrap lands on it.
+    expect(activeDescendant()).toBe('taolu-module-option-learning')
     fireEvent.keyDown(search(), { key: 'ArrowDown' })
     expect(activeDescendant()).toBe('taolu-module-option-gbd')
     // Any other key is typing, not moving.
@@ -461,7 +471,10 @@ describe('ModulePicker', () => {
     }
 
     // Every module is reachable, in palette row order, and no other row ever
-    // becomes the active one.
+    // becomes the active one. With no active row yet the first ↓ activates the
+    // palette's first enabled row (mimic); the walk then follows the strip
+    // order through the groups, learning sits in misc after bibliometrics, and
+    // the final ↓ wraps from learning around to gbd.
     expect(walked).toEqual([
       'taolu-module-option-mimic',
       'taolu-module-option-faers',
@@ -474,6 +487,9 @@ describe('ModulePicker', () => {
       'taolu-module-option-phenotype',
       'taolu-module-option-scheme-design',
       'taolu-module-option-bibliometrics',
+      'taolu-module-option-learning',
+      // Every module reachable means learning too: the walk's last step wraps
+      // from learning, the strip's last row, around to gbd.
       'taolu-module-option-gbd',
     ])
   })
@@ -520,17 +536,24 @@ describe('ModulePicker', () => {
     // is the state this case walks.
     openPalette({
       useProjection: ((key: string, selector?: (value: unknown) => unknown) => {
-        const value = key === 'taoluModules' ? { modules: TAOLU_MODULES.map(module => module.id), pending: false } : undefined
+        // The Host scope covers the twelve research modules; learning is not a
+        // scope member even though its row is listed.
+        const value = key === 'taoluModules'
+          ? { modules: TAOLU_MODULES.filter(module => module.id !== 'learning').map(module => module.id), pending: false }
+          : undefined
         return selector === undefined ? value : selector(value)
       }) as unknown as ModuleNavigatorProps['useProjection'],
     })
 
-    // The card is headless, so the search field and the ten scope boxes are its
-    // focusable elements: both wrap directions walk them and never leave.
+    // The card is headless, so its focusable elements are the search field and
+    // one scope box per research module. Learning is listed but holds no scope
+    // vote and renders no box, so the count is 1 + 12, not 1 + 13: the
+    // difference is the learning row, not a missing research box.
+    const scopeModules = TAOLU_MODULES.filter(module => module.id !== 'learning')
     const items = [...dialog().querySelectorAll<HTMLElement>('button, input')]
     const searchField = items[0] as HTMLElement
     const lastBox = items[items.length - 1] as HTMLElement
-    expect(items).toHaveLength(1 + TAOLU_MODULES.length)
+    expect(items).toHaveLength(1 + scopeModules.length)
     expect(document.activeElement).toBe(searchField)
 
     // Forwards walks into the boxes, and backwards off the field enters them at
@@ -703,7 +726,7 @@ describe('the registry the foot reads', () => {
     }, enSeat)
 
     expect(groups.map(entry => [entry.group, entry.rows.length]))
-      .toEqual([['clinical', 5], ['omics', 3], ['scheme', 3], ['misc', 1]])
+      .toEqual([['clinical', 5], ['omics', 3], ['scheme', 3], ['misc', 2]])
     expect(groups.flatMap(entry => entry.rows)).toHaveLength(TAOLU_MODULES.length)
   })
 

@@ -124,15 +124,20 @@ export class BrowserFileBroker {
    * Bind a directory description to one exact live root Agent and Session.
    * @param id - Channel identity. @param secret - Browser-held bearer secret. @param sessionId - Live root Session.
    * @param mode - Separate read or write authority. @param label - Safe display label, never an absolute path.
+   * @param workspaceUri - Exact browser workspace identity; absent for the composer's separate buttons.
    * @returns The only grant description the user may explicitly share with the model.
    */
-  grant(id: BrowserFileChannelId, secret: BrowserFileChannelSecret, sessionId: SessionId, mode: BrowserFileMode, label: string): BrowserFileGrant {
+  grant(id: BrowserFileChannelId, secret: BrowserFileChannelSecret, sessionId: SessionId, mode: BrowserFileMode, label: string, workspaceUri?: string): BrowserFileGrant {
     const channel = this.authorize(id, secret)
     const agent = this.agents.get(sessionId)
     if (!channel.watching || agent === undefined || !this.isLiveRoot(agent)
       || (mode !== 'read' && mode !== 'write') || typeof label !== 'string'
-      || label.length === 0 || label.length > this.limits.maxPathChars || /[\\/\u0000-\u001f:]/u.test(label)) throw denied()
-    const grant: BrowserFileGrant = Object.freeze({ id: randomBytes(24).toString('base64url') as BrowserFileGrantId, sessionId, mode, label })
+      || label.length === 0 || label.length > this.limits.maxPathChars || /[\\/\u0000-\u001f:]/u.test(label)
+      || (workspaceUri !== undefined
+        && (agent.session.header.cwd !== workspaceUri || !workspaceUri.startsWith('browser://workspace/')))) throw denied()
+    const grant: BrowserFileGrant = Object.freeze(workspaceUri === undefined
+      ? { id: randomBytes(24).toString('base64url') as BrowserFileGrantId, sessionId, mode, label }
+      : { id: randomBytes(24).toString('base64url') as BrowserFileGrantId, sessionId, mode, label, workspaceUri })
     this.grants.set(grant.id, { grant, channel, agent, session: agent.session })
     channel.grants.add(grant.id)
     return grant
@@ -202,7 +207,7 @@ export class BrowserFileBroker {
   async request(agent: Agent, grantId: BrowserFileGrantId, operation: BrowserFileOperation, signal: AbortSignal): Promise<BrowserFileValue> {
     const binding = this.grants.get(grantId)
     if (binding === undefined || binding.agent !== agent || !this.isBindingLive(binding)) throw denied()
-    if (binding.grant.mode !== (operation.kind === 'write' ? 'write' : 'read')) throw denied()
+    if (binding.grant.mode !== (operation.kind === 'write' || operation.kind === 'workspaceWrite' ? 'write' : 'read')) throw denied()
     const snapshot = snapshotOperation(operation)
     validateBrowserOperation(snapshot, this.limits)
     if (snapshot.kind === 'read' && snapshot.encoding !== 'utf8' && snapshot.encoding !== 'base64') throw denied()
@@ -227,6 +232,26 @@ export class BrowserFileBroker {
       channel.frames.push({ kind: 'request', request: { id: requestId, grant: binding.grant, operation: snapshot, limits: this.limits } })
       this.wake(channel)
     })
+  }
+
+  /**
+   * Find this Agent's live grant for one mode and exact workspace identity,
+   * for session-routed filesystem consumers; never creates authority or
+   * exposes other sessions. Same-name folders stay isolated and a renamed
+   * workspace keeps its grants.
+   * @param agent - Exact live root Agent.
+   * @param mode - Read or write authority to find.
+   * @param workspaceUri - Exact browser workspace URI the grant was registered for.
+   * @returns The live grant id, or undefined when no live grant matches.
+   */
+  findGrant(agent: Agent, mode: BrowserFileMode, workspaceUri: string): BrowserFileGrantId | undefined {
+    for (const binding of this.grants.values()) {
+      if (binding.agent === agent && binding.grant.mode === mode && binding.grant.workspaceUri === workspaceUri
+        && this.isBindingLive(binding)) {
+        return binding.grant.id
+      }
+    }
+    return undefined
   }
 
   /** @param agent - Disposed Agent whose exact grants must be revoked immediately. */
@@ -313,6 +338,7 @@ function snapshotOperation(operation: BrowserFileOperation): BrowserFileOperatio
     case 'list': return Object.freeze({ kind: 'list', path: operation.path })
     case 'read': return Object.freeze({ kind: 'read', path: operation.path, offset: operation.offset, length: operation.length, encoding: operation.encoding })
     case 'write': return Object.freeze({ kind: 'write', name: operation.name, text: operation.text })
+    case 'workspaceWrite': return Object.freeze({ kind: 'workspaceWrite', name: operation.name, text: operation.text })
   }
   return assertNever(operation)
 }
@@ -381,17 +407,24 @@ function parseValue(input: unknown, operation: BrowserFileOperation, limits: Bro
         bytes: value.bytes, nextOffset: operation.offset + value.bytes, eof: operation.offset + value.bytes >= value.size,
         encoding: operation.encoding, content: value.content }
     }
-    case 'write': {
+    case 'write':
+    case 'workspaceWrite': {
       const value = record(input, ['kind', 'name', 'bytes'])
       if (value.kind !== 'write' || typeof value.name !== 'string' || value.name.length > limits.maxPathChars
         || value.bytes !== Buffer.byteLength(operation.text)) throw denied()
-      if (value.name !== operation.name) {
-        const dot = operation.name.lastIndexOf('.')
-        const stem = `${operation.name.slice(0, dot)}-`
-        const extension = operation.name.slice(dot)
-        if (!value.name.startsWith(stem) || !value.name.endsWith(extension)
-          || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(value.name.slice(stem.length, -extension.length))) throw denied()
-        validateBrowserOperation({ kind: 'write', name: value.name, text: '' }, limits)
+      if (operation.kind === 'workspaceWrite') {
+        // The ordinary write must confirm the exact requested name; any rename is a host-side failure.
+        if (value.name !== operation.name) throw denied()
+      } else {
+        // The legacy export confirms a fresh randomized sibling copy of the requested basename.
+        if (value.name !== operation.name) {
+          const dot = operation.name.lastIndexOf('.')
+          const stem = `${operation.name.slice(0, dot)}-`
+          const extension = operation.name.slice(dot)
+          if (!value.name.startsWith(stem) || !value.name.endsWith(extension)
+            || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(value.name.slice(stem.length, -extension.length))) throw denied()
+          validateBrowserOperation({ kind: 'write', name: value.name, text: '' }, limits)
+        }
       }
       return { kind: 'write', name: value.name, bytes: Buffer.byteLength(operation.text) }
     }

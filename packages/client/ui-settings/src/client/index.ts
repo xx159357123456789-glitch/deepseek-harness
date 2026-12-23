@@ -11,7 +11,7 @@
  * ui-sidebar would close a reference cycle through ui-layout and ui-theme.
  * Export discipline: packages/client/AGENTS.md.
  */
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // Type-only: the ctx.remote merge, the fixed Host facts, and the carrier's
 // `connection/reset` lifecycle event, all through the assembly package.
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
@@ -51,11 +51,12 @@ export const inject = ['remote', 'remote.settings']
  * bound to each consuming plugin's context.
  * @param ctx - client root context.
  */
-export function apply(ctx: Context): void {
+export function apply(ctx: ClientContext): void {
   const schema = new SettingsSchemaService(ctx)
   // Resolved once here, where `remote` is declared in this plugin's own
   // `inject`; the binder hands the same answer to every scope it binds.
-  const persistence = ctx.remote.$host.isLoopback ? 'host' : 'memory'
+  const remotePersistence = document.documentElement.getAttribute('data-dsh-remote-settings') === 'enabled'
+  const persistence = remotePersistence || ctx.remote.$host.isLoopback ? 'host' : 'memory'
   const mirror = new SettingsDescribeMirror(ctx, persistence)
   ctx.effect(() => {
     const disposers = [

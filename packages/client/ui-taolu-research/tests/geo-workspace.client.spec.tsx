@@ -102,10 +102,16 @@ function form(overrides: Partial<GeoDatasetForm> = {}): GeoDatasetForm {
 }
 
 describe('GeoWorkspace empty state', () => {
-  it('states that no check has run yet', () => {
+  it('keeps the dialog to forms and reserves the empty reading for the results view', () => {
     mount()
 
+    expect(screen.queryByText('No GEO check yet')).toBeNull()
+    cleanup()
+    mount({ results: true })
+
     expect(screen.getByText('No GEO check yet')).toBeTruthy()
+    expect(screen.queryByRole('textbox', { name: GSE_FIELD })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: DISEASE_FIELD })).toBeNull()
     expect(screen.getByText(/affects the next check only/)).toBeTruthy()
   })
 
@@ -125,6 +131,41 @@ describe('GeoWorkspace empty state', () => {
 })
 
 describe('GeoWorkspace submission', () => {
+  it('hands both valid forms to the composer and leaves the dialog once per submission', () => {
+    const onSubmitted = vi.fn()
+    const onSubmitRequest = mount({ onSubmitted })
+    typeGse('GSE12345')
+    pressStart()
+    expect(onSubmitRequest).toHaveBeenCalledOnce()
+    expect(onSubmitted).toHaveBeenCalledOnce()
+
+    cleanup()
+    const datasetSubmit = mount({ onSubmitted })
+    fillDataset('非小细胞肺癌', '')
+    pressDatasetStart()
+    expect(datasetSubmit).toHaveBeenCalledOnce()
+    expect(onSubmitted).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not leave the dialog for refused input or a busy composer', () => {
+    const onSubmitted = vi.fn()
+    const onSubmitRequest = mount({ onSubmitted })
+    pressStart()
+    fillDataset('', '')
+    pressDatasetStart()
+    expect(onSubmitRequest).not.toHaveBeenCalled()
+    expect(onSubmitted).not.toHaveBeenCalled()
+
+    cleanup()
+    mount({ composerFree: false, onSubmitted })
+    typeGse('GSE12345')
+    fireEvent.keyDown(screen.getByRole('textbox', { name: GSE_FIELD }), { key: 'Enter' })
+    fillDataset('非小细胞肺癌', '')
+    const datasetStart = screen.getByRole('button', { name: DATASET_START }) as HTMLButtonElement
+    fireEvent.click(datasetStart)
+    expect(onSubmitted).not.toHaveBeenCalled()
+  })
+
   it('counts the accession against the bound, and submits the same accession it counted', () => {
     const onSubmitRequest = mount()
     // The composed message is the one the panel hands to the composer: it names
@@ -194,12 +235,13 @@ describe('GeoWorkspace submission', () => {
 
 describe('GeoWorkspace run states', () => {
   it('states a call in flight, and an interrupted one as unreported work', () => {
-    mount({ projection: geoProjection(geoRun({ status: 'running', outcome: undefined, result: undefined })) })
+    mount({ results: true, projection: geoProjection(geoRun({ status: 'running', outcome: undefined, result: undefined })) })
     expect(screen.getByText('Running')).toBeTruthy()
     expect(screen.getByText('This run has not returned a result yet.')).toBeTruthy()
 
     cleanup()
     mount({
+      results: true,
       projection: geoProjection(geoRun({ status: 'running', outcome: undefined, result: undefined })),
       running: false,
     })
@@ -209,6 +251,7 @@ describe('GeoWorkspace run states', () => {
 
   it('presents unavailable as its own settlement with the record conclusion verbatim', () => {
     mount({
+      results: true,
       projection: geoProjection(geoRun({
         status: 'unavailable',
         outcome: 'notFound',
@@ -226,6 +269,7 @@ describe('GeoWorkspace run states', () => {
 
   it('names the failure code the Host reported and invents none of its own', () => {
     mount({
+      results: true,
       projection: geoProjection(geoRun({
         status: 'failed',
         outcome: undefined,
@@ -241,6 +285,7 @@ describe('GeoWorkspace run states', () => {
 
   it('states a cancellation as its own state', () => {
     mount({
+      results: true,
       projection: geoProjection(geoRun({
         status: 'cancelled',
         outcome: undefined,
@@ -257,7 +302,7 @@ describe('GeoWorkspace run states', () => {
 
 describe('GeoWorkspace reading', () => {
   it('presents the sample structure, the source evidence, the conclusion, and the limits', () => {
-    mount({ projection: geoProjection(geoRun({ input: { gseId: 'GSE12345', gplId: 'GPL24676' } })) })
+    mount({ results: true, projection: geoProjection(geoRun({ input: { gseId: 'GSE12345', gplId: 'GPL24676' } })) })
 
     expect(screen.getByText('Sample structure')).toBeTruthy()
     expect(screen.getByText('8 samples')).toBeTruthy()
@@ -279,6 +324,7 @@ describe('GeoWorkspace reading', () => {
 
   it('names the unlabeled group and the one that found no grouping at all', () => {
     mount({
+      results: true,
       projection: geoProjection(geoRun({
         result: geoMappedResult({
           groupingKey: '',
@@ -293,7 +339,7 @@ describe('GeoWorkspace reading', () => {
   })
 
   it('leaves the requested platform out when the call named none, rather than inventing one', () => {
-    mount({ projection: geoProjection(geoRun({ input: { gseId: 'GSE12345', gplId: '' } })) })
+    mount({ results: true, projection: geoProjection(geoRun({ input: { gseId: 'GSE12345', gplId: '' } })) })
 
     expect(screen.getByText('GSE series accession: GSE12345')).toBeTruthy()
     expect(screen.queryByText(/Requested platform/)).toBeNull()
@@ -301,6 +347,7 @@ describe('GeoWorkspace reading', () => {
 
   it('says each absent field is absent, without inventing a reading', () => {
     mount({
+      results: true,
       projection: geoProjection(geoRun({
         input: { gseId: '' },
         status: 'failed',
@@ -318,16 +365,16 @@ describe('GeoWorkspace reading', () => {
   })
 
   it('renders the same reading in the Chinese dictionary', () => {
-    mount({ projection: geoProjection(geoRun()), t: zhSeat })
+    mount({ results: true, projection: geoProjection(geoRun()), t: zhSeat })
 
-    expect(screen.getByText('GEO 数据核验')).toBeTruthy()
+    expect(screen.queryByRole('textbox', { name: '本次核验的 GSE 系列编号' })).toBeNull()
     expect(screen.queryByText('尚无 GEO 核验记录')).toBeNull()
     expect(screen.getByText('样本 8 个')).toBeTruthy()
     expect(screen.getByText('Normal · 4 个样本 · 对照')).toBeTruthy()
     expect(screen.getByText('Tumor · 4 个样本 · 疾病')).toBeTruthy()
 
     cleanup()
-    mount({ t: zhSeat })
+    mount({ results: true, t: zhSeat })
     expect(screen.getByText('尚无 GEO 核验记录')).toBeTruthy()
   })
 })
@@ -460,26 +507,70 @@ describe('the dataset form', () => {
   })
 })
 
-describe('the dataset result card', () => {
-  it('presents the totals, the term report, each dataset, and the index provenance', () => {
-    mount({ datasetProjection: geoDatasetProjection(geoDatasetRun()) })
+describe('the dataset result table', () => {
+  it('presents the factual totals, the term report, every dataset in one table, and the provenance', () => {
+    mount({
+      results: true,
+      datasetProjection: geoDatasetProjection(geoDatasetRun({
+        result: geoDatasetResult({
+          totalMatched: 2,
+          datasets: [
+            geoDatasetMatch(),
+            geoDatasetMatch({
+              gse: 'GSE67890',
+              disease: '肺腺癌',
+              species: ['小鼠'],
+              tissue: '肺组织',
+              seqTech: 'Illumina NovaSeq 6000',
+              seqType: ['单细胞转录组'],
+              hasClinical: false,
+              hasPrognosis: true,
+              groups: '对照组：2例；肺腺癌组：3例',
+              geoLink: 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67890',
+            }),
+          ],
+        }),
+      })),
+    })
 
     expect(screen.getByText('Matched')).toBeTruthy()
     expect(screen.getByText('在索引中命中 1 个数据集。')).toBeTruthy()
-    expect(screen.getByText('Datasets 1 / 1')).toBeTruthy()
+    const stats = [
+      ['Terms with hits', '1'],
+      ['Index matches', '2'],
+      ['Returned', '2'],
+      ['Index records read', '146258'],
+    ]
+    for (const [label, value] of stats) {
+      expect(screen.getByText(label).parentElement?.textContent).toBe(label + value)
+    }
     expect(screen.getByText('非小细胞肺癌: 1 datasets')).toBeTruthy()
 
-    expect(screen.getByText('GSE12345 · Relevance 3')).toBeTruthy()
-    // The requested filters are stated once as the request and once on the row.
-    expect(screen.getAllByText('Species: 人')).toHaveLength(2)
-    expect(screen.getByText('Tissue: 肺')).toBeTruthy()
-    expect(screen.getByText('Sequencing type: 转录组')).toBeTruthy()
-    expect(screen.getByText('Matched terms: 非小细胞肺癌')).toBeTruthy()
+    const table = screen.getByRole('table', { name: 'GEO dataset search results, 2 rows' })
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(Array.from(table.querySelectorAll('th')).map(cell => cell.textContent)).toEqual([
+      'Dataset', 'Disease', 'Species', 'Tissue', 'Sequencing technology',
+      'Sequencing type', 'Clinical', 'Prognosis', 'Group text (index source)', 'Links',
+    ])
+    expect(screen.getByText('GSE12345')).toBeTruthy()
+    expect(screen.getByText('GSE67890')).toBeTruthy()
+    expect(screen.getByText('肺腺癌')).toBeTruthy()
+    expect(screen.getByText('Illumina HiSeq 2500')).toBeTruthy()
+    expect(screen.getByText('Illumina NovaSeq 6000')).toBeTruthy()
+    expect(screen.getByText('肺组织')).toBeTruthy()
+    expect(screen.getByText('单细胞转录组')).toBeTruthy()
+    expect(screen.getByText('对照组：2例；肺腺癌组：3例')).toBeTruthy()
+    expect(screen.getByText('对照组：4例；肺癌组：6例')).toBeTruthy()
     expect(screen.getByText('非小细胞肺癌')).toBeTruthy()
-    expect(screen.getByText(/Group text \(index source\): 对照组：4例；肺癌组：6例/)).toBeTruthy()
+    expect(screen.getByTitle('Illumina NovaSeq 6000')).toBeTruthy()
+    expect(screen.getByTitle('对照组：2例；肺腺癌组：3例')).toBeTruthy()
 
-    const link = screen.getByRole('link', { name: 'GEO record' })
-    expect(link.getAttribute('href')).toBe('https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE12345')
+    const links = screen.getAllByRole('link', { name: 'GEO record' })
+    expect(links.map(link => link.getAttribute('href'))).toEqual([
+      'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE12345',
+      'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE67890',
+    ])
 
     expect(screen.getByText('Index provenance')).toBeTruthy()
     expect(screen.getByText('Index file: /srv/taolu/geo-library.jsonl')).toBeTruthy()
@@ -488,6 +579,7 @@ describe('the dataset result card', () => {
 
   it('states every truncation it was told about, and never a sample count', () => {
     mount({
+      results: true,
       datasetProjection: geoDatasetProjection(geoDatasetRun({
         result: geoDatasetResult({
           datasets: [geoDatasetMatch({ gse: 'GSE1', groupsTruncated: true })],
@@ -499,7 +591,8 @@ describe('the dataset result card', () => {
       })),
     })
 
-    expect(screen.getByText('Datasets 1 / 40')).toBeTruthy()
+    expect(screen.getByText('Index matches').parentElement?.textContent).toBe('Index matches40')
+    expect(screen.getByText('Returned').parentElement?.textContent).toBe('Returned1')
     expect(screen.getByText(/hit count exceeded the configured bound/)).toBeTruthy()
     expect(screen.getByText(/index held more records than the configured bound/)).toBeTruthy()
     expect(screen.getByText(/group text of 1 returned datasets was cut/)).toBeTruthy()
@@ -509,6 +602,7 @@ describe('the dataset result card', () => {
 
   it('presents no_match as its own settlement and states the index boundary', () => {
     mount({
+      results: true,
       datasetProjection: geoDatasetProjection(geoDatasetRun({
         status: 'no_match',
         result: geoDatasetResult({
@@ -523,13 +617,16 @@ describe('the dataset result card', () => {
 
     expect(screen.getByText('No match')).toBeTruthy()
     expect(screen.getByText('索引中没有命中任何数据集。')).toBeTruthy()
-    expect(screen.getByText('Datasets 0 / 0')).toBeTruthy()
+    expect(screen.getByText('Index matches').parentElement?.textContent).toBe('Index matches0')
+    expect(screen.getByText('Returned').parentElement?.textContent).toBe('Returned0')
+    expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getByText('非小细胞肺癌: 0 datasets')).toBeTruthy()
     expect(screen.getByText(BOUNDARY)).toBeTruthy()
   })
 
   it('presents a search in flight, an interrupted one, and a failure code', () => {
     mount({
+      results: true,
       datasetProjection: geoDatasetProjection(geoDatasetRun({
         status: 'running', result: undefined, completedAt: undefined,
       })),
@@ -539,6 +636,7 @@ describe('the dataset result card', () => {
 
     cleanup()
     mount({
+      results: true,
       datasetProjection: geoDatasetProjection(geoDatasetRun({
         status: 'running', result: undefined, completedAt: undefined,
       })),
@@ -549,6 +647,7 @@ describe('the dataset result card', () => {
 
     cleanup()
     mount({
+      results: true,
       datasetProjection: geoDatasetProjection(geoDatasetRun({
         status: 'failed',
         result: undefined,
@@ -559,13 +658,16 @@ describe('the dataset result card', () => {
     expect(screen.getByText('the configured index file does not exist')).toBeTruthy()
   })
 
-  it('renders the same card in the Chinese dictionary', () => {
-    mount({ datasetProjection: geoDatasetProjection(geoDatasetRun()), t: zhSeat })
+  it('renders the same table in the Chinese dictionary', () => {
+    mount({ results: true, datasetProjection: geoDatasetProjection(geoDatasetRun()), t: zhSeat })
 
     expect(screen.getByText('已命中')).toBeTruthy()
-    expect(screen.getByText('数据集 1 / 1')).toBeTruthy()
-    expect(screen.getByText('GSE12345 · 相关度 3')).toBeTruthy()
-    expect(screen.getByText(/分组文本（索引原文）：对照组：4例；肺癌组：6例/)).toBeTruthy()
+    expect(screen.getByText('索引命中').parentElement?.textContent).toBe('索引命中1')
+    expect(screen.getByText('本次返回').parentElement?.textContent).toBe('本次返回1')
+    expect(screen.getByRole('table', { name: 'GEO 数据集检索结果，共 1 行' })).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: '测序技术' })).toBeTruthy()
+    expect(screen.getByText('GSE12345')).toBeTruthy()
+    expect(screen.getByText('对照组：4例；肺癌组：6例')).toBeTruthy()
     expect(screen.getByText(/未经 NCBI 逐条核验/)).toBeTruthy()
   })
 })
@@ -617,9 +719,13 @@ describe('GeoResearchPanel', () => {
       t: enSeat,
     } as unknown as GeoResearchPanelProps
 
-    render(<GeoResearchPanel {...props} />)
+    render(<GeoResearchPanel {...props} results />)
 
-    expect(screen.getByText('GSE12345 · Relevance 3')).toBeTruthy()
+    expect(screen.getByText('GSE12345')).toBeTruthy()
+    expect(screen.queryByRole('textbox', { name: DISEASE_FIELD })).toBeNull()
+    expect(screen.queryByRole('button', { name: DATASET_START })).toBeNull()
+    cleanup()
+    render(<GeoResearchPanel {...props} />)
     fillDataset('非小细胞肺癌', '需要带预后信息的数据集')
     pressDatasetStart()
     expect(setDraft).toHaveBeenCalledOnce()

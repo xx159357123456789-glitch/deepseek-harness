@@ -6,6 +6,7 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { apply, inject } from '../src/client/index.ts'
 import { provideEntryDependencies } from './entry-dependencies.client.ts'
 import { ModuleNavigator } from '../src/client/ModuleNavigator.tsx'
+import { GeoResearchPanel } from '../src/client/GeoWorkspace.tsx'
 import { ModuleWorkbench } from '../src/client/ModuleWorkbench.tsx'
 import { TAOLU_MODULES } from '../src/client/modules.ts'
 import { GBD_TOOL_NAME, GbdToolRow } from '../src/client/GbdToolRow.tsx'
@@ -29,7 +30,9 @@ async function bench() {
   await runtime.mount({ inject: ['slots'], apply(ctx) {
     ctx.provide('layout', { selectPanel } as never)
     ctx.provide('sidebarRight', { openTab: vi.fn() } as never)
+    ctx.provide('sidebarRightTabs', { register: vi.fn(() => () => {}) } as never)
     provideEntryDependencies(ctx)
+    ctx.provide('remote.taoluLearning', { catalog: vi.fn(), lesson: vi.fn(), asset: vi.fn(), video: vi.fn() } as never)
   } })
   await runtime.declare({
     'sidebar.settings': { kind: 'single', scope: 'root' },
@@ -39,17 +42,22 @@ async function bench() {
     'shell.overlay': { kind: 'list', scope: 'root' },
     'conversation.input.left': { kind: 'list', scope: 'session' },
     'tool.call.toolview': { kind: 'keyed', scope: 'session' },
+    'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session' },
   } as never)
   const fiber = await runtime.mount({ inject: [...inject], apply })
   return { runtime, selectPanel, fiber }
 }
 
 describe('research workbench composition', () => {
-  it('registers one centered host with every module, no module right-column page', async () => {
+  it('registers the centered forms and the GEO results-only right-column page', async () => {
     const b = await bench()
     expect(b.runtime.slots.entries('shell.overlay')[0]?.component).toBe(ModuleWorkbench)
     expect(b.runtime.slots.entries('taolu.workbench.module').map(entry => entry.options.key).sort()).toEqual([...TAOLU_MODULES.map(module => module.id), 'scope'].sort())
-    expect(b.runtime.slots.entries('sidebar.right.pane.tab')).toHaveLength(0)
+    const rightTabs = b.runtime.slots.entries('sidebar.right.pane.tab')
+    expect(rightTabs.map(entry => entry.options.key).sort()).toEqual(['taolu-geo', 'taolu-learning-video'])
+    expect(rightTabs.find(entry => entry.options.key === 'taolu-geo')?.component).toBe(GeoResearchPanel)
+    expect(rightTabs.find(entry => entry.options.key === 'taolu-geo')?.inject?.('session-1')).toEqual({ results: true })
+    expect(b.runtime.ctx.sidebarRightTabs.register).toHaveBeenCalledWith(expect.objectContaining({ kind: 'taolu-geo' }))
     expect(b.runtime.slots.entries('conversation.input.left')[0]?.component).toBe(ModuleNavigator)
     expect(b.runtime.slots.spec('taolu.history.session')).toEqual({ kind: 'keyed', scope: 'session' })
     await b.fiber.dispose()
@@ -58,17 +66,20 @@ describe('research workbench composition', () => {
     expect(b.runtime.slots.entries('taolu.workbench.module')).toHaveLength(0)
   })
 
-  it('opens and closes the shared workbench without opening a document tab', async () => {
+  it('closes the GEO dialog before opening its results tab on submission', async () => {
     const b = await bench()
     const face = b.runtime.slots.entries('conversation.input.left')[0]?.inject?.('session-1') as { onOpenGeo(): void; hooks: { moduleWorkbench: { getSnapshot(): { active: string; open: boolean } } } }
     face.onOpenGeo()
     expect(face.hooks.moduleWorkbench.getSnapshot()).toEqual({ active: 'geo', open: true })
     expect(b.runtime.ctx.sidebarRight.openTab).not.toHaveBeenCalled()
-    const overlay = b.runtime.slots.entries('shell.overlay')[0]?.inject?.() as { closeModule(): void; showHistory(): void }
-    overlay.closeModule()
-    expect(face.hooks.moduleWorkbench.getSnapshot().open).toBe(false)
-    overlay.showHistory()
-    expect(b.selectPanel).toHaveBeenCalledWith('taolu-research-history')
+    const geo = b.runtime.slots.entries('taolu.workbench.module').find(entry => entry.options.key === 'geo')
+    const injected = geo?.inject?.('session-1') as { onSubmitted(): void }
+    const events: string[] = []
+    b.runtime.ctx.sidebarRight.openTab = vi.fn(() => { events.push('openTab') })
+    injected.onSubmitted()
+    events.push(face.hooks.moduleWorkbench.getSnapshot().open ? 'open' : 'closed')
+    expect(events).toEqual(['openTab', 'closed'])
+    expect(b.runtime.ctx.sidebarRight.openTab).toHaveBeenCalledExactlyOnceWith('taolu-geo')
     await b.fiber.dispose()
   })
 
@@ -80,5 +91,22 @@ describe('research workbench composition', () => {
     for (const name of LIT_TOOL_ROW_NAMES) expect(rows.find(row => row.options.key === name)?.component).toBe(LitToolRow)
     for (const name of QA_TOOL_NAMES) expect(rows.find(row => row.options.key === name)?.component).toBe(QaToolRow)
     await b.fiber.dispose()
+  })
+})
+
+
+describe('scheme task command injection', () => {
+  it('mounts session-bound human commands when the namespace appears', async () => {
+    const b = await bench()
+    const startMatch = vi.fn(async () => ({ ok: true, value: { revision: 1, runId: 'r1' } }))
+    const namespace = { startMatch, selectTemplate: vi.fn(), cancel: vi.fn() }
+    Object.assign(b.runtime.ctx.remote, { taoluSchemeTask: namespace })
+    b.runtime.ctx.provide('remote.taoluSchemeTask', namespace as never)
+    await b.runtime.flush()
+    const entry = b.runtime.slots.entries('taolu.workbench.module').find(item => item.options.key === 'scheme-design' && item.options.priority === -10)
+    expect(entry).toBeDefined()
+    const face = entry?.inject?.('task-session' as never) as { taskCommands: { startMatch(request: { requirement: string; expectedRevision: number }): Promise<unknown> } }
+    await expect(face.taskCommands.startMatch({ requirement: '乳腺癌单细胞', expectedRevision: 0 })).resolves.toEqual({ kind: 'accepted' })
+    expect(startMatch).toHaveBeenCalledWith({ sessionId: 'task-session', requirement: '乳腺癌单细胞', expectedRevision: 0 })
   })
 })

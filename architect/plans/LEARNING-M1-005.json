@@ -1,0 +1,134 @@
+{
+  "taskId": "LEARNING-M1-005",
+  "title": "修复学习目录冷启动与视频侧栏生命周期",
+  "intentType": "production",
+  "userQuestion": "真实页面课程目录因异步缓存固定为空，视频页签读取错误hooks属性；独立审查要求阻断修复",
+  "userConfirmation": "沿用用户确认M1本地实施范围；修复独立GLM审查和真实浏览器发现的问题，不部署",
+  "userVisibleResult": "学习中心加载/失败可重试并显示16章，切课不串内容，视频可解析并在DSH侧栏实际渲染",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "打通真实目录与视频页签的浏览器生命周期",
+      "userVisibleResult": "用户从模块入口到微课和视频的完整链路可用"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "删除异步模块catalog缓存的同步首读，提供loadCatalog loader；失败视频请求从缓存移除"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningWorkspace.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "页内挂载加载目录，加载/错误重试/空状态；用请求序号丢弃过期微课和视频响应"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningVideo.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "使用框架平铺useTabInfo并保证hook无条件调用、null安全，正确读取视频导航参数"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/learning-workspace.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "目录加载/重试、过期响应不串课"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/learning-video.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "真实useTabInfo注入读取embedUrl并渲染iframe"
+    },
+    {
+      "path": "packages/taolu/learning/src/catalog.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "视频与微课共用lesson id与root边界；资料缺失/解析/过大错误码正确且不向客户端泄露绝对路径"
+    },
+    {
+      "path": "packages/taolu/learning/src/service.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "video复用有界资料路径解析与校验，不自行拼接未防护路径"
+    },
+    {
+      "path": "packages/taolu/learning/tests/",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "video非法id/越界、资料错误语义与Remote回归"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "目录加载/失败重试/空状态的中英文文案"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "按独立审查修复目录/视频/竞态与Host边界，新增对应行为测试并重建",
+      "dependsOn": [],
+      "owner": "impl-learning",
+      "evidence": "聚焦测试与构建退出码、真实页面及视频"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "冷启动目录加载后显示16章，失败显示可重试错误而非永久空白",
+      "evidence": "页面测试与真实浏览器目录"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "视频页签通过useTabInfo读取embedUrl并实际显示播放器",
+      "evidence": "组件测试与真实侧栏播放器"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "快切课程和旧视频响应不覆盖新选择，视频失败可重试",
+      "evidence": "确定性组件测试"
+    },
+    {
+      "id": "A4",
+      "layer": "L2",
+      "scenario": "video与lesson同样拒绝非法id和越界文件，资料错误码准确且不泄露路径",
+      "evidence": "Host边界与Remote测试"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 6,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "只修目录会留下视频必坏；只修视频会留下目录空白，不能完成M1",
+  "whyNotSmaller": "共享学习页、视频页签和Host视频读取的相关边界一次修复，避免再次多卡",
+  "stopConditions": [
+    "需要改UI渲染器、Remote框架或其他业务模块则停止报告"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "独立GLM只读审查 9003e74c-9ea7-46c3-bb5a-3c32fa2dbba5 + 根架构师",
+    "notes": "两项必现阻断与四项中危；采用页内自取、useTabInfo、过期丢弃、失败不缓存、共用Host边界"
+  }
+}

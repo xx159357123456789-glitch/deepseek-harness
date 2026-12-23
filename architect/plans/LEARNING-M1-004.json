@@ -1,0 +1,79 @@
+{
+  "taskId": "LEARNING-M1-004",
+  "title": "修复课程Remote真实调用的私有字段访问",
+  "intentType": "production",
+  "userQuestion": "taoluLearning/catalog真实Remote返回Cannot read from private field",
+  "userConfirmation": "沿用用户确认M1本地实施范围，修复实际接口兼容，不部署",
+  "userVisibleResult": "浏览器可读取真实16章目录和演示微课，课程服务不再因私有字段失败",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "修复Remote方法运行时的课程配置访问",
+      "userVisibleResult": "学习页显示真实目录与微课"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/taolu/learning/src/service.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "Remote实际调用不使用不受当前调用代理支持的JS私有#options字段；保持配置只读与接口不变"
+    },
+    {
+      "path": "packages/taolu/learning/tests/",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-learning",
+      "purpose": "通过Remote/Gateway调用面验证catalog/lesson/video，避免仅直接调用实例的漏检"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "修复服务字段访问，增加Remote面回归，重建learning与api-remotes",
+      "dependsOn": [],
+      "owner": "impl-learning",
+      "evidence": "测试与构建退出码、浏览器catalog 200 ok"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "真实Remote catalog返回16章且不再出现私有字段错误",
+      "evidence": "接口响应与页面快照"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "lesson/video同样通过Remote调用返回演示资料与受控视频地址",
+      "evidence": "Remote面测试和真实视频按钮"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "只改learning服务/测试，不改变模型工具或部署",
+      "evidence": "scope_check与既有组合测试"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 1,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "继续用空目录掩盖Remote错误不符合真实课程读取目标",
+  "whyNotSmaller": "一处服务字段访问与对应Remote回归测试即修复根因",
+  "stopConditions": [
+    "需要改Remote框架或其他业务包则停止报告"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（真实Remote错误证据）",
+    "notes": "catalog响应200但ok=false gateway/internal Cannot read from private field；修复服务而非客户端"
+  }
+}

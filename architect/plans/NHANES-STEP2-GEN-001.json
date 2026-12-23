@@ -1,0 +1,145 @@
+{
+  "taskId": "NHANES-STEP2-GEN-001",
+  "intentType": "production",
+  "planReview": {
+    "status": "accepted",
+    "method": "independent subagent_fork review",
+    "verdict": "accepted，附 4 条非阻断备注，已全部吸收进行动清单（A1 注明冒烟口径、A2 配置 fixture、A3 subset() 断言、A4 权重从 weight_col 派生）；codex 仓库只读已写入账本注记",
+    "reviewedBy": "agent d34aa2df-4ebc-45cb-9731-6ecc92dd57f8"
+  },
+  "userConfirmation": {
+    "source": "会话内用户拍板",
+    "items": [
+      "方案 B（完整 R 脚本包交付形态）",
+      "「都开」并行开工指令"
+    ]
+  },
+  "goal": "实现 Step 2 分析配置与 R 脚本包生成器引擎：config schema + SQL 生成（嵌套布尔/SEQN join/周期约束/特殊值）+ R 项目包生成（survey 设计对齐 codex 既有项目）+ 离线测试 + 云端只读冒烟",
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "action": "实现 config_schema.py：分析配置 schema（人群/周期/抽样设计/输出指标），含 Menke 默认配置 fixture（复审备注2）；test_gen.py 内嵌该 fixture 断言 config.yml 产出",
+      "owner": "implementer-b",
+      "evidence": "config_schema.py 落盘且 fixture 测试通过",
+      "output": "architect/launch/nhanes-step2/config_schema.py"
+    },
+    {
+      "id": "A2",
+      "action": "实现 sql_gen.py：由 literature.json 嵌套 logic + availability.json 周期键生成取数 SQL（嵌套布尔→SQL、SEQN join、周期约束、DIQ010 的 7/9→分析内缺失）",
+      "owner": "implementer-b",
+      "evidence": "sql_gen.py 落盘，对 Menke 配置生成含正确嵌套布尔的 SQL",
+      "output": "architect/launch/nhanes-step2/sql_gen.py"
+    },
+    {
+      "id": "A3",
+      "action": "实现 r_gen.py：生成 R 项目包（00_extract.R/01_analysis.R/02_tables.R/README）；survey 设计 WTMEC2YR/2 + SDMVSTRA/SDMVPSU；FPG/OGTT 分支权重从 availability.json 的 weight_col 派生（复审备注4，不硬编码）；01_analysis.R 含 subpopulation 用 subset() 声明（复审备注3）；模板只读参考 D:/codex/nhanes/data/reproduction/（不修改 codex 仓库）",
+      "owner": "implementer-b",
+      "evidence": "r_gen.py 落盘且生成的项目包结构完整",
+      "output": "architect/launch/nhanes-step2/r_gen.py"
+    },
+    {
+      "id": "A4",
+      "action": "实现 test_gen.py：离线断言（SQL 嵌套布尔/SEQN join/特殊值处理；survey 设计声明；subset() 断言；config fixture）",
+      "owner": "implementer-b",
+      "evidence": "py -3.11 test_gen.py 退出码 0",
+      "output": "architect/launch/nhanes-step2/test_gen.py"
+    },
+    {
+      "id": "A5",
+      "action": "云端冒烟：口径①未加人群过滤的十周期 DIQ010 非空合计 = 96,802（复审备注1：人群过滤行数仅作估算另列，不混入冒烟判据）；SSH 失败如实标注",
+      "owner": "implementer-b",
+      "evidence": "冒烟记录（数字或失败原因）写 README",
+      "output": "architect/launch/nhanes-step2/README.md"
+    },
+    {
+      "id": "A6",
+      "action": "编写 README.md：模块说明、运行方式、冒烟结果、codex 只读声明",
+      "owner": "implementer-b",
+      "evidence": "README.md 落盘",
+      "output": "architect/launch/nhanes-step2/README.md"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "architect/launch/nhanes-step2/config_schema.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-b",
+      "purpose": "分析配置 schema 与 config.yml 生成"
+    },
+    {
+      "path": "architect/launch/nhanes-step2/sql_gen.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-b",
+      "purpose": "文献定义契约→取数 SQL 生成"
+    },
+    {
+      "path": "architect/launch/nhanes-step2/r_gen.py",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-b",
+      "purpose": "R 脚本项目包生成器"
+    },
+    {
+      "path": "architect/launch/nhanes-step2/test_gen.py",
+      "operation": "add",
+      "kind": "test",
+      "owner": "implementer-b",
+      "purpose": "离线生成器测试"
+    },
+    {
+      "path": "architect/launch/nhanes-step2/README.md",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-b",
+      "purpose": "模块说明与冒烟记录"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "scenario": "离线：py -3.11 test_gen.py 退出码 0——SQL 嵌套布尔/SEQN join/特殊值、survey 设计声明、subset() 断言、config fixture 全过",
+      "evidence": "test_gen.py 输出与退出码",
+      "layer": "L1"
+    },
+    {
+      "id": "S2",
+      "scenario": "权重派生：FPG 分支生成的 R 代码含 WTSAF2YR、OGTT 分支含 WTSOG2YR，且来源为 availability weight_col 而非硬编码",
+      "evidence": "渲染产物片段断言",
+      "layer": "L1"
+    },
+    {
+      "id": "S3",
+      "scenario": "生成的 SQL 试跑：口径①未加人群过滤十周期 DIQ010 非空合计=96,802（SSH 不可达时如实标注，不阻塞 S1/S2）",
+      "evidence": "冒烟记录（README 附）",
+      "layer": "L2"
+    },
+    {
+      "id": "S4",
+      "scenario": "越界检查：改动全部在 architect/launch/nhanes-step2/ 内；codex 仓库零修改",
+      "evidence": "scope_check 报告 + codex mtime 不变",
+      "layer": "L2"
+    },
+    {
+      "id": "S5",
+      "scenario": "README 完整：运行方式、冒烟结果、codex 只读声明齐备",
+      "evidence": "文档检查",
+      "layer": "L1"
+    }
+  ],
+  "stopConditions": [
+    "云端 SSH 不可达：离线部分先行交付，冒烟如实标注未跑",
+    "规格歧义或需发明新字段：停止上报",
+    "需要写 architect/launch/nhanes-step2/ 之外的文件（含 D:/codex 任何写操作）：停止上报"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 5,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 1,
+    "productionFiles": 4,
+    "writingAgents": 1
+  }
+}

@@ -25,7 +25,7 @@ Use this package to keep an ordered, persistent list of project directories and 
 <a id="use-this-package"></a>
 ## Use this package
 
-Use this package to give the product a project list: named directories the user works in, the sessions that ran in each, a stable order, and a way to hide sessions without losing them. The API contracts behind each action live in the implementation section.
+Use this package to give the product a project list: named directories the user works in, the sessions that ran in each, a stable order, and a way to hide sessions without losing them. The API contracts behind each action live in the implementation section. Records carry an `origin`: a `host` workspace owns a realpath-validated host directory, while a `browser` workspace owns an opaque `browser://workspace/<uuid>` URI for a folder the browser authorized privately — its label is the only host-visible fact, and its cwd is compared verbatim rather than realpath'd.
 
 ### When to use it
 

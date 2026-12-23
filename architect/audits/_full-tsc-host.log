@@ -1,0 +1,524 @@
+﻿apps/desktop/tests/local-service-version.spec.ts(9,10): error TS2305: Module '"../scripts/publish-to-gateway.ts"' has no exported member 'compareLocalServiceVersion'.
+apps/desktop/tests/local-service-version.spec.ts(93,19): error TS2339: Property 'localService' does not exist on type 'GatewayPublishResult'.
+packages/api/gateway/src/client/index.ts(13,8): error TS6307: File 'D:/sqtl/packages/client/connection/src/client/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '@deepseek-ai/dsh-client-connection/client' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+    Imported via '@deepseek-ai/dsh-client-connection/client' from file 'D:/sqtl/packages/api/gateway/src/client/remote-events.ts'
+    Imported via '@deepseek-ai/dsh-client-connection/client' from file 'D:/sqtl/packages/api/gateway/src/client/remote-stream.ts'
+packages/api/gateway/src/client/index.ts(28,8): error TS6307: File 'D:/sqtl/packages/api/gateway/src/client/stream-client.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './stream-client.ts' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+    Imported via './stream-client.ts' from file 'D:/sqtl/packages/api/gateway/src/client/remote-stream.ts'
+    Imported via './stream-client.ts' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+    Imported via './stream-client.ts' from file 'D:/sqtl/packages/api/gateway/src/client/journal-stream.ts'
+packages/api/gateway/src/client/index.ts(29,36): error TS6307: File 'D:/sqtl/packages/api/gateway/src/client/remote-events.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/api/gateway/src/client/index.ts(33,8): error TS6307: File 'D:/sqtl/packages/api/gateway/src/client/remote-stream.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './remote-stream.ts' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+    Imported via './remote-stream.ts' from file 'D:/sqtl/packages/api/gateway/src/client/journal-stream.ts'
+    Imported via './remote-stream.ts' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+    Imported via './remote-stream.ts' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+    Imported via './remote-stream.ts' from file 'D:/sqtl/packages/api/gateway/src/client/snapshot-stream.ts'
+packages/api/gateway/src/client/index.ts(36,37): error TS6307: File 'D:/sqtl/packages/api/gateway/src/client/journal-stream.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './journal-stream.ts' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+    Imported via './journal-stream.ts' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+packages/api/gateway/src/client/index.ts(45,38): error TS6307: File 'D:/sqtl/packages/api/gateway/src/client/snapshot-stream.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './snapshot-stream.ts' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+    Imported via './snapshot-stream.ts' from file 'D:/sqtl/packages/api/gateway/src/client/index.ts'
+packages/api/gateway/src/client/index.ts(143,7): error TS2420: Class 'ClientRemoteService' incorrectly implements interface 'ClientRemote'.
+  Property ''browserFiles'' is missing in type 'ClientRemoteService' but required in type 'ClientRemote'.
+packages/api/gateway/src/client/index.ts(155,24): error TS2352: Conversion of type 'HostConnectionHandle | undefined' to type 'ConnectionHandle' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'HostConnectionHandle' is missing the following properties from type 'ConnectionHandle': isLoopback, generation, state, reconnect, and 2 more.
+packages/bundle/taolu-web/tests/agent-db-business-probe.spec.ts(191,74): error TS2379: Argument of type '{ name: string; arguments: unknown; denied: string | undefined; }' is not assignable to parameter of type '{ name: string; arguments: unknown; denied?: string; }' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'denied' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+packages/bundle/taolu-web/tests/agent-db-business-probe.spec.ts(211,66): error TS2339: Property 'code' does not exist on type 'ToolFailure'.
+packages/bundle/taolu-web/tests/entry-composition.spec.ts(33,79): error TS6307: File 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '@deepseek-ai/dsh-connector-bridge' from file 'D:/sqtl/packages/bundle/taolu-web/tests/entry-composition.spec.ts'
+    Imported via '../src/index.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/probe.spec.ts'
+    Imported via '../src/index.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/registration.spec.ts'
+packages/bundle/taolu-web/tests/entry-composition.spec.ts(109,7): error TS6133: 'FIBER_ACTIVE' is declared but its value is never read.
+packages/bundle/taolu-web/tests/entry-composition.spec.ts(499,50): error TS2339: Property 'enabledConnectors' does not exist on type '{}'.
+packages/client/browser-files/src/broker.ts(6,86): error TS6307: File 'D:/sqtl/packages/client/browser-files/src/protocol.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './protocol.ts' from file 'D:/sqtl/packages/client/browser-files/src/broker.ts'
+    Imported via '../protocol.ts' from file 'D:/sqtl/packages/client/browser-files/src/client/runtime.ts'
+    Imported via '../protocol.ts' from file 'D:/sqtl/packages/client/browser-files/src/client/filesystem.ts'
+packages/client/browser-files/src/broker.ts(7,29): error TS6307: File 'D:/sqtl/packages/client/browser-files/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './index.ts' from file 'D:/sqtl/packages/client/browser-files/src/broker.ts'
+    Imported via '../src/index.ts' from file 'D:/sqtl/packages/client/browser-files/tests/browser-files.host.spec.ts'
+    Imported via '../src/index.ts' from file 'D:/sqtl/packages/client/browser-files/tests/workspace-real-flow.spec.ts'
+packages/client/browser-files/src/client/runtime.ts(2,35): error TS6307: File 'D:/sqtl/packages/api/gateway/src/client/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/client/browser-files/src/client/runtime.ts(8,110): error TS6307: File 'D:/sqtl/packages/client/browser-files/src/client/filesystem.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './filesystem.ts' from file 'D:/sqtl/packages/client/browser-files/src/client/runtime.ts'
+    Imported via '../src/client/filesystem.ts' from file 'D:/sqtl/packages/client/browser-files/tests/workspace-real-flow.spec.ts'
+packages/client/browser-files/src/client/runtime.ts(9,60): error TS6307: File 'D:/sqtl/packages/client/browser-files/src/client/store.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/client/browser-files/src/client/runtime.ts(199,108): error TS2554: Expected 5 arguments, but got 6.
+packages/client/browser-files/src/client/store.ts(2,37): error TS6307: File 'D:/sqtl/packages/client/store/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/client/browser-files/src/protocol.ts(3,62): error TS6307: File 'D:/sqtl/packages/client/browser-files/src/types.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './types.ts' from file 'D:/sqtl/packages/client/browser-files/src/protocol.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/client/browser-files/src/index.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/client/browser-files/src/index.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/client/browser-files/src/broker.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/client/browser-files/tests/browser-files.host.spec.ts'
+    Imported via '../types.ts' from file 'D:/sqtl/packages/client/browser-files/src/client/runtime.ts'
+    Imported via '../types.ts' from file 'D:/sqtl/packages/client/browser-files/src/client/filesystem.ts'
+    Imported via '../types.ts' from file 'D:/sqtl/packages/client/browser-files/src/client/store.ts'
+    Imported via '../types.ts' from file 'D:/sqtl/packages/client/browser-files/src/client/runtime.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/client/browser-files/tests/workspace-real-flow.spec.ts'
+packages/client/browser-files/tests/browser-files.host.spec.ts(5,35): error TS6307: File 'D:/sqtl/packages/client/browser-files/src/broker.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/broker.ts' from file 'D:/sqtl/packages/client/browser-files/tests/browser-files.host.spec.ts'
+    Imported via './broker.ts' from file 'D:/sqtl/packages/client/browser-files/src/index.ts'
+    Imported via '../src/broker.ts' from file 'D:/sqtl/packages/client/browser-files/tests/workspace-real-flow.spec.ts'
+packages/client/browser-files/tests/browser-files.host.spec.ts(24,25): error TS2345: Argument of type '{ maxChannels?: number; maxPendingPerChannel?: number; channelOpenTimeoutMs?: number; maxReadBytes?: number; maxWriteBytes?: number; maxEntries?: number; maxPathChars?: number; requestTimeoutMs?: number; }' is not assignable to parameter of type 'Config'.
+  Property 'maxChannels' is optional in type '{ maxChannels?: number; maxPendingPerChannel?: number; channelOpenTimeoutMs?: number; maxReadBytes?: number; maxWriteBytes?: number; maxEntries?: number; maxPathChars?: number; requestTimeoutMs?: number; }' but required in type 'Config'.
+packages/client/browser-files/tests/browser-files.host.spec.ts(253,19): error TS2345: Argument of type '{}' is not assignable to parameter of type 'Config'.
+  Type '{}' is missing the following properties from type 'Config': maxChannels, maxPendingPerChannel, channelOpenTimeoutMs, maxReadBytes, and 4 more.
+packages/client/browser-files/tests/browser-files.host.spec.ts(256,92): error TS2345: Argument of type '{ maxReadBytes: number; maxEntries?: never; maxChannels?: never; maxPendingPerChannel?: never; maxWriteBytes?: never; channelOpenTimeoutMs?: never; } | { maxEntries: number; maxReadBytes?: never; maxChannels?: never; maxPendingPerChannel?: never; maxWriteBytes?: never; channelOpenTimeoutMs?: never; } | { ...; } | { ...' is not assignable to parameter of type 'Config | null | undefined'.
+  Type '{ maxReadBytes: number; maxEntries?: never; maxChannels?: never; maxPendingPerChannel?: never; maxWriteBytes?: never; channelOpenTimeoutMs?: never; }' is missing the following properties from type 'Config': maxPathChars, requestTimeoutMs
+packages/client/browser-files/tests/workspace-real-flow.spec.ts(4,22): error TS6196: 'AgentRegistry' is declared but never used.
+packages/client/browser-files/tests/workspace-real-flow.spec.ts(7,59): error TS6307: File 'D:/sqtl/packages/client/browser-files/src/client/runtime.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/client/browser-files/tests/workspace-real-flow.spec.ts(9,33): error TS6196: 'BrowserFileGrant' is declared but never used.
+packages/client/browser-files/tests/workspace-real-flow.spec.ts(48,112): error TS2345: Argument of type '{ requestTimeoutMs: number; }' is not assignable to parameter of type 'Config'.
+  Type '{ requestTimeoutMs: number; }' is missing the following properties from type 'Config': maxChannels, maxPendingPerChannel, channelOpenTimeoutMs, maxReadBytes, and 3 more.
+packages/client/connection/src/client/fixture.ts(43,32): error TS6307: File 'D:/sqtl/packages/client/connection/src/client/api.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './api.ts' from file 'D:/sqtl/packages/client/connection/src/client/fixture.ts'
+    Imported via './api.ts' from file 'D:/sqtl/packages/client/connection/src/client/index.ts'
+    Imported via './api.ts' from file 'D:/sqtl/packages/client/connection/src/client/index.ts'
+packages/client/connection/src/client/fixture.ts(44,28): error TS6307: File 'D:/sqtl/packages/client/connection/src/client/random-uuid.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './random-uuid.ts' from file 'D:/sqtl/packages/client/connection/src/client/fixture.ts'
+    Imported via './random-uuid.ts' from file 'D:/sqtl/packages/client/connection/src/client/rpc.ts'
+packages/client/connection/src/client/index.ts(10,8): error TS6307: File 'D:/sqtl/packages/client/connection/src/client/connection.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './connection.ts' from file 'D:/sqtl/packages/client/connection/src/client/index.ts'
+    Imported via './connection.ts' from file 'D:/sqtl/packages/client/connection/src/client/index.ts'
+packages/client/connection/src/client/index.ts(11,44): error TS6307: File 'D:/sqtl/packages/client/connection/src/client/fixture.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/client/connection/src/client/index.ts(12,75): error TS6307: File 'D:/sqtl/packages/client/connection/src/client/rpc.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './rpc.ts' from file 'D:/sqtl/packages/client/connection/src/client/index.ts'
+    Imported via './rpc.ts' from file 'D:/sqtl/packages/client/connection/src/client/index.ts'
+packages/client/store/src/index.ts(16,8): error TS6307: File 'D:/sqtl/packages/client/store/src/contract.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './contract.ts' from file 'D:/sqtl/packages/client/store/src/index.ts'
+    Imported via './contract.ts' from file 'D:/sqtl/packages/client/store/src/index.ts'
+packages/fs/fs-sandbox/tests/browser-routing.spec.ts(21,7): error TS2322: Type 'symbol' is not assignable to type 'unique symbol'.
+packages/fs/fs-sandbox/tests/browser-routing.spec.ts(21,60): error TS1335: 'unique symbol' types are not allowed here.
+packages/fs/fs-sandbox/tests/browser-routing.spec.ts(48,47): error TS2345: Argument of type '{}' is not assignable to parameter of type 'undefined'.
+packages/fs/fs-sandbox/tests/browser-routing.spec.ts(117,80): error TS2322: Type 'string' is not assignable to type 'FsVersion'.
+  Type 'string' is not assignable to type '{ readonly [BRAND]: "FsVersion"; }'.
+packages/session/session-log-deepseek/tests/upload.spec.ts(65,40): error TS2353: Object literal may only specify known properties, and 'turn' does not exist in type 'UserMessage'.
+packages/session/session-log-deepseek/tests/upload.spec.ts(65,76): error TS2345: Argument of type 'string' is not assignable to parameter of type 'NewUserMessage & { readonly id?: never; readonly role?: never; }'.
+  Type 'string' is not assignable to type 'NewUserMessage'.
+packages/taolu/connector-bridge/src/bridge.ts(6,33): error TS6307: File 'D:/sqtl/packages/taolu/connector-bridge/src/credentials.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './credentials.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/bridge.ts'
+    Imported via './credentials.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+packages/taolu/connector-bridge/src/bridge.ts(7,37): error TS6307: File 'D:/sqtl/packages/taolu/connector-bridge/src/schema.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './schema.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/bridge.ts'
+    Imported via './schema.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+packages/taolu/connector-bridge/src/config.ts(2,55): error TS6307: File 'D:/sqtl/packages/taolu/connector-bridge/src/constants.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/config.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/bridge.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/bridge.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/config.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/probe.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/registration.spec.ts'
+packages/taolu/connector-bridge/src/config.ts(3,44): error TS6307: File 'D:/sqtl/packages/taolu/connector-bridge/src/types.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/config.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/credentials.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/schema.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/bridge.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/bridge.spec.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/registration.spec.ts'
+packages/taolu/connector-bridge/src/index.ts(14,39): error TS6307: File 'D:/sqtl/packages/taolu/connector-bridge/src/config.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+    Imported via '../src/config.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/config.spec.ts'
+packages/taolu/connector-bridge/src/index.ts(16,60): error TS6307: File 'D:/sqtl/packages/taolu/connector-bridge/src/bridge.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './bridge.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+    Imported via './bridge.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/src/index.ts'
+    Imported via '../src/bridge.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/bridge.spec.ts'
+    Imported via '../src/bridge.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/probe.spec.ts'
+    Imported via '../src/bridge.ts' from file 'D:/sqtl/packages/taolu/connector-bridge/tests/registration.spec.ts'
+packages/taolu/connector-bridge/tests/bridge.spec.ts(51,35): error TS2379: Argument of type 'ConnectorToolDescriptor' is not assignable to parameter of type 'ToolDescriptor' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'required' are incompatible.
+    The type 'readonly string[]' is 'readonly' and cannot be assigned to the mutable type 'string[]'.
+packages/taolu/connector-bridge/tests/config.spec.ts(7,27): error TS2345: Argument of type '{}' is not assignable to parameter of type 'ConnectorBridgeConfig'.
+  Type '{}' is missing the following properties from type 'ConnectorBridgeConfig': enabledConnectors, requestTimeoutMs
+packages/taolu/connector-bridge/tests/config.spec.ts(13,27): error TS2345: Argument of type '{ enabledConnectors: string[]; }' is not assignable to parameter of type 'ConnectorBridgeConfig'.
+  Property 'requestTimeoutMs' is missing in type '{ enabledConnectors: string[]; }' but required in type 'ConnectorBridgeConfig'.
+packages/taolu/connector-bridge/tests/probe.spec.ts(19,1): error TS6133: 'loadConnectorDescriptors' is declared but its value is never read.
+packages/taolu/connector-bridge/tests/probe.spec.ts(37,20): error TS2345: Argument of type '{ name: string; }' is not assignable to parameter of type 'ToolDefinition'.
+  Type '{ name: string; }' is missing the following properties from type 'ToolDefinition': output, execute, description, parameters
+packages/taolu/scheme-task/tests/loader-composition.spec.ts(33,1): error TS6192: All imports in import declaration are unused.
+packages/taolu/scheme-task/tests/loader-composition.spec.ts(193,21): error TS2352: Conversion of type 'undefined' to type 'TaoluSchemeTaskService' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+packages/taolu/scheme-task/tests/loader-composition.spec.ts(228,21): error TS2352: Conversion of type 'undefined' to type 'TaoluSchemeTaskService' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+packages/taolu/scheme-task/tests/loader-composition.spec.ts(244,21): error TS2352: Conversion of type 'undefined' to type 'TaoluSchemeTaskService' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+packages/taolu/scheme-task/tests/loader-composition.spec.ts(270,21): error TS2352: Conversion of type 'undefined' to type 'TaoluSchemeTaskService' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+packages/taolu/scheme-task/tests/service.spec.ts(103,35): error TS2345: Argument of type '{ currentRun: { status: "cancelled"; runId?: RunId; revision?: InputRevision; startedAt?: number; endedAt?: number | undefined; callId?: string | undefined; }; ... 4 more ...; selectedRouteId: RouteId | null; }' is not assignable to parameter of type 'SchemeTaskState'.
+  Types of property 'currentRun' are incompatible.
+    Type '{ status: "cancelled"; runId?: RunId; revision?: InputRevision; startedAt?: number; endedAt?: number | undefined; callId?: string | undefined; }' is not assignable to type 'SchemeTaskRun'.
+      Property 'runId' is optional in type '{ status: "cancelled"; runId?: RunId; revision?: number; startedAt?: number; endedAt?: number | undefined; callId?: string | undefined; }' but required in type 'SchemeTaskRun'.
+packages/taolu/science-package/src/format.ts(10,37): error TS6307: File 'D:/sqtl/packages/taolu/science-package/src/errors.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/science-package/src/format.ts'
+    Imported via '../src/errors.ts' from file 'D:/sqtl/packages/taolu/science-package/tests/roundtrip.spec.ts'
+packages/taolu/science-package/src/format.ts(11,131): error TS6307: File 'D:/sqtl/packages/taolu/science-package/src/types.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/science-package/src/format.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/science-package/tests/roundtrip.spec.ts'
+packages/taolu/science-package/tests/roundtrip.spec.ts(10,41): error TS6307: File 'D:/sqtl/packages/taolu/science-package/src/constants.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/science-package/tests/roundtrip.spec.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/science-package/src/format.ts'
+packages/taolu/science-package/tests/roundtrip.spec.ts(11,60): error TS6307: File 'D:/sqtl/packages/taolu/science-package/src/format.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/taolu/tool-browser-files/tests/session.snapshot.spec.ts(10,35): error TS6307: File 'D:/sqtl/packages/taolu/tool-browser-files/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/index.ts' from file 'D:/sqtl/packages/taolu/tool-browser-files/tests/session.snapshot.spec.ts'
+    Imported via '../src/index.ts' from file 'D:/sqtl/packages/taolu/tool-browser-files/tests/tool.spec.ts'
+packages/taolu/tool-browser-files/tests/session.snapshot.spec.ts(16,50): error TS2345: Argument of type '{ maxReadBytes: number; }' is not assignable to parameter of type 'Config'.
+  Type '{ maxReadBytes: number; }' is missing the following properties from type 'Config': maxChannels, maxPendingPerChannel, channelOpenTimeoutMs, maxWriteBytes, and 3 more.
+packages/taolu/tool-browser-files/tests/tool.spec.ts(26,48): error TS2345: Argument of type '{ maxReadBytes: number; maxWriteBytes: number; }' is not assignable to parameter of type 'Config'.
+  Type '{ maxReadBytes: number; maxWriteBytes: number; }' is missing the following properties from type 'Config': maxChannels, maxPendingPerChannel, channelOpenTimeoutMs, maxEntries, and 2 more.
+packages/taolu/tool-browser-files/tests/tool.spec.ts(40,24): error TS2339: Property 'next' does not exist on type 'AsyncIterable<BrowserFileFrame>'.
+packages/taolu/tool-browser-files/tests/tool.spec.ts(73,55): error TS2345: Argument of type 'AsyncIterable<BrowserFileFrame>' is not assignable to parameter of type 'AsyncGenerator<BrowserFileFrame, any, any>'.
+  Type 'AsyncIterable<BrowserFileFrame>' is missing the following properties from type 'AsyncGenerator<BrowserFileFrame, any, any>': next, return, throw, [Symbol.asyncDispose]
+packages/taolu/tool-browser-files/tests/tool.spec.ts(90,20): error TS2339: Property 'next' does not exist on type 'AsyncIterable<BrowserFileFrame>'.
+packages/taolu/tool-browser-files/tests/tool.spec.ts(111,20): error TS2339: Property 'next' does not exist on type 'AsyncIterable<BrowserFileFrame>'.
+packages/taolu/tool-code-exec/src/runner.ts(20,64): error TS6307: File 'D:/sqtl/packages/taolu/tool-code-exec/src/types.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/runner.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/tests/runner.spec.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/config.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/tool.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/tests/tool.spec.ts'
+packages/taolu/tool-code-exec/tests/runner.spec.ts(8,34): error TS6307: File 'D:/sqtl/packages/taolu/tool-code-exec/src/constants.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/tests/runner.spec.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/runner.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/types.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/tests/tool.spec.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/config.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/tool.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+packages/taolu/tool-code-exec/tests/runner.spec.ts(9,71): error TS6307: File 'D:/sqtl/packages/taolu/tool-code-exec/src/runner.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/runner.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/tests/runner.spec.ts'
+    Imported via './runner.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/tool.ts'
+    Imported via './runner.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/tool.ts'
+    Imported via './runner.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+packages/taolu/tool-code-exec/tests/runner.spec.ts(31,9): error TS7022: 'spawn' implicitly has type 'any' because it does not have a type annotation and is referenced directly or indirectly in its own initializer.
+packages/taolu/tool-code-exec/tests/tool.spec.ts(12,53): error TS6307: File 'D:/sqtl/packages/taolu/tool-code-exec/src/config.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/config.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/tests/tool.spec.ts'
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+packages/taolu/tool-code-exec/tests/tool.spec.ts(13,40): error TS6307: File 'D:/sqtl/packages/taolu/tool-code-exec/src/tool.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/tool.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/tests/tool.spec.ts'
+    Imported via './tool.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+    Imported via './tool.ts' from file 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts'
+packages/taolu/tool-code-exec/tests/tool.spec.ts(14,32): error TS6307: File 'D:/sqtl/packages/taolu/tool-code-exec/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/taolu/tool-code-exec/tests/tool.spec.ts(135,51): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'JsonValue'.
+packages/taolu/tool-faers/tests/tool.spec.ts(310,11): error TS2741: Property 'provenance' is missing in type '{ tool: "taolu_faers_signal_precheck"; metaVersion: 1; engine: "faers-postgres"; mode: "drug"; query: string; outcome: "completed"; matchedReportCount: number; sections: ({ kind: "reaction_pt"; buckets: { ...; }[]; } | { ...; })[]; source: { ...; }; retrievedAt: string; conclusion: string; limitations: string[]; }' but required in type 'FaersSignalPrecheckRecord'.
+packages/taolu/tool-gbd/tests/branches.spec.ts(213,11): error TS2741: Property 'provenance' is missing in type '{ status: "no_match"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; readingScope: "none"; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/branches.spec.ts(238,31): error TS2345: Argument of type '{ status: "conditional"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; matches: { workbook: string; workbookModifiedAt: string; sheet: string; rowNumber: number; label: string; matchedField: "nameEn"; matchType: "exact"; cells: { ...; }[]; }[]; queries: { ...; }[]; reading...' is not assignable to parameter of type 'TaoluGbdResult'.
+  Property 'provenance' is missing in type '{ status: "conditional"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; matches: { workbook: string; workbookModifiedAt: string; sheet: string; rowNumber: number; label: string; matchedField: "nameEn"; matchType: "exact"; cells: { ...; }[]; }[]; queries: { ...; }[]; reading...' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/branches.spec.ts(283,31): error TS2345: Argument of type '{ status: "no_match"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: never[]; readingScope: "none"; }' is not assignable to parameter of type 'TaoluGbdResult'.
+  Property 'provenance' is missing in type '{ status: "no_match"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: never[]; readingScope: "none"; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/defensive.spec.ts(39,3): error TS2375: Type '{ status: Extract<TaoluGbdStatus, "completed" | "no_match" | "conditional">; metaVersion: typeof TAOLU_GBD_META_VERSION; tool: typeof TAOLU_GBD_TOOL_NAME; ... 5 more ...; provenance?: TaoluGbdProvenance; }' is not assignable to type 'TaoluGbdResult' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Property 'provenance' is optional in type '{ status: "completed" | "no_match" | "conditional"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; matches?: TaoluGbdEvidenceRow[]; queries?: { ...; }[]; readingScope: TaoluGbdReadingScope; provenance?: TaoluGbdProvenance; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/edges.spec.ts(118,5): error TS2375: Type '{ status: Extract<TaoluGbdStatus, "completed" | "no_match" | "conditional">; metaVersion: typeof TAOLU_GBD_META_VERSION; tool: typeof TAOLU_GBD_TOOL_NAME; ... 5 more ...; provenance?: TaoluGbdProvenance; }' is not assignable to type 'TaoluGbdResult' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Property 'provenance' is optional in type '{ status: "completed" | "no_match" | "conditional"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; matches?: TaoluGbdEvidenceRow[]; queries?: { ...; }[]; readingScope: TaoluGbdReadingScope; provenance?: TaoluGbdProvenance; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/gateway.spec.ts(67,3): error TS2741: Property 'provenance' is missing in type '{ status: "completed"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; readingScope: "titles-abstracts"; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/projection.spec.ts(26,3): error TS2375: Type '{ status: Extract<TaoluGbdStatus, "completed" | "no_match" | "conditional">; metaVersion: typeof TAOLU_GBD_META_VERSION; ... 6 more ...; provenance?: TaoluGbdProvenance; }' is not assignable to type 'TaoluGbdResult' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Property 'provenance' is optional in type '{ status: "completed" | "no_match" | "conditional"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; matches?: TaoluGbdEvidenceRow[]; queries?: { ...; }[]; readingScope: TaoluGbdReadingScope; provenance?: TaoluGbdProvenance; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/remaining.spec.ts(283,13): error TS2741: Property 'provenance' is missing in type '{ status: "completed"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: never[]; readingScope: "titles-abstracts"; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/remaining.spec.ts(323,25): error TS2345: Argument of type '{ status: "conditional"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: never[]; readingScope: "none"; }' is not assignable to parameter of type 'TaoluGbdResult'.
+  Property 'provenance' is missing in type '{ status: "conditional"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: never[]; readingScope: "none"; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/remaining.spec.ts(617,31): error TS2345: Argument of type '{ status: "conditional"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; readingScope: "titles-only"; queries: { database: string; term: string; requestUrl: string; ... 10 more ...; unavailableReason: null; }[]; }' is not assignable to parameter of type 'TaoluGbdResult'.
+  Property 'provenance' is missing in type '{ status: "conditional"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; readingScope: "titles-only"; queries: { database: string; term: string; requestUrl: string; ... 10 more ...; unavailableReason: null; }[]; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-gbd/tests/remaining.spec.ts(808,11): error TS2741: Property 'provenance' is missing in type '{ status: "completed"; metaVersion: 1; tool: "taolu_gbd_feasibility"; conclusion: string; limitations: string[]; readingScope: "titles-abstracts"; matches: { workbook: string; workbookModifiedAt: string; ... 5 more ...; cells: { ...; }[]; }[]; }' but required in type 'TaoluGbdResult'.
+packages/taolu/tool-mimic/tests/branches.spec.ts(282,42): error TS2345: Argument of type '{ status: "observed"; metaVersion: 1; tool: "taolu_mimic_cohort_feasibility"; conclusion: string; limitations: never[]; cohortId: string; basePopulation: "hospital"; definitionHash: string; ... 7 more ...; observedAt: string; }' is not assignable to parameter of type 'TaoluMimicFeasibilityResult'.
+  Property 'provenance' is missing in type '{ status: "observed"; metaVersion: 1; tool: "taolu_mimic_cohort_feasibility"; conclusion: string; limitations: never[]; cohortId: string; basePopulation: "hospital"; definitionHash: string; ... 7 more ...; observedAt: string; }' but required in type 'TaoluMimicFeasibilityResult'.
+packages/taolu/tool-mimic/tests/gateway.spec.ts(172,3): error TS2741: Property 'provenance' is missing in type '{ status: "observed"; metaVersion: 1; tool: "taolu_mimic_cohort_feasibility"; conclusion: string; limitations: string[]; cohortId: string; basePopulation: "hospital"; definitionHash: string; ... 7 more ...; observedAt: string; }' but required in type 'TaoluMimicFeasibilityResult'.
+packages/taolu/tool-mimic/tests/projection.spec.ts(28,3): error TS2322: Type '{ status: "observed" | "incomplete_source"; metaVersion: 1; tool: "taolu_mimic_cohort_feasibility"; conclusion: string; limitations: string[]; cohortId: string; basePopulation: CohortBasePopulation; ... 9 more ...; provenance?: TaoluMimicProvenance; }' is not assignable to type 'TaoluMimicFeasibilityResult'.
+  Property 'provenance' is optional in type '{ status: "observed" | "incomplete_source"; metaVersion: 1; tool: "taolu_mimic_cohort_feasibility"; conclusion: string; limitations: string[]; cohortId: string; basePopulation: CohortBasePopulation; ... 9 more ...; provenance?: TaoluMimicProvenance; }' but required in type 'TaoluMimicFeasibilityResult'.
+packages/taolu/tool-mimic/tests/provenance.spec.ts(55,25): error TS6133: 'values' is declared but its value is never read.
+packages/taolu/tool-nhanes-dictionary/src/index.ts(31,49): error TS6307: File 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/projection.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './projection.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts'
+    Imported via '../src/projection.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/tests/projection.spec.ts'
+packages/taolu/tool-nhanes-dictionary/src/tool.ts(23,67): error TS6307: File 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/constants.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/tool.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/wire.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/types.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/types.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/result.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/projection.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/tests/loader-composition.spec.ts'
+packages/taolu/tool-nhanes-dictionary/src/tool.ts(24,63): error TS6307: File 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/types.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/tool.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/config.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/result.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/tests/gateway.spec.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/projection.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/tests/projection.spec.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/tests/tool.spec.ts'
+packages/taolu/tool-nhanes-dictionary/src/tool.ts(25,69): error TS6307: File 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/errors.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/tool.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/result.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts'
+packages/taolu/tool-nhanes-dictionary/src/tool.ts(26,31): error TS6307: File 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/config.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/tool.ts'
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts'
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts'
+packages/taolu/tool-nhanes-dictionary/src/tool.ts(27,59): error TS6307: File 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/result.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './result.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/tool.ts'
+    Imported via './result.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/projection.ts'
+    Imported via '../src/result.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/tests/projection.spec.ts'
+    Imported via '../src/result.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/tests/tool.spec.ts'
+packages/taolu/tool-nhanes-dictionary/src/types.ts(12,69): error TS6307: File 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/wire.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/types.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/types.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/types.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/config.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/result.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/projection.ts'
+packages/taolu/tool-nhanes-dictionary/tests/gateway.spec.ts(11,27): error TS6307: File 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/tool.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/tool.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/tests/gateway.spec.ts'
+    Imported via './tool.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts'
+    Imported via '../src/tool.ts' from file 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/tests/tool.spec.ts'
+packages/taolu/tool-nhanes-dictionary/tests/loader-composition.spec.ts(24,40): error TS6307: File 'D:/sqtl/packages/taolu/tool-nhanes-dictionary/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/taolu/tool-product-matching/src/index.ts(29,44): error TS6307: File 'D:/sqtl/packages/taolu/tool-product-matching/src/tool.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './tool.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/index.ts'
+    Imported via '../src/tool.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/tests/product-match.spec.ts'
+    Imported via '../src/tool.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/tests/tool.spec.ts'
+packages/taolu/tool-product-matching/src/index.ts(41,8): error TS6307: File 'D:/sqtl/packages/taolu/tool-product-matching/src/types.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/index.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/tests/tool.spec.ts'
+packages/taolu/tool-product-matching/src/result.ts(11,34): error TS6307: File 'D:/sqtl/packages/taolu/tool-product-matching/src/wire.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/result.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/result.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/tool.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/tool.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/index.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/types.ts'
+    Imported via '../src/wire.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/tests/product-match.spec.ts'
+packages/taolu/tool-product-matching/src/tool.ts(22,81): error TS6307: File 'D:/sqtl/packages/taolu/tool-product-matching/src/constants.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/tool.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/wire.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/index.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/tests/loader-composition.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/tests/product-match.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/tests/tool.spec.ts'
+packages/taolu/tool-product-matching/src/tool.ts(23,40): error TS6307: File 'D:/sqtl/packages/taolu/tool-product-matching/src/errors.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/tool.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/index.ts'
+    Imported via '../src/errors.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/tests/tool.spec.ts'
+packages/taolu/tool-product-matching/src/tool.ts(24,71): error TS6307: File 'D:/sqtl/packages/taolu/tool-product-matching/src/result.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './result.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/src/tool.ts'
+    Imported via '../src/result.ts' from file 'D:/sqtl/packages/taolu/tool-product-matching/tests/tool.spec.ts'
+packages/taolu/tool-product-matching/tests/loader-composition.spec.ts(23,39): error TS6307: File 'D:/sqtl/packages/taolu/tool-product-matching/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/taolu/tool-route-screening/src/config.ts(15,48): error TS6307: File 'D:/sqtl/packages/taolu/tool-route-screening/src/types.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/config.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/pubmed.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/screening.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/tool.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/index.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/index.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/tests/loader-composition.spec.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/tests/screening.spec.ts'
+packages/taolu/tool-route-screening/src/index.ts(28,36): error TS6307: File 'D:/sqtl/packages/taolu/tool-route-screening/src/config.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/index.ts'
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/index.ts'
+    Imported via '../src/config.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/tests/screening.spec.ts'
+packages/taolu/tool-route-screening/src/index.ts(29,46): error TS6307: File 'D:/sqtl/packages/taolu/tool-route-screening/src/tool.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './tool.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/index.ts'
+    Imported via '../src/tool.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/tests/screening.spec.ts'
+packages/taolu/tool-route-screening/src/screening.ts(26,58): error TS6307: File 'D:/sqtl/packages/taolu/tool-route-screening/src/pubmed.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './pubmed.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/screening.ts'
+    Imported via '../src/pubmed.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/tests/screening.spec.ts'
+packages/taolu/tool-route-screening/src/tool.ts(19,42): error TS6307: File 'D:/sqtl/packages/taolu/tool-route-screening/src/errors.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/tool.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/screening.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/index.ts'
+packages/taolu/tool-route-screening/src/tool.ts(20,63): error TS6307: File 'D:/sqtl/packages/taolu/tool-route-screening/src/screening.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './screening.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/tool.ts'
+    Imported via '../src/screening.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/tests/screening.spec.ts'
+packages/taolu/tool-route-screening/src/types.ts(11,90): error TS6307: File 'D:/sqtl/packages/taolu/tool-route-screening/src/constants.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/types.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/tool.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/screening.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/src/index.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/tests/loader-composition.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-route-screening/tests/screening.spec.ts'
+packages/taolu/tool-route-screening/tests/loader-composition.spec.ts(23,38): error TS6307: File 'D:/sqtl/packages/taolu/tool-route-screening/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/taolu/tool-scheme-generate/src/generate.ts(35,35): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/templates.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './templates.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/generate.ts'
+    Imported via './templates.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/generate.ts'
+    Imported via '../src/templates.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/generate.spec.ts'
+    Imported via './templates.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts'
+    Imported via './templates.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/tool.ts'
+    Imported via '../src/templates.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/real-templates.spec.ts'
+    Imported via '../src/templates.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/templates.spec.ts'
+packages/taolu/tool-scheme-generate/src/index.ts(34,36): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/config.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts'
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts'
+    Imported via '../src/config.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/tool.spec.ts'
+packages/taolu/tool-scheme-generate/src/index.ts(35,49): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/projection.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './projection.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts'
+    Imported via '../src/projection.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/projection.spec.ts'
+packages/taolu/tool-scheme-generate/src/index.ts(37,46): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/tool.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './tool.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts'
+    Imported via '../src/tool.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/real-templates.spec.ts'
+    Imported via '../src/tool.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/tool.spec.ts'
+packages/taolu/tool-scheme-generate/src/templates.ts(18,40): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/types.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/templates.ts'
+    Imported via '../../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/fixtures/assets.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/config.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/projection.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/tool.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/projection.spec.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/real-templates.spec.ts'
+    Imported via '../src/types.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/tool.spec.ts'
+packages/taolu/tool-scheme-generate/src/tool.ts(24,29): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/result.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/taolu/tool-scheme-generate/src/types.ts(11,40): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/wire.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/types.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/types.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/templates.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/generate.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/generate.ts'
+    Imported via '../src/wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/generate.spec.ts'
+    Imported via '../../src/wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/fixtures/assets.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/config.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/projection.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/result.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/tool.ts'
+    Imported via '../src/wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/projection.spec.ts'
+    Imported via '../src/wire.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/tool.spec.ts'
+packages/taolu/tool-scheme-generate/tests/engine.spec.ts(21,8): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/engine.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/engine.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/engine.spec.ts'
+    Imported via '../src/engine.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/generate.spec.ts'
+    Imported via './engine.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/generate.ts'
+    Imported via '../src/engine.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/real-templates.spec.ts'
+    Imported via '../src/engine.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/tool.spec.ts'
+packages/taolu/tool-scheme-generate/tests/generate.spec.ts(9,37): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/constants.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/generate.spec.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/generate.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/wire.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/projection.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/tool.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/result.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/loader-composition.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/projection.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/real-templates.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/tool.spec.ts'
+packages/taolu/tool-scheme-generate/tests/generate.spec.ts(11,34): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/errors.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/errors.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/generate.spec.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/generate.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/templates.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/tool.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts'
+    Imported via '../src/errors.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/templates.spec.ts'
+    Imported via '../src/errors.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/tool.spec.ts'
+packages/taolu/tool-scheme-generate/tests/generate.spec.ts(12,50): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/generate.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via '../src/generate.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/tests/generate.spec.ts'
+    Imported via './generate.ts' from file 'D:/sqtl/packages/taolu/tool-scheme-generate/src/tool.ts'
+packages/taolu/tool-scheme-generate/tests/loader-composition.spec.ts(23,38): error TS6307: File 'D:/sqtl/packages/taolu/tool-scheme-generate/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+packages/taolu/tool-topic-recommendation/src/config.ts(15,33): error TS6307: File 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/errors.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/config.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/tool.ts'
+    Imported via './errors.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/index.ts'
+    Imported via '../src/errors.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/tests/tool.spec.ts'
+packages/taolu/tool-topic-recommendation/src/config.ts(16,39): error TS6307: File 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/types.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/config.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/index.ts'
+    Imported via './types.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/index.ts'
+packages/taolu/tool-topic-recommendation/src/index.ts(24,58): error TS6307: File 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/config.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/index.ts'
+    Imported via './config.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/index.ts'
+    Imported via '../src/config.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/tests/tool.spec.ts'
+packages/taolu/tool-topic-recommendation/src/index.ts(25,37): error TS6307: File 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/tool.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './tool.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/index.ts'
+    Imported via '../src/tool.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/tests/tool.spec.ts'
+packages/taolu/tool-topic-recommendation/src/tool.ts(21,65): error TS6307: File 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/constants.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/tool.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/wire.ts'
+    Imported via './constants.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/index.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/tests/loader-composition.spec.ts'
+    Imported via '../src/constants.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/tests/tool.spec.ts'
+packages/taolu/tool-topic-recommendation/src/tool.ts(23,81): error TS6307: File 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/wire.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+  The file is in the program because:
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/tool.ts'
+    Imported via './wire.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/index.ts'
+    Imported via '../src/wire.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/tests/loader-composition.spec.ts'
+    Imported via '../src/wire.ts' from file 'D:/sqtl/packages/taolu/tool-topic-recommendation/tests/tool.spec.ts'
+packages/taolu/tool-topic-recommendation/tests/loader-composition.spec.ts(24,29): error TS6307: File 'D:/sqtl/packages/taolu/tool-topic-recommendation/src/index.ts' is not listed within the file list of project 'D:/sqtl/tsconfig.host.json'. Projects must list all files or use an 'include' pattern.
+scripts/template-standardize.spec.ts(13,19): error TS2307: Cannot find module 'jszip' or its corresponding type declarations.
+scripts/template-standardize.ts(21,19): error TS2307: Cannot find module 'jszip' or its corresponding type declarations.

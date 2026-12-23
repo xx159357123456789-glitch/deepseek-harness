@@ -3,6 +3,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-slots'
 
 export const zh = {
   read: '授权本机读取', write: '授权本机写入', manage: '本机授权', close: '关闭', cancel: '拒绝', confirm: '同意本次操作',
+  workspace: '添加本机工作区', workspaceHint: '选择一个本机文件夹作为新会话的工作区：读写都经此浏览器逐次确认。',
+  workspaceDone: '已创建本机工作区「{title}」。在其中新建会话后，Agent 的读写都会经过这个浏览器的逐次确认。',
   manageCount: '本机授权（{count}）',
   title: '本机文件授权', description: '这里选择的是你电脑上的文件夹，不是服务器工作目录。',
   privacy: '文件内容、目录信息会在你逐次确认后发送至服务器和模型，并记录在当前会话。当前网站仍共用账号，不具备多人私密会话隔离。',
@@ -25,6 +27,8 @@ export const zh = {
 export type LocalFilesKey = keyof typeof zh
 export const en: Record<LocalFilesKey, string> = {
   read: 'Allow local reading', write: 'Allow local writing', manage: 'Local access', close: 'Close', cancel: 'Deny', confirm: 'Allow this operation',
+  workspace: 'Add local workspace', workspaceHint: 'Choose one local folder as the workspace for new sessions; every read and write is confirmed in this browser.',
+  workspaceDone: 'Local workspace "{title}" created. Start a session inside it and the Agent reads and writes through this browser, one confirmation at a time.',
   manageCount: 'Local access ({count})',
   title: 'Local folder authorization', description: 'Choose a folder on this computer, not a server workspace.',
   privacy: 'After each explicit confirmation, file content or directory metadata is sent to the server and model and recorded in this session. The current shared login does not isolate private sessions between people.',

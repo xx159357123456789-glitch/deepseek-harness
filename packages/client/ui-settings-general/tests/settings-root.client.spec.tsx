@@ -129,6 +129,14 @@ function openPanel() {
 }
 
 describe('SettingsRoot trigger', () => {
+  it('places the dialog outside sidebar-local theme inheritance', () => {
+    const { view } = mount()
+    openPanel()
+    const dialog = screen.getByRole('dialog')
+    expect(view.container.contains(dialog)).toBe(false)
+    expect(dialog.parentElement?.parentElement).toBe(document.body)
+  })
+
   it.each([
     { column: 'expanded English', wide: true, dictionary: en, name: 'Settings' },
     { column: 'collapsed English', wide: false, dictionary: en, name: 'Settings' },

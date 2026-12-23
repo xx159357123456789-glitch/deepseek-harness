@@ -1,0 +1,87 @@
+{
+  "taskId": "TASK-LOCALWS-007",
+  "title": "browser-files 客户端编译配置 files 数组补 WorkspaceFlow.tsx（005 新增文件的枚举编译清单）",
+  "intentType": "production",
+  "userQuestion": "006 首跑 tsc 暴露 TS6307：005 已批准新增的 src/client/WorkspaceFlow.tsx 未列入 tsconfig.client.json 的枚举式 files，无法编译",
+  "userConfirmation": "该行是 005 已批准新增文件的必然编译配置，不引入行为或权限变化；005 用户确认（“确认执行”）已覆盖该文件本身的存在。006 账本不可编辑，按硬规则以新任务 ID 承接这一行，用户本会话对治理链的“继续”推进授权沿用。",
+  "userVisibleResult": "WorkspaceFlow.tsx 进入客户端类型面编译；四包 tsc -b 可得到完整真实结果；运行时行为无任何变化。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "files 数组追加一行 \"src/client/WorkspaceFlow.tsx\"",
+      "userVisibleResult": "TS6307 消除"
+    },
+    {
+      "id": "M2",
+      "goal": "四包 tsc -b 终跑并记录真实退出码与错误原文",
+      "userVisibleResult": "构建证据完整"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/browser-files/tsconfig.client.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "files 数组追加一行 WorkspaceFlow.tsx；不改动其他任何行。注意：006 的 references 行已在 006 基线后落盘，本卡基线以该现状为起点，本卡只负责 files 行"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "files 追加该行；执行 pnpm exec tsc -b packages/client/browser-files packages/client/ui-workspace packages/fs/fs-sandbox packages/workspace/workspace 记录原文+退出码",
+      "dependsOn": [],
+      "owner": "impl-localws",
+      "evidence": "diff 仅一行 + 命令原文与退出码"
+    },
+    {
+      "id": "T2",
+      "action": "聚焦测试差分：重跑 005 相关 12 文件确认无新增失败（对照 106/2 EPERM 最新结果）",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-localws",
+      "evidence": "passed/failed/skipped 计数"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "本卡相对其基线的 diff 仅 files 一行",
+      "evidence": "git diff 原文"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "四包 tsc -b 真实执行：TS6059/TS6307 消除；剩余错误逐条列出并归因（已知 micromark 冲突单列）",
+      "evidence": "命令原文+退出码+错误列表"
+    },
+    {
+      "id": "A3",
+      "layer": "L3",
+      "scenario": "范围核查：本卡自身改动仅该行；005/006 改动按各自基线归因",
+      "evidence": "scope_check 输出"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 1,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "include 模式重构 files：改动更大且改变既有枚举约定，不推荐。",
+  "whyNotSmaller": "单行枚举补齐已是该编译问题的最小修复；006 不可编辑故开新卡。",
+  "stopConditions": [
+    "追加后出现新的类型错误且不属于 005 返修或已知 micromark 冲突 → 停止并报告",
+    "需修改该文件其他行 → 停止并报告"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（本会话）",
+    "notes": "TS6307 由 006 首跑 tsc 真实暴露；files 是枚举式清单，新源文件必须列入。与 006 同文件不同行，独立基线避免叠加。"
+  }
+}

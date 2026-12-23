@@ -1,0 +1,317 @@
+{
+  "cycle_keys": [
+    "99-00",
+    "01-02",
+    "03-04",
+    "05-06",
+    "07-08",
+    "09-10",
+    "11-12",
+    "13-14",
+    "15-16",
+    "17-18"
+  ],
+  "indicators": {
+    "DIQ010": {
+      "label": "自报糖尿病",
+      "table_range": "DIQ_*",
+      "weight_col": "WTMEC2YR",
+      "cycles": {
+        "99-00": {
+          "exists": true,
+          "nn": 9488,
+          "weight_pos": null
+        },
+        "01-02": {
+          "exists": true,
+          "nn": 10468,
+          "weight_pos": null
+        },
+        "03-04": {
+          "exists": true,
+          "nn": 9645,
+          "weight_pos": null
+        },
+        "05-06": {
+          "exists": true,
+          "nn": 9822,
+          "weight_pos": null
+        },
+        "07-08": {
+          "exists": true,
+          "nn": 9666,
+          "weight_pos": null
+        },
+        "09-10": {
+          "exists": true,
+          "nn": 10109,
+          "weight_pos": null
+        },
+        "11-12": {
+          "exists": true,
+          "nn": 9363,
+          "weight_pos": null
+        },
+        "13-14": {
+          "exists": true,
+          "nn": 9769,
+          "weight_pos": null
+        },
+        "15-16": {
+          "exists": true,
+          "nn": 9575,
+          "weight_pos": null
+        },
+        "17-18": {
+          "exists": true,
+          "nn": 8897,
+          "weight_pos": null
+        }
+      },
+      "totals": {
+        "nn": 96802
+      }
+    },
+    "DIQ160": {
+      "label": "自报糖尿病前期",
+      "table_range": "DIQ_*",
+      "weight_col": "WTMEC2YR",
+      "cycles": {
+        "99-00": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "01-02": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "03-04": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "05-06": {
+          "exists": true,
+          "nn": 6651,
+          "weight_pos": null
+        },
+        "07-08": {
+          "exists": true,
+          "nn": 6305,
+          "weight_pos": null
+        },
+        "09-10": {
+          "exists": true,
+          "nn": 6692,
+          "weight_pos": null
+        },
+        "11-12": {
+          "exists": true,
+          "nn": 6000,
+          "weight_pos": null
+        },
+        "13-14": {
+          "exists": true,
+          "nn": 6287,
+          "weight_pos": null
+        },
+        "15-16": {
+          "exists": true,
+          "nn": 6045,
+          "weight_pos": null
+        },
+        "17-18": {
+          "exists": true,
+          "nn": 5694,
+          "weight_pos": null
+        }
+      },
+      "totals": {
+        "nn": 43674
+      }
+    },
+    "LBXGH": {
+      "label": "HbA1c (%)",
+      "table_range": "GHB_*",
+      "weight_col": "WTMEC2YR",
+      "cycles": {
+        "99-00": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "01-02": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "03-04": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "05-06": {
+          "exists": true,
+          "nn": 6493,
+          "weight_pos": null
+        },
+        "07-08": {
+          "exists": true,
+          "nn": 6427,
+          "weight_pos": null
+        },
+        "09-10": {
+          "exists": true,
+          "nn": 6930,
+          "weight_pos": null
+        },
+        "11-12": {
+          "exists": true,
+          "nn": 6145,
+          "weight_pos": null
+        },
+        "13-14": {
+          "exists": true,
+          "nn": 6643,
+          "weight_pos": null
+        },
+        "15-16": {
+          "exists": true,
+          "nn": 6326,
+          "weight_pos": null
+        },
+        "17-18": {
+          "exists": true,
+          "nn": 6045,
+          "weight_pos": null
+        }
+      },
+      "totals": {
+        "nn": 45009
+      }
+    },
+    "LBXGLU": {
+      "label": "空腹血糖 (mg/dL)",
+      "table_range": "GLU_*",
+      "weight_col": "WTSAF2YR",
+      "cycles": {
+        "99-00": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "01-02": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "03-04": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "05-06": {
+          "exists": true,
+          "nn": 3128,
+          "weight_pos": 2870
+        },
+        "07-08": {
+          "exists": true,
+          "nn": 3110,
+          "weight_pos": 2800
+        },
+        "09-10": {
+          "exists": true,
+          "nn": 3386,
+          "weight_pos": 3185
+        },
+        "11-12": {
+          "exists": true,
+          "nn": 3033,
+          "weight_pos": 2842
+        },
+        "13-14": {
+          "exists": true,
+          "nn": 3172,
+          "weight_pos": 2927
+        },
+        "15-16": {
+          "exists": true,
+          "nn": 2972,
+          "weight_pos": 2743
+        },
+        "17-18": {
+          "exists": true,
+          "nn": 2891,
+          "weight_pos": 2711
+        }
+      },
+      "totals": {
+        "nn": 21692
+      }
+    },
+    "LBXGLT": {
+      "label": "2hPG 口服糖耐量 (mg/dL)",
+      "table_range": "OGTT_*",
+      "weight_col": "WTSOG2YR",
+      "cycles": {
+        "99-00": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "01-02": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "03-04": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        },
+        "05-06": {
+          "exists": true,
+          "nn": 2319,
+          "weight_pos": 2497
+        },
+        "07-08": {
+          "exists": true,
+          "nn": 2233,
+          "weight_pos": 2527
+        },
+        "09-10": {
+          "exists": true,
+          "nn": 2574,
+          "weight_pos": 2864
+        },
+        "11-12": {
+          "exists": true,
+          "nn": 2287,
+          "weight_pos": 2571
+        },
+        "13-14": {
+          "exists": true,
+          "nn": 2345,
+          "weight_pos": 2600
+        },
+        "15-16": {
+          "exists": true,
+          "nn": 2084,
+          "weight_pos": 2414
+        },
+        "17-18": {
+          "exists": false,
+          "nn": null,
+          "weight_pos": null
+        }
+      },
+      "totals": {
+        "nn": 13842
+      }
+    }
+  },
+  "smoke": "冒烟通过：DIQ010 十周期非空合计=96802，自报'是'=6807"
+}

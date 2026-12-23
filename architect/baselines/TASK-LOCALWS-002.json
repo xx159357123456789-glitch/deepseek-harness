@@ -1,0 +1,50 @@
+{
+  "taskId": "TASK-LOCALWS-002",
+  "cwd": "D:\\sqtl",
+  "head": "f9a06b6f8e8c57dea3878a19cdc4acf9f4057931",
+  "porcelain": " M architect/audits/NHANES-L2-S1-MANIFESTS.md\n M architect/decisions.md\n M architect/requirements.md\n M architect/tasks.md\n M packages/bundle/taolu-web/cordis.patch.yml\n M packages/bundle/taolu-web/tests/entry-composition.spec.ts\n M packages/client/ui-settings/src/client/index.ts\n M packages/client/ui-taolu-research/src/client/index.ts\n M packages/session/session-log-deepseek/src/index.ts\n M packages/taolu/connector-bridge/src/index.ts\n M packages/taolu/connector-bridge/tests/registration.spec.ts\n M packages/taolu/connector-bridge/tsconfig.json\n M pnpm-lock.yaml\n?? architect/baselines/SCHEME-TASK-M0-001.json\n?? architect/baselines/TASK-LOCALWS-001.json\n?? architect/plans/SCHEME-TASK-M0-001.json\n?? architect/plans/TASK-LOCALWS-001.json\n?? architect/plans/TASK-LOCALWS-002.json\n?? packages/session/session-log-deepseek/tsdown.config.ts\n?? packages/taolu/connector-bridge/tsdown.config.ts\n?? packages/taolu/scheme-task/README.i18n.yaml\n?? packages/taolu/scheme-task/README.md\n?? packages/taolu/scheme-task/README.zh.md\n?? packages/taolu/scheme-task/package.json\n?? packages/taolu/scheme-task/src/constants.ts\n?? packages/taolu/scheme-task/src/errors.ts\n?? packages/taolu/scheme-task/src/index.ts\n?? packages/taolu/scheme-task/src/projection.ts\n?? packages/taolu/scheme-task/src/service.ts\n?? packages/taolu/scheme-task/src/tool.ts\n?? packages/taolu/scheme-task/src/types.ts\n?? packages/taolu/scheme-task/src/wire.ts\n?? packages/taolu/scheme-task/tests/loader-composition.spec.ts\n?? packages/taolu/scheme-task/tests/projection.spec.ts\n?? packages/taolu/scheme-task/tests/service.spec.ts\n?? packages/taolu/scheme-task/tsconfig.json\n",
+  "allow": [
+    "packages/bundle/taolu-web/cordis.patch.yml"
+  ],
+  "fingerprints": {
+    "architect/audits/NHANES-L2-S1-MANIFESTS.md": "b184a8087afb53afaa9ba94f5458d99eac471883",
+    "architect/decisions.md": "f0b0ec170165f78d3d84f6afff0b2b77c9171fb1",
+    "architect/requirements.md": "fb17e1bf807829d4f9a6d60c7b301c3ce5af83b2",
+    "architect/tasks.md": "ab4d7307c434d3f12e04aefbf1efa1c2010aa243",
+    "packages/bundle/taolu-web/cordis.patch.yml": "ccaa744cc86af197e989c38ae5ef224781e5d630",
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts": "3ea5e9b4d63d843a0428020d4fd1bd6510aa519b",
+    "packages/client/ui-settings/src/client/index.ts": "3d8f89734439a7e2961efbbf67a594125a274c6b",
+    "packages/client/ui-taolu-research/src/client/index.ts": "b4ea7b573a021c721172673db7be9ce02186c1ef",
+    "packages/session/session-log-deepseek/src/index.ts": "4da7ed9035da9ccd5a7f671f21c66bc5e4da013b",
+    "packages/taolu/connector-bridge/src/index.ts": "a80fc1736c41d461ca30ce2167884aefe74a3b79",
+    "packages/taolu/connector-bridge/tests/registration.spec.ts": "c939467c956a25f87a284270d2463000ba20798d",
+    "packages/taolu/connector-bridge/tsconfig.json": "294820d4e3742561e735cbfac59ff9f162826071",
+    "pnpm-lock.yaml": "d2e7f9bf450ac42a9b276a7a6f8d6415ce27471a",
+    "packages/session/session-log-deepseek/tsdown.config.ts": "e746c4b15f786c251fa83671abf3b015067ec2d0",
+    "packages/taolu/connector-bridge/tsdown.config.ts": "e746c4b15f786c251fa83671abf3b015067ec2d0",
+    "packages/taolu/scheme-task/README.i18n.yaml": "5dd996cf4068d855578afe55397a68952c424435",
+    "packages/taolu/scheme-task/README.md": "2bbe56cf81869136105aff8313f9a7e6656b5e8b",
+    "packages/taolu/scheme-task/README.zh.md": "ec42d49a4eb941b2bc68d3fc4d09d6fb4158f3d0",
+    "packages/taolu/scheme-task/package.json": "0dca46f9c4b501ff87528b09b9a20c02ecf28c78",
+    "packages/taolu/scheme-task/src/constants.ts": "ab0c251b233fe6a9f37e40cbdd89a313bba23d89",
+    "packages/taolu/scheme-task/src/errors.ts": "a933b73ddb4048285c8c81710bd3c7a01e4f8195",
+    "packages/taolu/scheme-task/src/index.ts": "a847025c4da3532955b85685bdb967f815f80702",
+    "packages/taolu/scheme-task/src/projection.ts": "97fcab0f0837a0625d40c4ea32845fff5e64cae9",
+    "packages/taolu/scheme-task/src/service.ts": "18011ebcbdd7ea967141d50b2d60d5835513f64c",
+    "packages/taolu/scheme-task/src/tool.ts": "d26d33063a1d5a226b38779edb1301d7a9541ad6",
+    "packages/taolu/scheme-task/src/types.ts": "c7c8aa2947fbd03aa35b972b66fc29863ab51e28",
+    "packages/taolu/scheme-task/src/wire.ts": "da9a1e3bbd0ca3d65648284c6417f08c9dbcd4e8",
+    "packages/taolu/scheme-task/tests/loader-composition.spec.ts": "5a418dcb22e1fae446f9faf5634b79fe21e50f2b",
+    "packages/taolu/scheme-task/tests/projection.spec.ts": "83223e755d5a4d63751b83ed8cc09b78ba0385df",
+    "packages/taolu/scheme-task/tests/service.spec.ts": "1b94da032dafb46fcfa7ef54d8cb8304fe161b31",
+    "packages/taolu/scheme-task/tsconfig.json": "ebbb4f600c22974228df25ff94e9fbffaf35fad3"
+  },
+  "externalFingerprints": {
+    "packages/bundle/taolu-web/cordis.patch.yml": {
+      "sha256": "a4758a6fc4074b7d53d4d637a66cdb79f4735d592c66f5544378d4df5bed4fcd"
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\TASK-LOCALWS-002.json",
+  "planDigest": "993a1bac1ba4849540e68d0d360ed4ff2d83280ee1731cb197af15d1ac82ffb5",
+  "createdAt": "2026-10-30T05:17:27.413Z"
+}

@@ -121,57 +121,94 @@ after(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
 });
 
-test('②① /api/companion-fields：实扫配到宿主；三个代表模板的计划与全量宿主∈curlyVars 不变式', async () => {
+test('②① /api/companion-fields：实扫配到宿主；代表模板的多计划形状与全量宿主∈curlyVars 不变式', async () => {
   const res = await fetch(base + '/api/companion-fields');
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.ok, true);
   const c = body.companions;
-  assert.ok(Object.keys(c).length >= 40, `47 份含英文名模板应几乎全部配到宿主：实配 ${Object.keys(c).length}`);
-  assert.deepEqual(c['MIMIC/4+MIMIC回顾性研究'], { marker: '[英文名]', host: '疾病', hosts: ['疾病'], spots: 1 });
+  assert.ok(Object.keys(c).length >= 40, `49 份含英文标记模板应几乎全部配到宿主：实配 ${Object.keys(c).length}`);
+  // 拆 key（工单 2026-11-26）：形状 {plans:[…]}；旧名 [英文名] 按正文推导，语义标记按登记簿
+  assert.deepEqual(c['MIMIC/4+MIMIC回顾性研究'], {
+    plans: [{ marker: '[英文名]', host: '疾病', hosts: ['疾病'], spots: 1 }],
+  });
+  // 双疾病已拆 key：疾病 1/2 位各用独立语义标记，各自一格一值（不再同值填两处）；
+  // 登记簿宿主「疾病」在该模板未登记 → 回退正文推导宿主 疾病1（保证表单有宿主格可挂）
   assert.deepEqual(c['转录组/非肿瘤/3+双疾病方案'], {
-    marker: '[英文名]',
-    host: '疾病1',
-    hosts: ['疾病1', '疾病2'],
-    spots: 2,
+    plans: [
+      { marker: '[疾病英文名]', host: '疾病1', hosts: ['疾病1'], spots: 1 },
+      { marker: '[疾病2英文名]', host: '疾病2', hosts: ['疾病2'], spots: 1 },
+    ],
   });
   assert.deepEqual(c['14DAY/3+-FAERS数据库-单药物的安全性评估-14DAY'], {
-    marker: '[英文名]',
-    host: '药物',
-    hosts: ['药物'],
-    spots: 3,
+    plans: [{ marker: '[药物英文名]', host: '药物', hosts: ['药物'], spots: 1 }],
   });
-  // 不变式：宿主必须是该模板登记的 curlyVar 之一（form 里必有宿主格可挂）
-  for (const [tid, plan] of Object.entries(c)) {
+  // 不变式一：每条计划的宿主必须是该模板登记的 curlyVar 之一（form 里必有宿主格可挂）
+  for (const [tid, entry] of Object.entries(c)) {
     const t = manifest.find((x) => x.id === tid);
     assert.ok(t, `伴随计划模板应存在：${tid}`);
-    assert.ok((t.curlyVars || []).includes(plan.host), `宿主应在 curlyVars 内：${tid} → ${plan.host}`);
+    for (const plan of entry.plans) {
+      assert.ok((t.curlyVars || []).includes(plan.host), `宿主应在 curlyVars 内：${tid} → ${plan.host}`);
+    }
   }
-  // 双疾病实况如实呈现：单一 [英文名] 标记、两个文档出现点（同值填两处），不硬拆成两个标记
-  const dual = c['转录组/非肿瘤/3+双疾病方案'];
-  assert.equal(dual.spots, 2);
-  assert.equal(dual.hosts.length, 2);
+  // 不变式二：语义标记的宿主必须与登记簿一致；登记簿宿主未在该模板登记时（双疾病
+  // 模板疾病位实为 {{疾病1}}）按正文推导宿主，宿主仍必须是已登记 curlyVar
+  const REGISTRY = {
+    '[疾病英文名]': '疾病',
+    '[疾病2英文名]': '疾病2',
+    '[表型英文名]': '表型',
+    '[肿瘤英文名]': '肿瘤',
+    '[毒物英文名]': '毒物',
+    '[中药英文名]': '中药',
+    '[药物英文名]': '药物',
+  };
+  for (const [tid, entry] of Object.entries(c)) {
+    const t = manifest.find((x) => x.id === tid);
+    for (const plan of entry.plans) {
+      if (!REGISTRY[plan.marker]) continue;
+      const registryDeclared = (t.curlyVars || []).includes(REGISTRY[plan.marker]);
+      if (registryDeclared) {
+        assert.equal(plan.host, REGISTRY[plan.marker], `语义标记宿主应与登记簿一致：${tid} → ${plan.marker}`);
+      } else {
+        assert.ok(
+          (t.curlyVars || []).includes(plan.host),
+          `回退宿主应是已登记 curlyVar：${tid} → ${plan.marker} → ${plan.host}`
+        );
+      }
+      assert.equal(plan.spots >= 1, true, `spots 至少 1：${tid} → ${plan.marker}`);
+    }
+  }
 });
 
 test('②② scanCompanions 与 paramCellsOf 同口径：宿主格在清单里确实成格', () => {
   const { map } = scanCompanions(manifest);
-  for (const [tid, plan] of Object.entries(map)) {
+  for (const [tid, entry] of Object.entries(map)) {
     const t = manifest.find((x) => x.id === tid);
     const cells = paramCellsOf(t);
-    assert.ok(
-      cells.some((c) => c.param === plan.host) && cells.some((c) => c.param === plan.marker),
-      `宿主与标记格都应存在：${tid}`
-    );
+    for (const plan of entry.plans) {
+      assert.ok(
+        cells.some((c) => c.param === plan.host) && cells.some((c) => c.param === plan.marker),
+        `宿主与标记格都应存在：${tid} → ${plan.marker}`
+      );
+    }
   }
 });
 
 /* ---------- 三、飞书台账加载与 /api/activity-tags ---------- */
 
-test('③① loadFeishuLedger：真台账 207 行（可用 204，3 行为全空行被滤）可用；缺失/坏 JSON 降级不崩', () => {
+test('③① loadFeishuLedger：真台账可用（行数/可用行数从台账快照现算，不随快照漂移）；缺失/坏 JSON 降级不崩', () => {
+  // 2026-12-02 去快照锚（同 ③③ 工单 2026-11-25 模式）：真台账合法增长（207→237）不再打红测试，
+  // 期望值按台账快照现算；>=1 钉住「真台账非空可用」的合法状态。
+  const raw = JSON.parse(readFileSync(LEDGER, 'utf8'));
+  const snapshotRows = Array.isArray(raw.rows) ? raw.rows : [];
+  const usableRows = snapshotRows.filter(
+    (r) => r && typeof r.fileName === 'string' && Array.isArray(r.activityTags)
+  );
   const real = loadFeishuLedger(LEDGER);
   assert.equal(real.exists, true);
-  assert.equal(real.rowCount, 207, '台账总行数');
-  assert.equal(real.rows.length, 204, '可用行=有文件名且有标签数组的行（3 行全空被滤）');
+  assert.equal(real.rowCount, raw.rowCount || snapshotRows.length, '台账总行数=快照记录（现算）');
+  assert.equal(real.rows.length, usableRows.length, '可用行=有文件名且有标签数组的行（现算）');
+  assert.ok(real.rows.length >= 1, `真台账至少 1 行可用（现算 ${real.rows.length}）`);
   assert.ok(real.fetchedAt);
   const tmp = mkdtempSync(path.join(tmpdir(), 'ledger-test-'));
   try {

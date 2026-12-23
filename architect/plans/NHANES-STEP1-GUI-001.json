@@ -1,0 +1,147 @@
+{
+  "taskId": "NHANES-STEP1-GUI-001",
+  "intentType": "production",
+  "planReview": {
+    "status": "accepted",
+    "method": "independent subagent_fork review (3 rounds)",
+    "round1": "rejected v1 — 验收「从模块列表打开」与「零改既有文件」内在矛盾；接线点在 modules.ts/ModulePicker",
+    "round2": "rejected（对 v1 的重复裁定，时序错开）——同 v1 理由",
+    "round3": "accepted v2（方案 b 两阶段拆分）附两条强制修正：测试放包级 tests/nhanes-dict-dialog.client.spec.tsx；文案走 complete label props（i18n 门禁拦硬编码英文）。两条非阻断：不 import 并行任务线的 ModuleWorkbench.module.css（样式复制进自有文件）；内嵌 HTML 常量放独立 previewContent.ts 并标注来源。账本 6 文件",
+    "reviewedBy": "agent 1d27b1da-c052-4e94-9e3b-a8fdfd83465e"
+  },
+  "userConfirmation": {
+    "source": "会话内用户拍板",
+    "items": [
+      "「都开」并行开工指令（A=接入真实 GUI）",
+      "架构师按复审建议选定方案 b 两阶段拆分（接线另开任务）"
+    ]
+  },
+  "goal": "Step 1 调研弹窗接入 GUI 第一阶段（纯新增）：NhanesDictDialog 组件 + previewContent 静态渲染产物 + 包级 jsdom 测试；接线（modules.ts/ModulePicker/locale 并入）不在本计划，另开任务",
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "action": "实现 NhanesDictDialog.tsx：complete label props（组件不自带文案，测试传入）；props 接收双表数据/静态 HTML；不 import ModuleWorkbench.module.css，样式复制进自有 module.css",
+      "owner": "implementer-a",
+      "evidence": "组件文件落盘且 tsc 无错",
+      "output": "packages/client/ui-taolu-research/src/client/nhanes-dict/NhanesDictDialog.tsx"
+    },
+    {
+      "id": "A2",
+      "action": "实现 NhanesDictDialog.module.css：弹窗样式（复制 mockup/dialog 样式，来源注释）",
+      "owner": "implementer-a",
+      "evidence": "css 落盘",
+      "output": "packages/client/ui-taolu-research/src/client/nhanes-dict/NhanesDictDialog.module.css"
+    },
+    {
+      "id": "A3",
+      "action": "实现 previewContent.ts：内嵌 step1 render_output.html 表格主体（区块A+区块B）为字符串常量，注释标注来源 architect/launch/nhanes-step1/render_output.html 与「渲染产物预览」性质",
+      "owner": "implementer-a",
+      "evidence": "常量文件落盘，含来源注释",
+      "output": "packages/client/ui-taolu-research/src/client/nhanes-dict/previewContent.ts"
+    },
+    {
+      "id": "A4",
+      "action": "实现 index.ts 导出",
+      "owner": "implementer-a",
+      "evidence": "导出文件落盘",
+      "output": "packages/client/ui-taolu-research/src/client/nhanes-dict/index.ts"
+    },
+    {
+      "id": "A5",
+      "action": "实现 tests/nhanes-dict-dialog.client.spec.tsx（包级 tests/，vitest+jsdom，同包既有 spec 惯例）：断言区块A 十周期表头、区块B 三文献行、⚠️ 6/10 徽章；label props 由测试传入",
+      "owner": "implementer-a",
+      "evidence": "pnpm 该包测试通过（或包级 test 命令退出码 0）",
+      "output": "packages/client/ui-taolu-research/tests/nhanes-dict-dialog.client.spec.tsx"
+    },
+    {
+      "id": "A6",
+      "action": "运行该包相关检查（最小：新增 spec 的 vitest 运行；若 repo 有该包 typecheck 则跑）",
+      "owner": "implementer-a",
+      "evidence": "命令输出记录（如实含失败）",
+      "output": "回报文本"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/NhanesDictDialog.tsx",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-a",
+      "purpose": "调研弹窗组件（label props 注入文案）"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/NhanesDictDialog.module.css",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-a",
+      "purpose": "弹窗自有样式（不依赖并行任务线文件）"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/previewContent.ts",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-a",
+      "purpose": "step1 渲染产物内嵌常量（来源标注）"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/index.ts",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-a",
+      "purpose": "导出"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/nhanes-dict-dialog.client.spec.tsx",
+      "operation": "add",
+      "kind": "test",
+      "owner": "implementer-a",
+      "purpose": "包级 jsdom 渲染测试"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "scenario": "新增 spec 测试通过：区块A 十周期表头、区块B 三文献行、⚠️ 6/10 徽章断言全过",
+      "evidence": "vitest 输出退出码 0",
+      "layer": "L1"
+    },
+    {
+      "id": "S2",
+      "scenario": "组件零硬编码产品文案（label props 注入），符合 verify-client-ui-i18n 门禁",
+      "evidence": "组件源码检查",
+      "layer": "L1"
+    },
+    {
+      "id": "S3",
+      "scenario": "不 import ModuleWorkbench.module.css 等并行任务线文件；样式自含",
+      "evidence": "源码 import 检查",
+      "layer": "L1"
+    },
+    {
+      "id": "S4",
+      "scenario": "scope check：改动全部在 nhanes-dict/ 四新文件 + tests spec；无关改动按指纹+内容取证裁定",
+      "evidence": "scope_check 报告",
+      "layer": "L2"
+    },
+    {
+      "id": "S5",
+      "scenario": "接线零改动：modules.ts / ModulePicker / ModuleWorkbench 等 mtime 不变",
+      "evidence": "mtime 对比基线",
+      "layer": "L2"
+    }
+  ],
+  "stopConditions": [
+    "发现需要修改任何既有文件才能完成：停止上报（接线属后续任务）",
+    "构建/测试环境不可用：如实记录并交付已完成的静态部分",
+    "规格歧义：停止上报"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 5,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 1,
+    "productionFiles": 4,
+    "writingAgents": 1
+  }
+}

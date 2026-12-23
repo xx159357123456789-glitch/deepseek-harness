@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -467,6 +468,163 @@ def cmd_full_batch(args: argparse.Namespace) -> int:
     return 0 if not failures else 1
 
 
+def cmd_r2_batch(args: argparse.Namespace) -> int:
+    """R2 remaining-table batch import with per-file isolated worker.
+
+    Skips already-stored tables (skip-if-exists) and dedup entries.
+    Budget: task total RSS <= 512 MiB sampled live, MemAvailable >= 768
+    start / < 512 abort. MemoryBudgetError stops the whole run.
+    Uses conservative B-scheme params: chunk_rows=500, duckdb_mem=128MiB.
+    """
+    import shutil
+    import subprocess as sp
+    import time
+
+    from store import DUCKDB_MEM_LIMIT, connect
+
+    root = Path(args.root).resolve()
+    db_path = Path(args.db)
+    entries = _load_and_check(Path(args.manifest))
+    entries = mark_dedups(entries)
+
+    con = connect(db_path)
+    existing = {r[0] for r in con.execute(
+        "SELECT table_name FROM information_schema.tables").fetchall()}
+    con.close()
+
+    seen_urls = set()
+    todo = []
+    dedup_skipped = 0
+    for e in entries:
+        if e.dedup_of:
+            dedup_skipped += 1
+            continue
+        if e.xpt_url in seen_urls:
+            dedup_skipped += 1
+            continue
+        seen_urls.add(e.xpt_url)
+        todo.append(e)
+    todo = [e for e in todo if e.table_name not in existing]
+    print(f"r2-batch: todo={len(todo)} existing={len(existing)} dedup={dedup_skipped}", flush=True)
+
+    remaining = [
+        {'file': e.file_code, 'table': e.table_name,
+         'xpt': str(root / 'raw' / Path(e.xpt_url.rstrip('/').split('/')[-1])),
+         'htm': str(root / 'raw' / Path(e.htm_url.rstrip('/').split('/')[-1])),
+         'group': e.group} for e in todo]
+
+    def host_mem_available():
+        with open('/proc/meminfo', 'rb') as f:
+            for line in f:
+                if line.startswith(b'MemAvailable:'):
+                    return int(line.split()[1]) * 1024
+        return 0
+
+    def pid_rss(pid):
+        try:
+            with open(f'/proc/{pid}/status', 'rb') as f:
+                for line in f:
+                    if line.startswith(b'VmRSS:'):
+                        return int(line.split()[1]) * 1024
+        except Exception:
+            pass
+        return 0
+
+    batch_size = 10
+    reports_dir = root / 'reports' / 'r2_batches'
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    failures = []
+    bytes_total = 0
+    batch_no = 600
+    start_time = time.time()
+    aborted = False
+
+    for b_start in range(0, len(remaining), batch_size):
+        batch = remaining[b_start:b_start + batch_size]
+        disk = shutil.disk_usage(str(root))
+        if disk.free < 10 * 1024 ** 3:
+            print(f"ABORT: disk {disk.free} B below 10GiB", flush=True)
+            aborted = True
+            break
+        receipt = {"batch": batch_no, "files": [], "ok": 0, "failed": 0, "bytes": 0, "peak_rss_b": 0}
+        budget_aborts = 0
+        for item in batch:
+            xpt_path = Path(item['xpt'])
+            if not xpt_path.is_file():
+                failures.append({'file': item['file'], 'group': item['group'], 'reason': 'raw_missing'})
+                receipt['files'].append({'file': item['file'], 'status': 'raw_missing'})
+                receipt['failed'] += 1
+                continue
+            worker_code = (
+                "import sys\n"
+                "sys.path.insert(0, '/home/admin/NHANES/app')\n"
+                "import store\n"
+                "store.DUCKDB_MEM_LIMIT = '128MiB'\n"
+                "from store import connect, import_file\n"
+                "from pathlib import Path\n"
+                "con = connect(Path(" + repr(str(db_path)) + "))\n"
+                "res = import_file(con, Path(" + repr(str(xpt_path)) + "), "
+                + repr(item['table']) + ", chunk_rows=500)\n"
+                "con.close()\n"
+                "import json\n"
+                "print(json.dumps({'rows': res['rows'], 'peak_rss_b': res['peak_rss_b']}))\n"
+            )
+            proc = sp.Popen(
+                ['/home/admin/NHANES/.venv/bin/python', '-B', '-c', worker_code],
+                stdout=sp.PIPE, stderr=sp.PIPE, text=True)
+            max_task_rss = 0
+            min_mem = host_mem_available()
+            while proc.poll() is None:
+                total = pid_rss(os.getpid()) + pid_rss(proc.pid)
+                max_task_rss = max(max_task_rss, total)
+                min_mem = min(min_mem, host_mem_available())
+                if total > 536870912 or min_mem < 536870912:
+                    proc.kill()
+                    break
+                time.sleep(0.5)
+            stdout, stderr = proc.communicate()
+            if max_task_rss > 536870912 or min_mem < 536870912:
+                reason = f"budget_abort: max_rss={max_task_rss} min_mem={min_mem}"
+                failures.append({'file': item['file'], 'group': item['group'], 'reason': reason})
+                receipt['files'].append({'file': item['file'], 'status': 'budget_abort'})
+                receipt['failed'] += 1
+                budget_aborts += 1
+                try:
+                    con = connect(db_path)
+                    con.execute(f'DROP TABLE IF EXISTS "{item["table"]}"')
+                    con.close()
+                except Exception:
+                    pass
+                if budget_aborts >= 3:
+                    print("ABORT: 3 consecutive budget aborts", flush=True)
+                    aborted = True
+                    break
+                continue
+            if proc.returncode != 0:
+                failures.append({'file': item['file'], 'group': item['group'], 'reason': stderr.strip()[-120:]})
+                receipt['files'].append({'file': item['file'], 'status': 'import_failed'})
+                receipt['failed'] += 1
+                continue
+            try:
+                wout = json.loads(stdout.strip().splitlines()[-1])
+            except Exception:
+                wout = {}
+            receipt['files'].append({'file': item['file'], 'rows': wout.get('rows'), 'worker_rss': wout.get('peak_rss_b')})
+            receipt['peak_rss_b'] = max(receipt['peak_rss_b'], wout.get('peak_rss_b', 0))
+            receipt['bytes'] += xpt_path.stat().st_size
+            receipt['ok'] += 1
+        bytes_total += receipt['bytes']
+        elapsed = round((time.time() - start_time) / 60, 1)
+        print(f"HEARTBEAT batch={batch_no} done={b_start + len(batch)}/{len(remaining)} bytes_total={bytes_total} failures={len(failures)} elapsed_min={elapsed}", flush=True)
+        (reports_dir / ('batch_' + format(batch_no, '03d') + '.json')).write_text(json.dumps(receipt, indent=2) + '\n')
+        batch_no += 1
+        if aborted:
+            break
+
+    print(f"R2_FINAL failures={len(failures)} bytes={bytes_total} batches={batch_no} aborted={aborted}", flush=True)
+    return 0 if not failures else 1
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="NHANES L2 pilot pipeline")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -487,6 +645,11 @@ def main() -> int:
     fb.add_argument("--start", default="0", help="skip first N non-pilot files")
     fb.add_argument("--limit", default="", help="process at most N non-pilot files")
 
+    rb = sub.add_parser("r2-batch")
+    rb.add_argument("--root", required=True)
+    rb.add_argument("--manifest", required=True)
+    rb.add_argument("--db", required=True, help="work database path")
+
     args = p.parse_args()
     handler = {
         "fetch-manifest": cmd_fetch_manifest,
@@ -494,6 +657,7 @@ def main() -> int:
         "pilot": cmd_pilot,
         "verify-links": cmd_verify_links,
         "full-batch": cmd_full_batch,
+        "r2-batch": cmd_r2_batch,
         "catalog": cmd_catalog,
         "download": cmd_download,
         "import": cmd_import,

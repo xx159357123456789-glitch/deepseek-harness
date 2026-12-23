@@ -382,4 +382,30 @@ describe('NhanesResearchPanel', () => {
     expect(submit).toHaveBeenCalledOnce()
     expect((setDraft.mock.calls[0]?.[0] as string)).toContain('taolu_nhanes_dictionary_lookup')
   })
+
+  it('opens the Step 1 dialog in its fetch-based mode: no embedded snapshot and no fetch until a keyword is wired', () => {
+    const fetchMock = vi.fn(() => {
+      throw new Error('the dialog must not fetch before a keyword reaches its q prop')
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const props = {
+      sessionId: 'session-1',
+      useSession: ((selector: (value: { running: boolean }) => unknown) => selector({ running: true })),
+      useProjection: (() => undefined),
+      useInput: ((selector: (value: unknown) => unknown) => selector({
+        draft: '', attachmentIds: [], draftRev: 0, phase: 'plain', occurrences: [], queue: [],
+      })),
+      inputActions: { setDraft: vi.fn(), submit: vi.fn() },
+      t: enSeat,
+    } as unknown as NhanesResearchPanelProps
+
+    render(<NhanesResearchPanel {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open variable dictionary' }))
+
+    expect(screen.getByRole('dialog', { name: 'NHANES variable-dictionary research' })).toBeTruthy()
+    // The static artifact is gone: nothing renders until a keyword reaches the fetch.
+    expect(screen.queryByText('99-00')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
 })

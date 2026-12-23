@@ -25,7 +25,6 @@
     <a class="nav" data-nav="FAERS 药物安全"><span class="dot"></span>FAERS 药物安全</a>
     <div class="group">方案</div>
     <a class="nav active" id="navDesign"><span class="dot"></span>方案设计</a>
-    <a class="nav" data-nav="方案答疑"><span class="dot"></span>方案答疑</a>
     <div class="side-foot">
       <div class="group">更多</div>
       <a class="nav" data-nav="AI 自由问"><span class="dot"></span>AI 自由问（聊天）</a>
@@ -227,17 +226,12 @@
     </section>
   </main>
 
-  <!-- 调研板块 · MIMIC 数据分析（导航切换显示；默认隐藏；示例数据标注，真实查询第二期） -->
+  <!-- 调研板块 · MIMIC 数据分析（导航切换显示；默认隐藏；
+       2026-11-25 工单：按原版恢复五步向导——结构/交互 1:1 复制原站（临床研究数据工作台），
+       数据经方案台同源代理 /api/mimic/original/*；失败态明确+重试（不卡死、不假装完成）。
+       旧 mock 五步向导已下线（mimic.js/mimic-ui.js 文件保留供纯函数测试）。 -->
   <main class="col" id="mimicMain" hidden>
-    <header class="page-head">
-      <h1>MIMIC 数据分析</h1>
-      <span class="ai-chip">五步向导 · 模拟示例数据（真实查询第二期）</span>
-    </header>
-    <p class="hint page-sub">MIMIC 数据清洗工具：研究人群配置 → 生成基线表 → 生存与关联分析 → 亚组分析 → 敏感性分析。守卫条件保留（未完成上一步不能进下一步）。</p>
-    <section class="card">
-      <div id="mimicWizard"><!-- 五步向导由 mimic-ui.js 渲染 --></div>
-      <p class="tip">⚠ 本模块当前为模拟示例数据（UI 移植第一期）；真实 MIMIC-IV 数据库查询为第二期。</p>
-    </section>
+    <div id="mimicOriginal"><!-- 原版复制层由 mimic-original/main.js 挂载 --></div>
   </main>
 
   <!-- 调研板块 · FAERS 药物安全（导航切换显示；默认隐藏；示例数据标注，真库接入后续阶段） -->
@@ -252,57 +246,9 @@
       <p class="tip">⚠ 示例数据声明：本模块当前为模拟示例数据（UI 移植第一期）；真实 FAERS PostgreSQL 库接入为后续阶段（需数据库可达，由管家部署决策）。</p>
     </section>
   </main>
-
-  <!-- 方案答疑视图（导航切换显示；默认隐藏；2026-11-25 工单：四段式——本机目录/自动识别/流式区/产物卡） -->
-  <main class="col" id="qaMain" hidden>
-    <header class="page-head">
-      <h1>方案答疑</h1>
-      <span class="ai-chip">本机目录 · 自动识别 · 流式生成答疑批注版</span>
-    </header>
-    <p class="hint page-sub">四步走：选本机目录 → 自动识别方案与客户反馈 → 流式生成（思考可折叠、可暂停）→ 产物卡下载。批注提问在原批注处追加答复（作者 xx）；正文提问紧接问题下方插入蓝色段落。</p>
-    <p class="note" id="qaConfigNote" hidden></p>
-
-    <!-- ① 本机目录：桥连接 + 选工作目录（只读边界，越界拒） -->
-    <section class="card qa-section">
-      <div class="card-head"><span class="step-no">①</span><h2>本机目录</h2></div>
-      <div id="qaBridgeHost"><!-- 桥徽标/选目录/当前边界由 qa.js 注入 --></div>
-    </section>
-
-    <!-- ② 自动识别：经桥列清单，AI 判定方案与客户反馈；判不了报错不猜 -->
-    <section class="card qa-section">
-      <div class="card-head">
-        <span class="step-no">②</span><h2>自动识别</h2>
-        <button class="btn primary sm" id="qaIdentifyBtn" style="margin-left:auto" disabled>识别方案与反馈</button>
-      </div>
-      <div id="qaIdentifyResult"></div>
-    </section>
-
-    <!-- ③ 流式区：SSE 五步实时呈现；思考可折叠；可暂停 -->
-    <section class="card qa-section">
-      <div class="card-head">
-        <span class="step-no">③</span><h2>流式生成</h2>
-        <button class="btn ai sm" id="qaGenBtn" style="margin-left:auto" disabled>生成答疑 docx</button>
-        <button class="btn sm" id="qaPauseBtn" hidden>暂停</button>
-      </div>
-      <ol class="qa-steps" id="qaSteps"></ol>
-      <details class="qa-thoughts" id="qaThoughtsBox">
-        <summary>思考过程</summary>
-        <div id="qaThoughts"></div>
-      </details>
-      <p class="hint" id="qaStreamStatus">未开始——完成识别后点「生成答疑 docx」。</p>
-      <p class="note qa-err" id="qaStreamError" hidden></p>
-    </section>
-
-    <!-- ④ 产物卡：下载 + 再生成一次 -->
-    <section class="card qa-section">
-      <div class="card-head"><span class="step-no">④</span><h2>产物</h2></div>
-      <div id="qaProduct"></div>
-    </section>
-  </main>
 </div>
 
 <div class="toast" id="toast" hidden></div>
 <script type="module" src="/app.js"></script>
-<script type="module" src="/qa.js"></script>
 </body>
 </html>

@@ -16,12 +16,16 @@ const workspaceId = z.string().transform(value => value as WorkspaceId)
 
 /**
  * Durable shape of one workspace record. `path` is the `fs.realpath` canon
- * stamped at create; `sessionIds` is the ordered ownership account (array
- * order is display order); timestamps are ISO-8601 strings.
+ * stamped at create for a host workspace, or the opaque
+ * `browser://workspace/<uuid>` URI of a browser-authorized workspace;
+ * `sessionIds` is the ordered ownership account (array order is display
+ * order); timestamps are ISO-8601 strings. `origin` defaults so records
+ * written before browser workspaces existed parse unchanged.
  */
 export const workspaceRecord = z.object({
   path: z.string(),
   title: z.string(),
+  origin: z.enum(['host', 'browser']).default('host'),
   sessionIds: z.array(z.string().transform(value => brandString<SessionId>(value))),
   createdAt: z.string(),
   updatedAt: z.string(),

@@ -22,14 +22,10 @@ function fakeToolsRegistry() {
 function fakeCtx() {
   const registry = fakeToolsRegistry()
   let current: ConnectorBridgeConfig = config
-  let change = (_next: ConnectorBridgeConfig): void => {}
+  let watch = (_next: ConnectorBridgeConfig): void => {}
   return { ctx: { tools: registry, settings: {
-    installSection: (_ctx: unknown, _ns: string, _schema: unknown, _config: unknown, hooks: { onChange(): void; setSource(source: () => ConnectorBridgeConfig): void }) => {
-      hooks.setSource(() => current)
-      change = hooks.onChange
-      change()
-    },
-  } }, registry, update: (next: ConnectorBridgeConfig) => { current = next; change(next) } }
+    register: () => ({ get: () => current, watch: (callback: (next: ConnectorBridgeConfig) => void) => { watch = callback } }),
+  } }, registry, update: (next: ConnectorBridgeConfig) => { current = next; watch(next) } }
 }
 
 describe('apply', () => {

@@ -33,49 +33,33 @@ def read_source_with_pyreadstat(xpt_path: Path, chunk_rows: int = 10000, decoder
     the table decoder in the report so the reduced independence is visible,
     not silently relaxed.
     """
-    if decoder == "pandas-latin1":
-        import pandas as pd
-        offset = 0
-        while True:
-            reader = pd.read_sas(
-                str(xpt_path), format="xport",
-                chunksize=chunk_rows, encoding="latin-1",
-            )
-            try:
-                chunk = next(reader)
-            except StopIteration:
-                break
-            yield chunk, None
-            if len(chunk) < chunk_rows:
-                break
-            offset += len(chunk)
-        return
-    offset = 0
-    try:
-        while True:
-            df, meta = pyreadstat.read_xport(
-                str(xpt_path), row_limit=chunk_rows, row_offset=offset
-            )
-            if len(df) == 0:
-                break
-            yield df, meta
-            if len(df) < chunk_rows:
-                break
-            offset += len(df)
-    except UnicodeDecodeError:
-        import pandas as pd
-        while True:
-            df = pd.read_sas(
-                str(xpt_path), format="xport",
-                chunksize=chunk_rows, encoding="latin-1",
-            )
-            try:
-                chunk = next(df)
-            except StopIteration:
-                break
-            yield chunk, None
-            if len(chunk) < chunk_rows:
-                break
+    if decoder == "auto":
+        try:
+            offset = 0
+            while True:
+                df, meta = pyreadstat.read_xport(
+                    str(xpt_path), row_limit=chunk_rows, row_offset=offset
+                )
+                if len(df) == 0:
+                    break
+                yield df, meta
+                if len(df) < chunk_rows:
+                    break
+                offset += len(df)
+            return
+        except UnicodeDecodeError:
+            # pyreadstat failed on legacy bytes; restart entirely with
+            # pandas latin-1. No partial results were consumed by the
+            # caller because the generator protocol discards them when
+            # the exception propagates out of compare_table's try/except.
+            pass
+    import pandas as pd
+    reader = pd.read_sas(
+        str(xpt_path), format="xport",
+        chunksize=chunk_rows, encoding="latin-1",
+    )
+    for chunk in reader:
+        yield chunk, None
 
 
 def compare_table(con, table_name: str, xpt_path: Path, report: dict, chunk_rows: int = 10000, decoder: str = "auto") -> None:
@@ -88,12 +72,51 @@ def compare_table(con, table_name: str, xpt_path: Path, report: dict, chunk_rows
         ).fetchone()[0]
         treport["checks"]["row_count_duckdb"] = duck_total
 
+        # Authoritative source column list comes from the real XPT header
+        # metadata (pyreadstat metadata-only read), NOT from the DB. This
+        # prevents a DB-side DROP COLUMN from silently shrinking the
+        # expected-cell denominator.
+        try:
+            _, src_meta = pyreadstat.read_xport(str(xpt_path), metadataonly=True)
+            source_columns = list(src_meta.column_names)
+        except UnicodeDecodeError:
+            import pandas as pd
+            reader = pd.read_sas(str(xpt_path), format="xport",
+                                 chunksize=1, encoding="latin-1")
+            first_chunk = next(iter(reader))
+            source_columns = list(first_chunk.columns)
+        treport["checks"]["source_columns"] = source_columns
+
         columns = [r[0] for r in con.execute(
             "SELECT column_name FROM information_schema.columns "
             f"WHERE table_name='{table_name}' ORDER BY ordinal_position"
         ).fetchall()]
         treport["checks"]["duckdb_columns"] = columns
         treport["checks"]["has_source_row_col"] = SOURCE_ROW_COL in columns
+
+        # Bidirectional schema check: source fields vs DB fields (management
+        # column _source_row explicitly excluded from the DB side). Missing
+        # source fields, extra unauthorised fields, or order differences
+        # must fail with the diff; zero-row tables still get this check.
+        expected_db_cols = source_columns + [SOURCE_ROW_COL]
+        db_data_cols = [c for c in columns if c != SOURCE_ROW_COL]
+        missing_in_db = [c for c in source_columns if c not in db_data_cols]
+        extra_in_db = [c for c in db_data_cols if c not in source_columns]
+        order_ok = db_data_cols == source_columns
+        treport["checks"]["schema_missing_in_db"] = missing_in_db
+        treport["checks"]["schema_extra_in_db"] = extra_in_db
+        treport["checks"]["schema_order_match"] = order_ok
+        if missing_in_db or extra_in_db or not order_ok:
+            # Set coverage=False BEFORE raising so the report records the
+            # gap even though the exception aborts the value loop.
+            treport["checks"]["cells_expected"] = 0
+            treport["checks"]["cells_compared"] = 0
+            treport["checks"]["cells_full_coverage"] = False
+            raise RuntimeError(
+                f"schema mismatch: missing_in_db={missing_in_db} "
+                f"extra_in_db={extra_in_db} order_match={order_ok} "
+                f"source={source_columns} db={db_data_cols}"
+            )
 
         if SOURCE_ROW_COL in columns:
             src_min, src_max = con.execute(
@@ -117,20 +140,40 @@ def compare_table(con, table_name: str, xpt_path: Path, report: dict, chunk_rows
         treport["checks"]["null_counts"] = null_counts
 
         # Chunked value-level comparison against the independent decoder.
-        mismatches = []
+        # cells_expected is anchored to source rows x source fields, NOT
+        # DB column count, so a DB DROP COLUMN cannot shrink the denominator.
+        mismatch_count = 0
+        mismatch_samples = []
+        cells_compared = 0
+        cells_expected = 0
         offset = 0
         for df, meta in read_source_with_pyreadstat(xpt_path, chunk_rows, decoder):
             if decoder != "auto":
                 treport["checks"]["decoder"] = decoder
             src_total += len(df)
-            for c in columns:
-                if c == SOURCE_ROW_COL or c not in df.columns:
-                    continue
+            # Guard: the DB must return exactly len(df) rows for this window
+            # and the source must carry every expected column (management
+            # column excluded). A short DB read or a missing source column
+            # means the comparison would silently skip data.
+            src_cols = [c for c in source_columns if c in df.columns]
+            missing_src_cols = [c for c in source_columns if c not in df.columns]
+            if missing_src_cols:
+                raise RuntimeError(
+                    f"source chunk at offset {offset} missing columns: {missing_src_cols}"
+                )
+            for c in src_cols:
                 duck_vals = con.execute(
                     f'SELECT "{c}" FROM "{table_name}" '
                     f'ORDER BY {SOURCE_ROW_COL} LIMIT {len(df)} OFFSET {offset}'
                 ).fetchall()
+                if len(duck_vals) != len(df):
+                    raise RuntimeError(
+                        f"DB returned {len(duck_vals)} rows for offset {offset} "
+                        f"column {c}, expected {len(df)} (source rows)"
+                    )
                 src_vals = df[c].tolist()
+                cells_expected += len(df)
+                cells_compared += len(duck_vals)
                 for i, (dv, sv) in enumerate(zip(duck_vals, src_vals)):
                     dv = dv[0]
                     # pyreadstat decodes XPORT IBM-370 hex float zero as the
@@ -166,25 +209,32 @@ def compare_table(con, table_name: str, xpt_path: Path, report: dict, chunk_rows
                     else:
                         ok = dv == sv_cmp
                     if not ok:
-                        mismatches.append(
-                            {"row": offset + i, "col": c,
-                             "duckdb": repr(dv), "pyreadstat": repr(sv)}
-                        )
-                # Keep counting mismatches across ALL chunks and columns; the
-                # report samples the first 20 details, but the total drives
-                # pass/fail. An early break here made pyreadstat_row_count a
-                # truncation artefact, not an observed count.
-                offset += len(df)
+                        mismatch_count += 1
+                        if len(mismatch_samples) < 20:
+                            mismatch_samples.append(
+                                {"row": offset + i, "col": c,
+                                 "duckdb": repr(dv), "pyreadstat": repr(sv)}
+                            )
+            # Advance offset once per source chunk, after ALL columns of this
+            # chunk have been compared. Indenting this inside the column loop
+            # made column 2+ compare against the wrong DB rows.
+            offset += len(df)
 
         treport["checks"]["pyreadstat_row_count"] = src_total
         treport["checks"]["row_count_match"] = src_total == duck_total
-        treport["checks"]["value_mismatch_count"] = len(mismatches)
-        treport["checks"]["value_mismatches"] = mismatches[:20]
+        treport["checks"]["cells_expected"] = cells_expected
+        treport["checks"]["cells_compared"] = cells_compared
+        treport["checks"]["cells_full_coverage"] = (
+            cells_compared == cells_expected and not missing_in_db
+        )
+        treport["checks"]["value_mismatch_count"] = mismatch_count
+        treport["checks"]["value_mismatches"] = mismatch_samples
         treport["status"] = (
             "pass"
             if treport["checks"]["row_count_match"]
             and treport["checks"]["has_source_row_col"]
             and treport["checks"]["source_row_contiguous"]
+            and treport["checks"]["cells_full_coverage"]
             and treport["checks"]["value_mismatch_count"] == 0
             else "fail"
         )
@@ -269,7 +319,7 @@ def verify_table_aggregated(con, table_name: str, xpt_path: Path, report: dict, 
 def verify_pilot(db_path: Path, pilot_paths: dict, report_path: Path, chunk_rows: int = 10000, decoder: str = "auto") -> dict:
     """Run full fidelity verification for the pilot tables."""
     con = duckdb.connect(str(db_path), read_only=True)
-    con.execute("SET memory_limit='64MiB';")
+    con.execute("SET memory_limit='256MiB';")
     con.execute("SET threads=1;")
     report = {"tables": [], "db": str(db_path)}
     for table_name, xpt_path in pilot_paths.items():

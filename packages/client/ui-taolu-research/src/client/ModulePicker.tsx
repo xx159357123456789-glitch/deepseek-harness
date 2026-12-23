@@ -285,8 +285,12 @@ export function ModulePicker({
   // is omitted rather than headed with nothing under it.
   const groups = paletteGroups(TAOLU_MODULES, query, openers, t)
   const rows = groups.flatMap(entry => entry.rows)
-  const connected = TAOLU_MODULES.filter(module => module.availability === 'connected').length
-  const selected = TAOLU_MODULES.filter(module => checked.includes(module.id)).length
+  // The counts and the selection line speak for the research scope only:
+  // learning is global read-only content and holds no scope vote, so it is
+  // excluded here exactly as the scope picker excludes it.
+  const scopeModules = TAOLU_MODULES.filter(module => module.id !== 'learning')
+  const connected = scopeModules.filter(module => module.availability === 'connected').length
+  const selected = scopeModules.filter(module => checked.includes(module.id)).length
   // A box refuses a click for one of two reasons, and they read differently: a
   // submission is in flight, or this deployment provides no scope at all. Both
   // are stated where the boxes are, so an inert control is never left
@@ -388,19 +392,23 @@ export function ModulePicker({
       >
         {/* The scope decision, kept apart from the row's own: the press is
             stopped so the click cannot also open the page, and the box is the
-            browser's own checkbox, so ↵ and ↑/↓ stay the row's keys. */}
-        <input
-          type="checkbox"
-          className={css.optionCheck}
-          checked={isChecked}
-          disabled={disabled}
-          aria-label={t('navigator.picker.select.aria', { module: nameOf(id) })}
-          title={disabled ? disabledReason : undefined}
-          onClick={(event) => { event.stopPropagation() }}
-          // A refused box submits nothing: a disabled control still receives a
-          // dispatched event, and a click on one must not reach the Host.
-          onChange={() => { if (!disabled) onToggle(id) }}
-        />
+            browser's own checkbox, so ↵ and ↑/↓ stay the row's keys. Learning
+            is global read-only content and holds no scope vote, so its row
+            renders no box at all rather than a permanently unchecked one. */}
+        {id === 'learning' ? null : (
+          <input
+            type="checkbox"
+            className={css.optionCheck}
+            checked={isChecked}
+            disabled={disabled}
+            aria-label={t('navigator.picker.select.aria', { module: nameOf(id) })}
+            title={disabled ? disabledReason : undefined}
+            onClick={(event) => { event.stopPropagation() }}
+            // A refused box submits nothing: a disabled control still receives a
+            // dispatched event, and a click on one must not reach the Host.
+            onChange={() => { if (!disabled) onToggle(id) }}
+          />
+        )}
         <span className={css.optionGlyph} aria-hidden><ModuleGlyph id={id} size={16} /></span>
         <span className={css.optionText}>
           <span className={css.optionName}>{nameOf(id)}</span>
@@ -498,7 +506,7 @@ export function ModulePicker({
         <div className={css.footer}>
           <span className={css.count}>
             {t('navigator.picker.count', {
-              connected: String(connected), total: String(TAOLU_MODULES.length),
+              connected: String(connected), total: String(scopeModules.length),
             })}
           </span>
           {/* The scope as the checkboxes state it, so the boxes and the line
@@ -508,7 +516,7 @@ export function ModulePicker({
             {absent
               ? t('navigator.picker.select.absent')
               : t('navigator.picker.selected', {
-                selected: String(selected), total: String(TAOLU_MODULES.length),
+                selected: String(selected), total: String(scopeModules.length),
               })}
           </span>
           <span className={css.keys}>{t('navigator.picker.keys')}</span>

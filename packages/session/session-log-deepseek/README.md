@@ -29,7 +29,7 @@ Incremental canonical session-log upload for official DeepSeek LLM API requests.
 |---|---:|---|
 | `enabled` | `false` | Register the `dsh_session_log` contribution. Set it to `true` to opt into Session-log upload. |
 
-Shipped profiles mount the plugin so an overlay can enable it, but the default configuration registers no request field and appends no acceptance watermark.
+Shipped profiles mount the plugin so an overlay can enable it, but the default configuration includes no request field and appends no acceptance watermark. When a settings provider is present, the `session-log-deepseek` namespace persists `enabled` and applies it to subsequent request preparation; without that provider, the entry configuration remains authoritative. Turning upload off does not retract an already prepared or transmitted log suffix.
 
 <a id="request-field"></a>
 ## Request field

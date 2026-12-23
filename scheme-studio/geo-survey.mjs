@@ -4,7 +4,8 @@
 // （复用 qa-engine/llm.mjs 接线，前端不碰密钥）；大模型不可用 → 降级单轮普通检索（用疾病字段值）。
 // 纯函数（策略解析/决策解析/合并去重溯源/对比排序）与编排器均可注入假 LLM 驱动单测，不打真模型。
 import { defaultLlm } from './qa-engine/llm.mjs';
-import { searchGeoLibrary } from './geo-search.mjs';
+import { searchGeoLibrary, matchesSampleType, enrichCuratedFlags } from './geo-search.mjs';
+import { surveyConstraints, matchesSurveyConstraints, stripSurveyConditions } from './survey-constraints.mjs';
 import {
   matchCuratedEntries,
   projectCuratedRecord,
@@ -41,6 +42,13 @@ function noRequirementError(detail = '') {
   const e = new Error(`请先填写疾病或研究需求，再点 AI 数据集调研${detail ? `（${detail}）` : ''}`);
   e.code = 'SURVEY_NO_REQUIREMENT';
   return e;
+}
+
+function diseaseQuery(text) {
+  const query = stripSurveyConditions(text).replace(/单细胞(?:转录组)?|空间转录组|普通转录组|转录组|sc\s*[- ]?rna(?:[- ]?seq)?|single[-\s]?cell(?:\s+rna[- ]?seq)?|spatial(?:\s+transcriptomics)?|bulk(?:\s+rna[- ]?seq)?|rna[-\s]?seq/gi, ' ').replace(/^[\s,，;；、]+|[\s,，;；、]+$/g, '').trim();
+  const parts = query.split(/[,，;；、]/).map(part => part.trim()).filter(Boolean);
+  const disease = parts.length > 1 && parts.slice(1).some(part => /^(?:肺|血|全血|血浆|血清|肝|肾|脑|肠|心脏|(?:肺|肝|肾|肿瘤)组织)$|临床|预后|生存|随访|组织|tissue/i.test(part)) ? parts[0] : query;
+  return /^(?:药物|药品|drug|drugs|药物研究)$/i.test(disease) ? '' : disease;
 }
 
 /** 降级检索词（纯函数）：疾病→疾病1→疾病2 首个非空；全空返回空串。 */
@@ -90,9 +98,42 @@ function dedupeCap(arr, cap) {
 
 /* ---------- 需求识别 → 检索策略 ---------- */
 
+/* ---------- 样本类型（工单 item 37 · 2026-11-26：检索类型跟数据集组走） ----------
+   单细胞组只出单细胞（scRNA-seq/单细胞转录组），bulk 组只出 bulk。
+   类型词（手动关键词里的「单细胞」等）必须真进 GEO 查询词与结果过滤；
+   30 条全转录组的情况不得再现。类型判据锚在结构化字段（seqType/seqTech），
+   不拿疾病/分组文本猜。 */
+export const SAMPLE_TYPE_LABELS = { singlecell: '单细胞', bulk: 'bulk 转录组' };
+
+const SC_REC_RE = /单细胞|scRNA|single[- ]?cell/i;
+
+/** 纯函数：记录是否单细胞数据集（判据=结构化测序类型字段）。 */
+export function isSingleCellRecord(rec) {
+  const r = rec || {};
+  const s = [r.seqType, r.seqTech, r.type].map((x) => String(x == null ? '' : x)).join(' ');
+  return SC_REC_RE.test(s);
+}
+
+/** 纯函数：按样本类型过滤结果。null = 不过滤（降级老路）。 */
+export function filterBySampleType(rows, sampleType) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (sampleType) return list.filter((r) => matchesSampleType(r, sampleType));
+  return list;
+}
+
+/** 纯函数：需求原文里的手动类型词 → sampleType（无类型词 → null）。 */
+export function sampleTypeOfText(text) {
+  const s = String(text == null ? '' : text);
+  if (/空间|spatial/i.test(s)) return 'spatial';
+  if (/单细胞|sc\s*[- ]?rna|single[-\s]?cell/i.test(s)) return 'singlecell';
+  if (/bulk|普通转录组|转录组/i.test(s)) return 'bulk';
+  return null;
+}
+
 /** 第 1 轮策略提示词（纯函数）：布局定稿后需求框文字为主需求源（最高优先），
-    表单真实键入值作补充上下文；占位/字段名回显经 realNeedsOf 过滤。 */
-export function buildStrategyPrompt(values, needText = '') {
+    表单真实键入值作补充上下文；占位/字段名回显经 realNeedsOf 过滤。
+    工单 item 37：样本类型硬约束进提示词——意图识别必须含样本类型，不得只出「单纯疾病」。 */
+export function buildStrategyPrompt(values, needText = '', sampleType = null) {
   const text = String(needText == null ? '' : needText).trim();
   const vals = realNeedsOf(values);
   const lines = [];
@@ -104,14 +145,21 @@ export function buildStrategyPrompt(values, needText = '') {
     }
   }
   if (!lines.length) lines.push('- （暂无已填需求）');
+  if (sampleType === 'singlecell') {
+    lines.push('样本类型（硬约束）：只检索单细胞转录组数据集（scRNA-seq / 单细胞 RNA-seq）；关键词只给疾病名及其同义词，类型条件由系统独立过滤。');
+  } else if (sampleType === 'spatial') {
+    lines.push('样本类型（硬约束）：只检索空间转录组数据集，类型条件由系统独立过滤。');
+  } else if (sampleType === 'bulk') {
+    lines.push('样本类型（硬约束）：只检索 bulk 转录组数据集（RNA-seq 等）；排除单细胞数据集，不得把 scRNA-seq 队列当候选。');
+  }
   return [
     '你是售前方案台的 GEO 数据集调研助手。根据方案表单中已填的研究需求，制定 GEO 数据集检索策略。',
     ...lines,
     '',
     '请只输出一个 JSON 对象，不要任何多余文字：',
-    '{"intent":"disease|disease_drug|contrast","keywords":["词1","词2"],"contrastTerms":["对比词A","对比词B"],"reason":"一句话理由"}',
+    '{"intent":"disease|disease_drug|contrast","diseaseTerms":["病名及同义词"],"keywords":["检索词"],"contrastTerms":["对比词A","对比词B"],"reason":"一句话理由"}',
     '字段说明：intent=disease(单纯疾病)/disease_drug(疾病+用药，如网药毒理)/contrast(需要对比分组的队列，如复发vs未复发)；',
-    'keywords=2-4 个检索词（中文疾病名+英文学名+常见同义词，兼顾索引里的写法）；',
+    'diseaseTerms=病名及同义词，必须保留用户原文疾病；不得包含测序类型、药物或分组词。keywords=检索词，可包含疾病、药物或对比词；疾病条件由系统独立约束。',
     'contrastTerms 仅 intent=contrast 时给：数据集 groups（分组描述）里应出现的对比用词；reason 简述判断依据。',
   ].join('\n');
 }
@@ -136,7 +184,9 @@ export function parseSurveyStrategy(text) {
     if (!contrastTerms.length) key = 'disease'; // 没给对比词的「对比意图」不成立，退回单纯疾病
   }
   const reason = String(obj.reason !== undefined ? obj.reason : obj.理由 || '').slice(0, 200);
-  return { intent: { key, label: INTENT_LABELS[key] }, keywords, contrastTerms, reason };
+  const rawDisease = obj.diseaseTerms !== undefined ? obj.diseaseTerms : obj.疾病词;
+  const diseaseTerms = dedupeCap(coerceList(rawDisease).map(diseaseQuery).filter((v) => v && !isPlaceholderTerm(v)), SURVEY_MAX_TERMS_PER_ROUND);
+  return { intent: { key, label: INTENT_LABELS[key] }, keywords, diseaseTerms, contrastTerms, reason };
 }
 
 /* ---------- agent 自评 → 续查决策 ---------- */
@@ -238,6 +288,7 @@ export async function runGeoSurvey(opts = {}) {
   const {
     values = {},
     needText = '', // 布局定稿：需求框文字为主需求源，表单值补充上下文
+    sampleType = null, // 工单 item 37：检索类型跟数据集组走（'singlecell'|'bulk'|null）
     geoPath,
     llmFactory,
     limit = SURVEY_DEFAULT_LIMIT,
@@ -249,8 +300,14 @@ export async function runGeoSurvey(opts = {}) {
     log = () => {},
   } = opts;
   const trimmedNeed = String(needText == null ? '' : needText).trim();
+  const constraints = surveyConstraints(values, trimmedNeed);
+  const nonDiseaseValues = Object.entries(realNeedsOf(values)).filter(([k]) => /药|drug/i.test(k)).map(([, v]) => v.toLowerCase());
+  const usableDisease = (term) => term && !nonDiseaseValues.includes(term.toLowerCase());
+  const effectiveType = sampleTypeOfText(trimmedNeed) ||
+    (sampleType === 'singlecell' || sampleType === 'bulk' || sampleType === 'spatial' ? sampleType : null);
   // 终验修复（布局定稿续）：需求框文字与表单值全空（或纯占位）→ 入口即打回，不调 LLM、一次检索都不发
   if (!hasRealNeed(values) && isPlaceholderText(trimmedNeed)) throw noRequirementError();
+  if (trimmedNeed && !diseaseQuery(trimmedNeed) && !diseaseQuery(fallbackQueryOf(values))) throw noRequirementError('缺少疾病检索词');
   if (signal && signal.aborted) throw surveyTimeout(timeoutMs);
   const started = Date.now();
   const deadline = started + timeoutMs;
@@ -291,22 +348,25 @@ export async function runGeoSurvey(opts = {}) {
   // 就不扫 133MB 全量；不足才扫全量补剩余配额，并按 gse 去重（精选版本优先保留）。
   const curatedList = Array.isArray(curatedEntries) ? curatedEntries : [];
   const searchTerm = async (term, limit, opts = {}) => {
+    opts = { ...opts, ...constraints, sampleType: effectiveType };
     if (!curatedList.length) {
       const out = await searchGeoLibrary(geoPath, term, limit, opts);
       return out.results;
     }
-    const hits = matchCuratedEntries(curatedList, term, limit).map(projectCuratedRecord);
+    const candidates = matchCuratedEntries(curatedList, term).filter((r) => matchesSampleType(r, effectiveType) && (!opts.diseaseTerms?.length || opts.diseaseTerms.some((d) => matchCuratedEntries([r], d).length))).map(r => ({ ...r }));
+    await enrichCuratedFlags(geoPath, candidates, opts.signal);
+    const hits = candidates.filter(r => matchesSurveyConstraints(r, constraints)).slice(0, limit).map(projectCuratedRecord);
     if (hits.length >= limit) return hits;
-    const out = await searchGeoLibrary(geoPath, term, Math.max(1, limit - hits.length), opts);
+    const out = await searchGeoLibrary(geoPath, term, limit, opts);
     return mergeCuratedAndFull(hits, out.results, limit);
   };
 
   try {
     const runFallback = async (reason) => {
       // 降级取词：疾病字段值优先；无则用短需求框原文（≤12 字病名词级别才可用，长句扫描无意义）
-      const shortNeed =
-        trimmedNeed && trimmedNeed.length <= 12 && !isPlaceholderTerm(trimmedNeed) ? trimmedNeed : '';
-      const query = fallbackQueryOf(values) || shortNeed;
+      const shortNeed = diseaseQuery(trimmedNeed);
+      const candidate = diseaseQuery(fallbackQueryOf(values)) || (shortNeed.length <= 12 ? shortNeed : '');
+      const query = usableDisease(candidate) ? candidate : '';
       if (!query) {
         const e = new Error('表单未填写疾病字段，需求框也没有可用的疾病词，无法降级为普通检索');
         e.code = 'SURVEY_NO_QUERY';
@@ -314,17 +374,23 @@ export async function runGeoSurvey(opts = {}) {
       }
       if (isPlaceholderTerm(query)) throw noRequirementError(`疾病字段值是占位文案「${query}」`);
       if (master.signal.aborted) throw surveyTimeout(timeoutMs);
-      const rows = await searchTerm(query, limit, {
-        signal: master.signal,
-        timeoutMs: left(),
-      });
+      const rows = filterBySampleType(
+        await searchTerm(query, limit, {
+          signal: master.signal,
+          timeoutMs: left(),
+          diseaseTerms: [query],
+        }),
+        effectiveType
+      );
       return finish({
         ok: true,
         mode: 'fallback',
         fallbackReason: reason,
         intent: null,
         keywords: [query],
+        diseaseTerms: [query],
         contrastTerms: [],
+        sampleType: effectiveType || null,
         results: rows.slice(0, limit),
         total: Math.min(rows.length, limit),
         rounds: [{ round: 1, terms: [query], found: rows.length, decision: 'stop', reason: '降级单轮普通检索' }],
@@ -338,7 +404,7 @@ export async function runGeoSurvey(opts = {}) {
       strategy = parseSurveyStrategy(
         await chat([
           { role: 'system', content: '你是严谨的生信文献调研助手，只输出 JSON。' },
-          { role: 'user', content: buildStrategyPrompt(values, trimmedNeed) },
+          { role: 'user', content: buildStrategyPrompt(values, trimmedNeed, effectiveType) },
         ])
       );
     } catch (err) {
@@ -356,7 +422,18 @@ export async function runGeoSurvey(opts = {}) {
     let merged = [];
     const tried = [];
     const rounds = [];
-    let pool = [...strategy.keywords];
+    const rawAnchor = diseaseQuery(fallbackQueryOf(values));
+    const needAnchor = diseaseQuery(trimmedNeed);
+    const fallbackAnchor = rawAnchor || (needAnchor.length <= 12 && !isPlaceholderTerm(needAnchor) ? needAnchor : '');
+    const broadForAnchor = term => /肺腺癌|lung\s+adenocarcinoma/i.test(fallbackAnchor) && /^(?:肺癌|lung cancer|nsclc|non[-\s]?small[-\s]?cell lung cancer)$/i.test(term);
+    const diseaseTerms = dedupeCap([fallbackAnchor, ...strategy.diseaseTerms].filter(term => usableDisease(term) && !broadForAnchor(term)), SURVEY_MAX_TERMS_PER_ROUND);
+    if (!diseaseTerms.length) {
+      const e = new Error('没有可用的疾病检索词');
+      e.code = 'SURVEY_NO_QUERY';
+      throw e;
+    }
+    let pool = strategy.keywords.map(diseaseQuery).filter(Boolean);
+    if (!pool.length) pool = [...diseaseTerms];
     for (let round = 1; round <= maxRounds; round++) {
       const terms = dedupeCap(
         pool.filter((t) => !tried.includes(t)),
@@ -366,10 +443,14 @@ export async function runGeoSurvey(opts = {}) {
       let found = 0;
       for (const term of terms) {
         if (master.signal.aborted) throw surveyTimeout(timeoutMs);
-        const rows = await searchTerm(term, perTermLimit, {
-          signal: master.signal,
-          timeoutMs: left(),
-        });
+        const rows = filterBySampleType(
+          await searchTerm(term, perTermLimit, {
+            signal: master.signal,
+            timeoutMs: left(),
+            diseaseTerms,
+          }),
+          effectiveType
+        );
         merged = mergeRoundResults(merged, rows, round, term);
         tried.push(term);
         found += rows.length;
@@ -399,7 +480,7 @@ export async function runGeoSurvey(opts = {}) {
       if (decisionPlaceholders.length) {
         throw noRequirementError(`AI 补词是占位词（${decisionPlaceholders.join('、')}），已停止检索`);
       }
-      pool = decision.terms; // 下一轮词池（重复词由上面的 fresh 过滤兜底）
+      pool = decision.terms.map(diseaseQuery).filter(Boolean);
     }
 
     // 精选稳定排前（工单 DS-GEO-CURATED-001），其内部与其余条目保持 AI 相关度序
@@ -412,7 +493,9 @@ export async function runGeoSurvey(opts = {}) {
       mode: 'ai',
       intent: strategy.intent,
       keywords: [...tried],
+      diseaseTerms,
       contrastTerms: strategy.contrastTerms,
+      sampleType: effectiveType || null,
       reason: strategy.reason,
       results,
       total: results.length,

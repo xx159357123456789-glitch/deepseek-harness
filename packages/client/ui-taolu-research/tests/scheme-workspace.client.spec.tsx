@@ -1146,7 +1146,6 @@ describe('the generation status block', () => {
     try {
       render(<SchemeWorkspace {...baseProps} projection={schemeProjection(schemeRun())} t={enSeat} />)
       walkToFillView()
-
       fireEvent.click(screen.getByRole('button', { name: en['scheme.result.copy'] }))
       await waitFor(() => {
         expect(screen.getByRole('button', { name: en['scheme.result.copy'] }).textContent)
@@ -1165,7 +1164,6 @@ describe('the generation status block', () => {
     try {
       render(<SchemeWorkspace {...baseProps} projection={schemeProjection(schemeRun())} t={enSeat} />)
       walkToFillView()
-
       fireEvent.click(screen.getByRole('button', { name: en['scheme.result.copy'] }))
       await waitFor(() => {
         expect(screen.getByRole('alert').textContent).toBe(en['scheme.result.copyFailed'])
@@ -1207,8 +1205,14 @@ describe('the generation status block', () => {
   })
 })
 
+function chooseUnifiedTemplate(): void {
+  fireEvent.change(screen.getByRole('searchbox', { name: en['schemeDraft.search'] }), { target: { value: '2+单细胞方案' } })
+  fireEvent.click(screen.getAllByRole('button', { name: /单细胞方案.*2\.8w/ })[0]!)
+  fireEvent.change(screen.getByRole('textbox', { name: '疾病', exact: true }), { target: { value: '类风湿性关节炎' } })
+}
+
 describe('SchemeResearchPanel', () => {
-  it('reads the taoluScheme projection and submits the composed request through the Session composer', () => {
+  it('reads the taoluScheme projection and submits the composed request through the Session composer', async () => {
     const setDraft = vi.fn()
     const submit = vi.fn()
     const projection = schemeProjection(schemeRun())
@@ -1227,13 +1231,14 @@ describe('SchemeResearchPanel', () => {
     } as unknown as SchemeResearchPanelProps
 
     render(<SchemeResearchPanel {...props} />)
+    chooseUnifiedTemplate()
 
     // The panel read the projection: the completed run's artifact is on the page.
-    walkToFillView()
+
     expect(screen.getByText('D:\\taolu-out\\2+单细胞方案-草稿.docx')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: en['scheme.generate'] }))
-    expect(setDraft).toHaveBeenCalledTimes(1)
+    await waitFor(() => { expect(setDraft).toHaveBeenCalledTimes(1) })
     expect(submit).toHaveBeenCalledTimes(1)
     const draft = setDraft.mock.calls[0]?.[0] as string
     expect(draft).toContain('taolu_scheme_generate')
@@ -1256,7 +1261,7 @@ describe('SchemeResearchPanel', () => {
     } as unknown as SchemeResearchPanelProps
 
     render(<SchemeResearchPanel {...props} />)
-    walkToFillView()
+    chooseUnifiedTemplate()
 
     const verb = screen.getByRole('button', { name: en['scheme.generate'] }) as HTMLButtonElement
     expect(verb.disabled).toBe(true)

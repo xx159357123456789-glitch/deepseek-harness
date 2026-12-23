@@ -114,16 +114,23 @@ def load_manifest(path: Path) -> list:
         if not raw.strip():
             continue
         parts = raw.split("|")
+        # Length check MUST come before any column access: malformed short
+        # lines (e.g. "bad-line") must raise CatalogError, not IndexError.
+        if len(parts) not in (5, 6, 7):
+            raise CatalogError(
+                f"manifest line {i + 1}: expected 5, 6, or 7 fields, got {len(parts)}"
+            )
         # Legacy S2 format: 5 columns (component|file|xpt|htm|is_reference),
         # where column 5 is true/false.
         # T1 S1 format: also 5 columns but column 5 is the group name
         # (recognised by GROUP_CYCLE_MAP membership), no is_reference.
         # Internal 7-column format: component|file|xpt|htm|is_ref|group|dedup.
         is_ref_col5 = parts[4].strip().lower() in ("true", "false")
+        is_t1_col5 = parts[4].strip() in GROUP_CYCLE_MAP
         if len(parts) == len(MANIFEST_COLUMNS) and is_ref_col5:
             group, dedup_of = "", ""
             is_reference = parts[4].strip().lower() == "true"
-        elif len(parts) == len(MANIFEST_COLUMNS) and parts[4].strip() in GROUP_CYCLE_MAP:
+        elif len(parts) == len(MANIFEST_COLUMNS) and is_t1_col5:
             group, dedup_of = parts[4].strip(), ""
             is_reference = False  # T1 format has no is_reference column
         elif len(parts) == len(MANIFEST_COLUMNS) + 1:
@@ -132,10 +139,6 @@ def load_manifest(path: Path) -> list:
         elif len(parts) == len(MANIFEST_COLUMNS) + 2:
             group, dedup_of = parts[5].strip(), parts[6].strip()
             is_reference = parts[4].strip().lower() == "true"
-        else:
-            raise CatalogError(
-                f"manifest line {i + 1}: expected 5, 6, or 7 fields, got {len(parts)}"
-            )
         entries.append(ManifestEntry(
             component=parts[0].strip(),
             file_code=parts[1].strip(),
@@ -180,10 +183,28 @@ def link_set_sha256(entries: list, by_group: bool = False) -> dict:
     return result
 
 
+S1_ALL_DIGEST_FROZEN = "57e3db9cfcbb1745475f28450821ed6efc6ee1c69e3f6597a9978f6b31741603"
+
+
 def check_link_set(entries: list, expected: str = LINK_SET_SHA256_EXPECTED) -> None:
+    """Verify the manifest digest against the frozen value for its format.
+
+    Format detection is explicit: entries carrying group labels are S1
+    multi-group manifests and must match S1_ALL_DIGEST_FROZEN; entries
+    without groups are legacy 2017-2018 and must match
+    LINK_SET_SHA256_EXPECTED. Any other scope mismatch refuses before
+    download or write, never skips the check.
+    """
+    has_groups = any(e.group for e in entries)
     actual = link_set_sha256(entries)
-    if actual != expected:
-        raise CatalogError(f"link-set digest mismatch: got {actual}, expected {expected}")
+    if has_groups:
+        if actual != S1_ALL_DIGEST_FROZEN:
+            raise CatalogError(
+                f"S1 multi-group link-set digest mismatch: got {actual}, expected {S1_ALL_DIGEST_FROZEN}"
+            )
+    else:
+        if actual != expected:
+            raise CatalogError(f"link-set digest mismatch: got {actual}, expected {expected}")
 
 
 def mark_dedups(entries: list) -> list:

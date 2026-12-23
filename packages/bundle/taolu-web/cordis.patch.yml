@@ -1,17 +1,8 @@
-# The taolu (presales solution agent) layer: the product's default model route,
-# the browser workbench roster row, the agent-preset roster its four entries are
-# chosen from, and the settings rows this product removes. Apply after
-# dsh-web-app — this layer owns the ui-taolu-research row and the agent-presets
-# roster, and the id-target overrides below restate rows dsh-base and
-# dsh-web-app inserted.
-#
-# Deployment inputs are read from the environment because no machine or
-# repository default exists. This file names the root of the four entry presets;
-# each preset's own `agent.cordis.yml` reads the workbook path, the qa-service
-# checkout, and the optional NCBI API key its rows need.
-#
-# A patch replaces the targeted row's whole `config`, so each override below
-# restates every key it owns.
+# The presales product layer, applied after dsh-base and dsh-web-app.
+# Its only agent preset is `shouqian`; research and scheme answers share it.
+# TAOLU_PRESET_ROOT names the deployed preset directory. Tool data and service
+# locations are explicit environment inputs in that preset's composition.
+# A patch replaces the targeted row's whole config.
 
 # ── the product's default model route ───────────────────────────────────────
 
@@ -71,14 +62,7 @@
 
 # ── the product persona ─────────────────────────────────────────────────────
 
-# The deployment persona every entry of this product runs under. Per-entry
-# personas would say more, but the prompt registry refuses a second registration
-# of `deployment:persona-prefix`: the persona plugin registers through the
-# system-prompt service's own root scope, and web-app's row already occupies that
-# name, so a preset-level `persona` row throws "prompt section ... is already
-# registered" and the entry cannot mount at all. The four presets' persona rows
-# are therefore disabled until per-agent registration lands; until then this one
-# text covers every entry. The per-entry wording is preserved in each preset.
+# The deployment owns the sole persona registration; the preset supplies tools.
 - id: system-prompt
   config:
     personaPrefix: >-
@@ -93,49 +77,78 @@
     # over the taoluGbd projection. The row is declared here rather than by
     # dsh-web-app because the workbench is this product's surface, not the
     # generic Web build's.
+    # Retrieval gateway: every taolu endpoint as webServer routes in this
+    # process. All five paths are required env inputs; a missing one fails the
+    # mount loud. Bounds mirror the gateway spec's deployment defaults.
+    - id: taolu-gateway
+      name: '@deepseek-ai/dsh-host-taolu-gateway'
+      config:
+        dataRoot: !!js process.env.TAOLU_DATA_ROOT ?? ''
+        nhanesDataPath: !!js process.env.TAOLU_NHANES_DATA_PATH ?? ''
+        nhanesResearchDir: !!js process.env.TAOLU_NHANES_RESEARCH_DIR ?? ''
+        qaServiceRoot: !!js process.env.TAOLU_QA_SERVICE_ROOT ?? ''
+        geoLibraryPath: !!js process.env.TAOLU_GEO_LIBRARY_PATH ?? ''
+        nhanes: {"maxFileBytes":10485760,"maxRecords":20000,"maxQueryChars":200,"maxMatches":500,"maxFieldChars":4096}
+        mr: {"maxFileBytes":67108864,"maxRows":250000,"maxQueryChars":512,"maxMatches":64}
+        netpharm: {"maxFileBytes":67108864,"maxRows":200000,"maxQueryChars":200,"maxMatches":200,"requestTimeoutMs":30000}
+        cohort: {"maxFileBytes":67108864,"maxRecords":100000,"maxQueryChars":200,"maxMatches":200}
+        geo: {"ncbiEmail":"taolu-gateway@lan.local","requestTimeoutMs":45000,"cacheTtlMs":3600000,"maxSamples":5000,"maxMatrixBytes":33554432,"userAgent":"taolu-gateway/1.0 (LAN presales node)"}
+        gbd: {"maxWorkbookBytes":67108864,"maxWorkbookRows":100000,"maxRowColumns":64,"maxCellChars":256,"maxQueryChars":200,"maxMatchCandidates":64,"pubmedBaseUrl":"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/","pubmedRequestTimeoutMs":30000,"pubmedMaxRetries":1,"pubmedMaxArticles":5,"pubmedMaxTitleChars":512,"pubmedMaxAbstractChars":4096,"pubmedMaxSourceChars":256,"pubmedMaxResponseChars":1048576}
+        tcga: {"maxWorkbookBytes":67108864,"maxWorkbookRows":100000,"maxRowColumns":64,"maxCellChars":256}
+        qa: {"maxTextChars":30000}
+        geoDatasets: {"maxLibraryBytes":536870912,"maxRecords":200000,"maxTerms":8,"maxTermChars":64,"maxMatches":20,"cacheTtlMs":3600000}
+
     - id: ui-taolu-research
       name: '@deepseek-ai/dsh-client-ui-taolu-research'
+    - id: taolu-scheme-task-host
+      name: '@deepseek-ai/dsh-taolu-scheme-task/host'
+      config:
+        manifestPath: !!js process.env.TAOLU_SCHEME_MANIFEST_PATH ?? ''
+    # Read-only learning content: the 16-chapter AI-development draft and the
+    # demo lesson, served by lesson id only from the versioned asset directory.
+    - id: taolu-learning-host
+      name: '@deepseek-ai/dsh-taolu-learning/host'
+      config:
+        assetRoot: !!js process.cwd() + '/assets/taolu/learning'
+    # Host Remote for private browser folder authorization: browser-local
+    # channels the preset-scoped tools request and confirm per operation.
+    - id: browser-files
+      name: '@deepseek-ai/dsh-client-browser-files'
+      config:
+        maxReadBytes: 65536
+        maxWriteBytes: 1048576
+        maxEntries: 100
+        maxPathChars: 1024
+        requestTimeoutMs: 120000
+        maxChannels: 64
+        maxPendingPerChannel: 4
+        channelOpenTimeoutMs: 30000
 
-# ── the four entries ────────────────────────────────────────────────────────
+# ── the sole presales identity ──────────────────────────────────────────────
 
-# The product's preset roster IS the four entries: `yunying`, `shouqian`,
-# `fangan`, and `shouhou`, shipped as this bundle's own `presets/` directory and
-# named by absolute path from the environment — no repository or deployed-machine
-# default exists. Every capability difference between the entries is composition:
-# the tools an entry may call are the rows its own composition names, so no
-# `taolu_*` tool is registered for the whole process and every session's catalog
-# follows from the entry it runs.
-#
-# `includeShippedRoot: false` keeps the coding presets (`standard`, `ptc`,
-# `cordis`, `minimal`) out of the picker. dsh-web-app inserted this row with
-# `default: standard`, which this roster does not carry, so the layer restates
-# the default beside every other key it owns.
-#
-# The root is `system`-trusted: the four entry compositions ship with the
-# product, so the picker cannot delete or overwrite them. `includeUserRoot`
-# keeps its schema default, which is how a deployment still authors its own
-# preset under `$DSH_HOME/.agent-presets`.
-#
-# The default is the entry whose composition carries all three product tools
-# (GBD, literature, scheme-answer): the workbench's left navigator marks those
-# modules as connected, so a session created without naming an entry must still
-# be able to call them.
-#
-# `scanRoot` reads a root as `resolve(expandHomePath(path))`, and `resolve('')`
-# is the process working directory, so an unset `TAOLU_PRESET_ROOT` contributes
-# NO root at all rather than scanning wherever the process happens to be
-# started. The roster then supplies none of these four ids, and its default
-# fails loud at resolution instead of composing a session with no entry.
+# Only the product-owned preset root is scanned. User-authored and coding
+# presets cannot introduce another identity into this deployment. An unset
+# root contributes no directory, so resolution fails rather than scanning cwd.
 - id: agent-presets
   config:
-    default: fangan
+    default: shouqian
     roots: !!js "process.env.TAOLU_PRESET_ROOT ? [{ path: process.env.TAOLU_PRESET_ROOT, trust: 'system' }] : []"
     includeShippedRoot: false
+    includeUserRoot: false
+
+# A single-identity product has no preset picker or preset-authoring section.
+- id: ui-agent-preset
+  disabled: true
 
 # ── settings removal ────────────────────────────────────────────────────────
 
-# This product exposes native General settings and Agent presets, plus the
-# OpenScience and Skills sections. Models and plugin management stay hidden.
+# This product exposes General, OpenScience, and Skills settings.
+# Model, preset, and plugin management stay hidden.
+# Remote persistence is allowed because this deployment sits behind BasicAuth.
+- id: ui-settings
+  config:
+    allowRemotePersistence: true
+
 - id: ui-settings-general
   disabled: false
 
@@ -160,6 +173,24 @@
 - id: session-telemetry-otel
   config:
     mode: DISABLED
+
+# The Open-Science connector bridge at host scope: registers one tool per
+# enabled connector and a writable `connector-bridge` settings namespace the
+# OpenScience settings section persists through. Schema default enables all
+# twenty vendored connectors.
+- insert:
+    - id: connector-bridge
+      name: '@deepseek-ai/dsh-connector-bridge'
+
+# Product ruling (TASK-LOCALWS-001/002): the only route to add a workspace is
+# the browser-local folder flow (the browser-files "Add local workspace" dock
+# action; TASK-LOCALWS-001). Disabling the dual-face directory-picker row
+# removes both the host directory routes and the ui-directory-picker
+# native/browse client occupants of the directoryFlow holes, so the
+# workspace-add menu no longer offers a server directory. web-app's own
+# default composition keeps the row untouched.
+- id: directory-picker
+  disabled: true
 
 # Product surface removals (user decision 2026-09-13): the session header must
 # not expose the machine's filesystem or developer tooling to the end user.

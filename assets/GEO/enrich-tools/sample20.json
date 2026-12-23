@@ -1,0 +1,218 @@
+[
+  {
+    "gse": "GSE262558",
+    "diseases": [
+      "过敏性休克"
+    ],
+    "standardDiseases": [
+      "过敏性休克"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE84402",
+    "diseases": [
+      "乳腺癌",
+      "肝细胞癌"
+    ],
+    "standardDiseases": [
+      "肝细胞癌"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE42677",
+    "diseases": [
+      "皮肤鳞状细胞癌"
+    ],
+    "standardDiseases": [
+      "皮肤鳞状细胞癌",
+      "光化性角化病"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE139324",
+    "diseases": [
+      "头颈鳞癌"
+    ],
+    "standardDiseases": [
+      "头颈部鳞状细胞癌"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE307734",
+    "diseases": [
+      "急性肺损伤",
+      "诱导的肺部炎症"
+    ],
+    "standardDiseases": [
+      "急性肺损伤"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE225099",
+    "diseases": [
+      "心肌炎"
+    ],
+    "standardDiseases": [
+      "心肌炎"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE23586",
+    "diseases": [
+      "牙周炎"
+    ],
+    "standardDiseases": [
+      "牙周炎"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE236581",
+    "diseases": [
+      "结直肠癌肿瘤"
+    ],
+    "standardDiseases": [
+      "结直肠癌肝转移"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE31189",
+    "diseases": [
+      "膀胱癌"
+    ],
+    "standardDiseases": [
+      "膀胱癌"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE8762",
+    "diseases": [
+      "亨廷顿舞蹈症",
+      "阿兹海默症"
+    ],
+    "standardDiseases": [
+      "亨廷顿病"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE36961",
+    "diseases": [
+      "儿童肥厚性心肌病",
+      "心肌肥厚",
+      "肥厚型心肌病",
+      "肥厚性心肌病"
+    ],
+    "standardDiseases": [
+      "肥厚型心肌病"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE249279",
+    "diseases": [
+      "系统性硬皮病"
+    ],
+    "standardDiseases": [
+      "系统性硬化症"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE249197",
+    "diseases": [
+      "肾移植",
+      "肾移植急性排斥"
+    ],
+    "standardDiseases": [
+      "急性肾移植排斥反应"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE9891",
+    "diseases": [
+      "卵巢癌"
+    ],
+    "standardDiseases": [
+      "卵巢癌",
+      "输卵管癌",
+      "腹膜癌"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE150825",
+    "diseases": [
+      "鼻咽癌"
+    ],
+    "standardDiseases": [
+      "鼻咽癌"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE206245",
+    "diseases": [
+      "鼻咽癌"
+    ],
+    "standardDiseases": [
+      "鼻咽癌"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE158241",
+    "diseases": [
+      "非酒精性脂肪性肝病",
+      "非酒精性脂肪肝"
+    ],
+    "standardDiseases": [
+      "非酒精性脂肪性肝炎"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE4226",
+    "diseases": [
+      "肺部结节",
+      "胶质瘤&阿尔茨海默病",
+      "阿尔兹海默症"
+    ],
+    "standardDiseases": [
+      "阿尔茨海默病"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE269511",
+    "diseases": [
+      "高尿酸血症"
+    ],
+    "standardDiseases": [
+      "急性排斥反应",
+      "慢性移植物功能障碍",
+      "钙调磷酸酶抑制剂肾毒性"
+    ],
+    "stdConfidence": "high"
+  },
+  {
+    "gse": "GSE73339",
+    "diseases": [
+      "胰腺神经内分泌肿瘤"
+    ],
+    "standardDiseases": [
+      "胰腺神经内分泌肿瘤",
+      "胰岛素瘤"
+    ],
+    "stdConfidence": "high"
+  }
+]

@@ -1,0 +1,189 @@
+/* The phenotype-candidate dialog of the scheme-design form. The shipped Modal
+   portals this tree to document.body, so it draws on the app-wide alias tokens
+   and the product's own hairlines — never on the form page's scoped palette.
+   Semantic tokens only; the dialog states its statuses in words. */
+
+/* The candidate list is long: the dialog widens, takes the overlay card face,
+   and its content column scrolls, so hundreds of rows stay readable. */
+.dialog {
+  width: min(680px, 100%);
+  max-height: 85vh;
+  border-radius: 18px;
+  background: var(--dsw-alias-bg-overlay);
+}
+
+.content {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.stats {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-strong-12-font-size);
+  line-height: var(--dsw-font-xxs-strong-12-line-height);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-specific-taolu-label-micro);
+}
+
+.groupEmpty {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--dsw-specific-taolu-hairline);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.rowTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.select {
+  flex: none;
+  margin: 0;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--dsw-font-xs-13-font-size);
+  line-height: var(--dsw-font-xs-13-line-height);
+  color: var(--dsw-alias-label-primary);
+  overflow-wrap: anywhere;
+}
+
+.tagGrade {
+  flex: none;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: var(--dsw-font-xxxs-11-line-height);
+  color: var(--dsw-alias-state-success-primary);
+  background: var(--dsw-alias-state-success-tertiary);
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.tagTumor {
+  flex: none;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: var(--dsw-font-xxxs-11-line-height);
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-3);
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.verify {
+  flex: none;
+  font: inherit;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  padding: 2px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.verify:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.verify:disabled {
+  cursor: default;
+  opacity: .6;
+}
+
+.reason {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--dsw-specific-taolu-hairline-soft);
+}
+
+.reasonText {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.reasonNote {
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.combo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.comboLabel {
+  padding: 0;
+  margin: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.comboOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+.footInfo {
+  margin-right: auto;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-tertiary);
+}

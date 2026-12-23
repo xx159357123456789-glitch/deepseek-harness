@@ -34,10 +34,19 @@ export interface Workspace {
 
   /**
    * Canonical directory path: the `fs.realpath` of the path given at create
-   * time (trailing slashes, `..`, and symlinks all resolved). Never rewritten
-   * afterwards, even when the directory disappears (see {@link status}).
+   * time (trailing slashes, `..`, and symlinks all resolved), or the opaque
+   * `browser://workspace/<uuid>` URI of a browser-authorized workspace
+   * (never resolved against the host filesystem). Never rewritten afterwards,
+   * even when the directory disappears (see {@link status}).
    */
   readonly path: string
+
+  /**
+   * Where the directory lives: `'host'` for a host-filesystem path the
+   * registry realpath-validated at create, `'browser'` for a folder the
+   * browser authorized privately (its label is the only host-visible fact).
+   */
+  readonly origin: 'host' | 'browser'
 
   /** Display title. Defaults to the final path segment, or a filesystem root's own spelling; duplicates are allowed. */
   readonly title: string

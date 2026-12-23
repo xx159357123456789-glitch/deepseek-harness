@@ -76,22 +76,88 @@
       "source": "TEMPLATE_SPEC 临床数据库/MR类占位符"
     },
     "药物": {
-      "description": "网络药理分析的药物名称",
+      "description": "FAERS药物展示中的中文名称，与 {{英文名}} 配对显示；网络药理分析中仍表示药物名称",
       "example": "黄酮类化合物",
       "appliesTo": ["网药-中药", "网药-化合物", "FAERS数据库"],
       "source": "TEMPLATE_SPEC 网药/网毒/FAERS类占位符"
+    },
+    "药物_英文": {
+      "description": "网络药理分析中与 {{药物}} 配对的药物英文名；不用于疾病/表型英文名或 FAERS 检索字段",
+      "example": "Quercetin",
+      "appliesTo": ["网药-中药", "网药-化合物"],
+      "source": "本任务确认的网药字段扩展（2026-12-04）"
+    },
+    "英文名": {
+      "description": "与 {{药物}} 对应的药物英文展示名；与通用名、商品名检索字段分开填写",
+      "example": "Lecanemab",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS模板校准（2026-12-03）：药物中文名和英文名并列显示"
+    },
+    "通用名": {
+      "description": "FAERS检索使用的药物通用名",
+      "example": "belimumab",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS单药安全性模板校准（2026-12-03）：与商品名分开填写"
+    },
+    "商品名": {
+      "description": "FAERS检索使用的药物商品名",
+      "example": "Benlysta",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS单药安全性模板校准（2026-12-03）：与通用名分开填写"
+    },
+    "药物列表": {
+      "description": "FAERS多药物研究的可重复药物列表，每项包含中文名与对应英文名；至少两项，可继续添加",
+      "example": "药物甲 Drug A、药物乙 Drug B",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS多药物模板校准（2026-12-03）：支持两个及以上中英成对药物"
+    },
+    "药物1": {
+      "description": "当前比较对第一种药物的中文展示名，与 {{药物1英文名}} 配对；不是固定的全局第一个药物",
+      "example": "比较药物A",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS多药物模板校准（2026-12-03）：比较对按行重复添加"
+    },
+    "药物1英文名": {
+      "description": "当前比较对第一种药物的英文展示名，与 {{药物1}} 配对",
+      "example": "Drug A",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS模板校准（2026-12-03）：多药比较角色需各自中英配对"
+    },
+    "药物2": {
+      "description": "当前比较对第二种药物的中文展示名，与 {{药物2英文名}} 配对；不是固定的全局第二个药物",
+      "example": "比较药物B",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS多药物模板校准（2026-12-03）：比较对按行重复添加"
+    },
+    "药物2英文名": {
+      "description": "当前比较对第二种药物的英文展示名，与 {{药物2}} 配对",
+      "example": "Drug B",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS模板校准（2026-12-03）：多药比较角色需各自中英配对"
+    },
+    "目标SOC": {
+      "description": "FAERS每次分析选择的一个MedDRA系统器官分类（SOC）",
+      "example": "神经系统障碍",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS多药物模板校准（2026-12-03）：每次运行限定一个SOC"
+    },
+    "不良事件": {
+      "description": "FAERS实际研究的不良反应/事件；PT或SOC等研究范围用于后续方案调整，不改变其研究对象身份。事件名称不混入SOC前缀或范围描述；具体范围遵循原稿与客户选择，无单SOC限定也须设置研究事件槽。",
+      "example": "头晕",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS研究对象校准（2026-12-04）：不良反应/事件变量与后续方案范围选择分开"
+    },
+    "适应症": {
+      "description": "FAERS报告中用于敏感性分析的适应症",
+      "example": "偏头痛",
+      "appliesTo": ["FAERS数据库"],
+      "source": "FAERS多药物模板校准（2026-12-03）：替代固定示例适应症"
     },
     "毒物": {
       "description": "网络毒理分析的毒物名称",
       "example": "重金属",
       "appliesTo": ["网毒"],
       "source": "TEMPLATE_SPEC 网药/网毒/FAERS类占位符"
-    },
-    "工作量": {
-      "description": "工作量等级",
-      "example": "4+",
-      "appliesTo": ["全部套路"],
-      "source": "TEMPLATE_SPEC 通用占位符"
     },
     "日期": {
       "description": "方案设计日期",
@@ -104,6 +170,12 @@
       "example": "明天",
       "appliesTo": ["全部套路"],
       "source": "TEMPLATE_SPEC 通用占位符"
+    },
+    "研究主题": {
+      "description": "文献计量研究的主题或领域，可包含疾病与技术的联合含义；不是样本来源或人群描述",
+      "example": "心血管疾病与医学影像人工智能",
+      "appliesTo": ["文献计量学"],
+      "source": "2026-12-04完整交付最小修补方案：用户明确批准新增独立研究主题，保留研究对象的样本/人群定义"
     },
     "研究对象": {
       "description": "研究对象的样本来源/人群描述",
@@ -253,11 +325,6 @@
       "pattern": "^\\s*毒物[:：]",
       "slot": "毒物",
       "note": "网毒模板行首标签"
-    },
-    {
-      "pattern": "^[^：:]{2,12}(例数|样本量|病例)",
-      "slot": "工作量（候选信号）",
-      "note": "样本量/例数描述常伴工作量等级，需人工确认后标 {{工作量}}"
     }
   ],
   "dataQualityTags": {

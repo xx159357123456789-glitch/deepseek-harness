@@ -1,0 +1,145 @@
+{
+  "taskId": "TASK-LOCALWS-003",
+  "cwd": "D:\\sqtl",
+  "head": "f9a06b6f8e8c57dea3878a19cdc4acf9f4057931",
+  "porcelain": " M architect/audits/NHANES-L2-S1-MANIFESTS.md\n M architect/decisions.md\n M architect/requirements.md\n M architect/tasks.md\n M docs/persistence-catalog.md\n M packages/api/remotes/package.json\n M packages/api/remotes/src/client/index.ts\n M packages/api/remotes/tsconfig.client.json\n M packages/api/session-controller/src/agent.ts\n M packages/api/workspace-controller/src/commands.ts\n M packages/api/workspace-controller/src/feed.ts\n M packages/api/workspace-controller/src/types.ts\n M packages/bundle/taolu-web/cordis.patch.yml\n M packages/bundle/taolu-web/package.json\n M packages/bundle/taolu-web/presets/fangan/agent.cordis.yml\n M packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml\n M packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml\n M packages/bundle/taolu-web/presets/yunying/agent.cordis.yml\n M packages/bundle/taolu-web/tests/entry-composition.spec.ts\n M packages/client/browser-files/src/broker.ts\n M packages/client/browser-files/src/client/Access.tsx\n M packages/client/browser-files/src/client/index.ts\n M packages/client/browser-files/src/client/locales.ts\n M packages/client/browser-files/src/client/runtime.ts\n M packages/client/browser-files/src/index.ts\n M packages/client/ui-settings/src/client/index.ts\n M packages/client/ui-taolu-research/src/client/index.ts\n M packages/core/session/src/known-event-types.ts\n M packages/fs/fs-sandbox/src/index.ts\n M packages/fs/fs/src/index.ts\n M packages/fs/tool-fs/src/session-cwd.ts\n M packages/session/session-log-deepseek/src/index.ts\n M packages/taolu/connector-bridge/src/index.ts\n M packages/taolu/connector-bridge/tests/registration.spec.ts\n M packages/taolu/connector-bridge/tsconfig.json\n M packages/workspace/workspace/src/entity.ts\n M packages/workspace/workspace/src/index.ts\n M packages/workspace/workspace/src/spec.ts\n M packages/workspace/workspace/src/types.ts\n M pnpm-lock.yaml\n M tsconfig.base.json\n M tsconfig.host.json\n?? .agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.i18n.yaml\n?? .agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.md\n?? .agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.zh.md\n?? architect/baselines/SCHEME-TASK-M0-001.json\n?? architect/baselines/TASK-LOCALWS-001.json\n?? architect/baselines/TASK-LOCALWS-002.json\n?? architect/plans/SCHEME-TASK-M0-001.json\n?? architect/plans/TASK-LOCALWS-001.json\n?? architect/plans/TASK-LOCALWS-002.json\n?? architect/plans/TASK-LOCALWS-003.json\n?? packages/fs/fs-sandbox/src/browser.ts\n?? packages/fs/fs-sandbox/src/channel.ts\n?? packages/session/session-log-deepseek/tsdown.config.ts\n?? packages/taolu/connector-bridge/tsdown.config.ts\n?? packages/taolu/scheme-task/README.i18n.yaml\n?? packages/taolu/scheme-task/README.md\n?? packages/taolu/scheme-task/README.zh.md\n?? packages/taolu/scheme-task/package.json\n?? packages/taolu/scheme-task/src/constants.ts\n?? packages/taolu/scheme-task/src/errors.ts\n?? packages/taolu/scheme-task/src/index.ts\n?? packages/taolu/scheme-task/src/projection.ts\n?? packages/taolu/scheme-task/src/service.ts\n?? packages/taolu/scheme-task/src/tool.ts\n?? packages/taolu/scheme-task/src/types.ts\n?? packages/taolu/scheme-task/src/wire.ts\n?? packages/taolu/scheme-task/tests/loader-composition.spec.ts\n?? packages/taolu/scheme-task/tests/projection.spec.ts\n?? packages/taolu/scheme-task/tests/service.spec.ts\n?? packages/taolu/scheme-task/tsconfig.json\n?? packages/taolu/scheme-task/tsdown.config.ts\n",
+  "allow": [
+    "packages/client/browser-files/src/client/index.ts",
+    "packages/client/browser-files/src/client/runtime.ts",
+    "packages/client/browser-files/tests/",
+    "packages/fs/fs-sandbox/tests/",
+    "packages/fs/fs/README.md",
+    "packages/fs/fs/README.zh.md",
+    "packages/fs/fs-sandbox/README.md",
+    "packages/fs/fs-sandbox/README.zh.md",
+    "packages/fs/tool-fs/README.md",
+    "packages/fs/tool-fs/README.zh.md",
+    "packages/workspace/workspace/README.md",
+    "packages/workspace/workspace/README.zh.md",
+    "packages/api/workspace-controller/README.md",
+    "packages/api/workspace-controller/README.zh.md",
+    "packages/client/browser-files/README.md",
+    "packages/client/browser-files/README.zh.md"
+  ],
+  "fingerprints": {
+    "architect/audits/NHANES-L2-S1-MANIFESTS.md": "b184a8087afb53afaa9ba94f5458d99eac471883",
+    "architect/decisions.md": "f0b0ec170165f78d3d84f6afff0b2b77c9171fb1",
+    "architect/requirements.md": "fb17e1bf807829d4f9a6d60c7b301c3ce5af83b2",
+    "architect/tasks.md": "9907b0deb1b58e3525e8ef888773fdba46bec1ce",
+    "docs/persistence-catalog.md": "3dbedbd854e92de09dead8cc7a18eb6afc216ca0",
+    "packages/api/remotes/package.json": "ed669a3bd8a47e4a2b6d76297664de87b14b2379",
+    "packages/api/remotes/src/client/index.ts": "24ec3067131e278aa35edf6e8bf227948c3bb570",
+    "packages/api/remotes/tsconfig.client.json": "0519eef04f301af0783718d5eab5017cb587b243",
+    "packages/api/session-controller/src/agent.ts": "87b61f49c5caa93646ee956713f82d14bfecb277",
+    "packages/api/workspace-controller/src/commands.ts": "cfb78ff73c47462f141b892d06f59b57558073c8",
+    "packages/api/workspace-controller/src/feed.ts": "9f783b85a9acab32b9a8127b432e1e5ea315020f",
+    "packages/api/workspace-controller/src/types.ts": "7d82a7c2c653f949fa1fd5b53b4b48b1bafddf86",
+    "packages/bundle/taolu-web/cordis.patch.yml": "45231f789ffe2ff7158852e7865e5f9cf0689639",
+    "packages/bundle/taolu-web/package.json": "8511052f696c6eabd737ddd2042f04dd38b9f8e7",
+    "packages/bundle/taolu-web/presets/fangan/agent.cordis.yml": "9a84775f76def292109bf66cb145b045843ffb77",
+    "packages/bundle/taolu-web/presets/shouhou/agent.cordis.yml": "9bff5c6d85684b8a3ee94e32aef653851a36452b",
+    "packages/bundle/taolu-web/presets/shouqian/agent.cordis.yml": "6c1d8d42d09d6b49bf1aed4272a87dffda35a7a7",
+    "packages/bundle/taolu-web/presets/yunying/agent.cordis.yml": "299e35eaf093a1099bef62e66be40c4829ce9069",
+    "packages/bundle/taolu-web/tests/entry-composition.spec.ts": "3ea5e9b4d63d843a0428020d4fd1bd6510aa519b",
+    "packages/client/browser-files/src/broker.ts": "fb736be937b6d7504779f7070a59f80aafb48007",
+    "packages/client/browser-files/src/client/Access.tsx": "8e9def9da731461dae3ad53088d462ef1cffe9e3",
+    "packages/client/browser-files/src/client/index.ts": "5a447779c596c3cd97986df988fc50135c37cf13",
+    "packages/client/browser-files/src/client/locales.ts": "ea52b59d8a4394cda93f1891218613449807e979",
+    "packages/client/browser-files/src/client/runtime.ts": "34f337a528c7e653ecede6c43138e9e15155dfd0",
+    "packages/client/browser-files/src/index.ts": "25b0b70b8ad202388a3c698d94f55146006e1bf9",
+    "packages/client/ui-settings/src/client/index.ts": "3d8f89734439a7e2961efbbf67a594125a274c6b",
+    "packages/client/ui-taolu-research/src/client/index.ts": "b4ea7b573a021c721172673db7be9ce02186c1ef",
+    "packages/core/session/src/known-event-types.ts": "b884e5e165ae5ea25cbc1869071d7e160383293e",
+    "packages/fs/fs-sandbox/src/index.ts": "cf4d6dae6a59c668973037f45171b80a7eea10cf",
+    "packages/fs/fs/src/index.ts": "defe4ba7695c06818f4d091b7f4b6450059f7e92",
+    "packages/fs/tool-fs/src/session-cwd.ts": "9310d2476fc8d650f1d4d51ce520eaabc94c31e6",
+    "packages/session/session-log-deepseek/src/index.ts": "4da7ed9035da9ccd5a7f671f21c66bc5e4da013b",
+    "packages/taolu/connector-bridge/src/index.ts": "a80fc1736c41d461ca30ce2167884aefe74a3b79",
+    "packages/taolu/connector-bridge/tests/registration.spec.ts": "c939467c956a25f87a284270d2463000ba20798d",
+    "packages/taolu/connector-bridge/tsconfig.json": "294820d4e3742561e735cbfac59ff9f162826071",
+    "packages/workspace/workspace/src/entity.ts": "8ad11c5d147eea5b8261009ccfc22e5662a725ab",
+    "packages/workspace/workspace/src/index.ts": "273d76daa3e442b42a0d40c36dbdb5007d21417e",
+    "packages/workspace/workspace/src/spec.ts": "47b398a019c432b055d79da0c5bf08285adc221e",
+    "packages/workspace/workspace/src/types.ts": "8c26f0de4cf282fe03660daee39d76bfabd3ccb2",
+    "pnpm-lock.yaml": "fe0f25409c52b69abcd265fc40f7a61aaf4c1c3c",
+    "tsconfig.base.json": "52b4e6aad531ed27f26c79de27a312419a6ea1e0",
+    "tsconfig.host.json": "8e457662351fee990826715ff2179117255fcccf",
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.i18n.yaml": "dff7065b6ead6af0cca5f8606cdc6b2dc1c5ccf8",
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.md": "54c5631feee756960b2d6c4d506ba841ea850917",
+    ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.zh.md": "6aa6031b81373e7d9a83453815f3cc8884c12f4c",
+    "packages/fs/fs-sandbox/src/browser.ts": "175111a0605f344209c15280999a76f2cd837a99",
+    "packages/fs/fs-sandbox/src/channel.ts": "9c5dd1c8507da78a88e97c5b9e6d78634703eab1",
+    "packages/session/session-log-deepseek/tsdown.config.ts": "e746c4b15f786c251fa83671abf3b015067ec2d0",
+    "packages/taolu/connector-bridge/tsdown.config.ts": "e746c4b15f786c251fa83671abf3b015067ec2d0",
+    "packages/taolu/scheme-task/README.i18n.yaml": "5dd996cf4068d855578afe55397a68952c424435",
+    "packages/taolu/scheme-task/README.md": "2bbe56cf81869136105aff8313f9a7e6656b5e8b",
+    "packages/taolu/scheme-task/README.zh.md": "ec42d49a4eb941b2bc68d3fc4d09d6fb4158f3d0",
+    "packages/taolu/scheme-task/package.json": "070eef5eb865fa3dc26bc4a25a0fc21d2665f377",
+    "packages/taolu/scheme-task/src/constants.ts": "ab0c251b233fe6a9f37e40cbdd89a313bba23d89",
+    "packages/taolu/scheme-task/src/errors.ts": "a933b73ddb4048285c8c81710bd3c7a01e4f8195",
+    "packages/taolu/scheme-task/src/index.ts": "a847025c4da3532955b85685bdb967f815f80702",
+    "packages/taolu/scheme-task/src/projection.ts": "97fcab0f0837a0625d40c4ea32845fff5e64cae9",
+    "packages/taolu/scheme-task/src/service.ts": "ced20a143d7b66e7ea9e69174ca8371f35542f77",
+    "packages/taolu/scheme-task/src/tool.ts": "03061917579bccb9b8da11b06885e1844e995598",
+    "packages/taolu/scheme-task/src/types.ts": "c7c8aa2947fbd03aa35b972b66fc29863ab51e28",
+    "packages/taolu/scheme-task/src/wire.ts": "da9a1e3bbd0ca3d65648284c6417f08c9dbcd4e8",
+    "packages/taolu/scheme-task/tests/loader-composition.spec.ts": "5a418dcb22e1fae446f9faf5634b79fe21e50f2b",
+    "packages/taolu/scheme-task/tests/projection.spec.ts": "83223e755d5a4d63751b83ed8cc09b78ba0385df",
+    "packages/taolu/scheme-task/tests/service.spec.ts": "1b94da032dafb46fcfa7ef54d8cb8304fe161b31",
+    "packages/taolu/scheme-task/tsconfig.json": "ebbb4f600c22974228df25ff94e9fbffaf35fad3",
+    "packages/taolu/scheme-task/tsdown.config.ts": "9c3a65084017bc226dbd8105d34a248688ff0252"
+  },
+  "externalFingerprints": {
+    "packages/client/browser-files/src/client/index.ts": {
+      "sha256": "455df8c81a0bd9d6459dd2d2e1e1b3ca9f5ab6870487cc8c5083d768bceeb8e8"
+    },
+    "packages/client/browser-files/src/client/runtime.ts": {
+      "sha256": "ab8f77d3ae85516a5764839c0de29ca74dbbf4869a4d055f7d09016a7685a5ca"
+    },
+    "packages/client/browser-files/tests/": {
+      "absent": true
+    },
+    "packages/fs/fs-sandbox/tests/": {
+      "absent": true
+    },
+    "packages/fs/fs/README.md": {
+      "sha256": "bde93b3b1e20d108db97af2a2fb962239c8654e385df35c004f5505a21e2a756"
+    },
+    "packages/fs/fs/README.zh.md": {
+      "sha256": "574d28c4decdb535ff76c51f3069c1ea232474de8310a2f186e5a0d1ad03a419"
+    },
+    "packages/fs/fs-sandbox/README.md": {
+      "sha256": "9014aa7e2e86c7f53a7d4d8919364b23d42b49967baa582cc695263b092d6c6c"
+    },
+    "packages/fs/fs-sandbox/README.zh.md": {
+      "sha256": "42fe96e9ad30f81cc51b67a7215e45a114e94551cbd0c3d1bfd64f697218c129"
+    },
+    "packages/fs/tool-fs/README.md": {
+      "sha256": "6229b33ea2e35d56d00d73153e3289256b9c825623829fa134bfb60870dee28a"
+    },
+    "packages/fs/tool-fs/README.zh.md": {
+      "sha256": "4978294cc1ff838c9bcab336deaeae41e22d17331390849bb3109fe355fcb6f1"
+    },
+    "packages/workspace/workspace/README.md": {
+      "sha256": "3502cce30a437e12d177bdec0e8bcba67384cad671e8d012253f16bd28dd8ded"
+    },
+    "packages/workspace/workspace/README.zh.md": {
+      "sha256": "1710d458dd60717e2c688678ad917d484d082e01b08873aa751c77f0fd91e905"
+    },
+    "packages/api/workspace-controller/README.md": {
+      "sha256": "61e40b92465392b9f72e1d18a84a3109b2bb41b52d5790a500865d142416357c"
+    },
+    "packages/api/workspace-controller/README.zh.md": {
+      "sha256": "0ae64bfd58bab3d5bb57236bb4b1e0fff73d54926d53aeb5cc21fd1be2aa682d"
+    },
+    "packages/client/browser-files/README.md": {
+      "sha256": "896e7984ca18d78759da8566cd02b2160a632143c4a816c450f7a6c1bd518860"
+    },
+    "packages/client/browser-files/README.zh.md": {
+      "sha256": "30d38933476afa4a5fe65cc6fd4c8d7819ab7672067660de0e65fb78d683497c"
+    }
+  },
+  "planPath": "D:\\sqtl\\architect\\plans\\TASK-LOCALWS-003.json",
+  "planDigest": "0399b73fadfb26a166f638162122d308ca33917d04b22f8934eb1b88a7a440c3",
+  "createdAt": "2026-10-30T05:43:22.647Z"
+}

@@ -38,8 +38,11 @@
   },
   "dependencies": {
     "@deepseek-ai/dsh-client-ui-taolu-research": "workspace:^",
+    "@deepseek-ai/dsh-client-browser-files": "workspace:^",
     "@deepseek-ai/dsh-host-desktop-update-feed": "workspace:^",
     "@deepseek-ai/dsh-taolu-module-selection": "workspace:^",
+    "@deepseek-ai/dsh-taolu-scheme-task": "workspace:^",
+    "@deepseek-ai/dsh-taolu-learning": "workspace:^",
     "@deepseek-ai/dsh-tool-cohort-dictionary": "workspace:^",
     "@deepseek-ai/dsh-connector-bridge": "workspace:^",
     "@deepseek-ai/dsh-tool-faers": "workspace:^",

@@ -99,6 +99,18 @@ export interface TaoluGeoDatasetConfig {
    * defaults it to 60,000. Read only when {@link gatewayUrl} is non-empty.
    */
   gatewayRequestTimeoutMs?: number | null
+  /**
+   * Path of the curated Geo dataset library, one curated line per file line;
+   * blank, `null`, or absent runs the search without it. The Loader schema
+   * defaults it to `''`.
+   */
+  curatedPath?: string | null
+  /**
+   * Upper bound on the curated library file's size in bytes; the Loader schema
+   * defaults it to 0. Consulted only while {@link curatedPath} is non-blank,
+   * where it must be a positive integer no wider than its ceiling.
+   */
+  maxCuratedBytes?: number | null
   /** The built JSONL index to read, one `GeoDatasetRecord` per line. */
   libraryPath: string
   /** Upper bound on the index file's size in bytes. */

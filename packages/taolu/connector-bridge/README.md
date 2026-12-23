@@ -11,6 +11,8 @@ Bridges the vendored Open-Science scientific data connectors into DSH Agent tool
 - `enabledConnectors` — connector ids to mount (default: the twenty pre-sales modules: clinical-trials, chembl, kegg, pathway-commons, pubmed, biorxiv, literature-openalex, literature-doi, drug-regulatory, dailymed, rxnorm, clinpgx, structures-pdb, gdc, variants-gnomad, variants-clinvar, genes, genes-enrichr, genes-reactome, human-genetics). An unknown id fails activation loudly.
 - `requestTimeoutMs` — per-call cooperative timeout (default 120000); a descriptor's `totalTimeoutMs` overrides it per tool.
 
+Mount the bridge once at Host scope alongside the settings provider. The deployment-wide `connector-bridge` namespace persists the enabled set and updates tool registrations live; preset Sessions inherit these tools rather than registering the same namespace again. Enabling a connector grants tool availability, not a guarantee that its external endpoint or required credentials are available.
+
 ## Credentials
 
 Connectors that need credentials declare `credentialKeys`; the bridge reads each key from `OPSC_<KEY>` environment variables at call time. No credential value is stored or logged.

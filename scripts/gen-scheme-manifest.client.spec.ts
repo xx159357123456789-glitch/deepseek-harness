@@ -24,24 +24,27 @@ const TEMPLATE_ROOT = join(root, 'assets', 'scheme', 'templates')
 const MANIFEST_PATH = join(root, 'assets', 'scheme', 'manifest.json')
 const CLIENT_MODULE_PATH = join(root, 'packages', 'client', 'ui-taolu-research', 'src', 'client', 'scheme-manifest.generated.ts')
 
-/** The seven source groups and how many templates each one holds. */
+/** The ten canonical source groups and their measured template counts. */
 const GROUPS = [
   ['14DAY', 13],
-  ['转录组/肿瘤', 8],
-  ['转录组/非肿瘤', 5],
+  ['MIMIC', 1],
+  ['单细胞', 1],
   ['单细胞/肿瘤', 4],
-  ['单细胞/非肿瘤', 4],
-  ['网络药理学', 6],
+  ['单细胞/非肿瘤', 5],
+  ['多组学', 3],
   ['孟德尔+转录组', 6],
+  ['网络药理学', 6],
+  ['转录组/肿瘤', 8],
+  ['转录组/非肿瘤', 7],
 ] as const
 
-const TEMPLATE_TOTAL = 46
+const TEMPLATE_TOTAL = 54
 
 /**
  * SHA-256 of `JSON.stringify(rows)`, where `rows` is the sorted list of
- * `[relativePath, sha256]` pairs. Measured from the committed templates.
+ * `[relativePath, sha256]` pairs. Measured from the current canonical template directory.
  */
-const GOLDEN_TABLE_SHA256 = '17577d947284d1d559a32ce4b4590e229955c12d746c8df2f81ff51be521795d'
+const GOLDEN_TABLE_SHA256 = 'bb1901fa52445296b336f7f93d0de42d4c9fe8d2118346a6c8404cc4eddda537'
 
 /**
  * SHA-256 of `JSON.stringify(markerRows)`, where `markerRows` is the list of
@@ -51,21 +54,19 @@ const GOLDEN_TABLE_SHA256 = '17577d947284d1d559a32ce4b4590e229955c12d746c8df2f81
  * templates and every other assertion here would still pass. Measured from the
  * committed templates.
  */
-const GOLDEN_MARKER_SHA256 = '2bbce1b7f9ea928975912e22fdc65343f9e04e267e29d22e2ebe73490141aa73'
+const GOLDEN_MARKER_SHA256 = 'bc7474befcfd9af1700afb2e30a50de8b718635fd760aa4296e4337f2f3979d2'
 
 /**
  * The template whose markers Word split across several runs, pinned item by
- * item. Every marker in it is split — `{{表型}}` as `{{`/`表型`/`}}`, `[2个]` as
- * `[2`/`个`/`]`, `[某一组织]` as `[`/`某一组织`/`]` — so matching one run at a
- * time extracts nothing at all from this template.
+ * item so the extractor must join text runs before classifying marker groups.
  */
 const PINNED_TEMPLATE = '孟德尔+转录组/6+ 转录组MR.docx'
 
 /** `PINNED_TEMPLATE`'s three marker groups, in first-occurrence order. */
 const PINNED_MARKERS = {
   curlyVars: ['疾病', '表型'],
-  userMarkers: ['[2个]'],
-  aiMarkers: ['[英文名]', '[某一组织]'],
+  userMarkers: ['[数据集]', '[转录组数据集]'],
+  aiMarkers: ['[疾病英文名]', '[表型英文名]', '[某一组织]'],
 }
 
 /** Templates carrying at least one `{{variable}}`, measured from the corpus. */
@@ -86,13 +87,13 @@ function templateFiles(directory = TEMPLATE_ROOT, prefix = ''): string[] {
 }
 
 describe('the migrated scheme-design templates', () => {
-  it('ships every template in the seven source groups and nothing else', () => {
+  it('ships every template in the ten canonical source groups and nothing else', () => {
     const files = templateFiles()
 
     expect(files).toHaveLength(TEMPLATE_TOTAL)
     expect(files.filter(file => !file.endsWith('.docx'))).toEqual([])
     for (const [group, count] of GROUPS) {
-      expect(files.filter(file => file.startsWith(`${group}/`)), group).toHaveLength(count)
+      expect(files.filter(file => file.slice(0, file.lastIndexOf('/')) === group), group).toHaveLength(count)
     }
     expect([...new Set(files.map(file => file.slice(0, file.lastIndexOf('/'))))].sort())
       .toEqual(GROUPS.map(([group]) => group).sort())

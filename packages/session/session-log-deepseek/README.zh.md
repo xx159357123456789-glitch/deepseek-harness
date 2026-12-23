@@ -29,7 +29,7 @@ kind: "package-reference"
 |---|---:|---|
 | `enabled` | `false` | 注册 `dsh_session_log` 贡献。将其设为 `true` 可选择启用会话日志上传。 |
 
-随附 profile 会挂载该插件，让 overlay 可以启用它；默认配置不会注册请求字段，也不会追加接受水位。
+随附 profile 会挂载该插件，让 overlay 可以启用它；默认配置不附加请求字段，也不会追加接受水位。存在设置提供方时，`session-log-deepseek` 命名空间持久保存 `enabled`，并应用于后续请求的准备；没有该提供方时，以入口配置为准。关闭上传不会撤回已经准备或传输的日志后缀。
 
 <a id="request-field"></a>
 ## 请求字段

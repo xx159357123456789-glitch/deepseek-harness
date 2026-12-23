@@ -225,25 +225,95 @@
   list-style: none;
 }
 
-/* One group's block: its label over the count and role the record carries. */
-.article {
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.stat {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-bottom: 8px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
-}
-
-.article:last-child {
-  padding-bottom: 0;
-  border-bottom: none;
-}
-
-.articleTitle {
+  min-width: 0;
   margin: 0;
-  font-size: var(--dsw-font-xs-13-font-size);
+  padding: 8px;
+}
+
+.statLabel {
+  font-size: var(--dsw-font-xxs-12-font-size);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.statValue {
+  font-size: var(--dsw-font-xs-strong-13-font-size);
+  font-weight: var(--dsw-font-xs-strong-13-font-weight);
   color: var(--dsw-alias-label-primary);
   overflow-wrap: anywhere;
+}
+
+/* The table owns its width: a narrow panel scrolls this container instead of
+   widening the page. */
+.tableScroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+}
+
+.datasetTable {
+  width: 1120px;
+  min-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--dsw-font-xxs-12-line-height);
+  color: var(--dsw-alias-label-primary);
+}
+
+.datasetTable th,
+.datasetTable td {
+  padding: 7px 8px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  text-align: left;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.colGse { width: 100px; }
+.colDisease { width: 150px; }
+.colSpecies { width: 75px; }
+.colTissue { width: 110px; }
+.colSeqTech { width: 160px; }
+.colSeqType { width: 110px; }
+.colFlag { width: 60px; }
+.colGroups { width: 215px; }
+.colLinks { width: 120px; }
+
+.datasetTable th {
+  background: var(--dsw-alias-bg-layer-2);
+  font-weight: var(--dsw-font-xxs-strong-12-font-weight);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.datasetTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.datasetTable .linkCell {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.datasetLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 /* The stated limits ride the caution surface: this is the block a reader must

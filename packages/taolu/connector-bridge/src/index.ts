@@ -26,7 +26,7 @@ export type { ConnectorBridgeConfig, ConnectorToolDescriptor } from './types.ts'
 /** Stable Cordis plugin name. */
 export const name = 'connector-bridge'
 
-/** Services the tools contribute to. */
+/** Services the tools contribute to; settings keeps the enabled set live. */
 export const inject = ['tools' as const, 'settings' as const]
 
 /**
@@ -38,12 +38,19 @@ export const inject = ['tools' as const, 'settings' as const]
  */
 export function apply(ctx: Context, config: ConnectorBridgeConfig): () => void {
   assertKnownConnectors(config)
-  const disposers: (() => void)[] = []
-  for (const connector of config.enabledConnectors) {
-    for (const descriptor of loadConnectorDescriptors(connector)) {
-      disposers.push(ctx.tools.register(descriptorToTool(connector, descriptor, config)))
+  const scope = ctx.settings.register(name, Config, { base: config })
+  let disposers: (() => void)[] = []
+  const register = (next: ConnectorBridgeConfig): void => {
+    for (const dispose of disposers.splice(0).reverse()) dispose()
+    assertKnownConnectors(next)
+    for (const connector of next.enabledConnectors) {
+      for (const descriptor of loadConnectorDescriptors(connector)) {
+        disposers.push(ctx.tools.register(descriptorToTool(connector, descriptor, next)))
+      }
     }
   }
+  register(scope?.get() ?? config)
+  scope?.watch(register)
   return () => {
     for (const dispose of disposers.splice(0).reverse()) dispose()
   }

@@ -15,7 +15,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-RSS_CEILING_B = 308_465_664  # 294.1767 MiB; full-process budget, not swap
+RSS_CEILING_B = 536_870_912  # 004: worker single-process ceiling; 512 MiB task-total budget enforced by the A2 controller sampler
 IBM_FLOAT_ZERO = 5.397605346934028e-79  # pandas.read_sas XPORT hex-zero sentinel
 DUCKDB_MEM_LIMIT = "192MiB"
 DUCKDB_THREADS = 1

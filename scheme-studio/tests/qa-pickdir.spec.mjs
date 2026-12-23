@@ -34,6 +34,7 @@ globalThis.__QA_BRIDGE_BASE__ = DEAD_BASE; // import 时的自动探测落在死
 
 const {
   qaState,
+  renderBridge,
   probeBridge,
   onPickBtnClick,
   computeBridgeOfflineReason,
@@ -210,7 +211,9 @@ test('①④ 断桥文案·云端页面：非本机地址 →「页面来自云�
     const reason = computeBridgeOfflineReason();
     assert.match(reason, /页面来自云端|浏览器不允许/);
     assert.match(reason, /http:\/\/127\.0\.0\.1:8143/, '给出去本机打开的地址');
-    $('lbPickBtn').click();
+    // item 44 后，不支持原生 picker 的云端点击默认转入文件上传；桥分支明文单独钉渲染。
+    qaState.bridge.offlineReason = reason;
+    renderBridge();
     assert.match($('lbOfflineReason').textContent, /cloud\.example\.com/);
   } finally {
     globalThis.location = realLoc;

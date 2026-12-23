@@ -82,11 +82,12 @@ export default class BrowserFiles extends TypertRemoteService {
    * Grant one mode to one exact live root Agent; owner confirmation is still required per operation.
    * @param id - Channel identity. @param secret - Browser-held secret. @param sessionId - Live root Session.
    * @param mode - Read or write, without implied authority for the other mode. @param label - Safe folder label.
+ * @param workspaceUri - Exact browser workspace identity; absent for the composer's separate buttons.
    * @returns Description the user may explicitly add to the composer draft.
    */
   @Remote
-  grant(id: BrowserFileChannelId, secret: BrowserFileChannelSecret, sessionId: SessionId, mode: BrowserFileMode, label: string): BrowserFileGrant {
-    return this.broker.grant(id, secret, sessionId, mode, label)
+  grant(id: BrowserFileChannelId, secret: BrowserFileChannelSecret, sessionId: SessionId, mode: BrowserFileMode, label: string, workspaceUri?: string): BrowserFileGrant {
+    return this.broker.grant(id, secret, sessionId, mode, label, workspaceUri)
   }
 
   /**
@@ -126,5 +127,17 @@ export default class BrowserFiles extends TypertRemoteService {
    */
   request(agent: Agent, grantId: BrowserFileGrantId, operation: BrowserFileOperation, signal: AbortSignal): Promise<BrowserFileValue> {
     return this.broker.request(agent, grantId, operation, signal)
+  }
+
+  /**
+   * Find this Agent's live grant for one mode and exact workspace identity, for session-routed
+   * filesystem consumers; never creates authority or exposes other sessions.
+   * @param agent - Exact live root Agent.
+   * @param mode - Read or write authority to find.
+   * @param workspaceUri - Exact browser workspace URI the grant was registered for.
+   * @returns The live grant id, or undefined when no live grant matches.
+   */
+  findGrant(agent: Agent, mode: BrowserFileMode, workspaceUri: string): BrowserFileGrantId | undefined {
+    return this.broker.findGrant(agent, mode, workspaceUri)
   }
 }

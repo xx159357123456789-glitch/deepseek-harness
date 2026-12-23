@@ -1,0 +1,87 @@
+{
+  "taskId": "TASK-LOCALWS-006",
+  "title": "browser-files 客户端编译配置补 ui-workspace 项目引用（005 账本遗漏的单文件扩围）",
+  "intentType": "production",
+  "userQuestion": "005 实施需在 browser-files/tsconfig.client.json 追加一行 ui-workspace 引用，该 leaf 配置不在 005 冻结账本",
+  "userConfirmation": "根会话以二元问题向用户展示该单文件扩围（推荐允许，不改业务行为或权限），用户在本会话直接回复“继续”。按用户本会话一贯的简短批准方式（A/C/确认执行）理解为准许按推荐项推进；此解释已如实记录，未增改用户原话。",
+  "userVisibleResult": "browser-files 客户端类型面正确引用 ui-workspace 项目；005 的四包 tsc 构建可得到真实结果；不改变任何运行时行为、权限或旧按钮。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "tsconfig.client.json references 增加一条 ui-workspace 指向",
+      "userVisibleResult": "tsbuildinfo 隔离正确，BF/UIWS rootDir 串包错误消除"
+    },
+    {
+      "id": "M2",
+      "goal": "重跑 005 G4 四包 tsc -b 并记录真实退出码",
+      "userVisibleResult": "构建证据完整，能据实判定通过或暴露真实类型错误"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/browser-files/tsconfig.client.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "references 追加 { \"path\": \"../ui-workspace\" } 一行；不改动其他任何行"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "追加该行 references；随后执行 pnpm exec tsc -b packages/client/browser-files packages/client/ui-workspace packages/fs/fs-sandbox packages/workspace/workspace 记录真实退出码与错误原文",
+      "dependsOn": [],
+      "owner": "impl-localws",
+      "evidence": "yml/json diff 仅一行 + 四包命令原文与退出码"
+    },
+    {
+      "id": "T2",
+      "action": "回归：重跑 005 相关聚焦测试确认该配置改动不引入行为变化",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-localws",
+      "evidence": "与 005 最新聚焦结果差分无新增失败"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "diff 仅一行 references；文件其余内容逐字不变",
+      "evidence": "git diff 原文"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "四包 tsc -b 真实执行并给出完整退出码与错误列表；不再出现 TS6059/TS6307 rootDir 串包",
+      "evidence": "命令原文 + 退出码 + 错误输出"
+    },
+    {
+      "id": "A3",
+      "layer": "L3",
+      "scenario": "范围核查：本卡改动仅该单文件；005 并行改动按既有归因区分",
+      "evidence": "scope_check 输出"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 1,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "让 005 编码员绕过围栏直接写入：被治理禁止。不改配置：BF/UIWS 类型面构建无法得到真实结果。",
+  "whyNotSmaller": "单文件单行已是该编译引用问题的最小修复；该文件漏列是 005 注册时对 leaf 配置的遗漏。",
+  "stopConditions": [
+    "追加该行后仍出现 rootDir 串包以外的类型错误且不属于 005 返修范围 → 停止并报告",
+    "需要修改该文件其他行或任何其它文件 → 停止并报告"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（本会话）",
+    "notes": "005 实现者以真实 tsc -b 错误（TS6059/TS6307）证明该引用缺失；单行配置扩围与 005 冻结计划不冲突，独立成卡保持 005 不可变。"
+  }
+}

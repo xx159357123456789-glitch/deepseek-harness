@@ -28,7 +28,7 @@
  * @module @deepseek-ai/dsh-host-taolu-gateway
  */
 
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
@@ -76,6 +76,41 @@ export const name = 'taolu-gateway'
 /** The route carrier; the endpoints are anonymous server-to-server by design. */
 export const inject = ['webServer']
 
+/**
+ * Query term → research asset file name inside {@link Config.nhanesResearchDir}.
+ * An unmapped term answers the honest no_research body instead of a 404.
+ */
+const NHANES_RESEARCH_ASSETS: Record<string, string> = {
+  diabetes: 'diabetes.json',
+  '糖尿病': 'diabetes.json',
+}
+
+/**
+ * The per-disease research asset the NHANES Step 1 pipeline writes from live
+ * cloud queries; the availability endpoint serves it verbatim so the numbers
+ * the dialog renders are the smoke-checked snapshot, never a recomputation.
+ */
+interface NhanesResearchAsset {
+  /** The snapshot's generation stamp and source statement, rendered as the dialog's provenance line. */
+  readonly provenance: { readonly generatedAt: string; readonly source: string }
+  /** The canonical disease term the asset answers. */
+  readonly query: string
+  /** The ten covered cycle keys, in display order. */
+  readonly cycles: readonly string[]
+  /** The indicator × cycle availability matrix with its totals. */
+  readonly availability: {
+    readonly indicators: Record<string, {
+      readonly label: string
+      readonly table_range: string
+      readonly weight_col: string
+      readonly cycles: Record<string, { readonly exists: boolean; readonly nn: number | null; readonly weight_pos: number | null }>
+      readonly totals: { readonly nn: number; readonly weight_pos: number | null }
+    }>
+  }
+  /** The literature comparison entries with their nested definition logic. */
+  readonly literature: readonly unknown[]
+}
+
 /** Per-call budget per endpoint, ms — the retired gateway's own table. */
 const CALL_TIMEOUT_MS = {
   nhanes: 30_000,
@@ -94,6 +129,8 @@ export interface Config {
   readonly dataRoot: string
   /** Absolute path of the NHANES variable dictionary JSON. */
   readonly nhanesDataPath: string
+  /** Absolute directory of the per-disease NHANES research assets; the schema default '' answers 503 NOT_CONFIGURED. */
+  readonly nhanesResearchDir: string
   /** Absolute directory of the qa-service checkout whose src modules the qa endpoint loads. */
   readonly qaServiceRoot: string
   /** Absolute path of the built GEO dataset JSONL index. */
@@ -153,6 +190,7 @@ const natural = () => z.natural().required()
 export const Config: z<Config> = z.object({
   dataRoot: z.string().required().description('Absolute data root holding the taolu asset subdirectories.'),
   nhanesDataPath: z.string().required().description('Absolute path of the NHANES variable dictionary JSON.'),
+  nhanesResearchDir: z.string().default('').description('Absolute directory of the per-disease NHANES research assets the availability endpoint reads; empty answers 503 NOT_CONFIGURED.'),
   qaServiceRoot: z.string().required().description('Absolute directory of the qa-service checkout the qa endpoint loads.'),
   geoLibraryPath: z.string().required().description('Absolute path of the built GEO dataset JSONL index.'),
   nhanes: z.object({
@@ -348,6 +386,45 @@ export function apply(ctx: Context, config: Config): void {
       ],
     }
   }), 'TCGA clinical availability')
+
+  get('/api/nhanes/availability', (req, res) => respond(res, () => {
+    const q = requireQ(queryOf(req))
+    const needle = q.trim().toLowerCase()
+    if (needle === '') throw new HttpError(400, 'INVALID_INPUT', 'query parameter q must be a non-empty disease name')
+    if (config.nhanesResearchDir === '') {
+      throw new HttpError(503, 'NOT_CONFIGURED', 'NHANES research asset directory not configured in gateway')
+    }
+    if (!existsSync(config.nhanesResearchDir) || !statSync(config.nhanesResearchDir).isDirectory()) {
+      throw new HttpError(500, 'SOURCE_MISSING', `NHANES research directory not found: ${config.nhanesResearchDir}`)
+    }
+    const asset = NHANES_RESEARCH_ASSETS[needle]
+    if (asset === undefined) {
+      return {
+        query: q,
+        status: 'no_research' as const,
+        totalMatches: 0,
+        limitations: [`尚无 ${q} 的调研资产；已收录疾病：diabetes（糖尿病）`],
+      }
+    }
+    const assetPath = join(config.nhanesResearchDir, asset)
+    if (!existsSync(assetPath)) throw new HttpError(500, 'SOURCE_MISSING', `NHANES research asset not found: ${assetPath}`)
+    const research = JSON.parse(readFileSync(assetPath, 'utf-8')) as NhanesResearchAsset
+    return {
+      query: q,
+      status: 'matched' as const,
+      totalMatches: 1,
+      cycles: research.cycles,
+      availability: research.availability,
+      literature: research.literature,
+      provenance: research.provenance,
+      limitations: [
+        '数字为云端 DuckDB v2.0.0 实查快照，非实时查询',
+        'nn 为非空 COUNT，不等于合格分析样本量',
+        'weight_pos 为该周期权重>0 的行数，未与指标非空交叉',
+        '收录范围为 1999–2018 十个周期',
+      ],
+    }
+  }), 'NHANES research availability')
 
   get('/api/cohort/search', (req, res) => respond(res, async () => {
     const outcome = await runCohortSearch(

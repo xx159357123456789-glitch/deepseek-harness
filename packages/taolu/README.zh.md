@@ -38,6 +38,8 @@ kind: "package-group"
 | [`tool-topic-recommendation`](tool-topic-recommendation/README.zh.md) | 在经清单校验的套路目录快照上做选题推荐：Top3 套路卡或诚实引导态 | —（在 `ctx.tools` 上注册 `taolu_topic_recommendation`） |
 | [`tool-product-matching`](tool-product-matching/README.zh.md) | 在编译内置的产品推荐决策树上做客户画像匹配：逐字转述，兜底如实转人工 | —（在 `ctx.tools` 上注册 `taolu_product_match`） |
 | [`module-selection`](module-selection/README.zh.md) | 会话级研究模块勾选：写入日志的 `taolu/modules` 范围、`taoluModules` 投影、`/modules` 命令、`taolu:modules` 提示段，以及隐藏未勾选模块技能的可见性贡献 | —（不注册任何东西） |
+| [`scheme-task`](scheme-task/README.zh.md) | Session 持有的路线匹配与显式人工确认；Host 命令与按预设隔离的候选提交 | `ctx.taoluSchemeTask`（Host 入口） |
+| [`learning`](learning/README.zh.md) | 全局只读学习中心：AI 研发课程草案目录与逐课资料，仅按 lesson id 读取 | `ctx.taoluLearning`（Host 入口） |
 | [`research-rules`](research-rules/README.zh.md) | 研究路线目录、筛选规则分派与红线数字溯源，纯库 | —（不注册任何东西） |
 | [`product-matching`](product-matching/README.zh.md) | 自上游产品匹配器 1:1 移植的产品推荐决策树与基金路径文案，编译内置数据的纯库 | —（不注册任何东西） |
 | [`topic-recommendation`](topic-recommendation/README.zh.md) | 自上游推荐器 1:1 移植的套路推荐内核：经清单校验的目录快照加载与 Top3 引擎，纯库 | —（不注册任何东西） |

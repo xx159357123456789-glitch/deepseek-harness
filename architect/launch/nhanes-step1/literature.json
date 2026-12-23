@@ -1,0 +1,230 @@
+[
+  {
+    "id": "menke-2015",
+    "citation": "Menke A, Casagrande S, Geiss L, Cowie CC. Prevalence of and Trends in Diabetes Among Adults in the United States, 1988-2012. JAMA. 2015;314(10):1021-9",
+    "journal": "JAMA",
+    "year": 2015,
+    "pmid": "26348752",
+    "if_note": "IF 未核验",
+    "quote": null,
+    "recommend": true,
+    "definitions": [
+      {
+        "name": "自报糖尿病",
+        "logic": {
+          "type": "AND",
+          "conditions": [
+            {
+              "var": "DIQ010",
+              "expr": "= 1",
+              "cycle_cover": "all"
+            }
+          ]
+        },
+        "note": "问卷自报『是』，全周期可用"
+      },
+      {
+        "name": "未诊断·口径一（不含 2hPG）",
+        "logic": {
+          "type": "AND",
+          "conditions": [
+            {
+              "var": "DIQ010",
+              "expr": "IN (2, 3)",
+              "cycle_cover": "all",
+              "note": "无自报糖尿病 = 回答否(2)或临界(3)；7=拒绝/9=不知道按规格在分析内置缺失，不进入该口径"
+            }
+          ],
+          "groups": [
+            {
+              "type": "OR",
+              "conditions": [
+                {
+                  "var": "LBXGH",
+                  "expr": ">= 6.5",
+                  "cycle_cover": [
+                    "05-06",
+                    "07-08",
+                    "09-10",
+                    "11-12",
+                    "13-14",
+                    "15-16",
+                    "17-18"
+                  ]
+                },
+                {
+                  "var": "LBXGLU",
+                  "expr": ">= 126",
+                  "cycle_cover": [
+                    "05-06",
+                    "07-08",
+                    "09-10",
+                    "11-12",
+                    "13-14",
+                    "15-16",
+                    "17-18"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "note": "AND 无自报 + 任一（OR 子组：HbA1c≥6.5% 或 FPG≥126 mg/dL）"
+      },
+      {
+        "name": "总患病率",
+        "logic": {
+          "type": "OR",
+          "conditions": [
+            {
+              "var": "DIQ010",
+              "expr": "= 1",
+              "cycle_cover": "all"
+            },
+            {
+              "var": "LBXGH/LBXGLU",
+              "expr": "无自报 AND (LBXGH>=6.5 OR LBXGLU>=126)",
+              "cycle_cover": [
+                "05-06",
+                "07-08",
+                "09-10",
+                "11-12",
+                "13-14",
+                "15-16",
+                "17-18"
+              ]
+            }
+          ]
+        },
+        "note": "总患病率 = 口径① 自报 ∪ 口径② 未诊断"
+      }
+    ]
+  },
+  {
+    "id": "selvin-2014",
+    "citation": "Selvin E, Parrinello CM, Sacks DB, Coresh J. Trends in Prevalence and Control of Diabetes in the United States, 1988-1994 and 1999-2010. Ann Intern Med. 2014;160(8):517-25",
+    "journal": "Ann Intern Med",
+    "year": 2014,
+    "pmid": "24733192",
+    "if_note": "IF 未核验",
+    "quote": {
+      "text": "Undiagnosed diabetes was defined as no self-reported diagnosis and HbA1c ≥ 6.5% or FPG ≥ 126 mg/dL.",
+      "loc": "Methods, p.518"
+    },
+    "recommend": false,
+    "definitions": [
+      {
+        "name": "未诊断糖尿病",
+        "logic": {
+          "type": "AND",
+          "conditions": [
+            {
+              "var": "DIQ010",
+              "expr": "IN (2, 3)",
+              "cycle_cover": "all",
+              "note": "无自报糖尿病 = 回答否(2)或临界(3)；7=拒绝/9=不知道按规格在分析内置缺失，不进入该口径"
+            },
+            {
+              "var": "LBXGH",
+              "expr": ">= 6.5",
+              "cycle_cover": [
+                "05-06",
+                "07-08",
+                "09-10",
+                "11-12",
+                "13-14",
+                "15-16",
+                "17-18"
+              ]
+            },
+            {
+              "var": "LBXGLU",
+              "expr": ">= 126",
+              "cycle_cover": [
+                "05-06",
+                "07-08",
+                "09-10",
+                "11-12",
+                "13-14",
+                "15-16",
+                "17-18"
+              ]
+            },
+            {
+              "var": "LBXGLT",
+              "expr": ">= 200",
+              "cycle_cover": [
+                "05-06",
+                "07-08",
+                "09-10",
+                "11-12",
+                "13-14",
+                "15-16"
+              ]
+            }
+          ]
+        },
+        "note": "AND 无自报 + OR（HbA1c≥6.5% / FPG≥126 / 2hPG≥200）；LBXGLT 仅 6 周期（OGTT_D~I，无 OGTT_J），部分周期条件"
+      }
+    ]
+  },
+  {
+    "id": "ada-standards",
+    "citation": "American Diabetes Association. Standards of Medical Care in Diabetes—预防期口径（通行标准）",
+    "journal": "Diabetes Care（通行口径）",
+    "year": null,
+    "pmid": null,
+    "if_note": "IF 未核验",
+    "quote": null,
+    "recommend": false,
+    "definitions": [
+      {
+        "name": "糖尿病前期",
+        "logic": {
+          "type": "OR",
+          "conditions": [
+            {
+              "var": "LBXGH",
+              "expr": "BETWEEN 5.7 AND 6.4",
+              "cycle_cover": [
+                "05-06",
+                "07-08",
+                "09-10",
+                "11-12",
+                "13-14",
+                "15-16",
+                "17-18"
+              ]
+            },
+            {
+              "var": "LBXGLU",
+              "expr": "BETWEEN 100 AND 125",
+              "cycle_cover": [
+                "05-06",
+                "07-08",
+                "09-10",
+                "11-12",
+                "13-14",
+                "15-16",
+                "17-18"
+              ]
+            },
+            {
+              "var": "LBXGLT",
+              "expr": "BETWEEN 140 AND 199",
+              "cycle_cover": [
+                "05-06",
+                "07-08",
+                "09-10",
+                "11-12",
+                "13-14",
+                "15-16"
+              ]
+            }
+          ]
+        },
+        "note": "三指标互为 OR，满足其一即前期"
+      }
+    ]
+  }
+]

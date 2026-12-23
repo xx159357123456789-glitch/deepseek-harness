@@ -1,6 +1,9 @@
 /* DS-MIMIC-UI-001 · MIMIC 模块前端内核（零依赖；UI/交互/数据模型自 gongzuotai 移植）
    第一批：步骤框架 + Step1 研究人群配置 + Step2 基线表（模拟数据，页面明确标注「示例」）。
-   真实 MIMIC-IV 查询为第二期；本模块全部图表为 SVG 字符串构建（可在 Node 测试）。 */
+   真实 MIMIC-IV 查询为第二期；本模块全部图表为 SVG 字符串构建（可在 Node 测试）。
+   2026-11-25 增补：暴露因素指标库——19 基础指标 + 21 复合指标逐字移植自
+   gongzuotai/src/config/compoundIndicators.ts（落库字段与旧项目同名同义）；
+   mock 版六卡流程的 Table 1 纯函数（指标/结局＝是/否/SMD）。 */
 
 /* ---------- 步骤定义（旧版 lib/steps.ts 逐字移植） ---------- */
 
@@ -168,18 +171,9 @@ export function makeCovSubOptions(baseId, hasTimeWindows = true) {
   return options;
 }
 
-/** 默认过滤器（旧版 DEFAULT_FILTERS 移植；协变量默认集按 defaultSelected 展开为子选项首键）。 */
+/** 默认过滤器（旧版 DEFAULT_FILTERS 移植；协变量默认集 2026-11-25 对齐 mock 从简：
+    年龄/性别/住院天数 + Charlson 合并症常规 + 白蛋白窗口示例口径；其余由用户在 ③ 勾选）。 */
 export function defaultFilters() {
-  const covariates = [];
-  for (const o of COVARIATE_OPTIONS) {
-    if (!o.defaultSelected) continue;
-    const hasWindow = !['demographics', 'comorbidities_charlson', 'vital'].includes(o.category) && o.id !== 'los_hospital';
-    if (hasWindow) {
-      covariates.push(...makeCovSubOptions(o.id, true).filter((s) => s.timeWindow === 'whole_stay').map((s) => s.id));
-    } else {
-      covariates.push(o.id);
-    }
-  }
   return {
     populationType: 'sepsis',
     customBaseType: 'icu',
@@ -194,7 +188,14 @@ export function defaultFilters() {
     gender: '不限',
     exposures: [],
     outcomes: ['hospital_mortality'],
-    covariates,
+    covariates: [
+      'age',
+      'gender',
+      'los_hospital',
+      'myocardial_infarct',
+      'charlson_comorbidity_index',
+      'wbc_whole_stay_max',
+    ],
     excludeMissingExposure: true,
     onlyFirstAdmission: true,
     minAdmissionHours: 0,
@@ -342,4 +343,491 @@ export function baselineTableHtml(rows) {
     '</tr></thead><tbody>';
   for (const r of rows_) html += `<tr><td>${esc(r.variable)}</td><td>${esc(r.overall)}</td><td>${esc(r.alive)}</td><td>${esc(r.dead)}</td><td>${esc(r.p)}</td></tr>`;
   return html + '</tbody></table>';
+}
+
+/* ---------- 暴露因素指标库（2026-11-25；逐字移植 gongzuotai/src/config/compoundIndicators.ts） ----------
+   源文件为唯一事实源：19 个基础指标（CSV 列名与单位）+ 21 个复合指标
+   （中文名/英文名/公式/说明含 PMID/requiredMetrics）。落库字段与旧项目同名同义，
+   不自创字段：name/nameEn/formula/description/pmid/requiredMetrics{name,displayName,unit,options{id,label,csv_name}}/
+   selectedTimeWindows/selectedCsvNames（后两者同旧版 ExposureSelector 口径：序号→标签 / 序号→csv_name）。 */
+
+export const METRIC_CSV_NAMES = {
+  neutrophil: 'neutrophil_count_10^9/L',
+  monocyte: 'monocyte_count_10^9/L',
+  lymphocyte: 'lymphocyte_count_10^9/L',
+  platelet: 'platelet_count_10^9/L',
+  wbc: 'wbc_10^9/L',
+  hemoglobin: 'hemoglobin_g/dL',
+  albumin: 'albumin_g/dL',
+  glucose: 'glucose_mg/dL',
+  creatinine: 'creatinine_mg/dL',
+  bun: 'blood_urea_nitrogen_mg/dL',
+  lactate: 'lactate_mmol/L',
+  bilirubin: 'bilirubin_total_mg/dL',
+  inr: 'inr_pt',
+  triglyceride: 'triglyceride_mg/dL',
+  fibrinogen: 'fibrinogen_mg/dL',
+  anion_gap: 'anion_gap_mEq/L',
+  rdw: 'rdw_%',
+  hba1c: 'hba1c_%',
+  crp: 'crp_mg/L',
+};
+
+/* 源文件 TIME_WINDOWS/STATISTICS 的指标版（标签逐字：入院24h内…）。与上方协变量版
+   TIME_WINDOWS（标签「24小时」）并存：协变量子选项口径维持旧版不动，指标口径以源文件为准。 */
+export const INDICATOR_TIME_WINDOWS = [
+  { id: 'first_24h', label: '入院24h内' },
+  { id: 'first_48h', label: '入院48h内' },
+  { id: 'first_72h', label: '入院72h内' },
+  { id: 'whole_stay', label: '全程' },
+];
+
+export const INDICATOR_STATISTICS = [
+  { id: 'min', label: '最小值' },
+  { id: 'max', label: '最大值' },
+  { id: 'mean', label: '平均值' },
+];
+
+/** 源文件 genOptions 逐字移植：4 时间窗 × 3 统计量 = 12 口径，id 形如 neutrophil_first_24h_min。 */
+export function genIndicatorOptions(metricName) {
+  const csvBase = METRIC_CSV_NAMES[metricName];
+  if (!csvBase) return [];
+  const options = [];
+  for (const tw of INDICATOR_TIME_WINDOWS) {
+    for (const stat of INDICATOR_STATISTICS) {
+      options.push({
+        id: `${metricName}_${tw.id}_${stat.id}`,
+        label: `${tw.label}${stat.label}`,
+        csv_name: `${csvBase}_${tw.id}_${stat.id}`,
+      });
+    }
+  }
+  return options;
+}
+
+/** 19 个基础指标（displayName/unit 取自源文件 requiredMetrics 同名条目；csvName 为 CSV 列基名）。 */
+export const BASIC_METRICS = [
+  { name: 'neutrophil', displayName: '中性粒细胞计数', unit: '10^9/L', csvName: 'neutrophil_count_10^9/L' },
+  { name: 'monocyte', displayName: '单核细胞计数', unit: '10^9/L', csvName: 'monocyte_count_10^9/L' },
+  { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', csvName: 'lymphocyte_count_10^9/L' },
+  { name: 'platelet', displayName: '血小板计数', unit: '10^9/L', csvName: 'platelet_count_10^9/L' },
+  { name: 'wbc', displayName: '白细胞计数', unit: '10^9/L', csvName: 'wbc_10^9/L' },
+  { name: 'hemoglobin', displayName: '血红蛋白', unit: 'g/dL', csvName: 'hemoglobin_g/dL' },
+  { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', csvName: 'albumin_g/dL' },
+  { name: 'glucose', displayName: '葡萄糖', unit: 'mg/dL', csvName: 'glucose_mg/dL' },
+  { name: 'creatinine', displayName: '肌酐', unit: 'mg/dL', csvName: 'creatinine_mg/dL' },
+  { name: 'bun', displayName: '血尿素氮', unit: 'mg/dL', csvName: 'blood_urea_nitrogen_mg/dL' },
+  { name: 'lactate', displayName: '乳酸', unit: 'mmol/L', csvName: 'lactate_mmol/L' },
+  { name: 'bilirubin', displayName: '胆红素', unit: 'mg/dL', csvName: 'bilirubin_total_mg/dL' },
+  { name: 'inr', displayName: '国际标准化比值', unit: '', csvName: 'inr_pt' },
+  { name: 'triglyceride', displayName: '甘油三酯', unit: 'mg/dL', csvName: 'triglyceride_mg/dL' },
+  { name: 'fibrinogen', displayName: '纤维蛋白原', unit: 'mg/dL', csvName: 'fibrinogen_mg/dL' },
+  { name: 'anion_gap', displayName: '阴离子间隙', unit: 'mEq/L', csvName: 'anion_gap_mEq/L' },
+  { name: 'rdw', displayName: '红细胞分布宽度', unit: '%', csvName: 'rdw_%' },
+  { name: 'hba1c', displayName: '糖化血红蛋白', unit: '%', csvName: 'hba1c_%' },
+  { name: 'crp', displayName: 'C反应蛋白', unit: 'mg/L', csvName: 'crp_mg/L' },
+];
+
+/** 21 个复合指标（逐字移植源文件 COMPOUND_INDICATORS；options 由 genIndicatorOptions 生成，同构同义）。 */
+export const COMPOUND_INDICATORS = {
+  siri: {
+    name: '全身炎症反应指数',
+    nameEn: 'Systemic Inflammatory Response Index (SIRI)',
+    formula: '(中性粒细胞 × 单核细胞) / 淋巴细胞',
+    description: '复合炎症指标，反映全身炎症状态。参考文献支持：PMID 39075364, 40853379',
+    requiredMetrics: [
+      { name: 'neutrophil', displayName: '中性粒细胞计数', unit: '10^9/L', options: genIndicatorOptions('neutrophil') },
+      { name: 'monocyte', displayName: '单核细胞计数', unit: '10^9/L', options: genIndicatorOptions('monocyte') },
+      { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', options: genIndicatorOptions('lymphocyte') },
+    ],
+  },
+  nlr: {
+    name: '中性粒细胞-淋巴细胞比值',
+    nameEn: 'Neutrophil-to-Lymphocyte Ratio (NLR)',
+    formula: '中性粒细胞计数 / 淋巴细胞计数',
+    description: '经典炎症标志物，反映免疫失衡状态。参考文献支持：PMID 39416871, 41578205',
+    requiredMetrics: [
+      { name: 'neutrophil', displayName: '中性粒细胞计数', unit: '10^9/L', options: genIndicatorOptions('neutrophil') },
+      { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', options: genIndicatorOptions('lymphocyte') },
+    ],
+  },
+  plr: {
+    name: '血小板-淋巴细胞比值',
+    nameEn: 'Platelet-to-Lymphocyte Ratio (PLR)',
+    formula: '血小板计数 / 淋巴细胞计数',
+    description: '反映炎症与凝血状态的综合指标。参考文献支持：PMID 39075364, 40853379',
+    requiredMetrics: [
+      { name: 'platelet', displayName: '血小板计数', unit: '10^9/L', options: genIndicatorOptions('platelet') },
+      { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', options: genIndicatorOptions('lymphocyte') },
+    ],
+  },
+  mlr: {
+    name: '单核细胞-淋巴细胞比值',
+    nameEn: 'Monocyte-to-Lymphocyte Ratio (MLR)',
+    formula: '单核细胞计数 / 淋巴细胞计数',
+    description: '反映单核细胞活化程度的炎症指标。参考文献支持：PMID 39075364, 40853379',
+    requiredMetrics: [
+      { name: 'monocyte', displayName: '单核细胞计数', unit: '10^9/L', options: genIndicatorOptions('monocyte') },
+      { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', options: genIndicatorOptions('lymphocyte') },
+    ],
+  },
+  sii: {
+    name: '全身免疫炎症指数',
+    nameEn: 'Systemic Immune-Inflammation Index (SII)',
+    formula: '(血小板 × 中性粒细胞) / 淋巴细胞',
+    description: '综合反映免疫与炎症状态的复合指标。参考文献支持：PMID 38873200, 40454139',
+    requiredMetrics: [
+      { name: 'platelet', displayName: '血小板计数', unit: '10^9/L', options: genIndicatorOptions('platelet') },
+      { name: 'neutrophil', displayName: '中性粒细胞计数', unit: '10^9/L', options: genIndicatorOptions('neutrophil') },
+      { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', options: genIndicatorOptions('lymphocyte') },
+    ],
+  },
+  inflammation_index: {
+    name: '炎症指数',
+    nameEn: 'Inflammation Index (WBC/PLT)',
+    formula: '白细胞计数 / 血小板计数',
+    description: '基于白细胞和血小板比值的复合炎症指标',
+    requiredMetrics: [
+      { name: 'wbc', displayName: '白细胞计数', unit: '10^9/L', options: genIndicatorOptions('wbc') },
+      { name: 'platelet', displayName: '血小板计数', unit: '10^9/L', options: genIndicatorOptions('platelet') },
+    ],
+  },
+  pni: {
+    name: '预后营养指数',
+    nameEn: 'Prognostic Nutritional Index (PNI)',
+    formula: '白蛋白(g/dL) + 5 × 淋巴细胞总数(10^9/L)',
+    description: '评估营养状况和免疫功能的经典指标。参考文献支持：PMID 40596805, 41193295',
+    requiredMetrics: [
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+      { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', options: genIndicatorOptions('lymphocyte') },
+    ],
+  },
+  gnri: {
+    name: '老年营养风险指数',
+    nameEn: 'Geriatric Nutritional Risk Index (GNRI)',
+    formula: '1.489 × 白蛋白(g/dL) + 41.7 × (实际体重/理想体重)',
+    description: '专为老年人设计的营养风险评估指标。参考文献支持：PMID 39973920, 39668524',
+    requiredMetrics: [
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+    ],
+  },
+  tyg: {
+    name: '甘油三酯-葡萄糖指数',
+    nameEn: 'Triglyceride-Glucose Index (TyG)',
+    formula: 'ln(甘油三酯(mg/dL) × 葡萄糖(mg/dL) / 2)',
+    description: '评估胰岛素抵抗的重要指标。参考文献支持：PMID 38844938, 39833386, 40089181',
+    requiredMetrics: [
+      { name: 'triglyceride', displayName: '甘油三酯', unit: 'mg/dL', options: genIndicatorOptions('triglyceride') },
+      { name: 'glucose', displayName: '葡萄糖', unit: 'mg/dL', options: genIndicatorOptions('glucose') },
+    ],
+  },
+  halp: {
+    name: '血红蛋白白蛋白淋巴细胞血小板评分',
+    nameEn: 'Hemoglobin-Albumin-Lymphocyte-Platelet Score (HALP)',
+    formula: '(血红蛋白 × 白蛋白 × 淋巴细胞) / 血小板',
+    description: '综合评估营养和免疫状态的预后指标。参考文献支持：PMID 40065235, 41316497',
+    requiredMetrics: [
+      { name: 'hemoglobin', displayName: '血红蛋白', unit: 'g/dL', options: genIndicatorOptions('hemoglobin') },
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+      { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', options: genIndicatorOptions('lymphocyte') },
+      { name: 'platelet', displayName: '血小板计数', unit: '10^9/L', options: genIndicatorOptions('platelet') },
+    ],
+  },
+  app: {
+    name: '白蛋白血小板乘积',
+    nameEn: 'Albumin-Platelet Product (APP)',
+    formula: '白蛋白(g/dL) × 血小板计数(10^9/L)',
+    description: '评估凝血功能与营养状态的综合指标。参考文献支持：PMID 41329745',
+    requiredMetrics: [
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+      { name: 'platelet', displayName: '血小板计数', unit: '10^9/L', options: genIndicatorOptions('platelet') },
+    ],
+  },
+  lar: {
+    name: '乳酸白蛋白比值',
+    nameEn: 'Lactate-Albumin Ratio (LAR)',
+    formula: '乳酸(mmol/L) / 白蛋白(g/dL)',
+    description: '评估组织灌注与营养状态的预后指标。参考文献支持：PMID 38515077, 39217295, 40765007',
+    requiredMetrics: [
+      { name: 'lactate', displayName: '乳酸', unit: 'mmol/L', options: genIndicatorOptions('lactate') },
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+    ],
+  },
+  car: {
+    name: '肌酐白蛋白比值',
+    nameEn: 'Creatinine-Albumin Ratio (CAR)',
+    formula: '肌酐(mg/dL) / 白蛋白(g/dL)',
+    description: '评估肾功能与营养状态的复合指标。参考文献支持：PMID 40604550, 41517774',
+    requiredMetrics: [
+      { name: 'creatinine', displayName: '肌酐', unit: 'mg/dL', options: genIndicatorOptions('creatinine') },
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+    ],
+  },
+  bar: {
+    name: '尿素氮白蛋白比值',
+    nameEn: 'BUN-Albumin Ratio (BAR)',
+    formula: '血尿素氮(mg/dL) / 白蛋白(g/dL)',
+    description: '评估氮平衡与营养状态的指标。参考文献支持：PMID 40619355, 40988173',
+    requiredMetrics: [
+      { name: 'bun', displayName: '血尿素氮', unit: 'mg/dL', options: genIndicatorOptions('bun') },
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+    ],
+  },
+  acag: {
+    name: '白蛋白校正阴离子间隙',
+    nameEn: 'Albumin-Corrected Anion Gap (ACAG)',
+    formula: '阴离子间隙 + 0.25 × (4.0 - 白蛋白)',
+    description: '校正白蛋白影响后的阴离子间隙，更准确反映酸碱平衡。参考文献支持：PMID 39472602, 40459019',
+    requiredMetrics: [
+      { name: 'anion_gap', displayName: '阴离子间隙', unit: 'mEq/L', options: genIndicatorOptions('anion_gap') },
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+    ],
+  },
+  easix: {
+    name: '内皮激活与应激指数',
+    nameEn: 'Endothelial Activation and Stress Index (EASIX)',
+    formula: '(肌酐 × 胆红素 × INR) / 血小板',
+    description: '评估内皮功能障碍和预后的综合指标。参考文献支持：PMID 40301954, 40745292',
+    requiredMetrics: [
+      { name: 'creatinine', displayName: '肌酐', unit: 'mg/dL', options: genIndicatorOptions('creatinine') },
+      { name: 'bilirubin', displayName: '胆红素', unit: 'mg/dL', options: genIndicatorOptions('bilirubin') },
+      { name: 'inr', displayName: '国际标准化比值', unit: '', options: genIndicatorOptions('inr') },
+      { name: 'platelet', displayName: '血小板计数', unit: '10^9/L', options: genIndicatorOptions('platelet') },
+    ],
+  },
+  far: {
+    name: '纤维蛋白原白蛋白比值',
+    nameEn: 'Fibrinogen-Albumin Ratio (FAR)',
+    formula: '纤维蛋白原(mg/dL) / 白蛋白(g/dL)',
+    description: '评估炎症与凝血状态的复合指标。参考文献支持：PMID 40877970, 41790750',
+    requiredMetrics: [
+      { name: 'fibrinogen', displayName: '纤维蛋白原', unit: 'mg/dL', options: genIndicatorOptions('fibrinogen') },
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+    ],
+  },
+  rar: {
+    name: '红细胞分布宽度-白蛋白比值',
+    nameEn: 'RDW-Albumin Ratio (RAR)',
+    formula: '红细胞分布宽度(%) / 白蛋白(g/dL)',
+    description: '评估炎症与营养状态的复合指标。参考文献支持：PMID 40636366, 40827332',
+    requiredMetrics: [
+      { name: 'rdw', displayName: '红细胞分布宽度', unit: '%', options: genIndicatorOptions('rdw') },
+      { name: 'albumin', displayName: '白蛋白', unit: 'g/dL', options: genIndicatorOptions('albumin') },
+    ],
+  },
+  glr: {
+    name: '葡萄糖-淋巴细胞比值',
+    nameEn: 'Glucose-to-Lymphocyte Ratio (GLR)',
+    formula: '葡萄糖(mg/dL) / 淋巴细胞计数(10^9/L)',
+    description: '评估免疫代谢状态的指标。参考文献支持：PMID 40595315, 41054102',
+    requiredMetrics: [
+      { name: 'glucose', displayName: '葡萄糖', unit: 'mg/dL', options: genIndicatorOptions('glucose') },
+      { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', options: genIndicatorOptions('lymphocyte') },
+    ],
+  },
+  shr: {
+    name: '应激性高血糖比率',
+    nameEn: 'Stress Hyperglycemia Ratio (SHR)',
+    formula: 'SHR = 入院血糖(mmol/L) / [1.59 × HbA1c(%) - 2.59]',
+    description: '反映应激性高血糖程度的指标，用于评估急性应激状态下的糖代谢。参考文献支持：PMID 38307141, 38336720, 38438889',
+    requiredMetrics: [
+      { name: 'glucose', displayName: '葡萄糖', unit: 'mg/dL', options: genIndicatorOptions('glucose') },
+      { name: 'hba1c', displayName: '糖化血红蛋白', unit: '%', options: genIndicatorOptions('hba1c') },
+    ],
+  },
+  ibi: {
+    name: '炎症负担指数',
+    nameEn: 'Inflammatory Burden Index (IBI)',
+    formula: 'IBI = CRP(mg/L) × 中性粒细胞计数(10^9/L) / 淋巴细胞计数(10^9/L)',
+    description: '综合反映炎症与免疫状态的复合指标。参考文献支持：PMID 40247163',
+    requiredMetrics: [
+      { name: 'crp', displayName: 'C反应蛋白', unit: 'mg/L', options: genIndicatorOptions('crp') },
+      { name: 'neutrophil', displayName: '中性粒细胞计数', unit: '10^9/L', options: genIndicatorOptions('neutrophil') },
+      { name: 'lymphocyte', displayName: '淋巴细胞计数', unit: '10^9/L', options: genIndicatorOptions('lymphocyte') },
+    ],
+  },
+};
+
+/** 从源文件 description 提取 PMID 列表（旧项目 ExposureFactor.pmid 同义：逗号分隔字符串；无则空串）。 */
+export function pmidsOf(description) {
+  const m = String(description || '').match(/PMID[^0-9]*([0-9][0-9,\s]*)/);
+  if (!m) return '';
+  return m[1].split(',').map((s) => s.trim()).filter((s) => /^\d+$/.test(s)).join(', ');
+}
+
+/** 指标搜索（纯函数）：基础/复合两栏，name/nameEn/id/formula/pmid 不区分大小写包含匹配。 */
+export function indicatorHits(q) {
+  const query = String(q || '').trim().toLowerCase();
+  const basics = BASIC_METRICS.filter((b) => {
+    if (!query) return true;
+    return (
+      b.displayName.toLowerCase().includes(query) ||
+      String(b.name).toLowerCase().includes(query) ||
+      String(b.unit || '').toLowerCase().includes(query) ||
+      String(b.csvName).toLowerCase().includes(query)
+    );
+  });
+  const compounds = Object.keys(COMPOUND_INDICATORS).filter((key) => {
+    if (!query) return true;
+    const c = COMPOUND_INDICATORS[key];
+    return (
+      c.name.toLowerCase().includes(query) ||
+      c.nameEn.toLowerCase().includes(query) ||
+      key.toLowerCase().includes(query) ||
+      c.formula.toLowerCase().includes(query) ||
+      pmidsOf(c.description).includes(query)
+    );
+  });
+  return { basics, compounds };
+}
+
+/** 复合指标 → 落库暴露条目（字段与旧项目同名同义，不新增自创字段）。
+    pickedByIdx：{序号: option.id}；缺省回落该指标 whole_stay_max（与本仓协变量默认口径同义）。 */
+export function compoundExposure(key, pickedByIdx = {}) {
+  const ind = COMPOUND_INDICATORS[key];
+  if (!ind) return null;
+  const requiredMetrics = ind.requiredMetrics.map((rm) => ({
+    name: rm.name,
+    displayName: rm.displayName,
+    unit: rm.unit,
+    options: rm.options,
+  }));
+  const selectedTimeWindows = {};
+  const selectedCsvNames = {};
+  ind.requiredMetrics.forEach((rm, idx) => {
+    const opt =
+      rm.options.find((o) => o.id === pickedByIdx[idx]) ||
+      rm.options.find((o) => o.id === `${rm.name}_whole_stay_max`);
+    if (opt) {
+      selectedTimeWindows[idx] = opt.label;
+      selectedCsvNames[idx] = opt.csv_name;
+    }
+  });
+  return {
+    id: `exp_${key}_${Date.now()}`,
+    name: ind.name,
+    category: '复合指标',
+    type: 'lab',
+    isCompound: true,
+    rawMetrics: [],
+    nameEn: ind.nameEn,
+    formula: ind.formula,
+    description: ind.description,
+    pmid: pmidsOf(ind.description),
+    requiredMetrics,
+    selectedTimeWindows,
+    selectedCsvNames,
+  };
+}
+
+/** 基础指标 → 落库暴露条目（requiredMetrics=[自身]，口径选择同旧项目 selectedTimeWindows/selectedCsvNames）。 */
+export function basicExposure(metricName, pickedId = '') {
+  const bm = BASIC_METRICS.find((b) => b.name === metricName);
+  if (!bm) return null;
+  const options = genIndicatorOptions(metricName);
+  const opt =
+    options.find((o) => o.id === pickedId) ||
+    options.find((o) => o.id === `${metricName}_whole_stay_max`);
+  const selectedTimeWindows = {};
+  const selectedCsvNames = {};
+  if (opt) {
+    selectedTimeWindows[0] = opt.label;
+    selectedCsvNames[0] = opt.csv_name;
+  }
+  return {
+    id: `exp_${metricName}_${Date.now()}`,
+    name: bm.displayName,
+    category: '基础指标',
+    type: 'lab',
+    isCompound: false,
+    rawMetrics: [],
+    requiredMetrics: [{ name: bm.name, displayName: bm.displayName, unit: bm.unit, options }],
+    selectedTimeWindows,
+    selectedCsvNames,
+  };
+}
+
+/** 由口径 option.id 反查 option（label/csv_name 显示用）。 */
+export function indicatorOptionOf(metricName, optionId) {
+  return genIndicatorOptions(metricName).find((o) => o.id === optionId) || null;
+}
+
+/* ---------- Table 1（mock 版：指标 / 结局＝是 / 结局＝否 / SMD；示例数据确定性生成） ---------- */
+
+function hash01(s) {
+  let h = 2166136261;
+  for (const c of String(s)) {
+    h ^= c.charCodeAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 10000) / 10000;
+}
+
+function smdBinary(p1, p2) {
+  const den = Math.sqrt((p1 * (1 - p1) + p2 * (1 - p2)) / 2);
+  return den === 0 ? null : Math.abs(p1 - p2) / den;
+}
+
+/** 示例 Table 1 行（年龄/性别 + 勾选协变量；同输入同输出，页面标注示例）。 */
+export function mockTable1Rows(covariateNames = []) {
+  const rows = [];
+  const age1 = 62 + hash01('age|1') * 8;
+  const age2 = 64 + hash01('age|2') * 8;
+  const sd1 = 13 + hash01('sd|1') * 4;
+  const sd2 = 13 + hash01('sd|2') * 4;
+  rows.push({
+    name: '年龄（岁），均值 ± SD',
+    c1: `${age1.toFixed(1)} ± ${sd1.toFixed(1)}`,
+    c2: `${age2.toFixed(1)} ± ${sd2.toFixed(1)}`,
+    smd: Math.abs(age1 - age2) / Math.sqrt((sd1 * sd1 + sd2 * sd2) / 2),
+  });
+  const m1 = 0.5 + hash01('male|1') * 0.14;
+  const m2 = 0.5 + hash01('male|2') * 0.14;
+  rows.push({
+    name: '男性，n（%）',
+    c1: `${Math.round(m1 * 1000) / 10}%`,
+    c2: `${Math.round(m2 * 1000) / 10}%`,
+    smd: smdBinary(m1, m2),
+  });
+  for (const nm of covariateNames) {
+    const p1 = 0.15 + hash01(`${nm}|1`) * 0.45;
+    const p2 = 0.15 + hash01(`${nm}|2`) * 0.45;
+    rows.push({
+      name: `${nm}，n（%）`,
+      c1: `${Math.round(p1 * 1000) / 10}%`,
+      c2: `${Math.round(p2 * 1000) / 10}%`,
+      smd: smdBinary(p1, p2),
+    });
+  }
+  return rows;
+}
+
+/** Table 1 HTML（mock 版列结构：指标/结局＝是（n=）/结局＝否（n=）/SMD；SMD>0.10 琥珀 ⚠）。 */
+export function table1Html(rows, meta = {}) {
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const n1 = meta.n1 != null ? meta.n1 : '—';
+  const n2 = meta.n2 != null ? meta.n2 : '—';
+  let html =
+    '<table class="mm-table"><thead><tr>' +
+    '<th style="width:34%">指标</th>' +
+    `<th class="num">结局＝是（n=${esc(n1)}）</th>` +
+    `<th class="num">结局＝否（n=${esc(n2)}）</th>` +
+    '<th class="num" style="width:14%">SMD</th>' +
+    '</tr></thead><tbody>';
+  let hiCount = 0;
+  for (const r of rows) {
+    const smdTxt =
+      r.smd == null
+        ? '<span class="mm-empty">—</span>'
+        : r.smd > 0.1
+          ? (hiCount += 1, `<span class="mm-hi" title="SMD &gt; 0.10，两组可能不均衡">${r.smd.toFixed(2)} ⚠</span>`)
+          : r.smd.toFixed(2);
+    html += `<tr><td><span class="mm-rowname">${esc(r.name)}</span></td><td class="num">${esc(r.c1)}</td><td class="num">${esc(r.c2)}</td><td class="num">${smdTxt}</td></tr>`;
+  }
+  html += '</tbody></table>';
+  html +=
+    `<div class="mm-foot">年龄、性别为默认纳入；其余行来自 ③ 勾选的协变量（本次勾选 ${meta.covCount || 0} 项）。` +
+    `SMD（标准化均数差）&gt; 0.10 通常提示两组基线不均衡，建议纳入校正模型（表中以 ⚠ 标出，本次 ${hiCount} 项）。` +
+    '本表由示例数据生成，仅演示信息层级。</div>';
+  return html;
 }

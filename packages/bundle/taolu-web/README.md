@@ -1,5 +1,5 @@
 ---
-description: "Add the taolu research workbench, its four entry presets with their taolu tool compositions, and the product's default model route to a Web profile as one patch layer."
+description: "Add the presales workbench, its sole research and scheme-answer preset, and the default model route to a Web profile."
 kind: "package-bundle"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-taolu-web` is the product layer behind `dsh --profile taolu`: the [taolu research workbench](../../client/ui-taolu-research/README.md), the four entry presets whose compositions carry the taolu tools, and the product's default Zhipu GLM route. Applied after `@deepseek-ai/dsh-web-app`, it restates the profile's default model and inserts the browser roster row; the tool rows live in the shipped presets — the preset-scoped GBD, literature, and scheme-answer rows beside the six research modules REQ-W3-005 shares with every entry. Deployment inputs arrive from the environment; no machine or repository default exists, and `ZHIPU_API_KEY` carries the model credential. An unset or unreadable input fails its row at session creation.
+Open one [presales workbench](../../client/ui-taolu-research/README.md) for customer scheme questions, data and literature feasibility research, and scheme preparation. The `taolu` profile supplies only `shouqian`, with research and reviewed-knowledge-base tools in the same Session; users do not choose an identity. Deployment data paths and service locations are explicit environment inputs. An unset or unreadable required input refuses Session creation instead of returning unsupported findings.
 
 ## Table of Contents
 
@@ -63,7 +63,7 @@ A missing key does not stop the surface from starting; requests fail until it is
 
 ### What you get
 
-Every entry's session composes the taolu tools its preset names — the six shared research modules everywhere, GBD and literature in `shouqian` and `fangan`, the scheme answers in `fangan` — and defaults to `glm-5.3-flash`; the right sidebar gains the taolu research workbench. The [taolu tool packages](../../taolu/README.md) own their tools, bounds, and projection keys; [`@deepseek-ai/dsh-client-ui-taolu-research`](../../client/ui-taolu-research/README.md) owns the browser navigation, the GBD workspace, the product brand, and the product palette.
+New Sessions use the sole `shouqian` preset, including GBD, literature, scheme answers, and the research-module tools. The deployment excludes coding and user-authored preset roots and disables the identity picker and its settings section. General, OpenScience, and Skills settings remain available. The [tool packages](../../taolu/README.md) own execution and evidence limits; the [workbench](../../client/ui-taolu-research/README.md) owns presentation.
 
 -----
 
@@ -88,7 +88,7 @@ One `insert` adds one row:
 |---|---|
 | `ui-taolu-research` | `@deepseek-ai/dsh-client-ui-taolu-research` — the browser roster row |
 
-The tools travel with the four shipped entry presets under [`presets/`](presets/): `shouqian` and `fangan` name the GBD and literature rows, `fangan` names the scheme-answer rows, and all four presets mount the same six research-module rows (REQ-W3-005), each resolving its deployment input from the environment.
+[`presets/shouqian/agent.cordis.yml`](presets/shouqian/agent.cordis.yml) owns the Session-scoped tools. `TAOLU_PRESET_ROOT` must point to the shipped [`presets/`](presets/) directory, which contains only that identity. `includeShippedRoot: false` and `includeUserRoot: false` exclude alternate roots; `ui-agent-preset` is disabled. The [single-identity decision](../../../.agents/notes/implemented/simplification/2026-11-02-presales-only-identity.md) records capability consolidation and durable-data constraints.
 
 This static bundle holds no mutable state and installs no runtime invariant.
 

@@ -1,0 +1,225 @@
+{
+  "taskId": "TASK-LOCALWS-001",
+  "title": "M2 本机工作区最小验证：添加工作区仅选本机目录，普通读写按会话路由",
+  "intentType": "production",
+  "complexityBudget": {
+    "newBusinessStates": 2,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 1,
+    "newPublicInterfaces": 1,
+    "newSchedulers": 0,
+    "productionFiles": 8,
+    "writingAgents": 1
+  },
+  "userQuestion": "添加工作区能否选择本机目录 → 经对抗审查后确认实施「M1 稳定现状 → M2 验证本机工作区」，用户裁定「服务器目录入口不保留」",
+  "userConfirmation": "用户于本会话批准执行：M2 最小验证；明确裁定「添加工作区」移除服务器目录入口、仅保留本机目录选择；既有服务器工作区继续可用；三个授权按钮与专用工具保留；不做覆盖/编辑/搜索/命令/模板。",
+  "userVisibleResult": "点击「添加工作区」只能选择浏览器本机文件夹；新会话自动绑定该目录授权；Agent 普通读写经浏览器授权通道访问本机工作区并逐次确认；撤销/断线/越界明确失败不回退服务器；既有服务器工作区与三个授权按钮行为不变。",
+  "roadmap": [
+    {
+      "milestone": "M1",
+      "goal": "添加工作区仅提供浏览器本机目录选择；移除服务器目录添加入口",
+      "userVisibleResult": "用户只能添加本机文件夹；既有服务器工作区仍列出"
+    },
+    {
+      "milestone": "M2",
+      "goal": "普通 read/write 按会话自动路由：本机会话经浏览器授权通道读写所选目录",
+      "userVisibleResult": "Agent 无需用户手动附加授权说明即可读写本机工作区"
+    },
+    {
+      "milestone": "M3",
+      "goal": "失败边界：撤销、断线、越界路径明确失败，绝不回退服务器路径",
+      "userVisibleResult": "授权失效清晰报错；服务器会话行为无回归"
+    }
+  ],
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/workspace/workspace/src/",
+      "purpose": "本机工作区记录类型（origin: 'browser'，不经过 host realpath）与归属"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/workspace/workspace/tests/",
+      "purpose": "本机工作区记录与归属测试"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/api/workspace-controller/src/",
+      "purpose": "本机工作区创建路径与浏览器投影；服务器目录创建路径移除"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/api/workspace-controller/tests/",
+      "purpose": "创建与投影测试更新"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/api/session-controller/src/",
+      "purpose": "本机工作区会话创建（延后授权绑定 root agent）"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/api/session-controller/tests/",
+      "purpose": "会话创建路径测试"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/fs/fs/src/",
+      "purpose": "resolve 选项增加调用会话（actor）扩展点"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/fs/fs-sandbox/src/",
+      "purpose": "按调用会话分流：本机会话路由浏览器通道，服务器会话走原实现"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/fs/tool-fs/src/",
+      "purpose": "传递 exec 会话到 resolve options"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/client/browser-files/src/",
+      "purpose": "pickWorkspace、延后授权、私有文件操作与逐次确认 UI"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/client/browser-files/tests/",
+      "purpose": "运行时与确认 UI 测试"
+    },
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/client/ui-workspace/src/",
+      "purpose": "添加工作区入口改为仅本机目录流；移除服务器目录添加入口"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/client/ui-workspace/tests/",
+      "purpose": "入口行为测试更新"
+    },
+    {
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-localws",
+      "path": ".agents/notes/implemented/feature/",
+      "purpose": "新增本机工作区架构决策 Agent Note（含 supersession 检查对 browser-local-folder-authorization 的交叉链接）"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "复核方案与精确文件账本：repo 级调用方扫描（WorkspaceCreateRequest 消费者、fs resolve 消费者、directoryFlow 占用方），修正点位并回报",
+      "dependsOn": [],
+      "evidence": "扫描结果与最终账本",
+      "owner": "impl-localws"
+    },
+    {
+      "id": "T2",
+      "action": "跑相关包测试基线（workspace、workspace-controller、session-controller、fs、tool-fs、browser-files、ui-workspace），记录既有失败",
+      "dependsOn": [
+        "T1"
+      ],
+      "evidence": "基线命令退出码",
+      "owner": "impl-localws"
+    },
+    {
+      "id": "T3",
+      "action": "Host 侧：本机工作区记录与创建、会话创建延后授权、fs resolve actor 扩展与按会话路由",
+      "dependsOn": [
+        "T2"
+      ],
+      "evidence": "包级测试通过",
+      "owner": "impl-localws"
+    },
+    {
+      "id": "T4",
+      "action": "Client 侧：pickWorkspace 与延后授权、确认 UI、ui-workspace 添加入口改本机目录流并移除服务器目录入口",
+      "dependsOn": [
+        "T3"
+      ],
+      "evidence": "包级测试通过",
+      "owner": "impl-localws"
+    },
+    {
+      "id": "T5",
+      "action": "验收：聚焦测试 + pnpm run test:gui；scope_check；README/Agent Note 同步",
+      "dependsOn": [
+        "T4"
+      ],
+      "evidence": "退出码与 scope_check 输出",
+      "owner": "impl-localws"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "M1：添加工作区菜单只出现本机目录选择；无法添加服务器目录；既有服务器工作区仍列出可用",
+      "evidence": "ui-workspace 与 workspace-controller 测试断言"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "M2：本机工作区会话的普通 read 读取所选目录文本；普通 write 经逐次确认新建文本文件；服务器会话行为不变",
+      "evidence": "tool-fs/browser-files 组合测试断言"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "M3：越界路径、撤销、断线明确失败且不回退服务器路径；相对基线无新增失败",
+      "evidence": "失败路径测试 + 基线差分"
+    },
+    {
+      "id": "A4",
+      "layer": "L3",
+      "scenario": "范围核查：architect_scope_check 无越界；pnpm run test:gui 相对基线无新增失败",
+      "evidence": "scope_check 输出 + test:gui 退出码"
+    },
+    {
+      "id": "A5",
+      "layer": "L2",
+      "scenario": "真实 Chrome/Edge 手动验收（用户执行）：选择本机目录、读写确认、撤销断线行为",
+      "evidence": "用户确认记录"
+    }
+  ],
+  "stopConditions": [
+    "必须伪造服务器路径或放宽授权绑定（grant 必须绑定精确 root Agent）→ 停止并报告",
+    "需纳入覆盖已有文件、编辑、搜索或本机命令执行 → 停止并报告",
+    "diff 超账本约 2 倍 → 停止并报告",
+    "聚焦验收命令无法运行（环境缺失）→ 停止并报告",
+    "必须改动账本外文件（含各包 package.json/组合 yml）→ 停止并报告"
+  ],
+  "smallestAlternative": "仅做入口整合不路由普通工具（原 A 方案）：保留两套工具模型，被用户对透明体验的需求排除；仅移除服务器入口不接路由：入口改了但核心体验不变，属半成品，排除。",
+  "whyNotSmaller": "更小的方案（A：只并入口）不满足用户已确认的「普通文件工具透明访问本机目录」目标；更激进的方案（覆盖/编辑/命令）被用户裁定的本期范围排除。",
+  "planReview": {
+    "reviewer": "根架构师（本会话）",
+    "status": "accepted",
+    "notes": "注册门对参数连续两次报 path undefined（对象与扁平两形态均复现），按 SCHEME-MODULE-001 记录的 WAVE2-MVP-PARALLEL-001 先例手写入册。用户已批准范围与「服务器目录入口不保留」裁定。"
+  }
+}

@@ -25,9 +25,9 @@ Choose separate local read and write folders in a secure Chrome or Edge browser,
 <a id="use-this-package"></a>
 ## Use this package
 
-The taolu bundle mounts the service once; its presets mount the separate [tool consumer](../../taolu/tool-browser-files/README.md). The composer gains independent read and write buttons plus grant management. A folder selection reads no content and sends no prompt. Explicitly add its safe grant description to your question, then send the question normally; never send the private connection credentials.
+The taolu bundle mounts the service once; its presets mount the separate [tool consumer](../../taolu/tool-browser-files/README.md). Choose a browser-local folder through **Add workspace**. The browser retains its handle while the target workspace Session is created and selected, then binds read and write grants to that exact live Session and workspace identity. Folder labels are display text, not permission identifiers. Selection reads no content and sends no prompt. The separate read/write authorization buttons and explicit grant-description flow remain available; never share private connection credentials.
 
-The browser displays each requested path, read byte window, or complete export text and requires a one-use acknowledgement. Declining does not perform I/O. Write exports use a fresh UUID-suffixed basename and support txt, md, csv, tsv, json, and log text only. Revocation removes browser handles immediately; refresh, stream termination, and Agent disposal revoke host authority. Reconnect requires fresh authorization.
+The browser displays each requested path, read byte window, or complete write text and requires one-use acknowledgement. Declining performs no file operation. Ordinary workspace writes create text at the requested relative path or fail explicitly; they do not report a renamed file as the requested path. The explicit export tool retains fresh UUID-suffixed report copies. Supported text extensions are txt, md, csv, tsv, json, and log. Revocation, reload, stream termination, and Agent disposal invalidate the corresponding authority; reconnect requires fresh authorization.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -78,8 +78,8 @@ None; selecting a browser folder does not alter the tool catalog or inject promp
 
 - HTTPS and a supporting Chrome/Edge browser are required; an unsupported browser is not redirected to server filesystem access.
 - A shared website login and shared sessions are not per-person privacy isolation. Approved read results remain in server/model/session history after revocation.
-- Browser APIs lack an OS-wide atomic create-new operation. Fresh random names, existence checks, and exclusive browser writers avoid deliberate replacement, not every external filesystem race. An interrupted export may leave an empty file; a committed file cannot be undone, and writes are never retried automatically.
-- This provides bounded inspection and text export, not local program execution, binary report generation, or whole-10GB sequencing analysis. Native user-folder picker approval requires manual verification in the target browser.
+- Browser APIs lack an OS-wide atomic create-new operation. Existence checks and exclusive browser writers prevent deliberate replacement but cannot exclude every external-process race. A random export suffix is not an atomicity guarantee. An interrupted write may leave a new empty file; a committed file cannot be undone, and writes are never retried automatically.
+- This provides bounded text inspection and new text-file writes, not local program execution, binary report generation, or whole-10GB sequencing analysis. Unsupported large-file or streamed reads must fail rather than access the Host filesystem. Native folder selection and permission prompts require manual verification in the target browser.
 
 <a id="dev-note"></a>
 ### Dev Note

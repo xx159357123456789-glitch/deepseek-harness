@@ -23,17 +23,18 @@ import {
   TAOLU_GEO_DATASET_META_VERSION,
   TAOLU_GEO_DATASET_TOOL_NAME,
 } from './constants.ts'
-import { isRemoteConfig } from './config.ts'
+import { isCuratedConfig, isRemoteConfig } from './config.ts'
+import type { GeoCuratedIndex, GeoCuratedLimits } from './curated.ts'
 import { TaoluGeoDatasetError, type TaoluGeoDatasetErrorCode } from './errors.ts'
 import type { GeoLibraryIndex, GeoLibraryLimits } from './library.ts'
-import { matchesFilters, selectMatches } from './match.ts'
+import { matchesFilters, mergeSelections, selectMatches } from './match.ts'
 import { buildResult, renderResult } from './result.ts'
-import type { TaoluGeoDatasetConfig, TaoluGeoDatasetFilters } from './types.ts'
-import { resultSchema, type TaoluGeoDatasetResult } from './wire.ts'
+import type { TaoluGeoDatasetConfig, TaoluGeoDatasetFilters, GeoDatasetRecord } from './types.ts'
+import { resultSchema, type TaoluGeoDatasetExecutableResult, type TaoluGeoDatasetResult } from './wire.ts'
 
 /** A run that settled with a result, or with the stable failure that replaced it. */
 export type GeoDatasetOutcome =
-  | { kind: 'settled'; result: TaoluGeoDatasetResult }
+  | { kind: 'settled'; result: TaoluGeoDatasetExecutableResult }
   | { kind: 'failure'; code: TaoluGeoDatasetErrorCode; message: string }
 
 /** The tool arguments as the model supplies them; every field is validated before use. */
@@ -59,10 +60,15 @@ export interface GeoDatasetArguments {
 /** A library reader the tool reads through; specs supply a fixture implementation. */
 export type GeoLibraryLoader = (path: string, limits: GeoLibraryLimits) => Promise<GeoLibraryIndex>
 
+/** A curated-library reader the tool reads through; specs supply a fixture implementation. */
+export type GeoCuratedLoader = (path: string, limits: GeoCuratedLimits) => Promise<GeoCuratedIndex>
+
 /** Everything one run needs beyond its request. */
 export interface RunGeoDatasetSearchDeps {
   /** Reads and caches the configured index. */
   readonly loadLibrary: GeoLibraryLoader
+  /** Reads and caches the configured curated library; consulted only while `curatedPath` is set. */
+  readonly loadCurated?: GeoCuratedLoader | undefined
   /** Validated deployment configuration. */
   readonly config: TaoluGeoDatasetConfig
 }
@@ -170,11 +176,14 @@ function fromThrown(error: unknown): GeoDatasetOutcome {
  *
  * Filters are applied before the terms are scored, the ranked datasets are
  * deduplicated by GSE keeping the best relevance, and the result carries the
- * three truncation disclosures separately. Cancellation is returned like every
- * other failure, so the body stops without throwing and the caller keeps one
- * way to read an answer.
+ * three truncation disclosures separately. A deployment that configured a
+ * curated path has the curated selection lead the merged list, and the result
+ * discloses the curated source beside the index one. A deployment without one
+ * produces exactly the envelope the capability has always produced. Cancellation
+ * is returned like every other failure, so the body stops without throwing and
+ * the caller keeps one way to read an answer.
  * @param request - the arguments exactly as the model supplied them.
- * @param deps - the index reader and configuration.
+ * @param deps - the index reader, the curated reader, and the configuration.
  * @param signal - the caller's cancellation signal.
  * @returns the settled result, or the stable failure that replaced it.
  */
@@ -191,6 +200,22 @@ export async function runGeoDatasetSearch(
   }
   if (signal.aborted) return cancelled()
   if (isRemoteConfig(deps.config)) return runRemoteGeoDatasetSearch(validated, deps.config, signal)
+  const curatedEnabled = isCuratedConfig(deps.config)
+  let curatedIndex: GeoCuratedIndex | undefined
+  if (curatedEnabled) {
+    if (deps.loadCurated === undefined) {
+      return failure('INVALID_LIBRARY', 'the curated library path is configured but no curated reader is mounted')
+    }
+    try {
+      curatedIndex = await deps.loadCurated((deps.config.curatedPath as string).trim(), {
+        maxCuratedBytes: deps.config.maxCuratedBytes ?? 0,
+        maxRecords: deps.config.maxRecords,
+      })
+    } catch (error: unknown) {
+      return fromThrown(error)
+    }
+    if (signal.aborted) return cancelled()
+  }
   let index: GeoLibraryIndex
   try {
     index = await deps.loadLibrary(deps.config.libraryPath, {
@@ -201,15 +226,36 @@ export async function runGeoDatasetSearch(
     return fromThrown(error)
   }
   if (signal.aborted) return cancelled()
-  const selection = selectMatches(
-    validated.terms,
-    index.records,
-    index.termIndex,
-    record => matchesFilters(record, validated.filters),
-    { maxMatches: deps.config.maxMatches, coverageLimit: GEO_TERM_COVERAGE_LIMIT },
-  )
+  const eligible = (record: GeoDatasetRecord): boolean => matchesFilters(record, validated.filters)
+  const limits = { maxMatches: deps.config.maxMatches, coverageLimit: GEO_TERM_COVERAGE_LIMIT }
+  const curatedSelection = curatedIndex === undefined
+    ? undefined
+    : selectMatches(validated.terms, curatedIndex.records, curatedIndex.termIndex, eligible, limits)
+  const selection = curatedSelection === undefined
+    ? selectMatches(validated.terms, index.records, index.termIndex, eligible, limits)
+    : mergeSelections(
+      curatedSelection,
+      selectMatches(validated.terms, index.records, index.termIndex, eligible, limits),
+      deps.config.maxMatches,
+    )
   try {
-    return { kind: 'settled', result: buildResult({ selection, index }) }
+    const curatedGses = curatedSelection === undefined ? undefined : new Set(curatedSelection.allRanked.map(entry => entry.gse))
+    return { kind: 'settled', result: buildResult({
+      selection,
+      index,
+      ...curatedIndex === undefined || curatedGses === undefined ? {} : {
+        curatedSource: {
+          path: curatedIndex.path,
+          bytes: curatedIndex.bytes,
+          mtimeMs: curatedIndex.mtimeMs,
+          sha256: curatedIndex.sha256,
+          recordsRead: curatedIndex.records.length,
+          skippedLines: curatedIndex.skippedLines,
+          sourceTruncated: curatedIndex.sourceTruncated,
+          curatedMatches: selection.ranked.filter(entry => curatedGses.has(entry.gse)).length,
+        },
+      },
+    }) }
   } catch (error: unknown) {
     // The index parsed but holds a value the wire schema rejects, so the call
     // fails as a library defect rather than returning an unreadable payload.
@@ -289,7 +335,9 @@ async function runRemoteGeoDatasetSearch(
     const payload: unknown = await response.json().catch(() => undefined)
     const parsed = resultSchema.safeParse(payload)
     if (!parsed.success) return gatewayFailure('the answer is not one readable Geo dataset result')
-    return { kind: 'settled', result: parsed.data }
+    // The gateway answered with this package's own wire-validated JSON; see the
+    // executable-result note in ./wire for the exactOptionalPropertyTypes seam.
+    return { kind: 'settled', result: parsed.data as TaoluGeoDatasetExecutableResult }
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', abortWithCaller)
@@ -306,7 +354,7 @@ async function runRemoteGeoDatasetSearch(
  * @returns the canonical value on success.
  * @throws {TaoluGeoDatasetError} for a failure outcome, carrying its stable code.
  */
-export function valueOrThrow(outcome: GeoDatasetOutcome): TaoluGeoDatasetResult {
+export function valueOrThrow(outcome: GeoDatasetOutcome): TaoluGeoDatasetExecutableResult {
   if (outcome.kind === 'settled') return outcome.result
   throw new TaoluGeoDatasetError(outcome.code, outcome.message)
 }
@@ -417,6 +465,22 @@ const outputSchema = {
         recordsRead: { type: 'integer', required: true },
       },
     },
+    // Present only while the deployment configured a curated path, so a search
+    // without one produces the envelope the capability has always produced.
+    curatedSource: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        path: { type: 'string', required: true },
+        bytes: { type: 'integer', required: true },
+        mtimeMs: { type: 'number', required: true },
+        sha256: { type: 'string', required: true },
+        recordsRead: { type: 'integer', required: true },
+        skippedLines: { type: 'integer', required: true },
+        sourceTruncated: { type: 'boolean', required: true },
+        curatedMatches: { type: 'integer', required: true },
+      },
+    },
   },
 } as const
 
@@ -433,7 +497,7 @@ const outputSchema = {
 export function applyTaoluGeoDatasetTool(
   ctx: Context,
   config: TaoluGeoDatasetConfig,
-  deps: { loadLibrary: GeoLibraryLoader },
+  deps: { loadLibrary: GeoLibraryLoader; loadCurated?: GeoCuratedLoader | undefined },
 ): () => void {
   return ctx.tools.register(defineTool({
     name: TAOLU_GEO_DATASET_TOOL_NAME,
@@ -484,7 +548,10 @@ export function applyTaoluGeoDatasetTool(
     },
     isConcurrencySafe: () => true,
     async execute(args, exec) {
-      const outcome = await runGeoDatasetSearch(args, { loadLibrary: deps.loadLibrary, config }, exec.signal)
+      const runDeps: RunGeoDatasetSearchDeps = deps.loadCurated === undefined
+        ? { loadLibrary: deps.loadLibrary, config }
+        : { loadLibrary: deps.loadLibrary, loadCurated: deps.loadCurated, config }
+      const outcome = await runGeoDatasetSearch(args, runDeps, exec.signal)
       return valueOrThrow(outcome)
     },
     presentCall: args => presentTaoluGeoDatasetCall(args),

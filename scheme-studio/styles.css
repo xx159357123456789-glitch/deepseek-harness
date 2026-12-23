@@ -1,4 +1,11 @@
 /* 售前方案台 · 方案设计 —— 独立前端样式（配色取自设计稿 :root） */
+.dataset-review-overlay{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:2vh 2vw}
+.dataset-review-box{background:#fffef9;border-radius:10px;padding:24px;width:min(1000px,96vw);max-height:94vh;overflow:auto;box-shadow:0 8px 32px #0005}
+.dataset-review-box textarea{display:block;width:100%;min-height:110px;font:inherit}
+.dataset-review-box input:not([type=checkbox]),.dataset-review-box select{font:inherit;max-width:100%}
+.dataset-review-box p{overflow-wrap:anywhere;white-space:pre-wrap}
+.dataset-review-box [role=alert]{color:#a12525;font-weight:bold}
+.dataset-review-box button{margin:12px 10px 0 0}
 :root{
   --card:#fffef9;         /* 卡片 */
   --card-tint:#f6f6ee;    /* 卡片内衬 */
@@ -16,6 +23,34 @@
   --shadow:0 1px 2px rgba(61,68,54,.06),0 4px 14px rgba(61,68,54,.05);
 }
 *{box-sizing:border-box}
+.mr-field{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.mr-field>label{align-self:flex-start}
+.mr-field>input[type=hidden]{display:none}
+.mr-open{align-self:flex-start}
+.mr-confirmed,.mr-picked{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mr-chip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--green-bg);border:1px solid var(--border-soft);border-radius:6px;font-size:12px;overflow-wrap:anywhere}
+.mr-chip .btn{flex-shrink:0}
+.mr-panel{gap:10px}
+.mr-panel .dlg-head{flex-wrap:wrap;gap:10px}
+.mr-panel .dlg-head>.btn{margin-left:auto}
+.mr-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mr-filters input{flex:1;min-width:180px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);font:inherit}
+.mr-filters select{max-width:220px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);font:inherit}
+.mr-results{overflow:auto;flex:1;min-height:120px}
+.mr-results .geo-table{min-width:850px}
+.mr-results .geo-table td{white-space:normal;overflow-wrap:anywhere}
+.mr-results input[type=checkbox],.gtex-option input[type=checkbox]{width:16px;height:16px;min-width:16px;flex-shrink:0;accent-color:var(--green)}
+.mr-pagination{display:flex;align-items:center;justify-content:center;gap:14px}
+.mr-recommend{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--border-soft);padding-top:8px}
+.mr-recommend .mr-recommend-open{align-self:flex-start}
+.mr-recommend-note{margin:0;font-size:12px;color:var(--ink-dim,#6b7263)}
+.mr-recommend-list{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto}
+.mr-recommend-row{display:flex!important;align-items:flex-start;gap:8px;padding:4px 6px;font-size:12px;font-weight:normal!important;cursor:pointer;overflow-wrap:anywhere;border-radius:6px}
+.mr-recommend-row:hover{background:var(--green-bg)}
+.mr-recommend-row input[type=checkbox]{width:16px;height:16px;min-width:16px;margin-top:2px;flex-shrink:0;accent-color:var(--green)}
+.gtex-options{max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px;background:var(--card)}
+.gtex-option{display:flex!important;align-items:center;gap:8px;padding:5px 6px;font-size:12px;font-weight:normal!important;cursor:pointer;overflow-wrap:anywhere}
+.gtex-option:hover{background:var(--green-bg)}
 html,body{margin:0}
 body{
   font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
@@ -186,6 +221,37 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,
   font-size:13px;font-weight:600;color:var(--ink);flex:none;min-width:72px;
 }
 .marker-row input{background:var(--card-tint);border-color:var(--border-soft)}
+.ds-group{flex-wrap:wrap}
+.ds-group .ds-rows{flex:1;min-width:150px}
+.ds-group .field-source{flex:1 1 100%;margin:0}
+/* 数据集行（.ds-row）与五项徽章（数据集五项贯通 2026-11-25）：行内纵向堆叠——
+   第一行编号输入+删除钮，第二行 .ds-meta 五项（物种/组织/测序类型 + 可展开分组 + 补全钮）。 */
+.ds-row{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.ds-row input{flex:1 1 160px;min-width:0}
+.ds-row .ds-meta{
+  flex:1 1 100%;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;
+  font-size:12px;color:var(--ink);background:var(--card-tint);
+  border:1px solid var(--border-soft);border-radius:6px;padding:3px 8px;
+}
+.ds-row .ds-meta[hidden]{display:none}
+.ds-field{display:inline-flex;gap:3px;align-items:baseline;white-space:nowrap}
+.ds-field-label{color:var(--muted);flex:none}
+.ds-field-input{
+  font-size:12px;padding:1px 5px;background:#fff;border-color:var(--border-soft);
+  width:110px;min-width:0;flex:0 1 auto;
+}
+.ds-field-input.ds-field-wide{width:190px}
+.ds-unconfirmed{color:var(--amber);font-weight:600}
+.ds-groups-wrap{display:inline-flex;gap:6px;align-items:baseline;min-width:0;flex:1 1 200px}
+.ds-groups-sum{overflow-wrap:anywhere;min-width:0}
+.ds-groups-full{flex:1 1 100%;display:flex;gap:6px;align-items:flex-start}
+.ds-groups-full[hidden]{display:none}
+.ds-groups-textarea{
+  flex:1 1 100%;font-size:12px;line-height:1.5;resize:vertical;background:#fff;
+  border-color:var(--border-soft);padding:3px 6px;min-width:0;
+}
+.ds-groups-toggle{flex:none}
+.ds-fill-btn{flex:none;color:var(--amber);border-color:var(--amber-border);background:var(--amber-bg)}
 /* 暴露标准件下拉（工单：双暴露下拉）：与同框文本格同底色，其余继承全局 select 样式 */
 .marker-row select{background:var(--card-tint);border-color:var(--border-soft)}
 /* 英文名伴随行（工单：英文名与对应字段同行）：宿主格 + 英文名小格一行两格 */
@@ -350,6 +416,12 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,
   height:66vh;min-height:340px;max-height:88vh;
   display:flex;flex-direction:column;padding:14px 16px;gap:10px;
 }
+/* 用户反馈（2026-11-25）：调研弹窗近满屏自适应——修饰类承载尺寸，不动共用基类
+   （表型弹窗 .pheno-panel 自带尺寸覆写，零影响）；小屏保底不变 */
+.dlg-panel.geo-panel{
+  width:min(96vw,1760px);min-width:min(680px,94vw);
+  height:min(90vh,1000px);min-height:340px;max-height:92vh;
+}
 .dlg-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .dlg-head b{font-size:15px;color:var(--ink-deep)}
 .dlg-sub{font-size:12px;color:var(--muted)}
@@ -357,17 +429,30 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,
 .dlg-status{font-size:12.5px;color:var(--muted);margin:0}
 .dlg-status.err{color:#a0413d}
 .dlg-status.ok{color:var(--green)}
-.geo-list{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0;padding-right:2px}
+.geo-list{overflow:auto;flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-height:0;padding-right:2px}
 /* 增补（终验后 UI 改版）：结果区紧凑表格，窄处横向滚动 */
 .geo-table-wrap{border:1px solid var(--border-soft);border-radius:8px;background:#fff;overflow:auto;min-height:0}
-.geo-table{width:100%;border-collapse:collapse;font-size:12px;min-width:960px} /* 弹窗放大后列空间随之放宽 */
+/* 用户反馈（2026-11-25）：fixed 布局 + 9 列固定比例（分组描述保底 32%），
+   单元格完整换行不再省略号截断；窄屏仍以 960px 为横向滚动下限 */
+.geo-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;min-width:960px}
 .geo-table th{
   position:sticky;top:0;z-index:1;background:var(--card-tint);color:var(--muted);
-  text-align:left;font-weight:600;padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap;
+  text-align:left;font-weight:600;padding:5px 8px;border-bottom:1px solid var(--border);
+  white-space:nowrap;overflow:hidden;
 }
+/* 列宽比例：编号8 疾病12 物种6 组织8 测序类型9 分组描述32 标记6 外链8 归类11（合计100） */
+.geo-table th:nth-child(1){width:8%}
+.geo-table th:nth-child(2){width:12%}
+.geo-table th:nth-child(3){width:6%}
+.geo-table th:nth-child(4){width:8%}
+.geo-table th:nth-child(5){width:9%}
+.geo-table th:nth-child(6){width:32%}
+.geo-table th:nth-child(7){width:6%}
+.geo-table th:nth-child(8){width:8%}
+.geo-table th:nth-child(9){width:11%}
 .geo-table td{
   padding:4px 8px;border-bottom:1px solid var(--border-soft);vertical-align:top;
-  white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis;color:var(--ink);
+  white-space:normal;overflow-wrap:anywhere;color:var(--ink);
 }
 .geo-table tr:last-child td{border-bottom:none}
 .geo-table td b{color:var(--ink-deep)}
@@ -475,12 +560,17 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,
 .lit-sub{font-size:12.5px;color:var(--ink-deep);margin:12px 0 6px}
 .lit-article{font-size:12.5px;color:var(--ink);margin:4px 0;line-height:1.5}
 
-/* ---------- 调研板块 · MIMIC 数据分析（DS-MIMIC-UI-001，绿色系与方案台一致） ---------- */
-.app.mimic-mode{grid-template-columns:212px minmax(430px,1fr)}
-.app.mimic-mode>.col:not(#mimicMain),.app.mimic-mode>.splitter{display:none}
-@media (max-width:1200px){
-  .app.mimic-mode{grid-template-columns:200px minmax(420px,1fr)}
-}
+/* ---------- 调研板块 · MIMIC 数据分析（DS-MIMIC-UI-001，绿色系与方案台一致） ----------
+   打回工单缺陷 1（2026-11-26）：MIMIC 视图=全视口原版层——隐藏方案台横幅与左侧栏，
+   #mimicOriginal 占满浏览器视口，内部布局交给 mimic-original.css（1152px 导航居中、
+   主列贴左 max-w-896、右侧 576px 固定控制台）；离开视图即恢复外壳。 */
+.app.mimic-mode{grid-template-columns:minmax(0,1fr)}
+.app.mimic-mode>.col:not(#mimicMain),.app.mimic-mode>.splitter,.app.mimic-mode>.side{display:none}
+body.mimic-fullmode>.banner{display:none}
+body.mimic-fullmode .app{padding:0;gap:0}
+/* MIMIC 原版复制层：视图铺满视口、去内边距 */
+#mimicMain{gap:0;padding:0;overflow:visible}
+#mimicMain #mimicOriginal{min-height:100vh}
 .mimic-ind{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .mimic-ind-step{
   font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:99px;
@@ -767,6 +857,10 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,
 .lb-picker-note.lb-err{color:#a0413d}
 .lb-picker-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .lb-picker-foot .hint{flex:1;min-width:0;font-size:12px}
+.lb-browser-dir{cursor:default}
+.lb-file-row{cursor:default}
+.lb-add{color:var(--green);border-color:#bcd9c6}
+.lb-add:disabled{color:var(--muted);border-color:var(--border);opacity:.55;cursor:not-allowed}
 @media (max-width:720px){
   .lb-boundary .btn{margin-left:0}
 }

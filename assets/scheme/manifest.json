@@ -37,8 +37,8 @@
     "level2": null,
     "relativePath": "14DAY/20250625-5+肿瘤-网络药理学+WGCNA+机器学习.docx",
     "fileName": "20250625-5+肿瘤-网络药理学+WGCNA+机器学习.docx",
-    "sha256": "9f8da5086c1d19fb00b31f84df89d1bf6c49e1238a31e7238e18bf02e54087e1",
-    "bytes": 270302,
+    "sha256": "2bae2c8c619c869abc3923a38ed6a14a61125604e16596ba5078fe18a6e210a3",
+    "bytes": 235557,
     "curlyVars": [
       "疾病",
       "药物"
@@ -56,17 +56,18 @@
     "level2": null,
     "relativePath": "14DAY/202507-3+网络药理学+分子对接.docx",
     "fileName": "202507-3+网络药理学+分子对接.docx",
-    "sha256": "3271962462de16f1a0c0e980c73a13cecba48b41c4c9c1ca804f139e4a590a0c",
-    "bytes": 270631,
+    "sha256": "5b1fdf37b505f7025057ddd9e17069b935405003b59315086cacb524e76720e5",
+    "bytes": 236111,
     "curlyVars": [
       "疾病",
-      "药物"
+      "药物",
+      "药物_英文"
     ],
     "userMarkers": [
       "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]"
     ]
   },
   {
@@ -75,17 +76,18 @@
     "level2": null,
     "relativePath": "14DAY/202507-5+非肿瘤-网络药理学+WGCNA+机器学习.docx",
     "fileName": "202507-5+非肿瘤-网络药理学+WGCNA+机器学习.docx",
-    "sha256": "c1d39c7609326e428e12054729f0bcd932a3617b38627d9f0d9c8a5502224fd4",
-    "bytes": 271575,
+    "sha256": "acfdfb42abfa1c0dd35177aee754a907b498f8f54ea09fbd8bfebb417d5f5955",
+    "bytes": 236787,
     "curlyVars": [
       "疾病",
-      "药物"
+      "药物",
+      "药物_英文"
     ],
     "userMarkers": [
       "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]"
     ]
   },
   {
@@ -94,15 +96,16 @@
     "level2": null,
     "relativePath": "14DAY/20250711-5+-肿瘤-WGCNA-网络毒理学.docx",
     "fileName": "20250711-5+-肿瘤-WGCNA-网络毒理学.docx",
-    "sha256": "a3d4a39f6d089aaeee0e51d5705e976122aae1d06f4bfb2ec34d1412ff543d43",
-    "bytes": 269556,
+    "sha256": "d7f319fc459602da3ae0052727413e3e2abb2b996800ab1a3f11c8543522a8bd",
+    "bytes": 235058,
     "curlyVars": [
       "疾病",
       "毒物"
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文名]",
+      "[疾病英文名]",
+      "[毒物英文名]",
       "[TCGA-疾病]"
     ]
   },
@@ -112,8 +115,8 @@
     "level2": null,
     "relativePath": "14DAY/20250711-5+非肿瘤网络毒理学+WGCNA+机器学习.docx",
     "fileName": "20250711-5+非肿瘤网络毒理学+WGCNA+机器学习.docx",
-    "sha256": "14604be424034eeeb98ae267471b34b7f6c296256e94aeb18573782f4f339264",
-    "bytes": 269486,
+    "sha256": "1940b4cdb10fa5fb700978c495d45938a7305dc02888c05258859696f5fcdd62",
+    "bytes": 235016,
     "curlyVars": [
       "疾病",
       "毒物"
@@ -122,7 +125,8 @@
       "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[毒物英文名]"
     ]
   },
   {
@@ -131,14 +135,16 @@
     "level2": null,
     "relativePath": "14DAY/3+-FAERS数据库-单药物的安全性评估-14DAY.docx",
     "fileName": "3+-FAERS数据库-单药物的安全性评估-14DAY.docx",
-    "sha256": "f53ff6240233eeb5afb9ac43a424be9b78d4b965ebdae6068e354c0afb7f8af6",
-    "bytes": 20025,
+    "sha256": "74b6ee1149a4b3f5328d3c690d913c80053fbc652b2fec393af0bf3b0cc67c42",
+    "bytes": 17517,
     "curlyVars": [
       "药物"
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文名]"
+      "[药物英文名]",
+      "[商品名]",
+      "[通用名]"
     ]
   },
   {
@@ -147,8 +153,8 @@
     "level2": null,
     "relativePath": "14DAY/3+套路转录组机器学习-肿瘤-Gene signature+机器学习+免疫分析 -8.21直播间14DAY.docx",
     "fileName": "3+套路转录组机器学习-肿瘤-Gene signature+机器学习+免疫分析 -8.21直播间14DAY.docx",
-    "sha256": "ed0bd0c93a6a2a3800593dd57fe0b3d91d2426b877dbda9e6bb9f9c2e2837ea6",
-    "bytes": 13561,
+    "sha256": "3ef746c1adbdfec7401ee7a1faae527e1dc07992d779d562e868fb1ba734aa93",
+    "bytes": 11912,
     "curlyVars": [
       "疾病"
     ],
@@ -163,8 +169,8 @@
     "level2": null,
     "relativePath": "14DAY/3+套路转录组机器学习-非肿瘤-Gene signature+机器学习+免疫分析-8.21直播间14DAY.docx",
     "fileName": "3+套路转录组机器学习-非肿瘤-Gene signature+机器学习+免疫分析-8.21直播间14DAY.docx",
-    "sha256": "0f9f6c660e6d5daa11c064466b84962bdda85ac40da838579dd7f174e0a29241",
-    "bytes": 13357,
+    "sha256": "09c03787fb72604aabbdb0e5abedb10e9f3e51512ddc3edcfd9965c5e1d6f107",
+    "bytes": 11715,
     "curlyVars": [
       "疾病"
     ],
@@ -179,8 +185,8 @@
     "level2": null,
     "relativePath": "14DAY/3+肿瘤转录组+AlphaFold 3方案-14DAY.docx",
     "fileName": "3+肿瘤转录组+AlphaFold 3方案-14DAY.docx",
-    "sha256": "4fbca28551145a05f4c949b17f8fc10c846161938d6fd3190bdac90557dc9e65",
-    "bytes": 15979,
+    "sha256": "02f596bcdb4c397b99dc91f62ea60fb4444db0719148d9a7fd7d1fcd81b52b63",
+    "bytes": 13491,
     "curlyVars": [
       "疾病",
       "表型"
@@ -189,7 +195,8 @@
       "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -198,8 +205,8 @@
     "level2": null,
     "relativePath": "14DAY/3+非肿瘤-转录组+AlphaFold 3方案-14DAY.docx",
     "fileName": "3+非肿瘤-转录组+AlphaFold 3方案-14DAY.docx",
-    "sha256": "0e1df356cd160b9f765438650e2b0d76b70fd50d72730bc1dfd5736474d469c6",
-    "bytes": 271306,
+    "sha256": "aa7cc4514c68a8636b1d4ab027b2c631cdca5d6e0c1ecfe196173bbbda472752",
+    "bytes": 236557,
     "curlyVars": [
       "疾病",
       "表型"
@@ -208,7 +215,8 @@
       "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -217,8 +225,8 @@
     "level2": null,
     "relativePath": "14DAY/5+双疾病网毒、网药+分子对接+AlphaFold 3方案-14DAY.docx",
     "fileName": "5+双疾病网毒、网药+分子对接+AlphaFold 3方案-14DAY.docx",
-    "sha256": "dfe8d711aff10bbac0741e960c27823a4af664c6b43df045b876570771a89cc4",
-    "bytes": 269091,
+    "sha256": "f81268b3828b25345989d1ed00759dad06803fc3692f029b0f2736a688c25862",
+    "bytes": 234596,
     "curlyVars": [
       "代谢性疾病",
       "疾病1",
@@ -227,7 +235,9 @@
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文]"
+      "[疾病英文名]",
+      "[疾病2英文名]",
+      "[毒物英文名]"
     ]
   },
   {
@@ -249,24 +259,45 @@
     ]
   },
   {
-    "id": "单细胞/肿瘤/2+单细胞方案",
+    "id": "单细胞/4+单细胞标靶通讯",
     "level1": "单细胞",
-    "level2": "肿瘤",
-    "relativePath": "单细胞/肿瘤/2+单细胞方案.docx",
-    "fileName": "2+单细胞方案.docx",
-    "sha256": "2e8e7d57056fd933a68b1adb6e0736d0d99c1ad8fca714eb36967f48138f0bfc",
-    "bytes": 271019,
+    "level2": null,
+    "relativePath": "单细胞/4+单细胞标靶通讯.docx",
+    "fileName": "4+单细胞标靶通讯.docx",
+    "sha256": "2ad24dbe3f705d3917f847a3e58e884d024380cd835758a09d79c9e0b8899792",
+    "bytes": 16283,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
+      "[数据集]"
+    ],
+    "aiMarkers": [
+      "[疾病英文名]",
+      "[表型英文名]"
+    ]
+  },
+  {
+    "id": "单细胞/肿瘤/2+单细胞方案",
+    "level1": "单细胞",
+    "level2": "肿瘤",
+    "relativePath": "单细胞/肿瘤/2+单细胞方案.docx",
+    "fileName": "2+单细胞方案.docx",
+    "sha256": "ee7adc18d38819f5672531974970a19f98cce6e9c3cb51038d47106f14c4186a",
+    "bytes": 236348,
+    "curlyVars": [
+      "疾病",
+      "表型"
+    ],
+    "userMarkers": [
+      "[单细胞数据集]",
       "[训练集 1个]",
       "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -275,19 +306,20 @@
     "level2": "肿瘤",
     "relativePath": "单细胞/肿瘤/3+单细胞方案.docx",
     "fileName": "3+单细胞方案.docx",
-    "sha256": "f486d7391fd056dd194bec60702fb34624a4bc66981c8dcf614b7639ce8cee56",
-    "bytes": 271272,
+    "sha256": "20725fd09647e33e4f2ca3d52c24819a1776a233429bcbc79b1b055d5c621f11",
+    "bytes": 236568,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
+      "[单细胞数据集]",
       "[训练集 1个]",
       "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -296,19 +328,20 @@
     "level2": "肿瘤",
     "relativePath": "单细胞/肿瘤/4+单细胞方案.docx",
     "fileName": "4+单细胞方案.docx",
-    "sha256": "bfd1f07763c7f028c744fe7a41e8d4255afa415b4dd1aaba061516df8a69522a",
-    "bytes": 272013,
+    "sha256": "7a5e547a937e1e9c75c2f252f052ee9277c4f4ed2c47b2a95134ab461ee6c4a8",
+    "bytes": 237319,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
+      "[单细胞数据集]",
       "[训练集 1个]",
       "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -317,19 +350,20 @@
     "level2": "肿瘤",
     "relativePath": "单细胞/肿瘤/5+单细胞方案.docx",
     "fileName": "5+单细胞方案.docx",
-    "sha256": "2dc9abac10ab71500aef66e77471f5c5ae629aad3b79fb333b01490315d004fd",
-    "bytes": 272322,
+    "sha256": "d4bec7f54c5c58bb44aebef06cd2db5e28cf0c30b6d9c02f6f553245ce00ccca",
+    "bytes": 237575,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
+      "[单细胞数据集]",
       "[训练集 1个]",
       "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -338,19 +372,20 @@
     "level2": "非肿瘤",
     "relativePath": "单细胞/非肿瘤/2+单细胞方案.docx",
     "fileName": "2+单细胞方案.docx",
-    "sha256": "ff0b55cf8082fdf4213c91e30c114a6a9137611fb77e1931215a087c8a4d27ea",
-    "bytes": 270777,
+    "sha256": "430ec3f19597de21da14b89799e0e2e96dcb5f70cd40e47e84a94e95b99e4604",
+    "bytes": 236131,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
+      "[单细胞数据集]",
       "[训练集 1个]",
       "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -359,19 +394,20 @@
     "level2": "非肿瘤",
     "relativePath": "单细胞/非肿瘤/3+单细胞方案.docx",
     "fileName": "3+单细胞方案.docx",
-    "sha256": "6926eb8c3f73c8e41dfa8899d5eede90c3ab0773c985ec8546a4c97ccc7e29ed",
-    "bytes": 270988,
+    "sha256": "16edc5f86073b401ce595666875a15a3bd97344e9869a95c1e414baa5688c1f9",
+    "bytes": 236329,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
+      "[单细胞数据集]",
       "[训练集 1个]",
       "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -380,19 +416,20 @@
     "level2": "非肿瘤",
     "relativePath": "单细胞/非肿瘤/4+单细胞方案.docx",
     "fileName": "4+单细胞方案.docx",
-    "sha256": "38da916358f23a3a5b3ef7043491d0ffaf11846658226c20388eb69ccfd26174",
-    "bytes": 271876,
+    "sha256": "15157ca379f63f0a14e1a08e86f567218a31c17c524663d5b4993d1e8976c3cf",
+    "bytes": 237151,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
+      "[单细胞数据集]",
       "[训练集 1个]",
       "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -401,17 +438,18 @@
     "level2": "非肿瘤",
     "relativePath": "单细胞/非肿瘤/4+单细胞通讯+拟时序方案.docx",
     "fileName": "4+单细胞通讯+拟时序方案.docx",
-    "sha256": "934adf40c4814fd013289e4a373bafa5de89e5b3e078830de2d930f244ae6a1a",
-    "bytes": 16247,
+    "sha256": "aa5d6adb16272d88408c977a0e76ec7a51ed2939e3785c63d5ec43210beae22f",
+    "bytes": 16448,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[1个]"
+      "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -420,38 +458,20 @@
     "level2": "非肿瘤",
     "relativePath": "单细胞/非肿瘤/5+单细胞方案.docx",
     "fileName": "5+单细胞方案.docx",
-    "sha256": "0b4b563bc9cecc7bcc0285e34d1df63ab3ae08243d3f24a153dabc6c77e0782e",
-    "bytes": 272010,
+    "sha256": "7f2c0d026a8b847bad33f61310b16ae2c47462b39671ea90d21214a0670f0d76",
+    "bytes": 237302,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
+      "[单细胞数据集]",
       "[训练集 1个]",
       "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
-    ]
-  },
-  {
-    "id": "单细胞/4+单细胞标靶通讯",
-    "level1": "单细胞",
-    "level2": null,
-    "relativePath": "单细胞/4+单细胞标靶通讯.docx",
-    "fileName": "4+单细胞标靶通讯.docx",
-    "sha256": "c9c47b8740a56b87d412a7beb86feeec15bc8d0f6ab227deefd25ee9ecfb8650",
-    "bytes": 16277,
-    "curlyVars": [
-      "疾病",
-      "表型"
-    ],
-    "userMarkers": [
-      "[1个]"
-    ],
-    "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -460,8 +480,8 @@
     "level2": null,
     "relativePath": "多组学/4+多组学+AI虚拟筛选.docx",
     "fileName": "4+多组学+AI虚拟筛选.docx",
-    "sha256": "bbdc401cd38e81cb335e6deefd5c4856bf4d311681e50230dd6a3cf71e49a48d",
-    "bytes": 17875,
+    "sha256": "5a9eb300f3301b838be26e6cd27426ab74a68aa2bd02b03c50f4a64336d0db58",
+    "bytes": 18324,
     "curlyVars": [
       "表型",
       "疾病"
@@ -469,31 +489,11 @@
     "userMarkers": [
       "[训练集 1个]",
       "[验证集 1个]",
-      "[1个]"
+      "[单细胞数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
-    ]
-  },
-  {
-    "id": "多组学/5+多组学虚拟敲除靶点药物发现",
-    "level1": "多组学",
-    "level2": null,
-    "relativePath": "多组学/5+多组学虚拟敲除靶点药物发现.docx",
-    "fileName": "5+多组学虚拟敲除靶点药物发现.docx",
-    "sha256": "92ebac36c9f7f55f7c14921cef1c57fda3740398673c058c3b438ffbcf392ed2",
-    "bytes": 240557,
-    "curlyVars": [
-      "疾病",
-      "表型"
-    ],
-    "userMarkers": [
-      "[1个]",
-      "[训练集 1个]",
-      "[验证集 1个]"
-    ],
-    "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -502,8 +502,8 @@
     "level2": null,
     "relativePath": "多组学/4+多组学+AI预测靶点.docx",
     "fileName": "4+多组学+AI预测靶点.docx",
-    "sha256": "8e2f4b159771f4f136c376d98278d39f36665d47f95f93a20c218b685998356e",
-    "bytes": 17935,
+    "sha256": "83a2d96baad0e95caa8205cb0a0f33d84ca4582f60c9d5be7ef268f59a4a866e",
+    "bytes": 18029,
     "curlyVars": [
       "表型",
       "疾病"
@@ -511,10 +511,33 @@
     "userMarkers": [
       "[训练集 1个]",
       "[验证集 1个]",
-      "[1个]"
+      "[单细胞数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
+    ]
+  },
+  {
+    "id": "多组学/5+多组学虚拟敲除靶点药物发现",
+    "level1": "多组学",
+    "level2": null,
+    "relativePath": "多组学/5+多组学虚拟敲除靶点药物发现.docx",
+    "fileName": "5+多组学虚拟敲除靶点药物发现.docx",
+    "sha256": "a36a3441f860814b04e06eb52c90df31d6bafa9366add372c502e0c74c91adfd",
+    "bytes": 240640,
+    "curlyVars": [
+      "疾病",
+      "表型"
+    ],
+    "userMarkers": [
+      "[单细胞数据集]",
+      "[训练集 1个]",
+      "[验证集 1个]"
+    ],
+    "aiMarkers": [
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -523,17 +546,19 @@
     "level2": null,
     "relativePath": "孟德尔+转录组/6+ 转录组MR.docx",
     "fileName": "6+ 转录组MR.docx",
-    "sha256": "641ef2c5968ccc9bbd80654a9ddad6c010821aeb0a85b96d4c3771437ee0cee7",
-    "bytes": 287448,
+    "sha256": "3e9e58323dc7b11cae0c1f879f5d809c6dba8f14056be75ce4697e32e25c034e",
+    "bytes": 246893,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[2个]"
+      "[数据集]",
+      "[转录组数据集]"
     ],
     "aiMarkers": [
-      "[英文名]",
+      "[疾病英文名]",
+      "[表型英文名]",
       "[某一组织]"
     ]
   },
@@ -543,18 +568,20 @@
     "level2": null,
     "relativePath": "孟德尔+转录组/7+ 转录组MR.docx",
     "fileName": "7+ 转录组MR.docx",
-    "sha256": "b819104cdae4a86db9d9f0502e3217ca8065e9fff314d4b1cfd175db51d40c18",
-    "bytes": 287607,
+    "sha256": "e0f0ce04fdff1e09c813c8759843d398b0515063d87cde8181eb3b2577a1a063",
+    "bytes": 247010,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[2个]"
+      "[转录组数据集]"
     ],
     "aiMarkers": [
-      "[英文名]",
-      "[某一组织]"
+      "[疾病英文名]",
+      "[MR结局数据集]",
+      "[表型英文名]",
+      "[GTEx组织]"
     ]
   },
   {
@@ -563,8 +590,8 @@
     "level2": null,
     "relativePath": "孟德尔+转录组/8+ 双疾病转录组MR-4.docx",
     "fileName": "8+ 双疾病转录组MR-4.docx",
-    "sha256": "62a57698299717f2efe5dcb5c690bdb4ca7d1cf7fb8e85d6d21b4419446db0c8",
-    "bytes": 288554,
+    "sha256": "e7b68626be8a32b66c2b72017cb9d5cab9d944ede6a9f4cc674ed3d28a6c9f98",
+    "bytes": 248006,
     "curlyVars": [
       "疾病",
       "表型"
@@ -584,17 +611,18 @@
     "level2": null,
     "relativePath": "孟德尔+转录组/8+ 转录组MR.docx",
     "fileName": "8+ 转录组MR.docx",
-    "sha256": "680b143a8dd316c47c448f0dbe61a42c9870ca369d3e357ade911bd107afb110",
-    "bytes": 287636,
+    "sha256": "42a0b49c5847c8b38c9903584934361ba6f031428c1900112cd8a56aa42ef591",
+    "bytes": 247050,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文名]",
+      "[疾病英文名]",
       "[id]",
       "[TCGA-疾病]",
+      "[表型英文名]",
       "[组织]"
     ]
   },
@@ -604,18 +632,20 @@
     "level2": null,
     "relativePath": "孟德尔+转录组/8+ 转录组单细胞MR.docx",
     "fileName": "8+ 转录组单细胞MR.docx",
-    "sha256": "45534873fcec6174ad6ede0958c249a112481dfcffccd19fa402a683a3aeb019",
-    "bytes": 272567,
+    "sha256": "1fc05f2a4b8b3cf944171149d3b4681915c08644ede5061103bd811117e854f3",
+    "bytes": 238265,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[数据集]"
+      "[单细胞数据集]",
+      "[转录组数据集]"
     ],
     "aiMarkers": [
-      "[英文名]",
-      "[id]"
+      "[疾病英文名]",
+      "[id]",
+      "[表型英文名]"
     ]
   },
   {
@@ -624,18 +654,20 @@
     "level2": null,
     "relativePath": "孟德尔+转录组/9+转录组单细胞MR.docx",
     "fileName": "9+转录组单细胞MR.docx",
-    "sha256": "7adf2f47b44e3016fcea0c5dc9ec3887e79074bda94a5a93d5128d4bafb8d5fa",
-    "bytes": 273048,
+    "sha256": "7a940c44ec4ffb6a3941de034a5ad4848f5556da80648f3786f44fba9bac97f4",
+    "bytes": 237890,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[2个]",
-      "[数据集]"
+      "[数据集]",
+      "[单细胞数据集]",
+      "[转录组数据集]"
     ],
     "aiMarkers": [
-      "[英文名]",
+      "[疾病英文名]",
+      "[表型英文名]",
       "[某一组织]"
     ]
   },
@@ -645,15 +677,16 @@
     "level2": null,
     "relativePath": "网络药理学/2+网药方案-中药.docx",
     "fileName": "2+网药方案-中药.docx",
-    "sha256": "b34f687ee79847d05883304336bb8cad5374584fa76b7a5da140bd951ead92d8",
-    "bytes": 287111,
+    "sha256": "4f42d5fd65ebe270dd091f2885a731dcbe8b8c220933b7d809fff388d36381ad",
+    "bytes": 246581,
     "curlyVars": [
       "疾病",
       "中药"
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[中药英文名]"
     ]
   },
   {
@@ -662,15 +695,16 @@
     "level2": null,
     "relativePath": "网络药理学/2+网药方案-化合物.docx",
     "fileName": "2+网药方案-化合物.docx",
-    "sha256": "1b14587cb02d09e42e9dc12bc0f8e3476ae6f06a3bdf325be8c4be2c3754b98d",
-    "bytes": 286815,
+    "sha256": "6e8a4e2e0eca243dd3c25afc5226c0001c08a935ca59fac5baa88fa7bed83703",
+    "bytes": 246528,
     "curlyVars": [
       "疾病",
       "药物"
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[药物英文名]"
     ]
   },
   {
@@ -679,15 +713,16 @@
     "level2": null,
     "relativePath": "网络药理学/3+网药方案-中药.docx",
     "fileName": "3+网药方案-中药.docx",
-    "sha256": "ce6b62b5d715ac0cbfc29761fb9948da961fe7b5ce407ca6517a7340cb239b6c",
-    "bytes": 287298,
+    "sha256": "065c9744500e5f2ca57c49444b63682b848ed5ec852b71610888e683793c4d57",
+    "bytes": 246922,
     "curlyVars": [
       "疾病",
       "中药"
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[中药英文名]"
     ]
   },
   {
@@ -696,15 +731,16 @@
     "level2": null,
     "relativePath": "网络药理学/3+网药方案-化合物.docx",
     "fileName": "3+网药方案-化合物.docx",
-    "sha256": "a0d613d2c42a3162b057ddb1718a1323e0d55d4f58f809f356afddcbdcbafd64",
-    "bytes": 287448,
+    "sha256": "2eb64c1754a71047b0916e4abf48b6627f41f32ae5d64f6d7d842e44701923a7",
+    "bytes": 246869,
     "curlyVars": [
       "疾病",
       "药物"
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[药物英文名]"
     ]
   },
   {
@@ -713,15 +749,16 @@
     "level2": null,
     "relativePath": "网络药理学/4+网药方案-中药 .docx",
     "fileName": "4+网药方案-中药 .docx",
-    "sha256": "6cc36d636207939e297e0bc3bd0cf2a1201178d0056dcd6720328af701cb4d8a",
-    "bytes": 271133,
+    "sha256": "e63729f6b7b4b462907e3a876b56e86e4a8c97ea96bc61eb026f883952b65a18",
+    "bytes": 236529,
     "curlyVars": [
       "疾病",
       "中药"
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[中药英文名]"
     ]
   },
   {
@@ -730,15 +767,16 @@
     "level2": null,
     "relativePath": "网络药理学/4+网药方案-化合物 .docx",
     "fileName": "4+网药方案-化合物 .docx",
-    "sha256": "feadfaecba3a1f67eae18e99ffad46179e52184ff412bbbbb50d73444c3d0dda",
-    "bytes": 287438,
+    "sha256": "1f8733ae2f1e8873e6bbbcdab39d29924c374bd2839fbc1381034aa7705c693f",
+    "bytes": 247051,
     "curlyVars": [
       "疾病",
       "药物"
     ],
     "userMarkers": [],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[药物英文名]"
     ]
   },
   {
@@ -747,17 +785,19 @@
     "level2": "肿瘤",
     "relativePath": "转录组/肿瘤/肿瘤 2+方案.docx",
     "fileName": "肿瘤 2+方案.docx",
-    "sha256": "af0579498453b26431d5406fe528a91565f3bd4e1f33a49f06c2f970dc473cf7",
-    "bytes": 15755,
+    "sha256": "1ef42cd06d01ad4ab40c1f173598d97cf93eec2a7e44d3711d9671f2eea4da62",
+    "bytes": 13131,
     "curlyVars": [
       "肿瘤",
       "表型"
     ],
     "userMarkers": [
-      "[1个]"
+      "[数据集]",
+      "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[肿瘤英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -766,17 +806,19 @@
     "level2": "肿瘤",
     "relativePath": "转录组/肿瘤/肿瘤 3+方案.docx",
     "fileName": "肿瘤 3+方案.docx",
-    "sha256": "8eb4c9fd6f3b9de4783d823b0ac6f054d22798fae401183dbb78aba90f46741c",
-    "bytes": 15992,
+    "sha256": "a90a73dffdd1c33794e8028e8bd3af49e6cbb9ff9eb3d89f581dea23f494cc56",
+    "bytes": 13361,
     "curlyVars": [
       "肿瘤",
       "表型"
     ],
     "userMarkers": [
-      "[1个]"
+      "[数据集]",
+      "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[肿瘤英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -785,17 +827,19 @@
     "level2": "肿瘤",
     "relativePath": "转录组/肿瘤/肿瘤 4+方案.docx",
     "fileName": "肿瘤 4+方案.docx",
-    "sha256": "8db1cd8d673ffca6f521bdcef544d7caa0e08b55d27df7bc50839f3ee6020a7d",
-    "bytes": 16225,
+    "sha256": "dc6b5b601df8b87c9cdbd52e3492f2c2ffa374816a2543a39167b07c81195889",
+    "bytes": 13579,
     "curlyVars": [
       "肿瘤",
       "表型"
     ],
     "userMarkers": [
-      "[1个]"
+      "[数据集]",
+      "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[肿瘤英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -804,18 +848,19 @@
     "level2": "肿瘤",
     "relativePath": "转录组/肿瘤/肿瘤 5+方案.docx",
     "fileName": "肿瘤 5+方案.docx",
-    "sha256": "6e8e20c62107cecaf49ddcbb331e6b8e122f4f95631f808d7586220841e08026",
-    "bytes": 16351,
+    "sha256": "783a455a72215dcdf1f4097d6f99741c9a893a5cef6c717e87b11698c4c5b59d",
+    "bytes": 13718,
     "curlyVars": [
       "肿瘤",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
-      "[2个]"
+      "[数据集]",
+      "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[肿瘤英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -824,18 +869,19 @@
     "level2": "肿瘤",
     "relativePath": "转录组/肿瘤/肿瘤 6+方案.docx",
     "fileName": "肿瘤 6+方案.docx",
-    "sha256": "47bb8fd30d22205a1a0aad5afea48c0b9067f8fc3cecd1d6c84f939916d2b4bc",
-    "bytes": 16441,
+    "sha256": "e128efa192db496e2fdcb7d23f06046042409c840d63862e306edc9cc77ae368",
+    "bytes": 13777,
     "curlyVars": [
       "肿瘤",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
-      "[2个]"
+      "[数据集]",
+      "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[肿瘤英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -844,18 +890,19 @@
     "level2": "肿瘤",
     "relativePath": "转录组/肿瘤/肿瘤 7+方案.docx",
     "fileName": "肿瘤 7+方案.docx",
-    "sha256": "db3a500521da0cb6974ef1812786a7a30b8ebbdd382d8bb78e351c20ec1e3f60",
-    "bytes": 16332,
+    "sha256": "d9938906f0423895512e14c25c0bda3c4215b51164aefe85ed01b6613376618f",
+    "bytes": 13690,
     "curlyVars": [
       "肿瘤",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
-      "[2个]"
+      "[数据集]",
+      "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[肿瘤英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -864,18 +911,19 @@
     "level2": "肿瘤",
     "relativePath": "转录组/肿瘤/肿瘤 8+方案.docx",
     "fileName": "肿瘤 8+方案.docx",
-    "sha256": "ef02a6d36c77d26835bcbdce655aa855d89da3ad1cfbf7e348a5d1a5c7e59e70",
-    "bytes": 16612,
+    "sha256": "a9f1ec625a7e15e4b132b08d9b20dae6f1e85df7cc31e822db27d75bfa05d146",
+    "bytes": 13875,
     "curlyVars": [
       "肿瘤",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
-      "[3个]"
+      "[数据集]",
+      "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[肿瘤英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -884,18 +932,19 @@
     "level2": "肿瘤",
     "relativePath": "转录组/肿瘤/肿瘤10+方案.docx",
     "fileName": "肿瘤10+方案.docx",
-    "sha256": "c3154f80aaaf8719003b1a8d972bce38f6f3d646c5b6e6edea72f9bebd58cb5f",
-    "bytes": 20042,
+    "sha256": "b8e50af26279a812c3090f3fe628b738b15816ac229892bea88f084c8fb677bd",
+    "bytes": 16824,
     "curlyVars": [
       "肿瘤",
       "表型"
     ],
     "userMarkers": [
-      "[1个]",
-      "[3个]"
+      "[数据集]",
+      "[验证集 1个]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[肿瘤英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -904,19 +953,21 @@
     "level2": "非肿瘤",
     "relativePath": "转录组/非肿瘤/3+双疾病方案.docx",
     "fileName": "3+双疾病方案.docx",
-    "sha256": "95b7bc29831e5095cb80505b6e3ed0160c68518052d3e52b2ce4c3bcd07d7d72",
-    "bytes": 12485,
+    "sha256": "3ddd434116cb6ec1c5d3ba7e28f58d20beb4a9361044bff2c3e29e6c0c1ae3e0",
+    "bytes": 12777,
     "curlyVars": [
       "疾病1",
       "疾病2"
     ],
-    "userMarkers": [],
-    "aiMarkers": [
-      "[英文名]",
+    "userMarkers": [
       "[疾病1训练集1]",
       "[疾病1验证集1]",
       "[疾病2训练集1]",
       "[疾病2验证集1]"
+    ],
+    "aiMarkers": [
+      "[疾病英文名]",
+      "[疾病2英文名]"
     ]
   },
   {
@@ -925,8 +976,8 @@
     "level2": "非肿瘤",
     "relativePath": "转录组/非肿瘤/6+三重虚拟筛选.docx",
     "fileName": "6+三重虚拟筛选.docx",
-    "sha256": "24ae2ccc91406299c184d08607b08707f2ec94c864e367edc8a4e9c3ca779744",
-    "bytes": 16380,
+    "sha256": "3fff6a664249efe25338c341e0f30110545a1eb5098c97d208d7140d7cf25208",
+    "bytes": 16480,
     "curlyVars": [
       "疾病",
       "表型"
@@ -934,10 +985,11 @@
     "userMarkers": [
       "[训练集 1个]",
       "[验证集 1个]",
-      "[1个]"
+      "[单细胞数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -946,17 +998,18 @@
     "level2": "非肿瘤",
     "relativePath": "转录组/非肿瘤/非肿瘤2+方案.docx",
     "fileName": "非肿瘤2+方案.docx",
-    "sha256": "791fd38a837aeef7a4dc0bcbe9cc1e3a39a3d1b62de2714acc5801be5cd45a9d",
-    "bytes": 287164,
+    "sha256": "b29ba11d702f05b5eb7e11a7a8c35c5b0718544f58647f2dd04cfc47b148565c",
+    "bytes": 246768,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[2个]"
+      "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -965,17 +1018,18 @@
     "level2": "非肿瘤",
     "relativePath": "转录组/非肿瘤/非肿瘤3+方案.docx",
     "fileName": "非肿瘤3+方案.docx",
-    "sha256": "390f19a1ccbf5b445839c9f080f52e91633439c38244afe617747bc85de2d265",
-    "bytes": 287364,
+    "sha256": "a2a8f3db6730089af0fb5131057ad8b53776930a338d1575801fff7de03200df",
+    "bytes": 246911,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[2个]"
+      "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -984,17 +1038,18 @@
     "level2": "非肿瘤",
     "relativePath": "转录组/非肿瘤/非肿瘤4+方案.docx",
     "fileName": "非肿瘤4+方案.docx",
-    "sha256": "2b930592c7c91927c8024c3f41c800d18937b1246fbfa95e4bc3bf215f62a8f2",
-    "bytes": 287359,
+    "sha256": "d37a27c34bb28c5e044a26d641dc3f8f0ae9300dea9b4e5cfbee26ab2fc08a92",
+    "bytes": 246918,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[3个]"
+      "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -1003,17 +1058,18 @@
     "level2": "非肿瘤",
     "relativePath": "转录组/非肿瘤/非肿瘤5+方案.docx",
     "fileName": "非肿瘤5+方案.docx",
-    "sha256": "f6239220f6dd34f22a46b2df06f845d30d2950045d9016fbc3f070037217118d",
-    "bytes": 15485,
+    "sha256": "c276d7471c00d4ba06eb2a3170c60b0d97ee09daec0f8d96a4b5c57c55c1858d",
+    "bytes": 12917,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[3个]"
+      "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   },
   {
@@ -1022,17 +1078,18 @@
     "level2": "非肿瘤",
     "relativePath": "转录组/非肿瘤/非肿瘤6+方案.docx",
     "fileName": "非肿瘤6+方案.docx",
-    "sha256": "daffdf23fc90612d827ac0376deb4c0c5ac3cc87b91cbfedf34bc4f35ca4341d",
-    "bytes": 289244,
+    "sha256": "6e21734d3e460e174da3fa47a134fdf6bbcc7327781479f52f6e162c5133b917",
+    "bytes": 248542,
     "curlyVars": [
       "疾病",
       "表型"
     ],
     "userMarkers": [
-      "[3个]"
+      "[数据集]"
     ],
     "aiMarkers": [
-      "[英文名]"
+      "[疾病英文名]",
+      "[表型英文名]"
     ]
   }
 ]

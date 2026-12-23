@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSy
 import path from 'node:path';
 import { runQaEngine } from './index.mjs';
 import { runQaStream } from './stream.mjs';
+import { openDocx } from './docx-parse.mjs';
 import { QaConfigError, defaultLlm } from './llm.mjs';
 
 const SESSION_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -36,6 +37,12 @@ const BRIDGE_CALL_TIMEOUT_MS = 3000;
 /* 单文件字节上限：与 local-bridge MAX_FILE_BYTES 同口径（32MB）。 */
 const BRIDGE_MAX_FILE_BYTES = 32 * 1024 * 1024;
 
+/* 云端原生目录语料：只存内存，按 sessionId 隔离；30 分钟无访问后清空。 */
+const CORPUS_MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+const CORPUS_MAX_FILES = 300;
+const CORPUS_DEFAULT_IDLE_MS = 30 * 60 * 1000;
+const CORPUS_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
+
 /* 桥边界校验（与 local-bridge/bridge.mjs resolveSafePath 同口径）：
    只接受桥根目录内的相对路径——绝对路径/盘符/反斜杠 UNC/.. 段/含冒号段一律拒绝。
    返回 posix 相对路径（'' = 桥根目录本身）；违规返回 null（调用方回 403 越界）。 */
@@ -49,6 +56,18 @@ export function bridgeSafeRel(raw) {
   if (segs.some((x) => x === '..')) return null;
   if (segs.some((x) => x.includes(':'))) return null;
   return segs.join('/');
+}
+
+/* corpusId 是服务端生成的短随机值；路径仍是相对路径，但盘符/绝对路径/.. 段一律拒绝。 */
+function corpusSafeRel(raw) {
+  const result = bridgeSafeRel(raw);
+  return result === '' ? null : result;
+}
+
+function corpusId() {
+  const bytes = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(bytes);
+  return Buffer.from(bytes).toString('base64url');
 }
 
 function bridgeErrStatus(err) {
@@ -148,7 +167,13 @@ export function parseIntIdentifyReply(reply, docxCandidates) {
   return { ok: true, plan, feedback };
 }
 
-export function createQaApi({ outputDir, llmFactory, qaBridgeBase, qaBridgeFetchImpl } = {}) {
+export function createQaApi({
+  outputDir,
+  llmFactory,
+  qaBridgeBase,
+  qaBridgeFetchImpl,
+  qaCorpusIdleMs,
+} = {}) {
   const qaDir = path.join(outputDir, 'qa');
   mkdirSync(qaDir, { recursive: true });
 
@@ -192,6 +217,30 @@ export function createQaApi({ outputDir, llmFactory, qaBridgeBase, qaBridgeFetch
     );
   }
 
+  const corpusSessions = new Map();
+  const corpusIdleMs = Number.isFinite(qaCorpusIdleMs) && qaCorpusIdleMs >= 0
+    ? qaCorpusIdleMs
+    : CORPUS_DEFAULT_IDLE_MS;
+  function sweepCorpora(now = Date.now()) {
+    for (const [sid, corpora] of corpusSessions) {
+      for (const [id, record] of corpora) {
+        if (now - record.lastUsed > corpusIdleMs) corpora.delete(id);
+      }
+      if (!corpora.size) corpusSessions.delete(sid);
+    }
+  }
+  const corpusSweepTimer = corpusIdleMs === 0
+    ? null
+    : setInterval(() => sweepCorpora(), CORPUS_SWEEP_INTERVAL_MS);
+  if (corpusSweepTimer) corpusSweepTimer.unref?.();
+
+  function findCorpus(sessionId, id, touch = true) {
+    sweepCorpora();
+    const record = corpusSessions.get(sessionId)?.get(id);
+    if (record && touch) record.lastUsed = Date.now();
+    return record || null;
+  }
+
   const statePath = (sid) => path.join(qaDir, sid, 'state.json');
   const roundDir = (sid, round) => path.join(qaDir, sid, `round${round}`);
 
@@ -217,6 +266,94 @@ export function createQaApi({ outputDir, llmFactory, qaBridgeBase, qaBridgeFetch
       sendJson(res, st, obj);
       return true;
     };
+
+    if (pathname === '/api/qa/corpus' && req.method === 'POST') {
+      let body;
+      try {
+        body = await readBodyJson(req);
+      } catch {
+        return reply(400, { ok: false, error: '请求体必须是合法 JSON' });
+      }
+      const sessionId = String(body.sessionId || '');
+      if (!SESSION_RE.test(sessionId)) return reply(400, { ok: false, error: '非法 sessionId' });
+      const fileName = safeName(body.fileName);
+      const rel = corpusSafeRel(body.path || fileName);
+      if (!rel) return reply(403, { ok: false, error: '越界：文件路径必须是相对路径' });
+      const isDocx = /\.docx$/i.test(fileName);
+      const isText = /\.(txt|md)$/i.test(fileName);
+      const bytes = isDocx
+        ? Buffer.from(String(body.base64 || ''), 'base64')
+        : Buffer.from(String(body.text ?? ''), 'utf8');
+      const skippedReason = isDocx || isText
+        ? (!bytes.length ? '文件为空' : '')
+        : '暂不支持该格式';
+      if (skippedReason) {
+        return reply(400, { ok: false, error: skippedReason, skipped: true, fileName });
+      }
+      if (bytes.length > BRIDGE_MAX_FILE_BYTES) {
+        return reply(413, { ok: false, error: '文件过大（单文件上限 32 MB）' });
+      }
+      if (isDocx) {
+        try {
+          openDocx(bytes);
+        } catch (err) {
+          return reply(400, {
+            ok: false,
+            error: `docx 解析失败：${err.message}`,
+            skipped: true,
+            fileName,
+          });
+        }
+      }
+
+      let corpora = corpusSessions.get(sessionId);
+      if (!corpora) {
+        corpora = new Map();
+        corpusSessions.set(sessionId, corpora);
+      }
+      let record = corpora.get(body.corpusId);
+      if (!record) {
+        if (body.corpusId) {
+          return reply(404, { ok: false, error: '语料不存在或已过期，请重新选择目录' });
+        }
+        record = {
+          files: new Map(),
+          rootName: safeName(body.rootName || '浏览器目录'),
+          totalBytes: 0,
+          createdAt: Date.now(),
+          lastUsed: Date.now(),
+        };
+        body.corpusId = corpusId();
+        corpora.set(body.corpusId, record);
+      }
+      const old = record.files.get(rel);
+      const nextFiles = record.files.size + (old ? 0 : 1);
+      const nextBytes = record.totalBytes - (old ? old.size : 0) + bytes.length;
+      if (nextFiles > CORPUS_MAX_FILES) {
+        return reply(413, { ok: false, error: `文件数超上限（最多 ${CORPUS_MAX_FILES} 个）` });
+      }
+      if (nextBytes > CORPUS_MAX_TOTAL_BYTES) {
+        return reply(413, { ok: false, error: '语料总量超上限（最多 50 MB）' });
+      }
+      record.files.set(rel, {
+        path: rel,
+        name: fileName,
+        kind: isDocx ? 'docx' : 'text',
+        size: bytes.length,
+        buf: bytes,
+      });
+      record.totalBytes = nextBytes;
+      record.lastUsed = Date.now();
+      return reply(200, {
+        ok: true,
+        sessionId,
+        corpusId: body.corpusId,
+        file: { path: rel, name: fileName, kind: record.files.get(rel).kind, size: bytes.length },
+        totalFiles: record.files.size,
+        totalBytes: record.totalBytes,
+        limits: { files: CORPUS_MAX_FILES, bytes: CORPUS_MAX_TOTAL_BYTES },
+      });
+    }
     if (pathname === '/api/qa/upload' && req.method === 'POST') {
       const body = await readBodyJson(req);
       const sid = String(body.sessionId || '');
@@ -410,6 +547,64 @@ export function createQaApi({ outputDir, llmFactory, qaBridgeBase, qaBridgeFetch
       if (rootRel === null) {
         return reply(403, { ok: false, error: '越界：root 必须是桥根目录内的相对路径' });
       }
+      if (body.corpusId) {
+        const sessionId = String(body.sessionId || '');
+        if (!SESSION_RE.test(sessionId)) return reply(400, { ok: false, error: '非法 sessionId' });
+        const corpus = findCorpus(sessionId, String(body.corpusId));
+        if (!corpus) {
+          return reply(404, { ok: false, error: '语料不存在或已过期，请重新选择目录' });
+        }
+        const corpusFiles = [...corpus.files.values()];
+        const docxCandidates = corpusFiles.filter((it) => /\.docx$/i.test(it.name));
+        if (docxCandidates.length < 2) {
+          return reply(400, {
+            ok: false,
+            error:
+              `未识别到可用文件：目录「${corpus.rootName}」下共 ${corpusFiles.length} 个已入语料文件，` +
+              `其中 .docx 仅 ${docxCandidates.length} 份（需要方案与客户反馈各一份）——请继续添加 docx 文件`,
+          });
+        }
+        let llm;
+        try {
+          llm = llmFactory ? llmFactory() : defaultLlm();
+        } catch (err) {
+          return reply(503, { ok: false, error: err instanceof QaConfigError ? err.message : err.message });
+        }
+        const messages = [
+          { role: 'system', content: IDENTIFY_SYSTEM_PROMPT },
+          {
+            role: 'user',
+            content:
+              `工作目录：${corpus.rootName}\n候选 .docx（${docxCandidates.length} 份）：\n` +
+              docxCandidates.map((it) => `- path: ${it.path}\n  name: ${it.name}`).join('\n') +
+              '\n请判定哪份是「方案」、哪份是「客户反馈」。',
+          },
+        ];
+        let replyText;
+        try {
+          replyText = await llm.chat(messages, { json: true });
+        } catch (err) {
+          return reply(502, { ok: false, error: `识别失败：模型调用失败（${err.message}）——本次未出判定，不猜测` });
+        }
+        const parsed = parseIntIdentifyReply(replyText, docxCandidates);
+        if (!parsed.ok) {
+          return reply(400, { ok: false, error: `无法判定：${parsed.reason}` });
+        }
+        const others = corpusFiles
+          .filter((it) => it.path !== parsed.plan.path && it.path !== parsed.feedback.path)
+          .map((it) => ({ path: it.path, name: it.name }));
+        return reply(200, {
+          ok: true,
+          source: 'corpus',
+          sessionId,
+          corpusId: String(body.corpusId),
+          root: corpus.rootName,
+          plan: parsed.plan,
+          feedback: parsed.feedback,
+          others,
+          truncatedList: false,
+        });
+      }
       let bridge;
       try {
         bridge = await bridgeStatus();
@@ -476,22 +671,6 @@ export function createQaApi({ outputDir, llmFactory, qaBridgeBase, qaBridgeFetch
       // 五步：读方案 → 读反馈 → 识别批注 N 处 → 识别正文问题 M 处 → 生成 docx。
       // 边界保留：root/plan/feedback 均经桥口径校验（越界 403）；文件字节在桥根内直读
       // （桥只吐正文文本，docx 手术需要原始字节，且反馈批注只有本地解析读得到）。
-      const rootRel = bridgeSafeRel(query.get('root'));
-      const planRel = bridgeSafeRel(query.get('plan'));
-      const fbRel = bridgeSafeRel(query.get('feedback'));
-      if (rootRel === null || planRel === null || fbRel === null) {
-        return reply(403, { ok: false, error: '越界：root/plan/feedback 必须是桥根目录内的相对路径' });
-      }
-      if (!planRel) return reply(400, { ok: false, error: '缺少 plan 路径——请先完成自动识别' });
-      if (!fbRel) return reply(400, { ok: false, error: '缺少 feedback 路径——请先完成自动识别' });
-      if (!/\.docx$/i.test(planRel)) return reply(400, { ok: false, error: '方案必须是 .docx 文件' });
-      if (!/\.docx$/i.test(fbRel)) return reply(400, { ok: false, error: '客户反馈必须是 .docx 文件' });
-      let bridge;
-      try {
-        bridge = await bridgeStatus();
-      } catch (err) {
-        return reply(502, { ok: false, error: err.message });
-      }
       let llm;
       try {
         llm = llmFactory ? llmFactory() : defaultLlm();
@@ -500,15 +679,52 @@ export function createQaApi({ outputDir, llmFactory, qaBridgeBase, qaBridgeFetch
       }
       let planBuf;
       let feedbackBuf;
-      try {
-        planBuf = readBridgeFileBytes(bridge.root, planRel);
-      } catch (err) {
-        return reply(bridgeErrStatus(err), { ok: false, error: `方案文件读取失败：${err.message}` });
-      }
-      try {
-        feedbackBuf = readBridgeFileBytes(bridge.root, fbRel);
-      } catch (err) {
-        return reply(bridgeErrStatus(err), { ok: false, error: `反馈文件读取失败：${err.message}` });
+      if (query.get('corpusId')) {
+        const sessionId = String(query.get('sessionId') || '');
+        if (!SESSION_RE.test(sessionId)) return reply(400, { ok: false, error: '非法 sessionId' });
+        const corpusIdText = String(query.get('corpusId'));
+        const corpus = findCorpus(sessionId, corpusIdText);
+        if (!corpus) return reply(404, { ok: false, error: '语料不存在或已过期，请重新选择目录' });
+        const planRel = corpusSafeRel(query.get('plan'));
+        const fbRel = corpusSafeRel(query.get('feedback'));
+        if (!planRel || !fbRel) {
+          return reply(400, { ok: false, error: '缺少方案或反馈路径——请先完成自动识别' });
+        }
+        if (!/\.docx$/i.test(planRel) || !/\.docx$/i.test(fbRel)) {
+          return reply(400, { ok: false, error: '方案与客户反馈必须是 .docx 文件' });
+        }
+        planBuf = corpus.files.get(planRel)?.buf;
+        feedbackBuf = corpus.files.get(fbRel)?.buf;
+        if (!planBuf || !feedbackBuf) {
+          return reply(404, { ok: false, error: '所选文件不在内存语料内，请重新识别' });
+        }
+      } else {
+        const rootRel = bridgeSafeRel(query.get('root'));
+        const planRel = bridgeSafeRel(query.get('plan'));
+        const fbRel = bridgeSafeRel(query.get('feedback'));
+        if (rootRel === null || planRel === null || fbRel === null) {
+          return reply(403, { ok: false, error: '越界：root/plan/feedback 必须是桥根目录内的相对路径' });
+        }
+        if (!planRel) return reply(400, { ok: false, error: '缺少 plan 路径——请先完成自动识别' });
+        if (!fbRel) return reply(400, { ok: false, error: '缺少 feedback 路径——请先完成自动识别' });
+        if (!/\.docx$/i.test(planRel)) return reply(400, { ok: false, error: '方案必须是 .docx 文件' });
+        if (!/\.docx$/i.test(fbRel)) return reply(400, { ok: false, error: '客户反馈必须是 .docx 文件' });
+        let bridge;
+        try {
+          bridge = await bridgeStatus();
+        } catch (err) {
+          return reply(502, { ok: false, error: err.message });
+        }
+        try {
+          planBuf = readBridgeFileBytes(bridge.root, planRel);
+        } catch (err) {
+          return reply(bridgeErrStatus(err), { ok: false, error: `方案文件读取失败：${err.message}` });
+        }
+        try {
+          feedbackBuf = readBridgeFileBytes(bridge.root, fbRel);
+        } catch (err) {
+          return reply(bridgeErrStatus(err), { ok: false, error: `反馈文件读取失败：${err.message}` });
+        }
       }
 
       // SSE 头：首事件在首个步骤完成即外发（毫秒级），满足「首条事件 ≤1s」。

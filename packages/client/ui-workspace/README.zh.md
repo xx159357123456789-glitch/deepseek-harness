@@ -67,7 +67,7 @@ Session 行渲染运行时的实时 `pendingInteraction` 分类：审批显示**
 
 ### 目录流子 slot
 
-每个注册各自声明一个**目录流子 slot**（`single` kind：`conversation.hero.workspace.directoryFlow`／`sidebar.workspaces.directoryFlow`），由组合的选择器包 client half 填入其选取交互——`-native` 后端的无渲染 OS 选择器驱动，`-browse` 组合下则是应用内浏览对话框。平铺显示的**添加工作区…** 操作仅在当前界面的 slot 被占用时渲染；slot 为空意味着该组合没有目录选择能力。本包持有触发与接纳：占用方通过 slot 的属主交互约定（`open`/`busy`/`onPicked`/`onCancel`/`onError`）每次打开上报一个所选路径，owner 通过对象层接纳它，并等待 Workspace 列表投影刷新后才选中已提交的 Workspace。
+每个注册各自声明一个**目录流子 slot**（`single` kind：`conversation.hero.workspace.directoryFlow`／`sidebar.workspaces.directoryFlow`）。组合的选择器填入对应交互：宿主 OS 目录选择器、应用内宿主目录浏览器，或[浏览器本机目录流](../browser-files/README.zh.md)。**添加工作区…** 操作仅在对应 slot 被占用时显示。占用方通过 `open`/`busy`/`onPicked`/`onCancel`/`onError` 上报一次选择，属主经对象层接纳，并在列表投影刷新后选中工作区。组合浏览器本机目录流时，工作区导航不依赖宿主目录选择命名空间。
 
 ### 视图状态
 
@@ -112,7 +112,7 @@ Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Wor
 - **没有模糊内容搜索或事件深链接**：内容后端采用字面 token/短语匹配，选择结果会打开 Session，而不是匹配的事件。
 - **没有 Session 删除与取消归档控件**：会话可以归档，但已归档会话没有查看或取消归档入口；删除 Workspace 注册记录不会删除 Session。
 - **待处理的用户交互不会聚合到折叠的分组上**：折叠分组内正在等待的行不会点亮分组头指示，只有展开该分组后才可见。
-- **原生文件夹选择依赖本地 Host 载体**：在 `-native` 组合下，进程内部署或远程浏览器部署无法打开本地操作系统对话框；可远程的选取是 `-browse` 组合的应用内流程。
+- **宿主目录选择与浏览器本机选择访问不同电脑**：`-native` 在宿主屏幕打开选择器，`-browse` 列出宿主目录，两者都不会授权访问远程浏览器用户的磁盘。浏览器本机目录选择由单独组合的 browser-files 目录流提供，需要支持该能力的安全浏览器。
 
 <a id="dev-note"></a>
 ### 开发备注

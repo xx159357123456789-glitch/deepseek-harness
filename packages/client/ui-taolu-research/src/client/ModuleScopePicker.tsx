@@ -11,7 +11,9 @@ export type ModuleScopePickerProps =
   & Pick<InjectFace<TaoluNavigatorInjected>, 'setModules'>
   & PropsLocale<'taoluResearch'>
 
-const ALL = TAOLU_MODULES.map(module => module.id)
+// Learning is global read-only content, not a research capability, so it
+// holds no vote in the Host-owned research scope.
+const ALL = TAOLU_MODULES.filter(module => module.id !== 'learning').map(module => module.id)
 
 /** Edit the Host-owned module scope without making scope a second local navigation state. */
 export function ModuleScopePicker({ useProjection, setModules, t }: ModuleScopePickerProps) {

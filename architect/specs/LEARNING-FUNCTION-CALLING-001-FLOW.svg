@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880" role="img" aria-labelledby="title desc">
+<title id="title">Function Calling：模型发请求，程序执行，结果回到模型</title>
+<desc id="desc">用户查询订单A1024。模型选择get_order_status并填写order_id参数；应用校验并调用查询函数；函数读取订单系统并返回已发货；应用把返回值交回模型；模型回复用户。箭头按一到六顺序，顶行向右、底行向左。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#64748b"/></marker><marker id="back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#168467"/></marker></defs>
+<rect width="1200" height="880" fill="#f6f8fc"/>
+<g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, Arial, sans-serif" fill="#152238">
+<text x="48" y="55" font-size="32" font-weight="700">Function Calling：谁决定，谁执行？</text>
+<text x="48" y="91" font-size="21" fill="#52647c">模型提出调用请求 → 程序执行函数 → 模型根据返回结果回答</text>
+<rect x="48" y="115" width="1104" height="49" rx="12" fill="#e8edf5"/>
+<text x="68" y="146" font-size="20">前提：开发者已准备好查询函数，应用已把函数用途和参数规则告诉模型。</text>
+<rect x="48" y="187" width="328" height="62" rx="15" fill="#ffffff" stroke="#cad3e0" stroke-width="2"/>
+<text x="68" y="225" font-size="22" font-weight="600">用户：A1024 发货了吗？</text>
+<path d="M212 249 V271" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="444" y="214" font-size="20" fill="#52647c">沿箭头读：① → ② → ③</text>
+<text x="444" y="243" font-size="20" fill="#52647c">再从右侧向下：④ → ⑤ → ⑥</text>
+
+<rect x="48" y="282" width="328" height="184" rx="16" fill="#eff5ff" stroke="#8eb5f0" stroke-width="2"/>
+<text x="68" y="319" font-size="22" font-weight="700" fill="#2257a6">① 模型：选函数、填参数</text>
+<text x="68" y="360" font-size="20">函数：get_order_status</text>
+<text x="68" y="394" font-size="20">参数：order_id = A1024</text>
+<text x="68" y="437" font-size="17" fill="#52647c">这是调用请求，还没有查订单。</text>
+
+<rect x="436" y="282" width="328" height="184" rx="16" fill="#fff7e9" stroke="#e4b763" stroke-width="2"/>
+<text x="456" y="319" font-size="22" font-weight="700" fill="#8a5612">② 应用程序：检查并调用</text>
+<text x="456" y="360" font-size="21">检查参数与访问权限</text>
+<text x="456" y="394" font-size="21">调用已实现的查询函数</text>
+<text x="456" y="437" font-size="17" fill="#52647c">程序在这里开始真正执行。</text>
+
+<rect x="824" y="282" width="328" height="184" rx="16" fill="#edf9f4" stroke="#78bda5" stroke-width="2"/>
+<text x="844" y="319" font-size="22" font-weight="700" fill="#14684e">③ 查询函数：读取数据</text>
+<text x="844" y="360" font-size="21">进入订单系统</text>
+<text x="844" y="394" font-size="21">查找订单 A1024 的记录</text>
+<text x="844" y="437" font-size="17" fill="#52647c">订单状态来自系统，不靠猜。</text>
+
+<path d="M384 373 H428" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M772 373 H816" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M988 475 V503" stroke="#168467" stroke-width="3" marker-end="url(#back)"/>
+
+<rect x="824" y="514" width="328" height="184" rx="16" fill="#edf9f4" stroke="#78bda5" stroke-width="2"/>
+<text x="844" y="551" font-size="22" font-weight="700" fill="#14684e">④ 查询函数：返回结果</text>
+<text x="844" y="592" font-size="21">order_id：A1024</text>
+<text x="844" y="626" font-size="21">status：已发货</text>
+<text x="844" y="669" font-size="17" fill="#52647c">这是函数的返回值。</text>
+
+<rect x="436" y="514" width="328" height="184" rx="16" fill="#fff7e9" stroke="#e4b763" stroke-width="2"/>
+<text x="456" y="551" font-size="22" font-weight="700" fill="#8a5612">⑤ 应用程序：回传结果</text>
+<text x="456" y="592" font-size="21">把返回值放回对话</text>
+<text x="456" y="626" font-size="21">交给模型继续处理</text>
+<text x="456" y="669" font-size="17" fill="#52647c">应用负责两边的信息传递。</text>
+
+<rect x="48" y="514" width="328" height="184" rx="16" fill="#eff5ff" stroke="#8eb5f0" stroke-width="2"/>
+<text x="68" y="551" font-size="22" font-weight="700" fill="#2257a6">⑥ 模型：组织回答</text>
+<text x="68" y="599" font-size="24" font-weight="600">“订单 A1024 已发货。”</text>
+<text x="68" y="669" font-size="17" fill="#52647c">依据：刚收到的查询结果。</text>
+<path d="M816 605 H772" stroke="#168467" stroke-width="3" marker-end="url(#back)"/>
+<path d="M428 605 H384" stroke="#168467" stroke-width="3" marker-end="url(#back)"/>
+
+<rect x="48" y="735" width="1104" height="85" rx="16" fill="#e8edf5"/>
+<text x="72" y="768" font-size="19" fill="#52647c">记住这条分工</text>
+<text x="72" y="802" font-size="27" font-weight="700">模型负责“请求做什么”，应用程序负责“是否执行、怎样执行”。</text>
+<text x="48" y="854" font-size="17" fill="#66758a">教学示意｜展示一次调用成功的常见流程｜图中订单与结果均为虚构</text>
+</g>
+</svg>

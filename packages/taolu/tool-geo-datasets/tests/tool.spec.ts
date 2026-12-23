@@ -19,7 +19,6 @@ import {
   valueOrThrow,
 } from '../src/tool.ts'
 import type { TaoluGeoDatasetConfig, TaoluGeoDatasetProjectionState } from '../src/types.ts'
-import type { TaoluGeoDatasetResult } from '../src/wire.ts'
 import { geoRecord, indexOf } from './fixtures/library.ts'
 
 /** The configuration the deployment rows carry, narrowed for small fixtures. */
@@ -100,7 +99,7 @@ async function search(
   args: GeoDatasetArguments,
   loader: GeoLibraryLoader = loaderOf(RECORDS),
   config: TaoluGeoDatasetConfig = CONFIG,
-): Promise<TaoluGeoDatasetResult> {
+) {
   return valueOrThrow(await runGeoDatasetSearch(args, { loadLibrary: loader, config }, liveSignal()))
 }
 

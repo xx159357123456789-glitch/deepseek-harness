@@ -852,6 +852,81 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 
 来源：[`packages/core/session/src/types.ts:310`](../packages/core/session/src/types.ts)
 
+### `taolu/*`
+
+<a id="taolumodules--log-only"></a>
+
+#### `taolu/modules` — log-only
+
+```ts persistence-catalog
+/**
+ * The whole selected module set from this point on: log-only, non-surface,
+ * whole-value replace. The last `taolu/modules` wins, and a log with none
+ * folds to every module selected through the projection unit's `init`.
+ *
+ * Adding this member is a vocabulary addition rather than a structural
+ * format change, so `SESSION_FORMAT_VERSION` does not move. The event
+ * carries no `ignorable` marker: a build that does not know this type
+ * refuses the log instead of reconstructing a session under the wrong
+ * scope, which is the correct failure for a fact that decides what the
+ * model may answer from.
+ */
+'taolu/modules': { modules: string[] }
+```
+
+来源：[`packages/taolu/module-selection/src/index.ts:82`](../packages/taolu/module-selection/src/index.ts)
+
+<a id="taoluscheme-taskcancelled--log-only"></a>
+
+#### `taolu/scheme-task/cancelled` — log-only
+
+```ts persistence-catalog
+/**
+ * One run's close: a newer startMatch superseded it, or the human
+ * cancelled it. Log-only, non-surface. It records that the run stopped
+ * accepting route results; it does not claim any already-executed work
+ * was undone.
+ * @param data - Versioned cancelled fact for the addressed Session.
+ */
+'taolu/scheme-task/cancelled': import('./types.ts').SchemeTaskCancelledData
+```
+
+来源：[`packages/taolu/scheme-task/src/index.ts:73`](../packages/taolu/scheme-task/src/index.ts)
+
+<a id="taoluscheme-taskselected--log-only"></a>
+
+#### `taolu/scheme-task/selected` — log-only
+
+```ts persistence-catalog
+/**
+ * The human route choice for one run: log-only, non-surface. Only the
+ * current run's selection folds forward; an older run's selection stays
+ * a fact about that run.
+ * @param data - Versioned selected fact for the addressed Session.
+ */
+'taolu/scheme-task/selected': import('./types.ts').SchemeTaskSelectedData
+```
+
+来源：[`packages/taolu/scheme-task/src/index.ts:80`](../packages/taolu/scheme-task/src/index.ts)
+
+<a id="taoluscheme-taskstarted--log-only"></a>
+
+#### `taolu/scheme-task/started` — log-only
+
+```ts persistence-catalog
+/**
+ * One route-matching run's opening fact: the requirement text and the
+ * Host-minted run id that anchors it, at the revision it creates.
+ * Log-only, non-surface. The event carries no routes — candidates enter
+ * the projection only through the `taolu_scheme_task_routes` tool
+ * result.
+ * @param data - Versioned started fact for the addressed Session.
+ */
+'taolu/scheme-task/started': import('./types.ts').SchemeTaskStartedData
+```
+
+来源：[`packages/taolu/scheme-task/src/index.ts:65`](../packages/taolu/scheme-task/src/index.ts)
+
 ### `team/*`
 
 <a id="teammember--log-only"></a>

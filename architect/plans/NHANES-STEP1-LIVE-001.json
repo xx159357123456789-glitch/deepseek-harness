@@ -1,0 +1,174 @@
+{
+  "taskId": "NHANES-STEP1-LIVE-001",
+  "intentType": "production",
+  "planReview": {
+    "status": "accepted",
+    "method": "independent subagent_fork review (1 round, accepted with mandatory fixes)",
+    "verdict": "accepted — gateway 模式取证通过（webServer routes、客户端包禁自建端点约定、SchemeWorkspace 同源 fetch 先例、/api/tcga/availability 模板）。三条强制修正已吸收：①前端 fetch 用同源相对路径 '/api/nhanes/availability?q='（A3 写明）②A2 逐项对齐 TCGA 先例（requireQ/资产目录 SOURCE_MISSING 500/limitations/既有 get() helper label 'NHANES research availability'）③账本+行动清单补 gateway Config 注入链路（云端 TAOLU_NHANES_RESEARCH_DIR env → preset cordis.yml → gateway Config 新字段 nhanesResearchDir）与 previewContent.ts delete。provenance 字段（generatedAt+实查快照标注）进响应体与 UI 呈现；真当场查库列为后续任务不阻塞本轮",
+    "reviewedBy": "agent 25edb1d4-0aa2-4ac7-8f26-fe29f58dcf97"
+  },
+  "userConfirmation": {
+    "source": "会话内用户拍板",
+    "items": [
+      "「A」方案确认：走 gateway 架构实时数据",
+      "禁止 mock 数据是硬约束"
+    ]
+  },
+  "goal": "NhanesDictDialog 从静态快照改真实数据：gateway 新增 /api/nhanes/availability?q= 端点（TCGA 先例模式，读按疾病生成的真实调研资产），前端同源 fetch 渲染，删静态常量",
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "action": "生成糖尿病真实资产 JSON：云端实查 queries.py（5 指标×10 周期 nn+weight_pos）合并 literature.json（3 文献含嵌套 logic），落 assets/nhanes/research/diabetes.json，含 provenance（generatedAt+来源标注'云端 DuckDB v2.0.0 实查快照'）",
+      "owner": "implementer-d",
+      "evidence": "diabetes.json 落盘且数字与基线一致（96,802/6,807）",
+      "output": "assets/nhanes/research/diabetes.json"
+    },
+    {
+      "id": "A2",
+      "action": "gateway：Config 新字段 nhanesResearchDir（资产目录，经 preset cordis.yml 注入，云端 env 链 TAOLU_NHANES_RESEARCH_DIR）；新增 GET /api/nhanes/availability?q= 逐项对齐 TCGA 先例：requireQ、q 映射疾病资产（diabetes|糖尿病→diabetes.json）、目录缺失 SOURCE_MISSING 500、未命中 no_research、响应含 query/totalMatches/limitations/provenance、get() helper label 'NHANES research availability'",
+      "owner": "implementer-d",
+      "evidence": "端点代码落盘且单测过",
+      "output": "packages/host/taolu-gateway/src/index.ts"
+    },
+    {
+      "id": "A3",
+      "action": "前端 NhanesDictDialog：打开时同源相对路径 fetch('/api/nhanes/availability?q='+q) 渲染（加载态/错误态/成功态三态）；provenance 在 UI 呈现；删除 previewContent.ts（git rm）及全部引用；NhanesWorkspace 传 q",
+      "owner": "implementer-d",
+      "evidence": "组件改造落盘，grep 无 previewContent 残留",
+      "output": "packages/client/ui-taolu-research/src/client/nhanes-dict/NhanesDictDialog.tsx"
+    },
+    {
+      "id": "A4",
+      "action": "测试：gateway.spec availability 三态断言（200 有资产/no_research/400）；前端 spec 改 fetch mock 断言渲染与失败态；删除 previewContent 相关断言",
+      "owner": "implementer-d",
+      "evidence": "gateway.spec 与前端 spec 全绿",
+      "output": "gateway.spec.ts + nhanes-dict-dialog.client.spec.tsx + nhanes-workspace.client.spec.tsx"
+    },
+    {
+      "id": "A5",
+      "action": "部署验证：本地构建（gateway lib + 前端 bundle）→ 上传 20261102 的 node_modules 实际加载路径（gateway 包 lib + p263/dist 前端产物）→ preset cordis.yml 补 nhanesResearchDir Config（资产路径 env）→ 重启 → 线上 curl /api/nhanes/availability?q=糖尿病 验证 96,802；前端 bundle grep 无 previewContent",
+      "owner": "implementer-d",
+      "evidence": "线上验证记录",
+      "output": "回报文本"
+    },
+    {
+      "id": "A6",
+      "action": "清理：previewContent.ts 删除后 index.ts 导出同步移除",
+      "owner": "implementer-d",
+      "evidence": "git status 账本内干净",
+      "output": "对应文件"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "assets/nhanes/research/diabetes.json",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-d",
+      "purpose": "糖尿病真实调研资产（queries.py 云端实查+literature 合一，含 provenance）"
+    },
+    {
+      "path": "packages/host/taolu-gateway/src/index.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "implementer-d",
+      "purpose": "新增 /api/nhanes/availability 端点 + Config 字段"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/NhanesDictDialog.tsx",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "implementer-d",
+      "purpose": "改同源 fetch 真实数据三态渲染"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/previewContent.ts",
+      "operation": "delete",
+      "kind": "production",
+      "owner": "implementer-d",
+      "purpose": "删除静态快照"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/index.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "implementer-d",
+      "purpose": "移除 previewContent 导出"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/nhanes-dict-dialog.client.spec.tsx",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "implementer-d",
+      "purpose": "spec 改 fetch mock 断言"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/nhanes-workspace.client.spec.tsx",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "implementer-d",
+      "purpose": "接线断言同步 fetch 模式"
+    },
+    {
+      "path": "packages/host/taolu-gateway/tests/gateway.spec.ts",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "implementer-d",
+      "purpose": "availability 端点三态单测"
+    },
+    {
+      "path": "packages/bundle/taolu-web/presets/shouqian/cordis.yml",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "implementer-d",
+      "purpose": "gateway Config 注入 nhanesResearchDir 资产路径"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "scenario": "gateway 端点三态：q=糖尿病 → 200 含 availability(10周期×5指标真实COUNT)+literature(3文献嵌套logic)+provenance；q=未知 → no_research；q 缺失 → 400",
+      "evidence": "gateway.spec.ts 断言全绿",
+      "layer": "L1"
+    },
+    {
+      "id": "S2",
+      "scenario": "前端三态：fetch 成功渲染双表；fetch 失败显示错误态；无任何静态数据路径残留（previewContent 全仓 grep 零命中）",
+      "evidence": "vitest + grep",
+      "layer": "L1"
+    },
+    {
+      "id": "S3",
+      "scenario": "provenance 呈现：UI 显示'云端 DuckDB v2.0.0 实查快照 + generatedAt'，不假装实时",
+      "evidence": "渲染断言",
+      "layer": "L1"
+    },
+    {
+      "id": "S4",
+      "scenario": "线上验证：curl /api/nhanes/availability?q=糖尿病 返回 96,802 基线；前端线上 bundle 含 fetch 逻辑且无静态快照内容",
+      "evidence": "线上 curl + bundle grep",
+      "layer": "L2"
+    },
+    {
+      "id": "S5",
+      "scenario": "既有 spec 无回归（无关失败按清单如实列出）",
+      "evidence": "vitest 输出",
+      "layer": "L1"
+    }
+  ],
+  "stopConditions": [
+    "云端 queries.py 冒烟数字与基线不符：停止上报",
+    "gateway 资产读取与 TCGA/charls 既有模式冲突：停止上报",
+    "前端同源 fetch 被包架构禁止（与 SchemeWorkspace 先例冲突）：停止上报",
+    "部署后端点 404/数据不符：回滚软链至 20261029 并上报"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 9,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 1,
+    "productionFiles": 5,
+    "writingAgents": 1
+  }
+}

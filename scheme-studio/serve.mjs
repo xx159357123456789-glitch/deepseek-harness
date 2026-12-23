@@ -9,18 +9,23 @@ import http from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import { buildDatasetSelection, formatReviewedDataset, withAdoptedOptions } from './dataset-review-ui.js';
 import { generateDocx, parseZip } from './generate.mjs';
+import { createMrCatalog, applyMrRequest } from './mr-catalog.mjs';
+import { runMrRecommendation, MR_RECOMMEND_TIMEOUT_MS } from './mr-recommend.mjs';
 import { syncLedger, DEFAULT_CRED_PATH as DEFAULT_LEDGER_CRED } from './ledger-sync.mjs';
-import { createQaApi } from './qa-engine/qa-server.mjs';
 import {
   searchGeoLibrary,
+  findByGse,
   resolveGeoLibraryPath,
   GEO_DEFAULT_LIMIT,
   GEO_MAX_LIMIT,
 } from './geo-search.mjs';
 import { runGeoSurvey, SURVEY_DEFAULT_LIMIT } from './geo-survey.mjs';
-import { resolveCuratedLibraryPath, loadCuratedLibrary } from './geo-curated.mjs';
-import { yingwenHostsOfDocText, companionPlanOf } from './app.js';
+import { openDatasetLibrary } from './dataset-library.mjs';
+import { resolveCuratedLibraryPath, loadCuratedLibrary, projectCuratedRecord } from './geo-curated.mjs';
+import { yingwenHostsOfDocText, companionPlanOf, companionPlansOfDocText, datasetCellGroup } from './app.js';
 import {
   screenPhenotypes,
   countExclusions,
@@ -30,6 +35,8 @@ import {
   PHENOTYPE_RECHECK_MAX_ITEMS,
 } from './phenotype-screen.mjs';
 import { defaultLlm } from './qa-engine/llm.mjs';
+import { createMimicOriginalProxy, isMimicOriginalPath } from './mimic-original/proxy.mjs';
+import { createMimicLocalBackend } from './mimic-original/backend/routes.mjs';
 import {
   litDraftPrompt,
   parseLitDraft,
@@ -98,19 +105,22 @@ const LEDGER_PATH = path.join(ROOT, '..', 'assets', 'scheme', 'feishu-ledger.jso
 const PHENOTYPE_MANIFEST_PATH = path.join(ROOT, '..', 'assets', 'taolu', 'phenotypes', 'manifest.json');
 
 /* ---------- 英文名伴随字段扫描（工单：英文名与对应字段同行） ----------
-   对清单中含 [英文名] 的模板读 docx 正文，按文档实况推导宿主（纯函数见 app.js）。
-   启动一次性扫描（47 份 × 小文件，毫秒级）；单份读失败跳过不拖垮启动。 */
+   拆 key（工单 2026-11-26）：语义英文标记（[疾病英文名]/[表型英文名]/…，宿主=登记簿）
+   与旧名 [英文名]（宿主=正文推导）各自出计划；map[t.id] = { plans: [...] }。
+   启动一次性扫描（54 份 × 小文件，毫秒级）；单份读失败跳过不拖垮启动。 */
 export function scanCompanions(manifest, templatesDir = ASSETS_SCHEME_DIR) {
   const map = {};
   let scanned = 0;
   for (const t of manifest) {
-    if (!(t.aiMarkers || []).includes('[英文名]')) continue;
+    const aiMarkers = t.aiMarkers || [];
+    const hasNamed = aiMarkers.some((m) => !['[英文名]'].includes(m) && /^\[(?:疾病2?|表型|肿瘤|毒物|中药|药物)英文名\]$/.test(m));
+    if (!(aiMarkers || []).includes('[英文名]') && !hasNamed) continue;
     try {
       const buf = readFileSync(path.join(templatesDir, t.relativePath));
       const doc = parseZip(buf).find((e) => e.name === 'word/document.xml');
       const text = doc ? doc.data.toString('utf8').replace(/<[^>]+>/g, '') : '';
-      const plan = companionPlanOf(yingwenHostsOfDocText(text));
-      if (plan) map[t.id] = plan;
+      const plans = companionPlansOfDocText(text, aiMarkers, t.curlyVars);
+      if (plans.length) map[t.id] = { plans };
       scanned += 1;
     } catch {
       // 单模板读失败：跳过（该模板英文名回退独立行），不影响其余
@@ -440,12 +450,25 @@ const STATIC_FILES = {
   '/index.html': { file: 'index.html' },
   '/styles.css': { file: 'styles.css' },
   '/app.js': { file: 'app.js' },
-  '/qa.js': { file: 'qa.js' },
+  '/mr-fields.js': { file: 'mr-fields.js' },
+  '/mr-ui.js': { file: 'mr-ui.js' },
+  '/field-contracts.js': { file: 'field-contracts.js' },
+  '/dataset-review-ui.js': { file: 'dataset-review-ui.js' },
+  '/survey-constraints.mjs': { file: 'survey-constraints.mjs' },
   '/geo-needs.mjs': { file: 'geo-needs.mjs' }, // app.js 的浏览器端依赖（需求收集过滤纯函数）
   '/phenotype-screen.mjs': { file: 'phenotype-screen.mjs' }, // app.js 的浏览器端依赖（表型快照初筛纯函数）
   '/editor.js': { file: 'editor.js' }, // DS-EDITOR-001：阉割版编辑器内核（docx⇄HTML 往返，浏览器端依赖）
-  '/mimic.js': { file: 'mimic.js' }, // DS-MIMIC-UI-001：MIMIC 模块内核（步骤/守卫/模拟数据/SVG）
-  '/mimic-ui.js': { file: 'mimic-ui.js' }, // DS-MIMIC-UI-001：五步向导 UI 渲染（浏览器端依赖）
+  '/mimic.js': { file: 'mimic.js' }, // DS-MIMIC-UI-001：旧 mock 内核（保留：纯函数测试引用；视图已切 mimic-original）
+  '/mimic-ui.js': { file: 'mimic-ui.js' }, // DS-MIMIC-UI-001：旧 mock UI（视图已切 mimic-original，暂留文件）
+  '/mimic-original/core.js': { file: 'mimic-original/core.js' }, // MIMIC 原版复制层：纯逻辑（状态/守卫/载荷/口径）
+  '/mimic-original/api.js': { file: 'mimic-original/api.js' }, // MIMIC 原版复制层：同源代理客户端（JSON/SSE/中止）
+  '/mimic-original/console.js': { file: 'mimic-original/console.js' }, // MIMIC 原版复制层：右侧代码控制台
+  '/mimic-original/scan.js': { file: 'mimic-original/scan.js' }, // MIMIC 原版复制层：自动扫描弹窗
+  '/mimic-original/scan-catalog.js': { file: 'mimic-original/scan-catalog.js' }, // MIMIC 原版复制层：扫描内置目录（78 项，原版 Nw 逐字）
+  '/mimic-original/step1.js': { file: 'mimic-original/step1.js' }, // MIMIC 原版复制层：Step1 研究人群
+  '/mimic-original/steps.js': { file: 'mimic-original/steps.js' }, // MIMIC 原版复制层：Step2–Step5 视图
+  '/mimic-original/main.js': { file: 'mimic-original/main.js' }, // MIMIC 原版复制层：向导主壳/步进器/导航
+  '/mimic-original/mimic-original.css': { file: 'mimic-original/mimic-original.css' }, // MIMIC 原版复制层：样式（mo- 前缀，不污染宿主）
   '/faers.js': { file: 'faers.js' }, // DS-FAERS-UI：FAERS 模块内核（查询类型/信号检测/模拟数据）
   '/faers-ui.js': { file: 'faers-ui.js' }, // DS-FAERS-UI：FAERS UI 渲染（浏览器端依赖）
 };
@@ -471,10 +494,50 @@ const STATIC_FILES = {
    2026-11-25 小单：companion-tags 真台账 3 测去快照锚（期望改从台账现算，tests/companion-tags.spec.mjs）→ v20261144；
    2026-11-25 工单：MIMIC 暴露下拉 caret 文案随开合同步（mimic-ui.js 修补，immutable 缓存要求升版）→ v20261145；
    2026-11-25 工单：方案答疑「选择工作目录」加固——断桥明文原因/弹层三分空态/选中绑定与高亮（qa.js/styles.css）→ v20261146；
-   2026-11-25 工单：答疑分诊补门（增项置换付费/投稿分区移入转对接）+范式数据入库与校验脚本（qa-engine 服务端模块）→ v20261147。 */
-const ASSET_VERSION = 'v20261147';
-const HTML_REF_ASSETS = ['app.js', 'styles.css', 'qa.js']; // index.html 直接引用
+   2026-11-25 工单：答疑分诊补门（增项置换付费/投稿分区移入转对接）+范式数据入库与校验脚本（qa-engine 服务端模块）→ v20261147；
+   2026-11-25 工单：FAERS 三步流程重做（faers.js/faers-ui.js/styles.css/index.html：搜药勾选/查询类型/执行查询、
+   加载/空/错误三态明文、信号判定三阈值徽章与命中列、CSV 判定列、修复 normalizeFaersRows 未定义旧 bug）→ v20261148；
+   2026-11-25 业主打回改造：顶部说明压一行+「数据口径」折叠、类型项一句话+缺接口灰字「该维度暂不可用」、
+   结果区先给表骨架、执行/导出/示例演示同一操作条（同上四文件）→ v20261149；
+   2026-11-25 目验修补：关键词行/已选标签 display:flex 覆盖 [hidden]（styles.css）→ v20261150；
+   2026-11-25 目验打磨：全选态已选标签改一行汇总，不铺标签墙（faers-ui.js）→ v20261151；
+   2026-11-25 目验打磨：元信息/示例演示/CSV 文件名药品名改「整组全选→搜索词」口径（faers-ui.js）→ v20261152；
+   2026-11-25 工单：数据集调研弹窗放大近满屏+分组描述等长文本完整换行（app.js/styles.css/geo-search.mjs/geo-curated.mjs）→ v20261153；
+   2026-11-25 工单「数据集五项贯通」：调研回填保留五项元数据（结构化条目贯穿表单/预览/请求/docx）、
+   模板子字段 [主标记·物种|组织|分组|测序类型] 41 套迁移、/api/generate 增 datasets、
+   /api/geo-lookup GSE 直查补全（app.js/generate.mjs/serve.mjs/geo-search.mjs/styles.css/templates）→ v20261154；
+   2026-11-25 工单：FAERS 恢复原版前端（业主裁定 A2：faers-ui.js/faers.js/index.html/styles.css FAERS 段
+   逐字节还原 master blob cd6c46ec/8ef37499；faers.js 末尾追加 A2 真库归一 normalizeFaersRows、
+   faers-ui.js 仅补一行导入；删重做 tests/faers-ui-flow.spec.mjs）→ v20261155；
+   2026-11-25 工单：按原版恢复 MIMIC 前端（index.html MIMIC 段/app.js 切换/serve.mjs 代理与静态注册/
+   新增 mimic-original/ 复制层；旧 mock mimic.js/mimic-ui.js 保留文件、退出视图接线）→ v20261156；
+   2026-11-25 打回工单：A2 归一负向守卫收紧（faers.js 仅 A2 段：计数只收安全整数、文本标识拒空，
+   五类畸形由静默转换改抛错；faers-normalize-a2.spec.mjs 9→12 条。工单指定 v20261156，但该号已被
+   上方 MIMIC 工单占用 → 顺延 v20261157）→ v20261157；
+   2026-11-25/26 工单：按原版恢复 MIMIC 前端（index.html MIMIC 段/app.js 切换/serve.mjs 代理与静态注册/
+   新增 mimic-original/ 复制层八模块；旧 mock mimic.js/mimic-ui.js 保留文件、退出视图接线）→ v20261158；
+   2026-11-26 打回工单：MIMIC 全视口层（隐藏横幅/侧栏）+控制台收起精确 36px+codeR 文本读取+
+   代理超时 504/UPSTREAM_TIMEOUT 稳定码与 SSE error 收尾+查询串转发（mimic-original/、
+   index.html、app.js、styles.css、tests/mimic-original.spec.mjs、tests/mimic-ui.spec.mjs、
+   tests/fixtures/mimic-original）→ v20261159；
+   2026-11-26 二次打回：全视口层 .app padding/gap 归零（#mimicOriginal 0,0 占满视口）、
+   R/SQL 高亮重写为 token 流程（createElement+textContent，杜绝 class 泄漏与行数漂移）、
+   收起按钮 stopPropagation 单触发（mimic-original/console.js、styles.css、app.js、
+   tests/mimic-original.spec.mjs、tests/fixtures/mimic-original）→ v20261160。
+   2026-11-26 拆分英文名语义+六占位符契约：app.js 伴随计划数组/个数键回归必填格/
+   命名数据集组、generate.mjs 命名数据集主标记、serve.mjs scanCompanions 多计划形状
+   与 /api/companion-fields 形状注释 → v20261161。
+   2026-11-26 数据集槽位重做（item 37 范围 A）：app.js 行改整行拼装单文本框（五项
+   徽章/补全/展开全废）、调研按组类型过滤与拼装回填、个数概念整体废除；
+   generate.mjs 槽位按行展开引擎+散文判据改前缀（修验证集 N 出 1）；geo-survey
+   sampleType 硬过滤；serve.mjs /api/geo-survey sampleType 透传 → v20261162。
+   2026-11-26 答疑目录双路（item 44）：云端浏览器原生目录懒加载入内存语料、
+   本机 8143 桥路径保留；qa.js/styles/index/qa-server + /api/qa/corpus → v20261168。
+   2026-12-01 工单：网站移除方案答疑入口（导航/qaMain/直达路由/默认调用；qa.js 与 qa-engine 算法及资料只读保留）→ v20261177。 */
+const ASSET_VERSION = 'v20261204-netpharm-drug-english-1';
+const HTML_REF_ASSETS = ['app.js', 'styles.css']; // index.html 直接引用
 const JS_MODULE_IMPORTS = [
+  'field-contracts.js',
   'editor.js',
   'mimic.js',
   'mimic-ui.js',
@@ -482,6 +545,10 @@ const JS_MODULE_IMPORTS = [
   'faers-ui.js',
   'bibliometrics.js',
   'geo-needs.mjs',
+  'mr-fields.js',
+  'mr-ui.js',
+  'dataset-review-ui.js',
+  'survey-constraints.mjs',
   'phenotype-screen.mjs',
 ]; // ESM 相对导入的浏览器端模块
 
@@ -573,6 +640,7 @@ function templateTitle(t) {
 }
 
 export function createApp(opts = {}) {
+  const mrCatalog = createMrCatalog(opts.mrCatalogDir);
   const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
   if (!Array.isArray(manifest)) {
     throw new Error('manifest.json 应为 JSON 数组');
@@ -622,15 +690,6 @@ export function createApp(opts = {}) {
   const ledgerSyncDisabled = String(process.env.LEDGER_SYNC_DISABLED ?? '') === '1';
   let ledgerSyncInFlight = false;
   let ledgerSyncAt = 0;
-  // 方案答疑 API（llmFactory 可注入 mock；缺省时引擎内部按需读密钥配置）
-  // 测试可注入独立 outputDir，避免测试会话污染生产 output/qa（2026-11-18 教训）
-  const qaOutputDir = opts.outputDir || OUTPUT_DIR;
-  const qaApi = createQaApi({
-    outputDir: qaOutputDir,
-    llmFactory: opts.llmFactory,
-    qaBridgeBase: opts.qaBridgeBase, // 流式答疑的本机桥基址（测试注入替身；缺省 127.0.0.1:3181）
-    qaBridgeFetchImpl: opts.qaBridgeFetchImpl,
-  });
   // GEO 索引路径：opts 注入（测试用 fixtures 小样本）> 环境变量 > 本地默认（见 geo-search.mjs）
   const geoLibraryPath = opts.geoLibraryPath || resolveGeoLibraryPath();
   // 精选库（工单 DS-GEO-CURATED-001）：启动一次性加载常驻内存（约 3.5k 行小文件），
@@ -649,6 +708,18 @@ export function createApp(opts = {}) {
   // LLM 工厂：与 qa 同一注入点（测试注入替身；缺省由 geo-survey 内部走 defaultLlm，未配置自动降级）
   const llmFactory = opts.llmFactory;
   const readBodyJson = async (req) => JSON.parse((await readBody(req)).toString('utf8') || '{}');
+  let datasetLibrary = opts.datasetLibrary || null;
+  let ownsDatasetLibrary = false;
+  let reviewsInFlight = 0;
+  const getDatasetLibrary = () => {
+    if (!datasetLibrary) {
+      const dbPath = opts.datasetLibraryPath || path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'dataset-preferred.sqlite');
+      mkdirSync(path.dirname(dbPath), { recursive: true });
+      datasetLibrary = openDatasetLibrary({ dbPath });
+      ownsDatasetLibrary = true;
+    }
+    return datasetLibrary;
+  };
   // 表型快照清单：opts 注入路径（测试坏路径验 502）；首次请求时读一次常驻内存，读失败不缓存（下次重试）
   const phenotypeManifestPath = opts.phenotypeManifestPath || PHENOTYPE_MANIFEST_PATH;
   let phenotypeManifestCache = null;
@@ -691,13 +762,41 @@ export function createApp(opts = {}) {
     return { ok: true, blocks: Object.keys(built).length ? built : null };
   };
 
-  return http.createServer(async (req, res) => {
+  // MIMIC 原版代理（工单：按原版恢复 MIMIC 前端）：同源 /api/mimic/original/* → 上游白名单转发。
+  // 上游可用 opts / MIMIC_ORIGINAL_UPSTREAM 覆盖；测试注入 mimicOriginalFetchImpl 替身不打真站。
+  // 打回后端工单（item 43）：19 条路径进程内原样实现；
+  // 生产默认断开对原站 MIMIC_ORIGINAL_UPSTREAM 的依赖（proxy 仅 env 显式设置时作为对照开关启用）。
+  const mimicUpstreamEnabled = Boolean(opts.mimicOriginalUpstream || process.env.MIMIC_ORIGINAL_UPSTREAM);
+  const mimicOriginalProxy = createMimicOriginalProxy({
+    mimicOriginalUpstream: opts.mimicOriginalUpstream,
+    mimicOriginalFetchImpl: opts.mimicOriginalFetchImpl,
+    quiet: Boolean(opts.mimicProxyQuiet),
+    mimicProxyShortTimeoutMs: opts.mimicProxyShortTimeoutMs,
+    mimicProxyLongTimeoutMs: opts.mimicProxyLongTimeoutMs,
+  });
+  const mimicLocalBackend = createMimicLocalBackend({
+    assetsDir: opts.mimicAssetsDir || path.join(ROOT, 'mimic-original', 'assets'),
+    resultsDir: opts.resultsDir || path.join(ROOT, 'mimic-original', 'results'),
+    db: opts.mimicDb || null,
+    llmFactory: opts.llmFactory || null,
+    quiet: Boolean(opts.mimicProxyQuiet),
+  });
+
+  const server = http.createServer(async (req, res) => {
     const url = (req.url || '/').split('?')[0];
     try {
-      if (url.startsWith('/api/qa/')) {
-        const u = new URL(req.url, 'http://localhost');
-        const handled = await qaApi(url, u.pathname, u.searchParams, req, res, readBodyJson, sendJson);
-        if (handled) return;
+      // MIMIC 后端（item 43）：对照模式（MIMIC_ORIGINAL_UPSTREAM 显式设置）时全量转发原站、本地实现不介入；
+      // 生产默认（无该 env）：本地 19 条进程内实现接管，proxy 不启用。
+      if (isMimicOriginalPath(url)) {
+        if (mimicUpstreamEnabled) {
+          const handledProxy = await mimicOriginalProxy.handle(req, res, req.url || url, sendJson);
+          if (handledProxy) return;
+        }
+        const handledLocal = await mimicLocalBackend.handle(req, res, req.url || url, sendJson);
+        if (handledLocal) return;
+        sendJson(res, 404, { ok: false, error: '未知代理路径（不在白名单）' });
+        console.log(`[mimic-proxy] ${req.method} ${url} -> 404`);
+        return;
       }
       // ---- API ----
       if (url === '/api/manifest' && req.method === 'GET') {
@@ -716,7 +815,8 @@ export function createApp(opts = {}) {
         return;
       }
       if (url === '/api/companion-fields' && req.method === 'GET') {
-        // 英文名伴随计划（下拉数据源同类只读端点）：{ 模板id: {marker, host, hosts, spots} }
+        // 英文名伴随计划（只读端点）：{ 模板id: { plans: [{marker, host, hosts, spots}…] } }
+        // 拆 key（2026-11-26）：每模板多条计划（各语义英文标记一条）；旧形状单计划对象由前端兼容
         sendJson(res, 200, { ok: true, companions: companionInfo.map });
         return;
       }
@@ -1315,6 +1415,40 @@ export function createApp(opts = {}) {
         }
         return;
       }
+      if (url === '/api/mr-catalog' && req.method === 'GET') {
+        const params = new URL(req.url, 'http://localhost').searchParams;
+        const source = params.get('source') || 'ebi';
+        const query = params.get('query') || '';
+        const page = Number(params.get('page') || 1);
+        const pageSize = Number(params.get('pageSize') || 25);
+        if (!['ebi', 'ukb', 'finngen'].includes(source) || query.length > 200 || !Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) {
+          sendJson(res, 400, { ok: false, error: 'MR搜索参数无效' });
+          return;
+        }
+        try { sendJson(res, 200, { ok: true, ...mrCatalog.search({ source, query, page, pageSize }) }); }
+        catch { sendJson(res, 503, { ok: false, code: 'MR_CATALOG_UNAVAILABLE', error: '本地MR目录读取失败，请检查目录快照' }); }
+        return;
+      }
+      if (url === '/api/gtex-tissues' && req.method === 'GET') {
+        try { sendJson(res, 200, { ok: true, tissues: mrCatalog.tissues() }); }
+        catch { sendJson(res, 503, { ok: false, code: 'GTEX_CATALOG_UNAVAILABLE', error: '本地GTEx组织目录读取失败' }); }
+        return;
+      }
+      if (url === '/api/mr-recommend' && req.method === 'POST') {
+        let body;
+        try { body = await readBodyJson(req); }
+        catch { sendJson(res, 400, { ok: false, error: '请求体必须是合法 JSON' }); return; }
+        const disease = typeof body?.disease === 'string' ? body.disease.trim() : '';
+        if (!disease || disease.length > 200) { sendJson(res, 400, { ok: false, error: '请先填写疾病名称或编号（≤200字符）' }); return; }
+        try {
+          const out = await runMrRecommendation({ diseaseText: disease, catalog: mrCatalog, llmFactory, timeoutMs: MR_RECOMMEND_TIMEOUT_MS, log: trace => console.log('[mr-recommend]', JSON.stringify(trace)) });
+          sendJson(res, 200, { ok: true, ...out });
+        } catch (err) {
+          const status = err?.code === 'MR_RECOMMEND_NO_QUERY' ? 400 : err?.code === 'MR_RECOMMEND_TIMEOUT' ? 504 : 500;
+          sendJson(res, status, { ok: false, error: err?.message || 'MR推荐失败' });
+        }
+        return;
+      }
       if (url === '/api/generate' && req.method === 'POST') {
         const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
         const t = manifest.find((x) => x.id === body.templateId);
@@ -1326,6 +1460,63 @@ export function createApp(opts = {}) {
           body.values && typeof body.values === 'object' && !Array.isArray(body.values)
             ? body.values
             : {};
+        try { applyMrRequest(t, body, values, mrCatalog); }
+        catch (err) {
+          sendJson(res, err.code === 'ENOENT' ? 503 : 400, { ok: false, error: err.code === 'ENOENT' ? '本地MR/GTEx目录读取失败' : err.message });
+          return;
+        }
+        // 数据集五项贯通（工单 2026-11-25）：datasets 可选——{ 组键: [数据集条目对象数组] }，
+        // 条目对象 = { gse, species, tissue, groups, seqType, seqTech, disease, curated, confirmed }。
+        // 老调用不带该键 → undefined 原样透传，生成器老路零变化；带了但形状非法 → 400。
+        let datasets;
+        if (body.datasets !== undefined && body.datasets !== null) {
+          const d = body.datasets;
+          if (typeof d !== 'object' || Array.isArray(d)) {
+            sendJson(res, 400, { ok: false, error: 'datasets 必须是对象（组键 → 行文本数组）' });
+            return;
+          }
+          // 数据集槽位重做（工单 item 37 · 2026-11-26）：行 = 整行拼装文本（字符串）；
+          // 条目对象兼容（取 e.text ?? e.gse，与生成器同口径），其余形状 400。
+          const bad = Object.keys(d).find(
+            (k) =>
+              !Array.isArray(d[k]) ||
+              d[k].some(
+                (e) =>
+                  e == null ||
+                  (typeof e !== 'string' && typeof e !== 'object') ||
+                  Array.isArray(e)
+              )
+          );
+          if (bad) {
+            sendJson(res, 400, { ok: false, error: `datasets.${bad} 必须是行文本（字符串）数组` });
+            return;
+          }
+          datasets = d;
+        }
+        const selections = [];
+        if (body.datasetSelections !== undefined) {
+          if (!Array.isArray(body.datasetSelections) || body.datasetSelections.length > 100) {
+            sendJson(res, 400, { ok: false, error: '数据集选择格式无效' }); return;
+          }
+          const allowedTargets = new Set((t.userMarkers || []).map(datasetCellGroup).filter(Boolean));
+          const used = new Set();
+          try {
+            for (const input of body.datasetSelections) {
+              if (!input || !allowedTargets.has(input.targetKey) || typeof input.reviewId !== 'string') throw new Error('目标或核验编号无效');
+              const library = getDatasetLibrary();
+              const savedReview = library.getVerification(input.reviewId);
+              if (!savedReview || savedReview.gse !== input.gse) throw new Error('核验记录与数据集不一致');
+              const review = withAdoptedOptions(savedReview, library.getAdoptedSchemes?.(input.gse) || []);
+              const selection = buildDatasetSelection({ ...input, review });
+              const key = `${selection.targetKey}\u0000${selection.gse}`;
+              if (used.has(key)) throw new Error('数据集选择重复');
+              used.add(key);
+              const text = formatReviewedDataset(review, selection);
+              if (!Array.isArray(datasets?.[selection.targetKey]) || !datasets[selection.targetKey].includes(text) || !Array.isArray(values[selection.targetKey]) || !values[selection.targetKey].includes(text)) throw new Error('表单数据已变化，请重新确认数据集分组');
+              selections.push(selection);
+            }
+          } catch (err) { sendJson(res, 400, { ok: false, error: err.message }); return; }
+        }
         // 暴露标准件选择（可选）：校验失败按工单口径回 400，不落任何产物
         const built = buildExposureBlocks(body.exposures, values);
         if (!built.ok) {
@@ -1333,15 +1524,24 @@ export function createApp(opts = {}) {
           return;
         }
         const templateBuf = readFileSync(path.join(ASSETS_SCHEME_DIR, t.relativePath));
-        const out = generateDocx(templateBuf, t, values, built.blocks);
+        const out = generateDocx(templateBuf, t, values, built.blocks, datasets);
         const stamp = new Date()
           .toISOString()
           .replace(/[-:T]/g, '')
           .slice(0, 14);
-        const name = `${templateTitle(t)}-${stamp}.docx`;
+        const generationId = randomUUID();
+        const name = `${templateTitle(t)}-${stamp}-${generationId}.docx`;
         const abs = path.join(outDir, name);
-        writeFileSync(abs, out);
-        sendJson(res, 200, { ok: true, file: `/output/${encodeURIComponent(name)}`, bytes: out.length });
+        writeFileSync(abs, out, { flag: 'wx' });
+        let adoption;
+        let adoptionError;
+        if (selections.length) {
+          try {
+            adoption = { ...getDatasetLibrary().saveAdoptedSchemes({ generationId, templateId: t.id, schemes: selections }), generationId };
+          }
+          catch (err) { adoptionError = `方案已生成，分组未保存：${err.message}`; }
+        }
+        sendJson(res, 200, { ok: true, file: `/output/${encodeURIComponent(name)}`, bytes: out.length, ...(adoption ? { adoption } : {}), ...(adoptionError ? { adoptionError } : {}) });
         return;
       }
       if (url === '/api/template-file' && req.method === 'GET') {
@@ -1381,6 +1581,56 @@ export function createApp(opts = {}) {
         }
         writeFileSync(abs, data);
         sendJson(res, 200, { ok: true, file: rel, bytes: data.length });
+        return;
+      }
+      if (url === '/api/dataset-review' && req.method === 'POST') {
+        let size = 0;
+        const chunks = [];
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size <= 16384) chunks.push(chunk);
+        }
+        if (size > 16384) { sendJson(res, 413, { ok: false, error: '请求体过大' }); return; }
+        let body;
+        try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+        catch { sendJson(res, 400, { ok: false, error: '请求体必须是合法 JSON' }); return; }
+        if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.gse !== 'string' || !/^GSE\d{1,12}$/i.test(body.gse) || (body.needText !== undefined && (typeof body.needText !== 'string' || body.needText.length > 4000))) {
+          sendJson(res, 400, { ok: false, error: '无效的数据集编号或需求' }); return;
+        }
+        if (reviewsInFlight >= 2) { sendJson(res, 429, { ok: false, error: '核验繁忙，请稍后重试' }); return; }
+        const gse = body.gse.toUpperCase();
+        const controller = new AbortController();
+        const timeoutMs = 90000;
+        let timer;
+        reviewsInFlight++;
+        try {
+          const library = getDatasetLibrary();
+          const libraryRecord = library.get(gse);
+          const verify = opts.verifyDataset || (await import('./dataset-verify.mjs')).verifyDataset;
+          const task = Promise.resolve().then(() => verify({ gse, libraryRecord, needText: body.needText || '', llmFactory: opts.llmFactory, signal: controller.signal, timeoutMs })).finally(() => { reviewsInFlight--; });
+          const deadline = new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('核验超时')); }, timeoutMs + 10000); });
+          const review = await Promise.race([task, deadline]);
+          if (!review || review.gse !== gse) throw new Error('核验结果编号不一致');
+          const storedReview = { ...review, requestNeedText: body.needText || '' };
+          if (review.status === 'failed' && libraryRecord?.samples?.length) {
+            storedReview.samples = libraryRecord.samples;
+            storedReview.groupOptions = (libraryRecord.groupOptions || []).map(option => ({ ...option, source: '离线资料，未在线核实', evidence: [], publicationSupported: false, recommended: false }));
+            storedReview.recommendedOptionId = null;
+            storedReview.limitations = [...(review.limitations || []), '在线核验失败，以下样本与分组来自离线资料，未在线核实。'];
+          } else if (review.status === 'partial' && !review.groupOptions?.length && review.samples?.length && libraryRecord?.groupOptions?.length) {
+            const allowed = new Set(review.samples.map(sample => sample.gsm));
+            storedReview.groupOptions = libraryRecord.groupOptions.filter(option => option.groups?.length && option.groups.every(group => group.sampleIds?.length && group.sampleIds.every(id => allowed.has(id)))).map(option => ({ ...option, source: '离线分组，未由文献核实', evidence: [], publicationSupported: false, recommended: false }));
+            if (storedReview.groupOptions.length) storedReview.limitations = [...(review.limitations || []), '分组来自离线资料，文献未确认；成员仅按在线样本编号核对。'];
+          }
+          const adoptedSchemes = library.getAdoptedSchemes(gse);
+          const enriched = withAdoptedOptions(storedReview, adoptedSchemes);
+          if (Buffer.byteLength(JSON.stringify(enriched), 'utf8') > 8 * 1024 * 1024) throw new Error('核验结果过大，未保存');
+          const reviewId = library.saveVerification(enriched);
+          sendJson(res, 200, { ok: true, reviewId, review: enriched, adoptedSchemes });
+        } catch (err) {
+          if (!timer) reviewsInFlight--;
+          sendJson(res, controller.signal.aborted ? 504 : 502, { ok: false, error: err.message });
+        } finally { clearTimeout(timer); }
         return;
       }
       if (url === '/api/geo-search' && req.method === 'POST') {
@@ -1449,6 +1699,12 @@ export function createApp(opts = {}) {
           sendJson(res, 400, { ok: false, error: 'needText 必须是字符串' });
           return;
         }
+        // 工单 item 37：检索类型跟数据集组走（前端按组键/组标签推导）
+        const sampleType = body.sampleType;
+        if (sampleType !== undefined && sampleType !== null && sampleType !== 'singlecell' && sampleType !== 'bulk' && sampleType !== 'spatial') {
+          sendJson(res, 400, { ok: false, error: 'sampleType 只接受 singlecell | bulk' });
+          return;
+        }
         let limit = SURVEY_DEFAULT_LIMIT;
         if (body.limit !== undefined && body.limit !== null) {
           if (typeof body.limit !== 'number' || !Number.isFinite(body.limit) || body.limit < 1) {
@@ -1461,6 +1717,7 @@ export function createApp(opts = {}) {
           const out = await runGeoSurvey({
             values: values || {},
             needText: needText || '',
+            sampleType: sampleType || null, // 工单 item 37：检索类型跟数据集组走
             geoPath: geoLibraryPath,
             curatedEntries: curatedLib.entries, // 精选优先（缺文件→空数组→自动纯全量模式）
             llmFactory, // 同 qa 接线：测试注入替身；缺省时内部走 qa-engine defaultLlm（未配置→降级）
@@ -1476,6 +1733,62 @@ export function createApp(opts = {}) {
                 ? 400
                 : 500;
           sendJson(res, status, { ok: false, error: err.message, code: err.code || 'GEO_SURVEY_ERROR' });
+        }
+        return;
+      }
+      if (url === '/api/geo-lookup' && req.method === 'POST') {
+        // GSE 直查补全（工单 2026-11-25「数据集五项贯通」）：{gse} → 精选库（内存常驻）优先，
+        // 未命中按编号流式扫全量索引（命中即停，不整读 133MB）。命中返回五项+confirmed；
+        // 未命中 found:false 如实提示——不降级 NCBI 在线猜组织/分组（esummary 拿不到这两件）。
+        let body;
+        try {
+          body = await readBodyJson(req);
+        } catch {
+          sendJson(res, 400, { ok: false, error: '请求体必须是合法 JSON' });
+          return;
+        }
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          sendJson(res, 400, { ok: false, error: '请求体必须是 JSON 对象' });
+          return;
+        }
+        const gse = typeof body.gse === 'string' ? body.gse.trim().toUpperCase() : '';
+        if (!/^GSE\d+$/.test(gse)) {
+          sendJson(res, 400, { ok: false, error: 'gse 必须是 GSE+数字编号（如 GSE38959）' });
+          return;
+        }
+        // 条目投影（五项贯通契约）：confirmed = 五件套（编号/物种/组织/分组/测序类型）全部非空
+        const entryOf = (r, curatedFlag) => {
+          const one = (v) => String(v == null ? '' : v).trim();
+          const e = {
+            gse: one(r.gse) || gse,
+            species: one(r.species),
+            tissue: one(r.tissue),
+            groups: one(r.groups),
+            seqType: one(r.seqType),
+            seqTech: one(r.seqTech),
+            disease: one(r.disease),
+            curated: curatedFlag === true,
+          };
+          e.confirmed = [e.gse, e.species, e.tissue, e.groups, e.seqType].every((x) => x !== '');
+          return e;
+        };
+        const c = (curatedLib.entries || []).find(
+          (x) => x && String(x.gse == null ? '' : x.gse).trim().toUpperCase() === gse
+        );
+        if (c) {
+          sendJson(res, 200, { ok: true, found: true, source: 'curated', entry: entryOf(projectCuratedRecord(c), true) });
+          return;
+        }
+        try {
+          const out = await findByGse(geoLibraryPath, gse);
+          if (out.found) {
+            sendJson(res, 200, { ok: true, found: true, source: 'index', entry: entryOf(out.record, false) });
+          } else {
+            sendJson(res, 200, { ok: true, found: false, gse });
+          }
+        } catch (err) {
+          const status = err && err.code === 'GEO_TIMEOUT' ? 504 : 500;
+          sendJson(res, status, { ok: false, error: err.message, code: err.code || 'GEO_LOOKUP_ERROR' });
         }
         return;
       }
@@ -1511,6 +1824,8 @@ export function createApp(opts = {}) {
       sendJson(res, 500, { ok: false, error: err.message });
     }
   });
+  server.on('close', () => { if (ownsDatasetLibrary) datasetLibrary.close(); });
+  return server;
 }
 
 const isMain =

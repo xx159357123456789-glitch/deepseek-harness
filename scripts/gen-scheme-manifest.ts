@@ -40,10 +40,14 @@ const CURLY = /\{\{([^{}]*)\}\}/g
 const BRACKET = /\[([^[\]]*)\]/g
 /**
  * The bracket markers a user fills in: a training/validation cohort size, a
- * plain dataset slot, or a bare count. Every other bracket is AI-generated
- * content the template asks for.
+ * plain dataset slot, or a dual-disease cohort unit — the dataset-slot family.
+ * 数据集槽位重做（工单 item 37 · 2026-11-26）：内联子字段键（[X·物种] 等）与
+ * 裸计数键（[1个]/[2个]/[3个]）、X个数 键全部退出登记——计数位已改为数据集组
+ * 主标记（[数据集]/[单细胞数据集]/[验证集 1个] 等）。每个数据集组在正文只留
+ * 组主标记一个，由表单整行拼装文本回填。
  */
-const USER_MARKER = /^(?:训练集|验证集)\s*\d+\s*个$|^数据集$|^\d+\s*个$/u
+const USER_MARKER =
+  /^(?:训练集|验证集)\s*\d+\s*个$|^(?:单细胞|转录组)?数据集$|^疾病\d+(?:训练集|验证集)\d+$/u
 
 /** The three marker groups one template carries. */
 export interface SchemeTemplateMarkers {

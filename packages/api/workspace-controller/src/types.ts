@@ -14,8 +14,10 @@ export type { DirectoryEntry, DirectoryListing } from '@deepseek-ai/dsh-host-dir
 /** One durable Workspace projected for browser consumers. */
 export interface WorkspaceView {
   readonly workspaceId: WorkspaceId
-  /** Canonical host directory path. */
+  /** Canonical host directory path, or the opaque `browser://workspace/<uuid>` URI of a browser-authorized workspace. */
   readonly path: string
+  /** Where the directory lives: a host-validated path or a browser-authorized folder. */
+  readonly origin: 'host' | 'browser'
   /** User-visible title. */
   readonly title: string
   /** Sessions accounted to this Workspace in manual order. */
@@ -49,9 +51,15 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   }
 }
 
-/** Existing directory requested for Workspace adoption. */
+/**
+ * Existing directory requested for Workspace adoption. A host adoption names
+ * `path`; a browser adoption names `origin: 'browser'` with the folder
+ * `label` the browser reported instead of any host path.
+ */
 export interface WorkspaceCreateRequest {
-  readonly path: string
+  readonly path?: string
+  readonly origin?: 'host' | 'browser'
+  readonly label?: string
 }
 
 /** Created or previously registered Workspace. */

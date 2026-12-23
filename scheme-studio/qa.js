@@ -25,6 +25,20 @@ const qaState = {
     failDetail: '',
     offlineReason: '', // 未连接态点「选择工作目录」时给出的明文原因（工单 2026-11-25：不许静默失败）
   },
+  runtime: { mode: 'bridge', pickerSupported: false }, // bridge | browser | fallback
+  browser: {
+    open: false,
+    loading: false,
+    error: '',
+    rootName: '',
+    path: '',
+    entries: [],
+    corpusId: '',
+    sessionId: '',
+    acceptedFiles: 0,
+    acceptedBytes: 0,
+    skippedFiles: 0,
+  },
   identify: { running: false, error: '', result: null }, // result = { root, plan, feedback, others }
   stream: { running: false, paused: false, controller: null, startedAt: 0 },
   product: null, // done 事件体
@@ -88,6 +102,273 @@ function normalizeRel(raw) {
     out.push(seg);
   }
   return { rel: out.join('/') };
+}
+
+/* 云端来源零安装走浏览器原生句柄；本机来源继续走 127.0.0.1:3181 桥。 */
+function isLocalQaOrigin() {
+  const host = (typeof location !== 'undefined' && location && location.hostname) || '';
+  return host === '127.0.0.1' || host === 'localhost' || host === '[::1]' || host === '192.168.90.77';
+}
+
+function browserPickerSupported() {
+  return typeof window !== 'undefined'
+    && window.isSecureContext !== false
+    && typeof window.showDirectoryPicker === 'function';
+}
+
+function qaRouteMode() {
+  if (isLocalQaOrigin()) return 'bridge';
+  return browserPickerSupported() ? 'browser' : 'fallback';
+}
+
+function newQaSessionId() {
+  const rand = globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return `qa${String(rand).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48)}`;
+}
+
+function browserCorpusReady() {
+  return !!qaState.browser.corpusId && qaState.browser.acceptedFiles >= 2;
+}
+
+function qaActiveSource() {
+  return qaState.runtime.mode === 'bridge' ? 'bridge' : 'corpus';
+}
+
+const browserHandleStack = [];
+let qaFallbackInput = null;
+
+function resetBrowserDirectory(clearCorpus = true) {
+  browserHandleStack.length = 0;
+  qaState.browser = {
+    open: false,
+    loading: false,
+    error: '',
+    rootName: '',
+    path: '',
+    entries: [],
+    corpusId: clearCorpus ? '' : qaState.browser.corpusId,
+    sessionId: qaState.browser.sessionId || newQaSessionId(),
+    acceptedFiles: clearCorpus ? 0 : qaState.browser.acceptedFiles,
+    acceptedBytes: clearCorpus ? 0 : qaState.browser.acceptedBytes,
+    skippedFiles: clearCorpus ? 0 : qaState.browser.skippedFiles,
+  };
+  qaState.identify = { running: false, error: '', result: null };
+  qaState.product = null;
+}
+
+function corpusSummary() {
+  const b = qaState.browser;
+  const parts = [`已入语料 ${b.acceptedFiles} 个文件 · ${fmtBytes(b.acceptedBytes)}`];
+  if (b.skippedFiles) parts.push(`已跳过 ${b.skippedFiles} 个不支持文件`);
+  return parts.join(' · ');
+}
+
+function ensureFallbackInput() {
+  if (qaFallbackInput) return qaFallbackInput;
+  qaFallbackInput = document.createElement('input');
+  qaFallbackInput.type = 'file';
+  qaFallbackInput.multiple = true;
+  qaFallbackInput.accept = '.docx,.txt,.md';
+  qaFallbackInput.hidden = true;
+  qaFallbackInput.addEventListener('change', async () => {
+    const files = [...(qaFallbackInput.files || [])];
+    qaFallbackInput.value = '';
+    for (const file of files) await addFileToCorpus(file, file.name);
+  });
+  document.body.appendChild(qaFallbackInput);
+  return qaFallbackInput;
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(out);
+}
+
+async function resolveCorpusFile(entry) {
+  if (entry && typeof entry.getFile === 'function') {
+    return entry.getFile();
+  }
+  return entry;
+}
+
+function corpusReadErrorText(err) {
+  if (err && err.name === 'NotAllowedError') return '权限被拒：请在浏览器允许读取该文件';
+  if (err && err.name === 'NotFoundError') return '文件不存在或已被移动，请重新选择文件夹';
+  if (err && err.name === 'NotReadableError') {
+    return `文件不可读：${err.message || '浏览器无法读取该文件'}`;
+  }
+  return `文件不可读：${err && err.message ? err.message : '未知错误'}`;
+}
+
+async function readFileForCorpus(entry, path) {
+  const file = await resolveCorpusFile(entry);
+  if (!file || typeof file.arrayBuffer !== 'function' || typeof file.text !== 'function') {
+    throw new Error('浏览器未返回可读文件');
+  }
+  if (/\.docx$/i.test(path)) {
+    return { base64: arrayBufferToBase64(await file.arrayBuffer()) };
+  }
+  return { text: await file.text() };
+}
+
+async function addFileToCorpus(file, path) {
+  const b = qaState.browser;
+  if (!/\.(docx|txt|md)$/i.test(path)) {
+    b.skippedFiles += 1;
+    toast(`已跳过「${path}」：暂不支持该格式（仅 .docx / .txt / .md）`);
+    renderBridge();
+    return null;
+  }
+  b.loading = true;
+  renderBridge();
+  try {
+    const payload = await readFileForCorpus(file, path);
+    if (!b.sessionId) b.sessionId = newQaSessionId();
+    const res = await fetchJson('/api/qa/corpus', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: b.sessionId,
+        corpusId: b.corpusId,
+        rootName: b.rootName || '浏览器目录',
+        fileName: path.split('/').pop(),
+        path,
+        ...payload,
+      }),
+    });
+    if (!res.ok || !res.data || res.data.ok !== true) {
+      const reason = (res.data && res.data.error) || `HTTP ${res.status}`;
+      b.skippedFiles += 1;
+      toast(`「${path}」未加入语料：${reason}`);
+      return null;
+    }
+    b.corpusId = res.data.corpusId;
+    b.acceptedFiles = res.data.totalFiles;
+    b.acceptedBytes = res.data.totalBytes;
+    toast(`已加入语料：${path}`);
+    return res.data;
+  } catch (err) {
+    if (!(err && err.name === 'AbortError')) {
+      toast(`「${path}」读取失败：${corpusReadErrorText(err)}`);
+    }
+    return null;
+  } finally {
+    b.loading = false;
+    renderBridgeAndDependents();
+  }
+}
+
+async function listBrowserEntries(handle, prefix = '') {
+  const rows = [];
+  for await (const [name, child] of handle.entries()) {
+    const kind = child.kind === 'directory' ? 'dir' : 'file';
+    rows.push({
+      kind,
+      name,
+      path: prefix ? `${prefix}/${name}` : name,
+      size: kind === 'file' && Number.isFinite(child.size) ? child.size : undefined,
+      handle: child,
+    });
+  }
+  rows.sort((a, b) => (
+    a.kind !== b.kind ? (a.kind === 'dir' ? -1 : 1) : a.name.localeCompare(b.name, 'zh-Hans-CN')
+  ));
+  return rows;
+}
+
+async function adoptBrowserDirectory(handle) {
+  if (handle.requestPermission) {
+    const state = await handle.requestPermission({ mode: 'read' });
+    if (state === 'denied') throw Object.assign(new Error('权限被拒'), { name: 'NotAllowedError' });
+  }
+  resetBrowserDirectory(true);
+  browserHandleStack.push(handle);
+  qaState.browser.rootName = handle.name || '浏览器目录';
+  qaState.browser.open = true;
+  qaState.browser.loading = true;
+  qaState.browser.entries = await listBrowserEntries(handle);
+  qaState.browser.loading = false;
+  renderBridgeAndDependents();
+}
+
+async function enterBrowserDirectory(name) {
+  const b = qaState.browser;
+  const current = browserHandleStack[browserHandleStack.length - 1];
+  if (!current) return;
+  b.loading = true;
+  b.error = '';
+  renderBridge();
+  try {
+    const handle = await current.getDirectoryHandle(name, { mode: 'read' });
+    browserHandleStack.push(handle);
+    b.entries = await listBrowserEntries(handle, b.path ? `${b.path}/${name}` : name);
+    b.path = b.path ? `${b.path}/${name}` : name;
+  } catch (err) {
+    b.error = err && err.name === 'NotAllowedError'
+      ? '权限被拒：请在浏览器允许读取该文件夹后重试'
+      : `目录不可读：${err && err.message ? err.message : '未知错误'}`;
+  } finally {
+    b.loading = false;
+    renderBridgeAndDependents();
+  }
+}
+
+function enterBrowserPath(path) {
+  const depth = path ? path.split('/').length : 0;
+  browserHandleStack.length = depth + 1;
+  qaState.browser.path = path;
+  qaState.browser.loading = true;
+  renderBridge();
+  const handle = browserHandleStack[depth];
+  if (!handle) {
+    qaState.browser.loading = false;
+    qaState.browser.error = '目录句柄已失效，请重新选择文件夹';
+    renderBridge();
+    return;
+  }
+  listBrowserEntries(handle, path).then((entries) => {
+    qaState.browser.entries = entries;
+  }).catch((err) => {
+    qaState.browser.error = err && err.message ? err.message : '目录不可读';
+  }).finally(() => {
+    qaState.browser.loading = false;
+    renderBridgeAndDependents();
+  });
+}
+
+async function openBrowserPickerFromUserGesture() {
+  const picker = window.showDirectoryPicker.bind(window);
+  qaState.browser.open = true;
+  qaState.browser.loading = true;
+  renderBridge();
+  try {
+    await adoptBrowserDirectory(await picker({ mode: 'read' }));
+  } catch (err) {
+    qaState.browser.loading = false;
+    if (err && err.name === 'AbortError') {
+      qaState.browser.open = false;
+      renderBridge();
+      return;
+    }
+    qaState.browser.error = err && err.name === 'NotAllowedError'
+      ? '权限被拒：请在浏览器允许读取所选文件夹'
+      : `无法读取文件夹：${err && err.message ? err.message : '未知错误'}`;
+    renderBridge();
+  }
+}
+
+function openFallbackPicker() {
+  qaState.runtime.mode = 'fallback';
+  qaState.browser.open = true;
+  qaState.browser.error = '';
+  qaState.browser.loading = false;
+  renderBridge();
+  ensureFallbackInput().click();
+  toast('当前浏览器不支持选择文件夹，请直接上传文件');
 }
 
 function parentPath(rel) {
@@ -248,6 +529,21 @@ function renderBridgeBar() {
   const where = $('lbWhere');
   const pick = $('lbPickBtn');
   if (!badge) return;
+  if (qaState.runtime.mode !== 'bridge') {
+    badge.className = 'lb-badge lb-on';
+    badge.textContent = `浏览器目录 · ${qaState.browser.rootName || '未选择'}`;
+    badge.title = '浏览器原生只读目录；文件仅按需读入内存语料';
+    badge.onclick = null;
+    if (where) where.textContent = qaState.browser.rootName ? corpusSummary() : '尚未选择文件夹';
+    if (pick) {
+      pick.hidden = false;
+      pick.textContent = qaState.browser.rootName ? '更换文件夹' : '选择工作目录';
+      pick.disabled = qaState.browser.loading;
+    }
+    const reason = $('lbOfflineReason');
+    if (reason) reason.hidden = true;
+    return;
+  }
   const b = qaState.bridge;
   const connected = b.status === 'connected';
   badge.className = `lb-badge ${connected ? 'lb-on' : b.status === 'probing' ? 'lb-hold' : 'lb-off'}`;
@@ -287,6 +583,19 @@ function renderBridgeBar() {
 function renderBridgeBoundary() {
   const box = $('lbBoundary');
   if (!box) return;
+  if (qaState.runtime.mode !== 'bridge') {
+    const browserSelected = !!qaState.browser.rootName;
+    box.hidden = !browserSelected;
+    if (!browserSelected) return;
+    const pathEl = $('lbBoundPath');
+    if (pathEl) pathEl.textContent = qaState.browser.rootName;
+    const filesEl = $('lbBoundFiles');
+    if (filesEl) {
+      filesEl.textContent = corpusSummary();
+      filesEl.title = '仅 .docx / .txt / .md 会进入内存语料；其它类型跳过';
+    }
+    return;
+  }
   box.hidden = !(qaState.bridge.status === 'connected' && qaState.bridge.selected);
   if (box.hidden) return;
   const pathEl = $('lbBoundPath');
@@ -334,6 +643,96 @@ function pickerEmptyNote(path) {
 function renderBridgePicker() {
   const box = $('lbPicker');
   if (!box) return;
+  if (qaState.runtime.mode !== 'bridge') {
+    const b = qaState.browser;
+    box.hidden = !b.open;
+    if (!b.open) return;
+    const crumbs = $('lbCrumbs');
+    if (crumbs) {
+      crumbs.textContent = '';
+      if (qaState.runtime.mode === 'browser' && b.rootName) {
+        const segs = [{ label: b.rootName, path: '' }];
+        let acc = '';
+        for (const seg of b.path ? b.path.split('/') : []) {
+          acc = acc ? `${acc}/${seg}` : seg;
+          segs.push({ label: seg, path: acc });
+        }
+        segs.forEach((seg, i) => {
+          if (i) {
+            const sep = document.createElement('span');
+            sep.className = 'lb-crumb-sep';
+            sep.textContent = '/';
+            crumbs.appendChild(sep);
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `lb-crumb${seg.path === b.path ? ' current' : ''}`;
+          btn.textContent = seg.label;
+          btn.addEventListener('click', () => enterBrowserPath(seg.path));
+          crumbs.appendChild(btn);
+        });
+      }
+    }
+    const dirsEl = $('lbDirs');
+    if (dirsEl) {
+      dirsEl.textContent = '';
+      if (qaState.runtime.mode === 'fallback') {
+        dirsEl.appendChild(hintP('当前浏览器不支持选择文件夹，请直接上传文件。'));
+      } else if (b.loading) {
+        dirsEl.appendChild(hintP('目录加载中…（只读取当前一层，不扫描大文件夹）'));
+      } else if (b.error) {
+        const err = hintP(`目录读取失败：${b.error}`);
+        err.classList.add('lb-err');
+        dirsEl.appendChild(err);
+      } else {
+        for (const entry of b.entries) {
+          const row = document.createElement('div');
+          row.className = `lb-dir-row ${entry.kind === 'dir' ? 'lb-browser-dir' : 'lb-file-row'}`;
+          const name = document.createElement('span');
+          name.className = 'lb-dir-name';
+          name.textContent = entry.name;
+          name.title = entry.path;
+          row.appendChild(name);
+          const meta = document.createElement('span');
+          meta.className = 'hint';
+          meta.textContent = entry.kind === 'dir' ? '文件夹' : fmtBytes(entry.size);
+          row.appendChild(meta);
+          if (entry.kind === 'dir') {
+            const enter = document.createElement('button');
+            enter.type = 'button';
+            enter.className = 'lb-enter';
+            enter.textContent = '进入';
+            enter.addEventListener('click', (e) => {
+              e.stopPropagation();
+              enterBrowserDirectory(entry.name);
+            });
+            row.appendChild(enter);
+          } else {
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'lb-enter lb-add';
+            add.textContent = '加入语料';
+            add.disabled = !/\.(docx|txt|md)$/i.test(entry.name) || b.loading;
+            add.addEventListener('click', (e) => {
+              e.stopPropagation();
+              addFileToCorpus(entry.handle, entry.path);
+            });
+            row.appendChild(add);
+          }
+          dirsEl.appendChild(row);
+        }
+        if (!b.entries.length) dirsEl.appendChild(hintP('此目录下没有可列条目。'));
+      }
+    }
+    const useBtn = $('lbUseBtn');
+    if (useBtn) {
+      useBtn.textContent = '重新选择文件夹';
+      useBtn.disabled = b.loading;
+    }
+    const hint = $('lbPickerHint');
+    if (hint) hint.textContent = `${b.rootName || '未选择文件夹'} · ${corpusSummary()} · 文件内容仅在浏览器读取后进内存语料`;
+    return;
+  }
   const p = qaState.bridge.picker;
   box.hidden = !p.open;
   if (!p.open) return;
@@ -476,7 +875,16 @@ function openPicker() {
 
 /* 「选择工作目录」点击入口（工单 2026-11-25）：未连接不再静默——直接给出明文原因；
    已连接才展开弹层。原因写入状态由 renderBridge 持久渲染（截图/目验可采证）。 */
-function onPickBtnClick() {
+async function onPickBtnClick() {
+  qaState.runtime.mode = qaRouteMode();
+  if (qaState.runtime.mode === 'browser') {
+    await openBrowserPickerFromUserGesture();
+    return;
+  }
+  if (qaState.runtime.mode === 'fallback') {
+    openFallbackPicker();
+    return;
+  }
   if (qaState.bridge.status !== 'connected') {
     qaState.bridge.offlineReason = computeBridgeOfflineReason();
     renderBridge();
@@ -509,9 +917,22 @@ async function ensureBridgeList(force = false) {
 }
 
 function disconnectBridgeDir() {
-  resetBridgeBoundary(true);
+  if (qaState.runtime.mode === 'bridge') {
+    resetBridgeBoundary(true);
+    renderBridgeAndDependents();
+    toast('已断开当前工作目录（本机桥连接保留）');
+    return;
+  }
+  resetBrowserDirectory(true);
+  qaState.browser.open = true;
   renderBridgeAndDependents();
-  toast('已断开当前工作目录（本机桥连接保留）');
+  toast('已清空浏览器内存语料，可重新选择文件夹');
+}
+
+function onPickerUseClick() {
+  if (qaState.runtime.mode === 'bridge') return usePickerDir();
+  if (qaState.runtime.mode === 'fallback') return ensureFallbackInput().click();
+  return openBrowserPickerFromUserGesture();
 }
 
 function injectBridgeUI() {
@@ -549,10 +970,11 @@ function injectBridgeUI() {
   const pick = $('lbPickBtn');
   if (pick) pick.addEventListener('click', onPickBtnClick);
   const use = $('lbUseBtn');
-  if (use) use.addEventListener('click', usePickerDir);
+  if (use) use.addEventListener('click', onPickerUseClick);
   const cancel = $('lbCancelBtn');
   if (cancel) cancel.addEventListener('click', () => {
-    qaState.bridge.picker.open = false;
+    if (qaState.runtime.mode === 'bridge') qaState.bridge.picker.open = false;
+    else qaState.browser.open = false;
     renderBridge();
   });
   const dis = $('lbDisconnectBtn');
@@ -598,9 +1020,10 @@ function renderIdentify() {
   const btn = $('qaIdentifyBtn');
   if (!box) return;
   if (btn) {
-    btn.disabled = qaState.identify.running
-      || qaState.bridge.status !== 'connected'
-      || !qaState.bridge.selected;
+    const sourceReady = qaState.runtime.mode === 'bridge'
+      ? qaState.bridge.status === 'connected' && qaState.bridge.selected
+      : browserCorpusReady();
+    btn.disabled = qaState.identify.running || !sourceReady;
     btn.textContent = qaState.identify.running ? '识别中…' : '识别方案与反馈';
   }
   renderStreamControls(); // 识别结果变化 → 生成按钮可用态联动
@@ -608,7 +1031,9 @@ function renderIdentify() {
   if (qaState.identify.running) {
     const p = document.createElement('p');
     p.className = 'hint';
-    p.textContent = '正在经本机桥列清单，AI 判定方案与客户反馈…';
+    p.textContent = qaActiveSource() === 'corpus'
+      ? '正在用浏览器内存语料判定方案与客户反馈…'
+      : '正在经本机桥列清单，AI 判定方案与客户反馈…';
     box.appendChild(p);
     return;
   }
@@ -625,7 +1050,9 @@ function renderIdentify() {
   if (!r) {
     const p = document.createElement('p');
     p.className = 'hint';
-    p.textContent = '先在上方选择工作目录，再点「识别」——服务端经本机桥列清单，AI 判定哪份是方案、哪份是客户反馈（判不了会如实报错，不猜）。';
+    p.textContent = qaActiveSource() === 'corpus'
+      ? '先在页内浏览并加入至少两份 docx（方案与客户反馈），再点「识别」——AI 按内存语料判定，判不了会如实报错，不猜。'
+      : '先在上方选择工作目录，再点「识别」——服务端经本机桥列清单，AI 判定哪份是方案、哪份是客户反馈（判不了会如实报错，不猜）。';
     box.appendChild(p);
     return;
   }
@@ -642,7 +1069,12 @@ function renderIdentify() {
 
 async function onIdentify() {
   if (qaState.identify.running) return;
-  if (qaState.bridge.status !== 'connected' || !qaState.bridge.selected) {
+  const isCorpus = qaActiveSource() === 'corpus';
+  if (isCorpus && !browserCorpusReady()) {
+    toast('先加入方案与客户反馈两份 docx');
+    return;
+  }
+  if (!isCorpus && (qaState.bridge.status !== 'connected' || !qaState.bridge.selected)) {
     toast('先连接本机桥并选择工作目录');
     return;
   }
@@ -652,7 +1084,9 @@ async function onIdentify() {
     const r = await fetchJson('/api/qa/identify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ root: qaState.bridge.boundary }),
+      body: JSON.stringify(isCorpus
+        ? { sessionId: qaState.browser.sessionId, corpusId: qaState.browser.corpusId }
+        : { root: qaState.bridge.boundary }),
     });
     if (!r.ok || !r.data || !r.data.ok) {
       throw new Error((r.data && r.data.error) || `HTTP ${r.status}`);
@@ -791,6 +1225,19 @@ function handleStreamEvent(ev) {
   }
 }
 
+function qaGenerateUrl(id) {
+  const q = new URLSearchParams({
+    root: id.root || '',
+    plan: id.plan.path,
+    feedback: id.feedback.path,
+  });
+  if (id.source === 'corpus') {
+    q.set('sessionId', id.sessionId || qaState.browser.sessionId);
+    q.set('corpusId', id.corpusId || qaState.browser.corpusId);
+  }
+  return `/api/qa/generate-stream?${q.toString()}`;
+}
+
 async function onGenerate() {
   if (qaState.stream.running) return;
   const id = qaState.identify.result;
@@ -805,11 +1252,10 @@ async function onGenerate() {
   watchStart(); // 秒表：新一轮从 0 起走
   renderStreamControls();
 
-  const q = new URLSearchParams({ root: id.root, plan: id.plan.path, feedback: id.feedback.path });
   const ctrl = new AbortController();
   qaState.stream.controller = ctrl;
   try {
-    const res = await fetch(`/api/qa/generate-stream?${q.toString()}`, {
+    const res = await fetch(qaGenerateUrl(id), {
       signal: ctrl.signal,
       cache: 'no-store',
       headers: { Accept: 'text/event-stream' },
@@ -945,11 +1391,13 @@ function wire() {
 /* ---------- 启动 ---------- */
 async function init() {
   if (typeof document === 'undefined') return;
+  qaState.runtime.pickerSupported = browserPickerSupported();
+  qaState.runtime.mode = qaRouteMode();
   wire();
   injectBridgeUI();
   injectWatch(); // 流式秒表标签（工单 2026-11-25 小单）
   renderQa();
-  probeBridge();
+  if (qaState.runtime.mode === 'bridge') probeBridge();
 }
 
 if (typeof document !== 'undefined') {
@@ -976,4 +1424,16 @@ export {
   boundaryFullPath,
   normalizeRel,
   bindRowSelect,
+  qaRouteMode,
+  isLocalQaOrigin,
+  browserPickerSupported,
+  browserCorpusReady,
+  addFileToCorpus,
+  enterBrowserDirectory,
+  enterBrowserPath,
+  listBrowserEntries,
+  openBrowserPickerFromUserGesture,
+  openFallbackPicker,
+  qaGenerateUrl,
+  qaActiveSource,
 };

@@ -1,0 +1,143 @@
+{
+  "taskId": "TASK-LOCALWS-010",
+  "title": "b类收尾：并行包 host face files 枚举补 client 内部文件（21×TS6307），达成全仓 tsc exit 0（jszip/mimic 单列）",
+  "intentType": "production",
+  "userQuestion": "009 M2 后全仓 tsc 剩 21×TS6307（host face files 枚举式清单不含 client/* 内部文件，被根聚合 tests 通配拖入）+ TS2554×1（typert 陈旧）+ jszip×2 + mimic 并行源码×约55",
+  "userConfirmation": "用户已裁定“本地代码改完没有问题之后再整体推送到云端”；本卡是该路线下 b 类结构性配置收尾。a类并行源码错误与 c类 jszip 不在本卡。",
+  "userVisibleResult": "全仓 tsc 仅剩并行源码错误（mimic 约55）与 jszip×2 单列；TS6307 清零使 pnpm run build 的 tsc 步骤有机会走通。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "为 TS6307 涉及的各并行包 host face tsconfig 补 files/include 覆盖其 client/src 文件",
+      "userVisibleResult": "21×TS6307 清零"
+    },
+    {
+      "id": "M2",
+      "goal": "重跑全仓 tsc 确认仅剩单列项",
+      "userVisibleResult": "错误清单收敛"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/browser-files/tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "host face files/include 补齐 client 内部文件枚举；不删既有行"
+    },
+    {
+      "path": "packages/client/connection/tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "host face files/include 补齐 client 内部文件枚举；不删既有行"
+    },
+    {
+      "path": "packages/client/store/tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "host face files/include 补齐 client 内部文件枚举；不删既有行"
+    },
+    {
+      "path": "packages/api/gateway/tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "host face files/include 补齐 client 内部文件枚举；不删既有行"
+    },
+    {
+      "path": "packages/taolu/connector-bridge/tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "host face files/include 补齐 client 内部文件枚举；不删既有行"
+    },
+    {
+      "path": "packages/taolu/science-package/tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "host face files/include 补齐 client 内部文件枚举；不删既有行"
+    },
+    {
+      "path": "packages/taolu/tool-code-exec/tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "host face files/include 补齐 client 内部文件枚举；不删既有行"
+    },
+    {
+      "path": "packages/taolu/tool-browser-files/tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "host face files/include 补齐 client 内部文件枚举；不删既有行"
+    },
+    {
+      "path": "packages/taolu/tool-nhanes-dictionary/tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "host face files/include 补齐 client 内部文件枚举；不删既有行"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "按 009 M2 的 TS6307 文件清单为各包 host face 补 files 枚举",
+      "dependsOn": [],
+      "owner": "impl-localws",
+      "evidence": "diff 清单"
+    },
+    {
+      "id": "T2",
+      "action": "重跑全仓 tsc 输出剩余错误分类",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-localws",
+      "evidence": "计数对照"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "TS6307 计数降为 0",
+      "evidence": "前后对照"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "各包 diff 仅新增 files 条目",
+      "evidence": "git diff"
+    },
+    {
+      "id": "A3",
+      "layer": "L3",
+      "scenario": "scope_check 本卡改动全落账本",
+      "evidence": "scope_check"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 9,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "根聚合加 exclude：改变既有语义影响全仓，不取。",
+  "whyNotSmaller": "TS6307 是包级 host face 枚举缺失，只能在各包配置补齐。",
+  "stopConditions": [
+    "补齐后仍剩余 TS6307 → 报告缺失清单",
+    "需要改并行源码 → 停止报告"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（本会话）",
+    "notes": "009 M2 报告的 b 类 21×TS6307 结构性枚举冲突，与本任务 005/007 经历的同一模式。mimic 源码错误与 jszip 不在本卡。"
+  }
+}

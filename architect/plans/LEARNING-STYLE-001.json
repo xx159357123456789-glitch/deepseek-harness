@@ -1,0 +1,184 @@
+{
+  "taskId": "LEARNING-STYLE-001",
+  "title": "小白友好的单节课程样稿与学习页面原型",
+  "intentType": "production",
+  "userQuestion": "此前课程像文档拼接且前端丑，需要更深入的小白风格样稿和页面原型，先定风格再扩课",
+  "userConfirmation": "用户回复“确认原型”；独立GLM复审规格accepted，无剩余修正项",
+  "userVisibleResult": "第4章新增候选·风格预览：通过固定示例项目完成只读总结与证据核对；页面按任务步骤而非资料分类，具有可观察成功标志、独立练习和清晰来源。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "完成一节小白友好的真实样稿与示例项目",
+      "userVisibleResult": "学员可照步骤发出只读任务并核对文件依据，示例来源清楚"
+    },
+    {
+      "id": "M2",
+      "goal": "实现新版学习页面原型并保留旧版对照",
+      "userVisibleResult": "任务卡、三步跟做、核对示例、独立检查取代资料分类与Markdown堆叠"
+    },
+    {
+      "id": "M3",
+      "goal": "独立内容审查、真实页面与复现验收",
+      "userVisibleResult": "用户可比较并决定后续课程风格，不部署"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "assets/taolu/learning/",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "新增ch-04候选预览课与极简示例项目；结构化教学内容、来源、练习，不改旧课程",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningWorkspace.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "只为prototype id分流至新学习页，保留其他课程旧版渲染",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LearningWorkspace.module.css",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "新原型布局、可读性、间距与滚动，不改其他模块视觉",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "新原型所有文案zh/en同步；既有英文缺口另记",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LessonPreview.tsx",
+      "kind": "production",
+      "operation": "add",
+      "purpose": "目标卡、三步跟做、证据核对、独立练习的结构化页面，无资料分类堆叠",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/LessonPreview.module.css",
+      "kind": "production",
+      "operation": "add",
+      "purpose": "沿用现有语义token的学习原型视觉与响应式布局",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/lesson-preview.client.spec.tsx",
+      "kind": "test",
+      "operation": "add",
+      "purpose": "步骤切换、成功标志、来源声明、独立勾选和旧版对照",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/learning-workspace.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "purpose": "验证prototype分流与旧课程/视频不回退",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/taolu/learning/tests/learning-materials.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "purpose": "候选预览id/章节/结构化资产与示例来源，不改其他课程",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/taolu/learning/src/types.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "仅在现有材料校验需要时补充结构化原型数据类型，不改Remote接口",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "packages/taolu/learning/src/catalog.ts",
+      "kind": "production",
+      "operation": "modify",
+      "purpose": "仅在结构化原型数据需要时校验，保留双格式与root边界",
+      "owner": "impl-preview"
+    },
+    {
+      "path": "architect/codemap.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "purpose": "登记新版原型与旧版分流及资料来源归属",
+      "owner": "impl-preview"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "同一编码员完成示例项目、课程样稿、结构化页面与行为测试；先取得真实文件证据，不伪造Agent运行",
+      "dependsOn": [],
+      "owner": "impl-preview",
+      "evidence": "内容回读、来源记录、失败测试转绿"
+    },
+    {
+      "id": "T2",
+      "action": "运行新课/旧课聚焦测试、learning回归、前端构建；独立GLM审查内容与小白可理解性",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-preview",
+      "evidence": "测试/构建退出码、独立审查问题闭环"
+    },
+    {
+      "id": "T3",
+      "action": "架构师范围核查与真实浏览器逐步验收，交付风格对比",
+      "dependsOn": [
+        "T2"
+      ],
+      "owner": "review-preview",
+      "evidence": "scope_check、页面与勾选/下载证据、未验证项"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "ch-04新课标candidate/风格预览；旧三节和其他章节保持现状；无课件摘要/Skill样例分类",
+      "evidence": "目录/页面与独立审查"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "三步各有操作、原因、可观察成功标志；示例来源明确，不伪装Agent运行",
+      "evidence": "组件行为与真实浏览器"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "示例项目固定可复现，练习有真实输入与判断标准，页面勾选可操作",
+      "evidence": "内容/页面与第三方复现记录"
+    },
+    {
+      "id": "A4",
+      "layer": "L2",
+      "scenario": "新文案zh/en同步，旧版课程与视频不回退，不部署",
+      "evidence": "聚焦回归、scope_check、未部署事实"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 8,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "只润色旧三节不能解决教学目标和前端学习过程缺失，不符合用户要求的深入样稿",
+  "whyNotSmaller": "单节内容、示例与原型共用同一任务，不新增接口/数据库/自动安装，避免扩课",
+  "stopConditions": [
+    "需要改公共接口/其他课程/服务器则停止",
+    "无法取得真实示例证据则标未验证而不伪造"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "GLM 86dea710-ccd6-408d-a002-4b9ecf7f131f",
+    "notes": "已读architect/specs/LEARNING-STYLE-001.md，4项must-fix全部满足，accepted"
+  }
+}

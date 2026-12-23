@@ -20,13 +20,16 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import { assertConfigBounds, isRemoteConfig } from './config.ts'
+import { GeoCuratedCache } from './curated.ts'
 import { GeoLibraryCache } from './library.ts'
 import { taoluGeoDatasetProjectionDefinition } from './projection.ts'
-import { applyTaoluGeoDatasetTool, type GeoLibraryLoader } from './tool.ts'
+import { applyTaoluGeoDatasetTool, type GeoCuratedLoader, type GeoLibraryLoader } from './tool.ts'
 import type { TaoluGeoDatasetConfig } from './types.ts'
 
 /** The plugin config schema the Loader validates a row's `config` against. */
 export { Config } from './config.ts'
+export { isCuratedConfig, isRemoteConfig } from './config.ts'
+export { GeoCuratedCache, normalizeCuratedRecord, type GeoCuratedIndex, type GeoCuratedLimits } from './curated.ts'
 export { TaoluGeoDatasetError, type TaoluGeoDatasetErrorCode } from './errors.ts'
 export {
   GEO_INDEX_MAX_ENTRIES,
@@ -41,6 +44,7 @@ export {
 } from './constants.ts'
 export { GEO_INDEX_RETENTION, GeoLibraryCache, type GeoLibraryIndex, type GeoLibraryLimits } from './library.ts'
 export type {
+  TaoluGeoDatasetCuratedSource,
   TaoluGeoDatasetMatch,
   TaoluGeoDatasetProvenance,
   TaoluGeoDatasetResult,
@@ -60,6 +64,7 @@ export type {
   TaoluGeoDatasetRunInput,
   TaoluGeoDatasetStatus,
 } from './types.ts'
+export type { GeoCuratedLoader, GeoLibraryLoader } from './tool.ts'
 
 /** Stable Cordis plugin name. */
 export const name = 'taolu-geo-datasets'
@@ -70,25 +75,30 @@ export const inject = ['tools', 'sessionProjections']
 /**
  * Register the Geo dataset search tool and its projection.
  *
- * The index cache is created here rather than in module scope, because
- * registrations are effects and a module-level cache would outlive the fiber
- * that owns it. Nothing is read until the model calls the tool. A remote
- * (`gatewayUrl`) deployment creates no cache and reads no local index: every
- * call goes to the gateway instead.
+ * The index cache and the curated-library cache are created here rather than in
+ * module scope, because registrations are effects and a module-level cache
+ * would outlive the fiber that owns it. Nothing is read until the model calls
+ * the tool. A remote (`gatewayUrl`) deployment creates no cache and reads no
+ * local source: every call goes to the gateway instead, and the curated fields
+ * are the gateway's to configure.
  * @param ctx - context carrying `tools` and `sessionProjections`.
  * @param config - validated {@link TaoluGeoDatasetConfig}.
  * @throws {Error} when a configured bound cannot produce a readable result.
  */
 export function apply(ctx: Context, config: TaoluGeoDatasetConfig): void {
   assertConfigBounds(config)
-  const loadLibrary: GeoLibraryLoader = isRemoteConfig(config)
-    ? async () => {
+  let loadLibrary: GeoLibraryLoader
+  let loadCurated: GeoCuratedLoader | undefined
+  if (isRemoteConfig(config)) {
+    loadLibrary = async () => {
       throw new Error('the local GEO dataset index is not read in gateway mode')
     }
-    : (() => {
-      const library = new GeoLibraryCache(config.cacheTtlMs)
-      return (path: string, limits: Parameters<GeoLibraryLoader>[1]) => library.load(path, limits)
-    })()
+  } else {
+    const library = new GeoLibraryCache(config.cacheTtlMs)
+    loadLibrary = (path: string, limits: Parameters<GeoLibraryLoader>[1]) => library.load(path, limits)
+    const curated = new GeoCuratedCache(config.cacheTtlMs)
+    loadCurated = (path: string, limits: Parameters<GeoCuratedLoader>[1]) => curated.load(path, limits)
+  }
   ctx.sessionProjections.register(taoluGeoDatasetProjectionDefinition)
-  applyTaoluGeoDatasetTool(ctx, config, { loadLibrary })
+  applyTaoluGeoDatasetTool(ctx, config, { loadLibrary, ...(loadCurated === undefined ? {} : { loadCurated }) })
 }

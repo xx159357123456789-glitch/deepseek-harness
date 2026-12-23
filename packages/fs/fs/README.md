@@ -35,6 +35,8 @@ Pick [`fs-local`](../fs-local/README.md) for ordinary host files, [`fs-sandbox`]
 
 Through `ctx.fs` you can resolve any path to a stable target identity, read a whole text file or stream it in chunks, read raw bytes up to an explicit cap, list one directory level, atomically create or replace a file, and apply a literal text edit atomically. The version guard on both mutations is optional: omit it for unconditional create-or-overwrite, or supply it to fail when the file changed since you last observed it. Every operation returns data or a typed `FsError` carrying a stable code such as `FS_NOT_FOUND`, `FS_STALE_VERSION`, or `FS_AMBIGUOUS_EDIT`, so callers branch on the code, never on message text.
 
+`resolve` also accepts an opaque `actor` value alongside `cwd`. A session-routing backend (such as `fs-sandbox` under browser-authorized workspaces) keys off it to route the target into the caller's execution world; the local backend ignores it.
+
 -----
 
 <a id="understand-the-implementation"></a>

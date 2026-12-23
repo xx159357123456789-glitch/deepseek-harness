@@ -1,10 +1,10 @@
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ProductSettingsState } from './store.ts'
+import type { ProductSettingsNamespace, ProductSettingsState } from './store.ts'
 
 export type ProductSettingsInjected = {
   setEnabled(enabled: readonly string[]): void
-  save(namespace: string, value: readonly string[] | boolean): Promise<void>
+  save(namespace: ProductSettingsNamespace, value: readonly string[] | boolean): Promise<void>
   hooks: { productSettings: SnapshotStore<ProductSettingsState> }
 }
 

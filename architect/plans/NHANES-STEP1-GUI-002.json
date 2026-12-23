@@ -1,0 +1,153 @@
+{
+  "taskId": "NHANES-STEP1-GUI-002",
+  "intentType": "production",
+  "planReview": {
+    "status": "accepted",
+    "method": "independent subagent_fork review (1 round rejected + 条件式通过修订)",
+    "round1": "rejected v1 — A1 前提与仓库事实不符：nhanes 模块入口/locales 文案已由已提交内容存在，点击打开的是 NhanesWorkspace 页而非弹窗，原 S5 验收失去判别力。复审给出修订建议 a（入口集成：在 NhanesWorkspace 加打开按钮，接线文件显式入账本）",
+    "round2": "架构师按建议 a 修订并独立取证：NhanesWorkspace.tsx git 干净且 mtime 2026-10-29（nhanes 线已收敛）；modules.ts/locales.ts 未提交改动全部属 learning 线，本任务仅对 locales.ts 键映射尾部追加 nhanesDict 键并在账本声明。复审明确指示『按此修订派工无需再审，把本轮意见作为 round 依据记录』",
+    "reviewedBy": "agent 04c9eb9f-cb21-4d43-a9e6-146406b97ee7"
+  },
+  "userConfirmation": {
+    "source": "会话内用户拍板",
+    "items": [
+      "「继续，接线+GUI」明确指令"
+    ]
+  },
+  "goal": "把 NhanesDictDialog 接入 NhanesWorkspace 入口（按钮打开调研弹窗，确认后联动打开分析配置弹窗）+ 新增 NhanesAnalysisDialog 组件（静态预览阶段）",
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "action": "NhanesWorkspace.tsx：关键词控件区加「打开变量字典」按钮 + 两级弹窗 state（字典弹窗 → 确认 → 分析弹窗）；弹窗文案经 locales.ts 新键注入（label props）",
+      "owner": "implementer-c",
+      "evidence": "文件修改落盘且组件可渲染",
+      "output": "packages/client/ui-taolu-research/src/client/NhanesWorkspace.tsx"
+    },
+    {
+      "id": "A2",
+      "action": "locales.ts：键映射尾部追加 nhanesDict 组键（title/subtitle/close/footnote/export/confirm/analysis 组），不触碰 learning 相关行",
+      "owner": "implementer-c",
+      "evidence": "新键存在且 tsc 无错",
+      "output": "packages/client/ui-taolu-research/src/client/locales.ts"
+    },
+    {
+      "id": "A3",
+      "action": "新增 NhanesAnalysisDialog.tsx + module.css + previewAnalysisContent.ts（step2 SQL 草稿内嵌，来源注释）+ index.ts 更新导出；零硬编码文案",
+      "owner": "implementer-c",
+      "evidence": "四文件落盘",
+      "output": "packages/client/ui-taolu-research/src/client/nhanes-dict/ 内新增与更新"
+    },
+    {
+      "id": "A4",
+      "action": "新增 tests/nhanes-analysis-dialog.client.spec.tsx：按钮出现、点击开字典弹窗、确认后分析弹窗出现、分析弹窗含 SQL 草稿内容",
+      "owner": "implementer-c",
+      "evidence": "vitest 通过",
+      "output": "packages/client/ui-taolu-research/tests/nhanes-analysis-dialog.client.spec.tsx"
+    },
+    {
+      "id": "A5",
+      "action": "验证：新增 spec + 该包既有相关 spec 全过；无关既有失败按失败清单如实列出（不混入本任务判定）",
+      "owner": "implementer-c",
+      "evidence": "vitest 输出记录",
+      "output": "回报文本"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/ui-taolu-research/src/client/NhanesWorkspace.tsx",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "implementer-c",
+      "purpose": "入口按钮与两级弹窗 state"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "implementer-c",
+      "purpose": "尾部追加 nhanesDict 文案键"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/NhanesAnalysisDialog.tsx",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-c",
+      "purpose": "分析配置弹窗组件"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/NhanesAnalysisDialog.module.css",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-c",
+      "purpose": "分析弹窗样式"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/previewAnalysisContent.ts",
+      "operation": "add",
+      "kind": "production",
+      "owner": "implementer-c",
+      "purpose": "step2 SQL 草稿内嵌常量"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/nhanes-dict/index.ts",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "implementer-c",
+      "purpose": "导出新组件"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/nhanes-analysis-dialog.client.spec.tsx",
+      "operation": "add",
+      "kind": "test",
+      "owner": "implementer-c",
+      "purpose": "分析弹窗与接线断言"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "scenario": "新增 spec 通过：NhanesWorkspace 渲染出「打开变量字典」按钮；点击后字典弹窗出现（十周期表头+三文献行）；确认后分析弹窗出现（SQL 草稿内容）",
+      "evidence": "vitest 输出退出码 0",
+      "layer": "L1"
+    },
+    {
+      "id": "S2",
+      "scenario": "既有相关 spec 无回归；与本报无关的既有失败按失败清单如实列出",
+      "evidence": "vitest 全量输出 + 失败清单",
+      "layer": "L1"
+    },
+    {
+      "id": "S3",
+      "scenario": "i18n 合规：组件零硬编码文案，接线文案走 locales.ts 键",
+      "evidence": "源码检查",
+      "layer": "L1"
+    },
+    {
+      "id": "S4",
+      "scenario": "scope check：改动全部在账本 7 文件；learning 线的既有未提交改动不属于本任务（指纹+内容取证裁定）",
+      "evidence": "scope_check 报告",
+      "layer": "L2"
+    },
+    {
+      "id": "S5",
+      "scenario": "接线判别力：NhanesWorkspace 内新增按钮（此前不存在）→ 打开字典弹窗 → 确认 → 分析弹窗，全链路组件层断言",
+      "evidence": "spec 断言",
+      "layer": "L1"
+    }
+  ],
+  "stopConditions": [
+    "ModuleWorkbench/NhanesWorkspace 相关文件在实现期间出现外部改动（mtime 变化或 git 冲突）：停止上报",
+    "locales.ts 追加键与 learning 线产生实际冲突：停止上报",
+    "需要新事件系统/全局状态才能完成联动：降级为按钮无联动并上报",
+    "规格歧义：停止上报"
+  ],
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 5,
+    "newSchedulers": 0,
+    "newPublicInterfaces": 1,
+    "productionFiles": 6,
+    "writingAgents": 1
+  }
+}

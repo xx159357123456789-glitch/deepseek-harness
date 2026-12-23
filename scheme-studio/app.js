@@ -11,6 +11,10 @@
    方法仅作分组标题；无自创字段、无遗漏参数。 */
 'use strict';
 import { hasRealNeed, realNeedsOf } from './geo-needs.mjs';
+import { MR_MARKER, GTEX_MARKER } from './mr-fields.js';
+import { buildMrField, mrRequestFields, bindMrGeneratedPreview } from './mr-ui.js';
+import { FIELD_CONTRACTS } from './field-contracts.js';
+import { promptDatasetReview, createDatasetReviewController } from './dataset-review-ui.js';
 import {
   docxToEditorHtml,
   editorHtmlToDocx,
@@ -29,7 +33,6 @@ import {
   VIEW_MODE_CLASSES,
   modeClassesAfterSwitch,
 } from './editor.js';
-import { renderMimicWizard, createMimicState } from './mimic-ui.js';
 import { renderFaers, createFaersState } from './faers-ui.js';
 import {
   composeFill,
@@ -79,11 +82,13 @@ const state = {
   list: [],
   filters: { type: 'all', source: 'all', query: '' },
   selectedId: null,
+  datasetSelections: new Map(),
+  templateRevision: 0,
   outputFile: null, // /output/<文件名>（本次生成产物，编辑器保存回写同文件）
   splitRatio: DEFAULT_SPLIT_RATIO, // 预览区宽度占比（迭代 6，可拖动分隔）
   previewMode: null, // 'template' 模板原文预览 | 'generated' 生成产物 | null
   exposureBlocks: [], // 暴露标准件清单（{id, inline}）；空数组=库不可用，暴露字段退回文本输入
-  companions: {}, // 英文名伴随计划（模板id → {marker,host,hosts,spots}）；空=无伴随，独立行
+  companions: {}, // 英文名伴随计划（模板id → {plans:[{marker,host,hosts,spots}…]}；旧形状单计划对象兼容）；空=无伴随，独立行
   activityTags: null, // {tags:[{label,count}], tagsById, categories, categoriesById, admittedIds}
   editorSync: {
     // 表单⇄编辑器实时联动（并入指令 2026-11-23）
@@ -91,7 +96,7 @@ const state = {
     slots: new Map(), // slotNo → { p, originalHtml }（⟦槽:暴露因素N⟧ 段落登记）
     debouncer: createDebouncer(300), // 表单输入防抖 300ms（口径值）
   },
-  mimicState: null, // MIMIC 五步向导状态（首次进入时初始化，renderMimicWizard 渲染）
+  mimicState: null, // MIMIC 原版复制层状态（首次进入时动态加载 mimic-original/main.js 挂载）
   docFilename: '', // STEP 3 文件名填写项（清洗后用于下载命名；空=模板名-时间戳回落）
   filenameDirty: false, // 用户手改过文件名（手改后同模板内不再预填覆盖）
   filenamePrefilledFor: null, // 已预填过的模板 id（模板切换时重预填一次）
@@ -284,9 +289,21 @@ const PARAM_NAME_MAP = {
   疾病1: '疾病 1',
   疾病2: '疾病 2',
   表型: '表型/研究焦点',
-  '[数据集]': '数据集（编号）',
-  // STEP 2 工单（2026-11-25）：[1个]/[2个]/[3个]（数据集个数）不再成格，
-  // 已从表单参数集排除，见 DATASET_COUNT_PARAMS 与 paramCellsOf 过滤。
+  '[数据集]': '数据集',
+  [MR_MARKER]: 'MR结局数据集（两个）',
+  [GTEX_MARKER]: 'GTEx组织（多选）',
+  '[单细胞数据集]': '单细胞数据集',
+  '[转录组数据集]': '转录组数据集',
+  '[疾病英文名]': '疾病英文名',
+  '[疾病2英文名]': '疾病 2 英文名',
+  '[表型英文名]': '表型英文名',
+  '[肿瘤英文名]': '肿瘤英文名',
+  '[毒物英文名]': '毒物英文名',
+  '[中药英文名]': '中药英文名',
+  '[药物英文名]': '药物英文名',
+  '[商品名]': '商品名',
+  '[通用名]': '通用名',
+  // STEP 2 的「个数键不成格」已废除（工单 2026-11-26）：计数键回归必填格。
   '[训练集 1个]': '训练集',
   '[验证集 1个]': '验证集',
   '[TCGA-疾病]': '肿瘤类型',
@@ -315,13 +332,25 @@ const PARAM_GROUP_OWNERS = {
   疾病1: 'generic',
   疾病2: 'generic',
   表型: 'generic',
+  '[疾病英文名]': 'generic',
+  '[疾病2英文名]': 'generic',
+  '[表型英文名]': 'generic',
+  '[肿瘤英文名]': 'generic',
+  '[毒物英文名]': 'generic',
+  '[中药英文名]': 'generic',
+  '[药物英文名]': 'generic',
   '[数据集]': ['transcriptome'],
+  [MR_MARKER]: ['mr'],
+  [GTEX_MARKER]: ['mr'],
+  '[单细胞数据集]': ['singlecell'],
+  '[转录组数据集]': ['transcriptome'],
   '[TCGA-疾病]': ['transcriptome'],
   '[某一组织]': ['transcriptome'],
   '[组织]': ['transcriptome'],
-  // STEP 2 工单（2026-11-25）：[1个]/[2个]/[3个] 分组归属一并摘除（不再成格，见 DATASET_COUNT_PARAMS）
-  '[训练集 1个]': ['singlecell'],
-  '[验证集 1个]': ['singlecell'],
+  // 拆分英文名语义（工单 2026-11-26）+ 槽位重做：训练/验证集槽按模板命中方法组归组
+  // （单细胞类模板→singlecell；肿瘤/转录组类模板的 GEO 验证队列槽→transcriptome）
+  '[训练集 1个]': ['singlecell', 'transcriptome'],
+  '[验证集 1个]': ['singlecell', 'transcriptome'],
   // 迭代10：双疾病模板数据集可重复组（按疾病分开）
   '[疾病1训练集1]': ['transcriptome'],
   '[疾病1验证集1]': ['transcriptome'],
@@ -350,6 +379,9 @@ export function datasetCellGroup(param) {
   const s = String(param || '');
   const dual = s.match(/^\[(疾病\d+)(训练集|验证集)\d+\]$/);
   if (dual) return `[${dual[1]}${dual[2]}]`;
+  // 拆分英文名语义（工单 2026-11-26）：命名数据集主标记自成一组（与 [数据集] 同权）
+  const named = s.match(/^\[(单细胞|转录组)数据集\]$/);
+  if (named) return `[${named[1]}数据集]`;
   if (s === '[数据集]') return '[数据集]';
   const qty = s.match(/^\[(训练集|验证集)\s*\d+个\]$/);
   return qty ? `[${qty[1]}]` : null;
@@ -368,6 +400,8 @@ export function datasetSurveyBlock(param) {
   const s = String(param || '');
   const dual = s.match(/^\[(疾病\d+)(训练集|验证集)\d+\]$/);
   if (dual) return { key: `[${dual[1]}]`, kind: 'pair', label: `${dual[1]} · 训练集/验证集` };
+  const named = s.match(/^\[(单细胞|转录组)数据集\]$/);
+  if (named) return { key: `[${named[1]}数据集]`, kind: 'single', label: `${named[1]}数据集` };
   if (s === '[数据集]') return { key: '[数据集]', kind: 'single', label: '数据集' };
   const qty = s.match(/^\[(训练集|验证集)\s*\d+个\]$/);
   if (qty) return { key: '[训练集/验证集]', kind: 'pair', label: '训练集 / 验证集' };
@@ -380,29 +414,99 @@ export function surveyDefaultTarget(blocks) {
   return (blocks && blocks.length ? blocks[0] : null) || null;
 }
 
-/* 确认回填分配（纯函数）：弹窗勾选 → 各组键应新增的值。
-   - pair 模式：pick='train' 进 groups.train 组、'val' 进 groups.val 组（顺序保留）；
-   - single 模式（groups.all）：pick 非 none 即入选；
-   - 与 existing 中已有值去重（不重复回填）；无新值的组不出现在结果里。 */
-export function planSurveyFill(picks, { groups, existing = {} } = {}) {
+export function surveyTargets(blocks) {
+  const targets = [];
+  for (const block of blocks || []) {
+    for (const [role, key] of Object.entries(block.groups || {})) {
+      if (!key || targets.some((t) => t.key === key)) continue;
+      const disease = /^\[(疾病\d+)/.exec(key)?.[1];
+      const label = role === 'all' ? block.label : `${disease ? disease + ' · ' : ''}${role === 'train' ? '训练集' : '验证集'}（bulk 转录组）`;
+      targets.push({ key, label, sampleType: surveySampleTypeOf({ key, label }) });
+    }
+  }
+  return targets;
+}
+
+export function planSurveyFill(picks, { groups, targets, existing = {} } = {}) {
   const out = {};
-  const add = (gk, gse) => {
+  const add = (gk, text, gse) => {
     const have = existing[gk] || [];
-    if (have.includes(gse)) return;
+    // 按编号去重：existing 行是拼装文本，编号必在其中
+    if (have.some((x) => String(x).includes(gse))) return;
     const planned = out[gk] || [];
-    if (planned.includes(gse)) return; // 同轮勾选重复（含跨组改选）也只回填一次
-    out[gk] = [...planned, gse];
+    if (planned.some((x) => x.includes(gse))) return; // 同轮勾选重复（含跨组改选）也只回填一次
+    out[gk] = [...planned, text];
   };
   for (const p of picks || []) {
     if (!p || !p.gse) continue;
-    if (groups && groups.all) {
-      if (p.pick !== 'none') add(groups.all, p.gse);
+    const entry = normalizeDatasetEntry(p); // 整行元数据随勾选走（缺失字段如实留空）
+    const text = assembleDatasetRow(entry); // 拼装为业主格式：编号（物种，组织，分组描述，测序类型）
+    if (targets) {
+      if (targets.some((t) => t.key === p.pick)) add(p.pick, text, entry.gse);
       continue;
     }
-    if (p.pick === 'train' && groups && groups.train) add(groups.train, p.gse);
-    else if (p.pick === 'val' && groups && groups.val) add(groups.val, p.gse);
+    if (groups && groups.all) {
+      if (p.pick !== 'none') add(groups.all, text, entry.gse);
+      continue;
+    }
+    if (p.pick === 'train' && groups && groups.train) add(groups.train, text, entry.gse);
+    else if (p.pick === 'val' && groups && groups.val) add(groups.val, text, entry.gse);
   }
   return out;
+}
+
+/* ---------- 数据集条目规整（调研结果 → 拼装行的中间形状） ----------
+   条目对象契约：{ gse, species, tissue, groups, seqType, seqTech, disease, curated }；
+   confirmed 五件套判定随五项徽章废除而退役，仅保留字段规整供拼装用。 */
+
+/** 纯函数：任意行形状 → 条目对象（字段规整）。 */
+export function normalizeDatasetEntry(row) {
+  const r = row || {};
+  const one = (v) => String(v == null ? '' : v).trim();
+  return {
+    gse: one(r.gse),
+    species: one(r.species),
+    tissue: one(r.tissue),
+    groups: one(r.groups),
+    seqType: one(r.seqType),
+    seqTech: one(r.seqTech),
+    disease: one(r.disease),
+    curated: r.curated === true,
+  };
+}
+
+/** 纯函数（DOM 只读）：表单当前数据集行 → { 组键: [整行拼装文本数组] }（行序=base+extras）。
+    生成请求（datasets 字段）与预览联动共用同一取数口径；行文本逐字上报，不拆字段。 */
+function collectDatasetRows() {
+  const out = {};
+  document.querySelectorAll('#cellGroups .ds-rows').forEach((el) => {
+    const gk = el.dataset.group;
+    if (!gk) return;
+    const rows = [];
+    Array.from(el.querySelectorAll('.ds-row')).forEach((row) => {
+      const input = row.querySelector(DS_MAIN_INPUT_SELECTOR);
+      const v = String((input && input.value) || '').trim();
+      if (!v) return;
+      rows.push(v);
+    });
+    if (rows.length) out[gk] = rows;
+  });
+  return out;
+}
+
+/* ---------- 数据集槽位重做（工单 item 37 · 2026-11-26） ----------
+   行 = 整行拼装文本「编号（物种，组织，分组描述，测序类型）」，格式基准（逐字对齐）：
+   GSE57338（人，左心室，177例心力衰竭样本（95例缺血性心力衰竭+82例特发性扩张性心肌病心力衰竭）+136例未衰竭对照，转录组高通量）
+   物种/组织/分组/测序类型不再单独成格（五项徽章机制随工单废除）；测序类型是
+   括号内最后一节。AI 调研回填同一格式。 */
+
+/** 纯函数：调研/精选条目 → 整行拼装文本。四节按序拼、空节连逗号一起略去；
+    四节全空 → 仅编号。分隔符=中文逗号（与业主样例逐字一致）。 */
+export function assembleDatasetRow(entry) {
+  const e = normalizeDatasetEntry(entry);
+  const seq = [e.seqType, e.seqTech].filter(Boolean).filter((s, i, a) => !a.some((other, j) => i !== j && other.toLowerCase().includes(s.toLowerCase()) && (other.length > s.length || j < i))).join(' / ');
+  const parts = [e.species, e.tissue, e.groups, seq].filter((x) => String(x).trim() !== '');
+  return parts.length ? `${e.gse}（${parts.join('，')}）` : e.gse;
 }
 
 /* ---------- MIMIC 双暴露标准件下拉（工单：双暴露下拉+标准件拼接） ----------
@@ -445,13 +549,30 @@ export function exposureOptionsFor(blocks, excludeId) {
 
 export const COMPANION_MARKER = '[英文名]';
 
-/** 纯函数：模板正文纯文本 → [英文名] 各出现点的宿主参数名数组（无宿主为 null）。 */
-export function yingwenHostsOfDocText(docText) {
+/* 拆分英文名语义（工单 2026-11-26）：语义化英文标记 → 宿主参数名登记簿。
+   标记名即宿主语义，宿主不靠正文推导（与模板拆 key 一一对应）；
+   旧名 [英文名] 保留正文推导（单宿主模板与 FAERS 同值位仍在用）。 */
+export const ENGLISH_MARKER_HOSTS = {
+  '[疾病英文名]': '疾病',
+  '[疾病2英文名]': '疾病2',
+  '[表型英文名]': '表型',
+  '[肿瘤英文名]': '肿瘤',
+  '[毒物英文名]': '毒物',
+  '[中药英文名]': '中药',
+  '[药物英文名]': '药物',
+};
+
+/** 纯函数：模板正文纯文本 + 指定标记 → 该标记各出现点的宿主参数名数组（无宿主为 null）。
+    与旧版 yingwenHostsOfDocText 同一推导规则（向前 60 字符找最近 {{X}}，间隔只允许
+    （）()、：:、空格、顿号），标记参数化以便语义标记复用同一把尺子。 */
+export function hostsOfDocText(docText, marker) {
   const text = String(docText || '');
+  const mk = String(marker || '');
+  if (!mk) return [];
   const out = [];
   let idx = 0;
   for (;;) {
-    const at = text.indexOf(COMPANION_MARKER, idx);
+    const at = text.indexOf(mk, idx);
     if (at < 0) break;
     const win = text.slice(Math.max(0, at - 60), at);
     const m = [...win.matchAll(/\{\{([^{}]+)\}\}/g)].pop();
@@ -463,8 +584,13 @@ export function yingwenHostsOfDocText(docText) {
   return out;
 }
 
+/** 纯函数：模板正文纯文本 → [英文名] 各出现点的宿主参数名数组（无宿主为 null）。 */
+export function yingwenHostsOfDocText(docText) {
+  return hostsOfDocText(docText, COMPANION_MARKER);
+}
+
 /** 纯函数：宿主列表 → 伴随计划（host=文档序首个宿主；hosts=去重宿主如实披露；spots=出现点数）。
-    一个 [英文名] 值会填入全部出现点（生成层单标记语义），多宿主在提示行如实披露。 */
+    一个标记值会填入全部同名出现点（生成层单标记语义）；拆 key 后同模板各宿主各有一条计划。 */
 export function companionPlanOf(hosts) {
   const list = Array.isArray(hosts) ? hosts : [];
   const withHost = list.filter((h) => h);
@@ -477,6 +603,40 @@ export function companionPlanOf(hosts) {
   };
 }
 
+/** 纯函数：语义英文标记 + 出现点数 → 伴随计划（宿主=登记簿，非正文推导）。 */
+export function companionPlanForMarker(marker, spots) {
+  const host = ENGLISH_MARKER_HOSTS[String(marker || '')];
+  if (!host) return null;
+  return { marker: String(marker), host, hosts: [host], spots: Math.max(1, Number(spots) || 1) };
+}
+
+/** 纯函数：模板正文纯文本 + 清单 aiMarkers（+curlyVars）→ 全部英文伴随计划数组。
+    语义标记（[疾病英文名] 等）宿主取登记簿；登记簿宿主未在该模板登记（如双疾病模板的
+    疾病位实为 {{疾病1}}）→ 回退正文推导宿主，保证表单必有宿主格可挂；
+    旧名 [英文名] 恒按正文推导。 */
+export function companionPlansOfDocText(docText, declaredAiMarkers, declaredCurlyVars) {
+  const text = String(docText || '');
+  const aiMarkers = Array.isArray(declaredAiMarkers) ? declaredAiMarkers : [];
+  const curlyVars = Array.isArray(declaredCurlyVars) ? declaredCurlyVars : [];
+  const plans = [];
+  for (const marker of aiMarkers) {
+    if (!ENGLISH_MARKER_HOSTS[marker]) continue;
+    const hosts = hostsOfDocText(text, marker);
+    const spots = hosts.length;
+    if (spots <= 0) continue;
+    const registryHost = ENGLISH_MARKER_HOSTS[marker];
+    const host = curlyVars.includes(registryHost)
+      ? registryHost
+      : hosts.find((h) => h) || registryHost;
+    plans.push({ marker, host, hosts: [host], spots });
+  }
+  if (aiMarkers.includes(COMPANION_MARKER)) {
+    const plan = companionPlanOf(yingwenHostsOfDocText(text));
+    if (plan) plans.push(plan);
+  }
+  return plans;
+}
+
 /** 纯函数：参数格子 + 伴随计划 → { hostCell, markerCell }（宿主格缺失 → null 维持独立行）。 */
 export function companionPairOf(cells, plan) {
   if (!plan || !plan.host) return null;
@@ -486,41 +646,25 @@ export function companionPairOf(cells, plan) {
   return hostCell && markerCell ? { hostCell, markerCell } : null;
 }
 
+/** 纯函数：参数格子 + 伴随计划数组 → 配对数组（宿主格缺失的计划过滤掉）。
+   plans 兼容旧形状：单个计划对象自动包成数组。 */
+export function companionPairsOf(cells, plans) {
+  const arr = Array.isArray(plans) ? plans : plans ? [plans] : [];
+  return arr.map((p) => companionPairOf(cells, p)).filter(Boolean);
+}
+
 /* ---------- 模板全部待填参数（curlyVars+userMarkers+aiMarkers）逐一成格，顺序 = 参数顺序。
    无遗漏（此前被忽略的 疾病1/疾病2 等全部出格）、无自创（格子必有参数依据）。
-   STEP 2 工单（2026-11-25）唯一例外：数据集个数键（DATASET_COUNT_PARAMS）不再成格。 */
+   数据集槽位重做（工单 item 37 · 2026-11-26）：「数据集个数」概念整体废除——
+   计数位实为数据集槽位，已随模板手术改为组主标记（DATASET_COUNT_PARAMS、
+   isDatasetCountParam、子字段登记/成格排除一并删除；此前「回归必填格」的
+   过渡口径由本单取代）。数据集组由组行渲染分支承载（datasetCellGroup）。 */
 
-/* STEP 2 工单（2026-11-25）：数据集个数参数从表单参数集排除——不渲染成格、
-   不计必填门槛、不进填充计数。生成补偿见 startGeneration：模板仍含这些键时，
-   用「训练集条数+验证集条数」自动填；算不出 → 诚实保留占位标记并如实提示。 */
-export const DATASET_COUNT_PARAMS = ['[1个]', '[2个]', '[3个]'];
-
-/** 纯函数：参数是否数据集个数键（表单排除与生成补偿共用同一清单，不双记）。 */
-export function isDatasetCountParam(param) {
-  return DATASET_COUNT_PARAMS.includes(String(param || ''));
-}
-
-/* ---------- STEP 2 工单补偿（2026-11-25）：数据集个数生成时自动填 ----------
-   计数口径 = 训练集条数 + 验证集条数（例：训练集 1 条 + 验证集 1 条 → 填 2），
-   含双疾病变体组（[疾病N训练集]/[疾病N验证集]）；[数据集]（无三态）不计入。
-   一条都没有（算不出）→ 返回 null，调用方不填值：生成层按既有诚实原则保留
-   占位标记（模板侧绿=待审信号），如实提示，绝不报错中断生成。 */
-
-/** 纯函数：组键是否训练/验证类（含双疾病变体 [疾病N训练集]/[疾病N验证集]）。 */
-export function isTrainOrValGroupKey(groupKey) {
-  return /^\[(疾病\d+)?(训练集|验证集)\]$/.test(String(groupKey || ''));
-}
-
-/** 纯函数：组键→非空条目数组 映射 → 训练集+验证集总条数；一条都没有 → null（填不出）。 */
-export function trainValTotalOf(groupValues) {
-  const gv = groupValues || {};
-  let total = 0;
-  for (const [groupKey, arr] of Object.entries(gv)) {
-    if (!isTrainOrValGroupKey(groupKey)) continue;
-    total += Array.isArray(arr) ? arr.length : 0;
-  }
-  return total > 0 ? total : null;
-}
+/* 数据集主输入唯一选择器（缺陷修复 2026-11-25：数据集条数与 AI 回填只认主输入）。
+   稳定标识约定：主输入 data-role="base"|"extra"；其余输入永不入数据集池——
+   任何 .ds-rows 上的宽泛 querySelectorAll('input') 都会把非数据集输入误当
+   数据集条目（条数翻倍），一律禁用。 */
+const DS_MAIN_INPUT_SELECTOR = 'input[data-role="base"],input[data-role="extra"]';
 
 export function paramCellsOf(template) {
   const t = template || {};
@@ -533,7 +677,6 @@ export function paramCellsOf(template) {
     ...(t.aiMarkers || []).map((p) => ({ param: p, source: 'ai' })),
   ];
   return params
-    .filter(({ param }) => !isDatasetCountParam(param))
     .map(({ param, source }, idx) => {
     const owners = PARAM_GROUP_OWNERS[param];
     let groupKey = 'generic';
@@ -545,11 +688,16 @@ export function paramCellsOf(template) {
       groupKey === 'generic'
         ? { key: 'generic', name: '通用需求' }
         : ANALYSIS_METHODS.find((m) => m.key === groupKey);
+    const contract = FIELD_CONTRACTS[id]?.fields[param] || {};
     return {
       key: `p${idx}.${param}`,
-      name: PARAM_NAME_MAP[param] || datasetCellName(param) || param,
+      name: ((datasetCellGroup(param) || ['[id]', '[pmid]', '[TCGA-疾病]'].includes(param)) && contract.label) || PARAM_NAME_MAP[param] || datasetCellName(param) || param,
+      displayName: contract.label,
+      authority: contract.authority,
+      hint: contract.hint,
+      survey: contract.survey,
       param,
-      aiDraft: source === 'ai',
+      aiDraft: contract.aiDraft ?? source === 'ai',
       groupKey: group.key,
       groupTitle: group.name,
     };
@@ -559,6 +707,15 @@ export function paramCellsOf(template) {
 /* 迭代 3 计数：N = 非空格子数，M = 模板参数总数，手动可填满 M/M。 */
 export function computeParamCount(template, values) {
   return { filled: countFilled(values), total: paramCellsOf(template).length };
+}
+
+/* 门槛缺项提示标签：[数据集] 槽按业主定版口径（generate.mjs「数据集槽位重做」注释）
+   标注整行拼装语义，提示用户该槽须给整行文本「编号（物种，组织，分组描述，测序类型）」；
+   其余格子沿用 paramCellsOf 的友好名。仅作用于 gateState 缺项列表，不改格子命名
+   （cell.name 仍供铺格与标记匹配使用）。 */
+function gateMissingLabel(cell) {
+  if (cell && cell.param === '[数据集]') return '数据集（整行拼装）';
+  return (cell && cell.name) || '';
 }
 
 /* 迭代 5 生成门槛：必填格（非 AI）填满即可生成；AI 格可留空（文档保留占位标记）。
@@ -576,7 +733,11 @@ export function gateState(cells, values) {
   const missing = [];
   cellsArr.forEach((c, i) => {
     const v = vals[i];
-    const filled = v != null && String(v).trim() !== '';
+    const filled = c.param === MR_MARKER
+      ? typeof v === 'string' && v.split('；').filter(Boolean).length === 2
+      : c.param === GTEX_MARKER
+        ? typeof v === 'string' && v.includes('+')
+        : v != null && String(v).trim() !== '';
     if (c.optional) {
       optionalTotal += 1;
       if (filled) optionalFilled += 1;
@@ -590,7 +751,7 @@ export function gateState(cells, values) {
     if (filled) {
       requiredFilled += 1;
     } else {
-      missing.push(c.name);
+      missing.push(gateMissingLabel(c));
     }
   });
   return {
@@ -812,9 +973,22 @@ function renderParamCells(t) {
   const box = $('cellGroups');
   box.innerHTML = '';
   const cells = paramCellsOf(t);
-  // 工单：英文名与对应字段同行——宿主格行内并排「英文名」小格，标记格不再独立渲染
-  const plan = state.companions && state.companions[t.id];
-  const pair = companionPairOf(cells, plan);
+  // 工单：英文名与对应字段同行——宿主格行内并排「英文名」小格，标记格不再独立渲染。
+  // 拆 key（2026-11-26）：每模板可有多条伴随计划（[疾病英文名]/[表型英文名]/…各一条），
+  // 各计划在各自宿主行渲染自己的小格与 AI 起草按钮，AI 结果只写自己的格。
+  const companionsAll = state.companions && state.companions[t.id];
+  const plans = Array.isArray(companionsAll && companionsAll.plans)
+    ? companionsAll.plans
+    : companionsAll
+      ? [companionsAll]
+      : [];
+  const pairs = companionPairsOf(cells, plans);
+  const markerPairOf = (c) => pairs.find((pr) => pr.markerCell.key === c.key) || null;
+  const hostPlansOf = (c) =>
+    plans.filter((p) => {
+      const pr = companionPairOf(cells, p);
+      return pr && pr.hostCell.key === c.key;
+    });
   const surveyBlocks = new Map(); // 块键 → 共享块对象（成对字段的两个 wrap 共用同一 groups，回填才完整）
   let surveyAnchor = null; // 最后一个数据集字段的提示行：唯一调研入口区块插它正下方
   const groups = [];
@@ -834,12 +1008,20 @@ function renderParamCells(t) {
     title.textContent = g.key === 'generic' ? g.title : `分析方法 · ${g.title}`;
     div.appendChild(title);
     for (const c of g.cells) {
+      if (c.param === MR_MARKER || c.param === GTEX_MARKER) {
+        div.appendChild(buildMrField(c, () => {
+          updateFillCount();
+          updateGen();
+          scheduleEditorSync();
+        }));
+        continue;
+      }
       const groupKey = datasetCellGroup(c.param);
       if (groupKey) {
         // 迭代10：数据集可重复组——首行必填，＋追加（可选多条），－删除
         // 布局定稿：字段旁按钮全部撤除，唯一调研入口=下方专属区块；成对字段共享同一块对象
         const sb = datasetSurveyBlock(c.param);
-        if (sb) {
+        if (sb && c.survey !== false) {
           let block = surveyBlocks.get(sb.key);
           if (!block) {
             block = { ...sb, groups: {} };
@@ -856,7 +1038,7 @@ function renderParamCells(t) {
         wrap.className = 'marker-row ds-group';
         wrap.dataset.group = groupKey;
         const label = document.createElement('label');
-        label.textContent = c.name;
+        label.textContent = c.displayName || c.name;
         wrap.appendChild(label);
         const rows = document.createElement('div');
         rows.className = 'ds-rows';
@@ -864,7 +1046,10 @@ function renderParamCells(t) {
         const baseRow = document.createElement('div');
         baseRow.className = 'ds-row';
         const baseInput = document.createElement('input');
-        baseInput.placeholder = '数据集编号（如 GSE123456）';
+        baseInput.placeholder = c.hint || '请输入数据集信息';
+        baseInput.id = `field-${cells.indexOf(c)}`;
+        label.htmlFor = baseInput.id;
+        baseInput.setAttribute('aria-label', c.displayName || c.name);
         baseInput.dataset.key = c.key;
         baseInput.dataset.param = c.param;
         baseInput.dataset.group = groupKey;
@@ -872,6 +1057,7 @@ function renderParamCells(t) {
         baseInput.addEventListener('input', () => {
           updateFillCount();
           updateGen();
+          scheduleEditorSync();
         });
         baseRow.appendChild(baseInput);
         rows.appendChild(baseRow);
@@ -885,12 +1071,16 @@ function renderParamCells(t) {
           addDatasetExtraRow(rows, groupKey); // 与 AI 回填共用同一补行机制
         });
         wrap.appendChild(addBtn);
+        if (c.authority) {
+          const help = document.createElement('p');
+          help.className = 'tip field-source';
+          help.id = `${baseInput.id}-source`;
+          help.textContent = `来源：${c.authority}。${c.hint}`;
+          baseInput.setAttribute('aria-describedby', help.id);
+          wrap.appendChild(help);
+        }
         div.appendChild(wrap);
-        const tip0 = document.createElement('p');
-        tip0.className = 'tip';
-        tip0.textContent = `对应模板参数 ${c.param}；点＋可加多条，或在下方「AI 数据集调研」区块检索回填`;
-        div.appendChild(tip0);
-        surveyAnchor = tip0; // 唯一调研入口区块插最后一个数据集字段行正下方
+        surveyAnchor = wrap;
         continue;
       }
       // 工单：双暴露标准件下拉——库可用时渲染为下拉（12 选 2、互斥联动、选填可留空）
@@ -904,12 +1094,12 @@ function renderParamCells(t) {
         continue;
       }
       // 工单：英文名伴随格已并入宿主行（见下方 host 分支），此处不再独立渲染
-      if (pair && c.key === pair.markerCell.key) continue;
+      if (markerPairOf(c)) continue;
       const row = document.createElement('div');
       row.className = 'marker-row';
       row.innerHTML = '<label></label><input>';
       const label = row.querySelector('label');
-      label.textContent = c.name;
+      label.textContent = c.displayName || c.name;
       if (c.aiDraft) {
         const chip = document.createElement('span');
         chip.className = 'ai-chip';
@@ -917,7 +1107,10 @@ function renderParamCells(t) {
         label.appendChild(chip);
       }
       const input = row.querySelector('input');
-      input.placeholder = '待补充';
+      input.placeholder = c.hint || '待补充';
+      input.id = `field-${cells.indexOf(c)}`;
+      label.htmlFor = input.id;
+      input.setAttribute('aria-label', c.displayName || c.name);
       input.dataset.key = c.key;
       input.dataset.param = c.param;
       input.addEventListener('input', () => {
@@ -943,25 +1136,31 @@ function renderParamCells(t) {
         });
         row.appendChild(phenoBtn);
       }
-      // 工单：宿主行并排「英文名」小格 + 一个「✦ AI 生成」按钮（按宿主值起草，可改；失败不填值）
-      if (pair && c.key === pair.hostCell.key) {
+      // 工单：宿主行并排「英文名」小格 + 一个「✦ AI 生成」按钮（按宿主值起草，可改；失败不填值）。
+      // 拆 key：该行可能对应多条计划（各语义标记），逐条渲染，AI 结果只写自己的格。
+      for (const cPlan of hostPlansOf(c)) {
+        const pair = companionPairOf(cells, cPlan);
+        if (!pair) continue;
         row.classList.add('companion-row');
         input.classList.add('host-input');
         const tag = document.createElement('span');
         tag.className = 'companion-label';
-        tag.textContent = '英文名';
+        tag.textContent = pair.markerCell.displayName || pair.markerCell.name;
         row.appendChild(tag);
         const cInput = document.createElement('input');
         cInput.className = 'companion-input';
-        cInput.placeholder = '英文名（可留空）';
+        cInput.placeholder = `${pair.markerCell.displayName || pair.markerCell.name}（${pair.markerCell.aiDraft ? '可留空' : '手动填写'}）`;
+        cInput.setAttribute('aria-label', pair.markerCell.displayName || pair.markerCell.name);
+        cInput.title = `${pair.markerCell.authority || ''}。${pair.markerCell.hint || ''}`;
         cInput.dataset.key = pair.markerCell.key;
         cInput.dataset.param = pair.markerCell.param;
         cInput.addEventListener('input', () => {
           updateFillCount();
           updateGen();
-          scheduleEditorSync(); // 伴随英文名 ↔ [英文名] 跨度联动
+          scheduleEditorSync(); // 伴随英文名 ↔ 标记跨度联动（各自参数独立）
         });
         row.appendChild(cInput);
+        if (!pair.markerCell.aiDraft) continue;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn ai sm';
@@ -986,10 +1185,10 @@ function renderParamCells(t) {
             });
             const data = await res.json();
             if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-            cInput.value = data.draft; // 用户可改；失败路径绝不填值
+            cInput.value = data.draft; // 只写本格；失败路径绝不填值
             updateFillCount();
             updateGen();
-            scheduleEditorSync(); // 起草结果同步到 [英文名] 跨度
+            scheduleEditorSync(); // 起草结果同步到本格对应标记跨度
             btn.textContent = orig;
             showToast(`已起草英文名「${data.draft}」，可修改`);
           } catch (err) {
@@ -1016,11 +1215,24 @@ function renderParamCells(t) {
       div.appendChild(row);
       const tip = document.createElement('p');
       tip.className = 'tip';
-      // 伴随行如实披露：同一 [英文名] 值会填入文档全部出现点（生成层单标记语义）
-      tip.textContent =
-        pair && c.key === pair.hostCell.key
-          ? `对应模板参数 ${c.param}；英文名将同时填入文档 ${plan.spots || 1} 处（${(plan.hosts || []).join('、')} 之后的 [英文名]）`
-          : `对应模板参数 ${c.param}`;
+      // 伴随行如实披露：各计划的标记值填入文档全部同名出现点（生成层单标记语义）
+      const hostPlans = hostPlansOf(c);
+      tip.textContent = hostPlans.length
+        ? hostPlans
+            .map((p) => {
+              const spotDesc =
+                p.marker === COMPANION_MARKER
+                  ? `（${(p.hosts || []).join('、')} 之后）`
+                  : `（${(p.hosts || []).join('、')} 行）`;
+              const marker = companionPairOf(cells, p)?.markerCell;
+              const warning = marker && !marker.aiDraft ? `；${marker.authority}。${marker.hint}` : '';
+              return `${p.marker} 将同时填入文档 ${p.spots || 1} 处${spotDesc}${warning}`;
+            })
+            .join('；')
+        : `对应模板参数 ${c.param}`;
+      if (c.authority) tip.textContent += `；来源：${c.authority}。${c.hint}`;
+      tip.id = `${input.id}-source`;
+      input.setAttribute('aria-describedby', tip.id);
       div.appendChild(tip);
     }
     box.appendChild(div);
@@ -1051,7 +1263,7 @@ function renderParamCells(t) {
     const note = document.createElement('span');
     note.className = 'survey-entry-note';
     note.textContent =
-      '需求为空会直接提醒，不会发起检索 · 通常十几秒到一分钟 · 双疾病模板默认回填疾病1侧，可手动调整';
+      '需求为空会直接提醒，不会发起检索 · 通常十几秒到一分钟 · 按当前表单选择回填目标';
     actions.appendChild(goBtn);
     actions.appendChild(note);
     const doneHint = document.createElement('span');
@@ -1075,9 +1287,9 @@ function renderParamCells(t) {
         errLine.hidden = false;
         return;
       }
-      const target = surveyDefaultTarget(blocks); // 默认第一块（双疾病即疾病 1 侧）
-      if (!target) return;
-      openGeoSurveyDialog(target, needText);
+      const targets = surveyTargets(blocks);
+      if (!targets.length) return;
+      openGeoSurveyDialog({ key: JSON.stringify([t.id, targets]), templateId: t.id, label: '全部数据集', targets }, needText);
     });
     surveyAnchor.after(entry);
   }
@@ -1106,6 +1318,7 @@ function renderSelection() {
 }
 
 function selectTemplate(id) {
+  state.templateRevision++;
   state.selectedId = id;
   renderGrid();
   renderSelection();
@@ -1139,12 +1352,16 @@ function datasetExtraValues() {
 
 /* STEP 2 工单补偿取数（2026-11-25）：全部数据集组键行的当前非空值（base+extras，
    base 在前，与生成层取值同口径），供「数据集个数 = 训练集条数+验证集条数」计数。 */
-function datasetGroupValuesAll() {
+/** STEP 2 工单补偿取数（2026-11-25）：全部数据集组键行的当前非空值（base+extras，
+   base 在前，与生成层取值同口径），供「数据集个数 = 训练集条数+验证集条数」计数。
+   缺陷修复（2026-11-25）：只数主输入（DS_MAIN_INPUT_SELECTOR）——宽泛 querySelectorAll('input')
+   会把行旁物种/组织/分组/测序类型元数据输入一并计入（3 条完整条目误算 12）。 */
+export function datasetGroupValuesAll() {
   const groups = {};
   document.querySelectorAll('#cellGroups .ds-rows').forEach((el) => {
     const gk = el.dataset.group;
     if (!gk) return;
-    const vals = Array.from(el.querySelectorAll('input'))
+    const vals = Array.from(el.querySelectorAll(DS_MAIN_INPUT_SELECTOR))
       .map((inp) => inp.value.trim())
       .filter((v) => v !== '');
     if (vals.length) groups[gk] = vals;
@@ -1214,6 +1431,7 @@ function showToast(msg) {
 function collectParamValues() {
   const raw = {};
   document.querySelectorAll('#cellGroups input[data-param]').forEach((input) => {
+    if ([MR_MARKER, GTEX_MARKER].includes(input.dataset.param)) return;
     if (!(input.dataset.param in raw)) raw[input.dataset.param] = input.value;
   });
   return realNeedsOf(raw);
@@ -1227,27 +1445,20 @@ function groupRowsEl(groupKey) {
   );
 }
 
-/* 某组键行内当前非空值（base 在前、extras 按序，与生成层取值同口径）。 */
-function currentGroupValues(groupKey) {
-  const el = groupRowsEl(groupKey);
-  if (!el) return [];
-  return Array.from(el.querySelectorAll('input'))
-    .map((inp) => inp.value.trim())
-    .filter((v) => v !== '');
-}
-
-/* 追加一条数据集行——既有「＋」机制的唯一实现（＋按钮与 AI 回填共用，不另起炉灶）。 */
+/* 追加一条数据集行——既有「＋」机制的唯一实现（＋按钮与 AI 回填共用，不另起炉灶）。
+   数据集槽位重做：行 = 整行拼装文本单输入框（五项徽章容器随工单废除）。 */
 function addDatasetExtraRow(rowsEl, groupKey, value = '') {
   const extra = document.createElement('div');
   extra.className = 'ds-row ds-extra';
   const input = document.createElement('input');
-  input.placeholder = '追加一条（可留空，空行不计）';
+  input.placeholder = '追加一行（可留空，空行不计）';
   input.dataset.group = groupKey;
   input.dataset.role = 'extra';
   input.value = value;
   input.addEventListener('input', () => {
     updateFillCount();
     updateGen();
+    scheduleEditorSync();
   });
   const del = document.createElement('button');
   del.type = 'button';
@@ -1258,6 +1469,7 @@ function addDatasetExtraRow(rowsEl, groupKey, value = '') {
     extra.remove();
     updateFillCount();
     updateGen();
+    scheduleEditorSync();
   });
   extra.appendChild(input);
   extra.appendChild(del);
@@ -1265,20 +1477,32 @@ function addDatasetExtraRow(rowsEl, groupKey, value = '') {
   return extra;
 }
 
-/* 回填一组组键行：优先填已有空行，行不够自动走「＋」补行；返回实际填入条数。 */
-function fillGroupRows(groupKey, values) {
+/* 回填一组组键行：优先填已有空行，行不够自动走「＋」补行；返回实际填入条数。
+   数据集槽位重做：values 为整行拼装文本数组（逐字进输入框）；条目对象兼容——
+   经 assembleDatasetRow 拼装为业主格式后回填。
+   空槽只认主输入（DS_MAIN_INPUT_SELECTOR）的既有口径不变。 */
+export function fillGroupRows(groupKey, entries) {
   const rowsEl = groupRowsEl(groupKey);
   if (!rowsEl) return 0;
   let filled = 0;
-  for (const v of values || []) {
-    const slot = Array.from(rowsEl.querySelectorAll('input')).find((inp) => !inp.value.trim());
-    if (slot) slot.value = v;
-    else addDatasetExtraRow(rowsEl, groupKey, v);
+  for (const item of entries || []) {
+    const text =
+      typeof item === 'string' ? item.trim() : assembleDatasetRow(item);
+    if (!text) continue;
+    const slot = Array.from(rowsEl.querySelectorAll(DS_MAIN_INPUT_SELECTOR)).find(
+      (inp) => !inp.value.trim()
+    );
+    if (slot) {
+      slot.value = text;
+    } else {
+      addDatasetExtraRow(rowsEl, groupKey, text);
+    }
     filled += 1;
   }
   if (filled) {
     updateFillCount();
     updateGen();
+    scheduleEditorSync(); // 回填 → 编辑器预览联动（组槽首行投影）
   }
   return filled;
 }
@@ -1305,11 +1529,6 @@ export const GEO_SURVEY_COLUMNS = [
   { key: 'links', label: '外链' },
 ];
 
-function geoTruncate(s, max) {
-  const t = String(s == null ? '' : s);
-  return t.length > max ? t.slice(0, max) + '…' : t;
-}
-
 /* 结果行 → 表格列投影（纯函数，浏览器渲染与单测共用） */
 export function surveyRowCells(r) {
   const rec = r || {};
@@ -1322,17 +1541,19 @@ export function surveyRowCells(r) {
     const h = geoSafeHref(href);
     if (h) links.push({ href: h, label });
   }
+  // 用户裁定（2026-11-25）：长文本完整展示，不做展示截断（服务端同步不截断）
+  const diseaseText = String(rec.disease || '');
+  const groupsText = String(rec.groups || '');
   return {
     gse: String(rec.gse || ''),
-    // 弹窗放大（用户反馈 2026-11-23）后截断列适度放宽：疾病 42→72、分组 60→100（悬停全文不变）
-    disease: { text: geoTruncate(rec.disease, 72), full: String(rec.disease || '') },
+    disease: { text: diseaseText, full: diseaseText },
     species: String(rec.species || ''),
     tissue: String(rec.tissue || ''),
     seqType: {
       text: String(rec.seqType || ''),
       full: [rec.seqType, rec.seqTech].filter(Boolean).join(' / '), // seqTech 并入悬停提示
     },
-    groups: { text: geoTruncate(rec.groups, 100), full: String(rec.groups || '') },
+    groups: { text: groupsText, full: groupsText },
     flags: [
       { label: '临床', on: rec.hasClinical === true },
       { label: '预后', on: rec.hasPrognosis === true },
@@ -1342,23 +1563,19 @@ export function surveyRowCells(r) {
   };
 }
 
-/* ---------- 工单 DS-GEO-CURATED-001：精选优先 + 调研结果缓存（用户打回修复） ----------
-   精选：服务端每轮先查精选库（geo-curated.mjs），条目带 curated:true；客户端行序再稳
-   一道「精选在前 + AI 相关度」，编号列加「精选」徽章。
-   缓存：最近一次调研结果存模块级内存（缓存键+响应+时间戳+三态勾选）——
-   ① 弹窗重开秒显缓存（表格+勾选态一并恢复），顶部注明「上次调研结果 · N 分钟前」
-      并给「重新调研」按钮；② 转圈中误关弹窗：请求后台继续跑完写缓存，入口区块提示
-   「调研已完成，点击查看」；③ 重新调研覆盖旧缓存；缓存键含需求原文+目标块，需求
-   变了旧缓存绝不套用。同键在途请求复用同一次 fetch，重复开弹窗不重复烧 LLM。 */
+export function surveyRequest(input) {
+  const needText = String(input.needText || '').trim().replace(/\s+/g, ' ');
+  const values = {};
+  for (const [key, value] of Object.entries(realNeedsOf(input.values || {})).sort(([a], [b]) => a.localeCompare(b))) {
+    if (/^(疾病\d*|肿瘤|代谢性疾病|表型|表型\/研究焦点|研究焦点|药物|药品|中药|毒物|组织|某一组织|临床|临床信息|预后|预后信息|生存|随访|drug)$/i.test(key)) values[key] = value;
+  }
+  const textType = /空间|spatial/i.test(needText) ? 'spatial' : /单细胞|sc\s*[- ]?rna|single[-\s]?cell/i.test(needText) ? 'singlecell' : /bulk|普通转录组/i.test(needText) ? 'bulk' : null;
+  const sampleType = textType || (['singlecell', 'bulk'].includes(input.sampleType) ? input.sampleType : null);
+  return { needText, values, sampleType };
+}
 
-/** 缓存键（纯函数）：目标块 + 需求原文 + 表单真实键入值（键序无关的稳定序列化）。 */
-export function surveyCacheKey(blockKey, needText, values) {
-  const vals = values && typeof values === 'object' && !Array.isArray(values) ? values : {};
-  const flat = Object.keys(vals)
-    .sort()
-    .map((k) => `${k}=${String(vals[k] == null ? '' : vals[k])}`)
-    .join('|');
-  return JSON.stringify([String(blockKey || ''), String(needText || ''), flat]);
+export function surveyCacheKey(input) {
+  return JSON.stringify(surveyRequest(input));
 }
 
 /** 缓存龄标签（纯函数）：<1 分钟显示「刚刚」，否则「N 分钟前」。 */
@@ -1435,26 +1652,66 @@ export function createSurveyInflightStore() {
   };
 }
 
-const surveyCache = createSurveyCacheStore(); // 模块级单例：弹窗反复开合共享（页面生命周期）
-const surveyInflight = createSurveyInflightStore();
-let surveyDoneHint = null; // 入口区块「调研已完成」提示元素（随入口重渲染更新，见 renderParamCells）
-
-/* 单次调研请求（经在途仓按缓存键复用）：自带 60s 预算与独立中止器——不随任何弹窗
-   关闭而中止（工单 DS-GEO-CURATED-001 用户打回修复：误关弹窗后台照样跑完写缓存）。 */
-function requestSurveyOnce(cacheKey, needs, needText) {
-  return surveyInflight.run(cacheKey, () => {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), SURVEY_CLIENT_TIMEOUT_MS);
-    return fetch('/api/geo-survey', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ values: needs, needText }),
-      signal: ctl.signal,
-    })
-      .then(async (res) => ({ res, data: await res.json() }))
-      .finally(() => clearTimeout(timer));
-  });
+export function createSurveyController(starter) {
+  const cache = createSurveyCacheStore();
+  const inflight = createSurveyInflightStore();
+  const selections = new Map();
+  const selectionKey = (input) => JSON.stringify([surveyCacheKey(input), input.selectionKey]);
+  return {
+    get(input) {
+      const result = cache.get(surveyCacheKey(input));
+      return result ? { ...result, picks: selections.get(selectionKey(input)) || null } : null;
+    },
+    savePicks(input, picks) {
+      if (cache.get(surveyCacheKey(input))) selections.set(selectionKey(input), picks);
+    },
+    open(input, refresh = false) {
+      const key = surveyCacheKey(input);
+      if (refresh) {
+        cache.clear(key);
+        for (const k of selections.keys()) if (JSON.parse(k)[0] === key) selections.delete(k);
+      }
+      const hit = this.get(input);
+      if (hit) return Promise.resolve(hit);
+      return inflight.run(key, async () => {
+        const payload = await starter(surveyRequest(input));
+        cache.save(key, payload);
+        return payload;
+      }).then(() => this.get(input));
+    },
+  };
 }
+
+const datasetReviewController = createDatasetReviewController(async (gse, needText) => {
+  const response = await fetch('/api/dataset-review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gse, needText }) });
+  const data = await response.json();
+  if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data;
+});
+
+const surveyController = createSurveyController(async (request) => {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), SURVEY_CLIENT_TIMEOUT_MS);
+  try {
+    const res = await fetch('/api/geo-survey', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request), signal: ctl.signal,
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      const err = new Error((data && data.error) || `HTTP ${res.status}`);
+      err.code = data && data.code;
+      throw err;
+    }
+    return {
+      results: orderSurveyRows(data.results || []),
+      meta: { mode: data.mode, fallbackReason: data.fallbackReason, intent: data.intent, keywords: data.keywords, contrastTerms: data.contrastTerms, sampleType: data.sampleType, reason: data.reason },
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+});
+let surveyDoneHint = null;
 
 /* AI 数据集调研弹窗（零依赖）：单次请求 → 「调研中」等待态（可关闭后台继续）→ 最终合并结果表格三态勾选 → 确认按组键回填。
    服务端 agentic 循环（最多 3 轮），前端不做过程直播、不展示逐条溯源（用户裁定 2026-11-20）；
@@ -2166,11 +2423,85 @@ function openPhenotypeDialog({ disease, targetInput }) {
 }
 
 /* 布局定稿：需求框文字作为主需求源随请求送服务端（表单已填值作补充上下文）。 */
+/** 纯函数：数据集组块 → 调研样本类型（工单 item 37：检索类型跟数据集组走）。
+    命名组语义明确：[单细胞数据集] → singlecell；[转录组数据集]/训练/验证 → bulk。
+    [数据集]（中性组键，如标靶通讯的「单细胞数据集：[数据集]」）→ null：
+    交需求原文的类型词裁决（手动「单细胞」真进检索与过滤），组不越权代判。 */
+export function surveySampleTypeOf(block) {
+  const key = String((block && block.key) || '');
+  const label = String((block && block.label) || '');
+  if (key === '[单细胞数据集]' || label.includes('单细胞数据集')) return 'singlecell';
+  if (key === '[转录组数据集]' || label.includes('转录组数据集')) return 'bulk';
+  if (/^\[(?:疾病\d+)?(?:训练集|验证集)\]/.test(key) || key === '[训练集/验证集]') return 'bulk';
+  return null;
+}
+
+export function bindSurveyConfirmButton({ button, block, templateRevision, getResults, rowEls, needText, surveyInput, strategy, close, dialogController, studioState = state, reviewController = datasetReviewController, promptReview = promptDatasetReview, notify = showToast }) {
+  button.addEventListener('click', async () => {
+    if (studioState.selectedId !== block.templateId || studioState.templateRevision !== templateRevision) { close(); notify('方案已切换，请重新调研'); return; }
+    const picks = getResults().map(r => ({ ...r, pick: rowEls.get(r)?.dataset.pick || 'none' })).filter(r => block.targets.some(t => t.key === r.pick));
+    if (!picks.length) { notify('请先选择数据集及回填目标'); return; }
+    button.disabled = true;
+    const confirmed = [];
+    try {
+      for (let i = 0; i < picks.length; i++) {
+        const pick = picks[i];
+        strategy.hidden = false;
+        strategy.textContent = `在线核验 ${i + 1}/${picks.length}：${pick.gse}`;
+        const reviewNeedText = [needText, ...Object.entries(surveyRequest(surveyInput).values).map(([key, value]) => `${key}：${value}`)].filter(Boolean).join('；');
+        const data = await reviewController.open(pick.gse, reviewNeedText);
+        if (dialogController.signal.aborted) return;
+        if (studioState.selectedId !== block.templateId || studioState.templateRevision !== templateRevision) { close(); notify('方案已切换，核验结果未回填'); return; }
+        const selected = await promptReview({ ...data, targetKey: pick.pick, progress: `${i + 1}/${picks.length}`, needText: reviewNeedText, signal: dialogController.signal });
+        if (dialogController.signal.aborted) return;
+        if (studioState.selectedId !== block.templateId || studioState.templateRevision !== templateRevision) { close(); notify('方案已切换，核验结果未回填'); return; }
+        if (!selected) return;
+        confirmed.push(selected);
+      }
+      let stored = [...(studioState.datasetSelections.get(block.templateId) || [])];
+      const unique = new Map(confirmed.map(item => [JSON.stringify([item.selection.targetKey, item.selection.gse.toUpperCase()]), item]));
+      const plans = [];
+      for (const item of unique.values()) {
+        const { targetKey, gse } = item.selection;
+        const rowsEl = groupRowsEl(targetKey);
+        if (!rowsEl) { notify('数据集目标已不存在，请重新选择方案'); return; }
+        const belongs = entry => entry.selection.targetKey === targetKey && String(entry.selection.gse).toUpperCase() === gse.toUpperCase();
+        const oldTexts = new Set(stored.filter(belongs).map(entry => entry.text.trim()));
+        const matches = Array.from(rowsEl.querySelectorAll(DS_MAIN_INPUT_SELECTOR)).filter(input => /^\s*(GSE\d+)(?![A-Za-z0-9_])/i.exec(input.value)?.[1].toUpperCase() === gse.toUpperCase());
+        if (matches.some(input => !oldTexts.has(input.value.trim()))) {
+          notify(`${gse} 的已有行已手动编辑或不属于此前确认记录，请取消弹窗并先处理该行`);
+          return;
+        }
+        plans.push({ item, targetKey, matches, belongs });
+      }
+      for (const { item, targetKey, matches, belongs } of plans) {
+        if (matches.length) {
+          matches[0].value = item.text;
+          for (const duplicate of matches.slice(1)) {
+            if (duplicate.dataset.role === 'extra') duplicate.closest('.ds-row').remove();
+            else duplicate.value = '';
+          }
+          updateFillCount(); updateGen(); scheduleEditorSync();
+        } else {
+          fillGroupRows(targetKey, [item.text]);
+        }
+        stored = [...stored.filter(entry => !belongs(entry)), item];
+      }
+      studioState.datasetSelections.set(block.templateId, stored);
+      close();
+      notify(plans.length ? `已回填 ${plans.length} 条经用户确认的数据集` : '没有需要回填的新数据集');
+    } catch (err) { if (!dialogController.signal.aborted) notify(`在线核验失败：${err.message}`); }
+    finally { button.disabled = false; }
+  });
+}
+
 function openGeoSurveyDialog(block, needText = '') {
+  const dialogController = new AbortController();
+  const templateRevision = state.templateRevision;
   const overlay = document.createElement('div');
   overlay.className = 'dlg-overlay';
   const panel = document.createElement('div');
-  panel.className = 'dlg-panel';
+  panel.className = 'dlg-panel geo-panel'; // 2026-11-25：修饰类承载近满屏尺寸，不影响表型弹窗
   overlay.appendChild(panel);
 
   const head = document.createElement('div');
@@ -2179,10 +2510,7 @@ function openGeoSurveyDialog(block, needText = '') {
   title.textContent = `AI 数据集调研 · ${block.label}`;
   const sub = document.createElement('span');
   sub.className = 'dlg-sub';
-  sub.textContent =
-    block.kind === 'single'
-      ? 'AI 识别需求并循环检索 GEO · 勾选即入选，确认后填入本组'
-      : 'AI 识别需求并循环检索 GEO · 逐条标记训练集/验证集，确认后分别回填';
+  sub.textContent = 'AI 识别需求并循环检索 GEO · 逐条选择回填目标';
   head.appendChild(title);
   head.appendChild(sub);
   panel.appendChild(head);
@@ -2239,10 +2567,7 @@ function openGeoSurveyDialog(block, needText = '') {
 
   const updateCount = () => {
     const s = pickedStats();
-    countSpan.textContent =
-      block.kind === 'single'
-        ? `已选 ${s.picked} / ${results.length} 条`
-        : `训练集 ${s.train} · 验证集 ${s.val}（共 ${results.length} 条）`;
+    countSpan.textContent = `已选 ${s.picked} / ${results.length} 条`;
     okBtn.disabled = s.picked === 0;
   };
 
@@ -2261,7 +2586,7 @@ function openGeoSurveyDialog(block, needText = '') {
       headRow.appendChild(th);
     }
     const thPick = document.createElement('th');
-    thPick.textContent = block.kind === 'single' ? '入选' : '归类';
+    thPick.textContent = '归类';
     headRow.appendChild(thPick);
     thead.appendChild(headRow);
     table.appendChild(thead);
@@ -2299,7 +2624,8 @@ function openGeoSurveyDialog(block, needText = '') {
         if (!f.on) continue;
         const badge = document.createElement('span');
         badge.className = 'geo-badge';
-        badge.textContent = f.label;
+        badge.textContent = `离线登记${f.label}`;
+        badge.title = '离线登记，尚未在线核实';
         flagsTd.appendChild(badge);
       }
       tr.appendChild(flagsTd);
@@ -2320,39 +2646,19 @@ function openGeoSurveyDialog(block, needText = '') {
       const picksTd = document.createElement('td');
       const picks = document.createElement('div');
       picks.className = 'geo-pick';
-      let singleBtn = null;
       const applyPick = (v) => {
         tr.dataset.pick = v;
-        if (singleBtn) singleBtn.textContent = v === 'none' ? '入选' : '已入选';
         picks.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.pick === v));
         updateCount();
       };
-      if (block.kind === 'pair') {
-        for (const [v, label] of [
-          ['train', '训练集'],
-          ['val', '验证集'],
-          ['none', '不用'],
-        ]) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'btn sm' + (v === DEFAULT_SURVEY_PICK ? ' on' : '');
-          b.dataset.pick = v;
-          b.textContent = label;
-          b.addEventListener('click', () => applyPick(v));
-          picks.appendChild(b);
-        }
-      } else {
-        // [数据集] 块无训练/验证之分：勾选即入选
+      for (const target of [...block.targets, { key: 'none', label: '不用' }]) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'btn sm on';
-        b.dataset.pick = DEFAULT_SURVEY_PICK;
-        b.textContent = '入选';
-        b.addEventListener('click', () => {
-          applyPick(tr.dataset.pick === 'none' ? 'in' : 'none');
-        });
+        b.className = 'btn sm' + (target.key === DEFAULT_SURVEY_PICK ? ' on' : '');
+        b.dataset.pick = target.key;
+        b.textContent = target.label;
+        b.addEventListener('click', () => applyPick(target.key));
         picks.appendChild(b);
-        singleBtn = b;
       }
       picksTd.appendChild(picks);
       tr.appendChild(picksTd);
@@ -2363,7 +2669,7 @@ function openGeoSurveyDialog(block, needText = '') {
         savedPicks && Object.prototype.hasOwnProperty.call(savedPicks, c.gse)
           ? savedPicks[c.gse]
           : null;
-      if (savedPick && savedPick !== DEFAULT_SURVEY_PICK) applyPick(savedPick);
+      if (savedPick && block.targets.some((t) => t.key === savedPick)) applyPick(savedPick);
     }
     table.appendChild(tbody);
     wrap.appendChild(table);
@@ -2374,21 +2680,24 @@ function openGeoSurveyDialog(block, needText = '') {
   /* 工单 DS-GEO-CURATED-001（用户打回修复）：关闭弹窗不再中止请求——调研后台继续，
      跑完写缓存并在入口区块提示「调研已完成」；三态勾选随关随存，重开秒显并恢复。 */
   const needs = collectParamValues(); // 打开瞬间收集，已过滤占位（真实键入值才进需求）
-  const cacheKey = surveyCacheKey(block.key, needText, needs); // 键含需求原文+目标块：需求变了旧缓存绝不套用
+  const sampleTypes = [...new Set(block.targets.map((t) => t.sampleType))];
+  const sampleType = sampleTypes.length === 1 ? sampleTypes[0] : null;
+  const surveyInput = { selectionKey: block.key, needText, values: needs, sampleType };
   const onKey = (e) => {
     if (e.key === 'Escape') close();
   };
   const savePicksToCache = () => {
     if (!results.length) return;
-    if (!surveyCache.get(cacheKey)) return; // 缓存已被清（重新调研中）→ 等新结果落定再存
+    if (!surveyController.get(surveyInput)) return;
     const picks = {};
     for (const r of results) {
       const row = rowEls.get(r);
       picks[r.gse] = row ? row.dataset.pick : DEFAULT_SURVEY_PICK;
     }
-    surveyCache.savePicks(cacheKey, picks);
+    surveyController.savePicks(surveyInput, picks);
   };
   const close = () => {
+    dialogController.abort();
     savePicksToCache();
     document.removeEventListener('keydown', onKey);
     overlay.remove();
@@ -2399,19 +2708,7 @@ function openGeoSurveyDialog(block, needText = '') {
   });
   document.addEventListener('keydown', onKey);
 
-  okBtn.addEventListener('click', () => {
-    const picks = results.map((r) => {
-      const row = rowEls.get(r);
-      return { gse: r.gse, pick: row ? row.dataset.pick : 'none' };
-    });
-    const existing = {};
-    for (const gk of Object.values(block.groups || {})) existing[gk] = currentGroupValues(gk);
-    const plan = planSurveyFill(picks, { groups: block.groups, existing });
-    let total = 0;
-    for (const [gk, vals] of Object.entries(plan)) total += fillGroupRows(gk, vals);
-    close();
-    showToast(total > 0 ? `已回填 ${total} 条数据集` : '没有需要回填的新数据集（可能与已有值重复）');
-  });
+  bindSurveyConfirmButton({ button: okBtn, block, templateRevision, getResults: () => results, rowEls, needText, surveyInput, strategy, close, dialogController });
 
   const waiting = document.createElement('div');
   waiting.className = 'geo-waiting';
@@ -2427,7 +2724,8 @@ function openGeoSurveyDialog(block, needText = '') {
     strategy.hidden = false;
     if (meta && meta.mode === 'fallback') {
       strategy.className = 'geo-strategy fallback';
-      strategy.textContent = `AI 识别失败，已用普通检索${
+      const typeLabel = { singlecell: '单细胞', bulk: 'bulk 转录组', spatial: '空间转录组' }[meta.sampleType];
+      strategy.textContent = `AI 识别失败，已用普通检索${typeLabel ? ` · 样本类型：${typeLabel}` : ''}${
         meta.fallbackReason ? `（${meta.fallbackReason}）` : ''
       }`;
       return;
@@ -2436,6 +2734,9 @@ function openGeoSurveyDialog(block, needText = '') {
     strategy.textContent = '';
     const line1 = document.createElement('b');
     const bits = [`意图：${(meta && meta.intent && meta.intent.label) || '单纯疾病'}`];
+    // 工单 item 37：检索类型跟数据集组走——样本类型如实展示
+    const stLabel = { singlecell: '单细胞', bulk: 'bulk 转录组', spatial: '空间转录组' }[meta && meta.sampleType];
+    if (stLabel) bits.push(`样本类型：${stLabel}`);
     if (meta && meta.contrastTerms && meta.contrastTerms.length) {
       bits.push(`分组倾向：${meta.contrastTerms.join(' / ')}`);
     }
@@ -2449,8 +2750,7 @@ function openGeoSurveyDialog(block, needText = '') {
     strategy.appendChild(line2);
   };
 
-  const run = async () => {
-    // 终验修复（布局定稿续）：需求框与表单值全空 → 直接打回提示，连请求都不发（不调 LLM、零检索）
+  const run = async (refresh = false) => {
     if (!needText.trim() && !hasRealNeed(needs)) {
       strategy.hidden = false;
       strategy.className = 'geo-strategy fallback';
@@ -2463,31 +2763,15 @@ function openGeoSurveyDialog(block, needText = '') {
     updateCount();
     const started = Date.now();
     try {
-      // 在途仓按缓存键复用同一次请求：转圈中关弹窗后台照样跑完；重开复用不重复烧 LLM
-      const { res, data } = await requestSurveyOnce(cacheKey, needs, needText);
-      if (!res.ok || !data.ok) {
-        const err = new Error((data && data.error) || `HTTP ${res.status}`);
-        err.code = data && data.code;
-        throw err;
-      }
-      const meta = {
-        mode: data.mode,
-        fallbackReason: data.fallbackReason,
-        intent: data.intent,
-        keywords: data.keywords,
-        contrastTerms: data.contrastTerms,
-        reason: data.reason,
-      };
-      results = orderSurveyRows(data.results || []); // 精选在前 + AI 相关度
+      const cached = await surveyController.open(surveyInput, refresh);
+      const meta = cached.meta;
+      results = cached.results;
       if (!overlay.isConnected) {
-        // 弹窗已关（误关不丢结果）：后台跑完 → 写缓存 + 入口提示，绝不碰任何弹窗 DOM
-        surveyCache.save(cacheKey, { results, meta });
         if (surveyDoneHint && surveyDoneHint.isConnected) surveyDoneHint.hidden = false;
         return;
       }
       waiting.remove();
       renderStrategy(meta);
-      surveyCache.save(cacheKey, { results, meta }); // 新结果落定即写缓存（重新调研即覆盖旧缓存）
       if (!results.length) {
         status.hidden = false;
         status.className = 'dlg-status err';
@@ -2517,7 +2801,7 @@ function openGeoSurveyDialog(block, needText = '') {
 
   document.body.appendChild(overlay);
   if (surveyDoneHint) surveyDoneHint.hidden = true; // 重开即查看：入口「调研已完成」提示熄灭
-  const cached = surveyCache.get(cacheKey);
+  const cached = surveyController.get(surveyInput);
   if (cached) {
     // 秒显缓存：不发请求不转圈，注明结果年龄并提供「重新调研」（勾选态在 renderRows 内恢复）
     if (cached.meta) renderStrategy(cached.meta);
@@ -2531,9 +2815,8 @@ function openGeoSurveyDialog(block, needText = '') {
     retryBtn.className = 'btn sm';
     retryBtn.textContent = '重新调研';
     retryBtn.addEventListener('click', () => {
-      surveyCache.clear(cacheKey); // 重新调研：旧缓存作废，新结果落定后覆盖
       status.hidden = true;
-      run();
+      run(true);
     });
     status.appendChild(retryBtn);
     return;
@@ -2675,13 +2958,25 @@ function applyEditorSync() {
       values[c.param] = raw;
     }
   });
+  // 数据集槽位重做：组主标记跨度 ← 该组首行整行拼装文本（预览=最终样子）；
+  // 无行 → 恢复绿标记原文。子字段联动机制随五项徽章废除。
+  const dsRows = collectDatasetRows();
+  for (const param of spans.keys()) {
+    if (values[param] !== undefined) continue;
+    const gk = datasetCellGroup(param);
+    if (!gk) continue;
+    const rows = dsRows[gk] || [];
+    values[param] = rows[0] || '';
+  }
   // ① 标记跨度联动（纯函数逐跨度出决策；同名多跨度各自独立应用——修复①）
   const items = [];
   const records = [];
   for (const [param, recs] of spans.entries()) {
     for (const rec of recs) {
       const text = rec.span.isConnected ? rec.span.textContent : rec.marker;
-      items.push({ param, text });
+      const valueParam = rec.datasetIndex == null ? param : `${param}.${rec.datasetIndex}`;
+      if (rec.datasetIndex != null) values[valueParam] = (dsRows[param] || [])[rec.datasetIndex] || '';
+      items.push({ param: valueParam, text });
       records.push(rec);
     }
   }
@@ -2691,6 +2986,7 @@ function applyEditorSync() {
     if (!rec || !rec.span.isConnected || selectionInside(rec.span)) return; // 选区内本轮跳过
     if (decision.action === 'skip') return;
     const next = applySpanDecision({ text: items[i].text, hl: true }, decision);
+    if (decision.action === 'restore' && rec.datasetIndex != null) next.text = rec.datasetIndex === 0 ? rec.marker : '';
     rec.span.textContent = next.text;
     rec.span.classList.toggle('hl', next.hl); // fill 去绿 / restore 回绿
   });
@@ -3166,8 +3462,6 @@ function switchLitView(on) {
   if (lm) lm.hidden = !on;
   const dm = $('designMain');
   if (dm) dm.hidden = on;
-  const qm = $('qaMain');
-  if (qm && on) qm.hidden = true;
   document.querySelectorAll('.nav').forEach((nav) => {
     const name = nav.dataset.nav || (nav.id === 'navDesign' ? '方案设计' : '');
     nav.classList.toggle(
@@ -3189,6 +3483,9 @@ function applyViewMode(view) {
   if (!app) return;
   for (const cls of VIEW_MODE_CLASSES) app.classList.remove(cls);
   if (view !== 'design') app.classList.add(`${view}-mode`);
+  // 打回工单缺陷 1：MIMIC 视图启用全视口原版层（隐藏横幅+侧栏，#mimicOriginal 占满视口）；
+  // 离开即恢复方案台外壳；其它视图不受影响。
+  document.body.classList.toggle('mimic-fullmode', view === 'mimic');
 }
 
 function switchMimicView(on) {
@@ -3199,8 +3496,6 @@ function switchMimicView(on) {
   if (dm) dm.hidden = on;
   const lm = $('litMain');
   if (lm) lm.hidden = true;
-  const qm = $('qaMain');
-  if (qm) qm.hidden = true;
   document.querySelectorAll('.nav').forEach((nav) => {
     const name = nav.dataset.nav || (nav.id === 'navDesign' ? '方案设计' : '');
     nav.classList.toggle(
@@ -3209,15 +3504,19 @@ function switchMimicView(on) {
     );
   });
   if (on && !state.mimicState) {
-    state.mimicState = createMimicState();
-    try {
-      renderMimicWizard($('mimicWizard'), state.mimicState);
-    } catch (err) {
-      // 渲染失败可视 surfaced（不静默卡加载）：向导区显示原因，视图切换本身已完成
-      const w = $('mimicWizard');
-      if (w) w.textContent = `向导渲染失败：${err.message}`;
-      console.error('[mimic] 渲染失败:', err);
-    }
+    // MIMIC 原版复制层（2026-11-25 工单）：动态加载 mimic-original/main.js 挂载五步向导。
+    // opts.onExit：全视口原版层的「← 方案台」返回外壳入口（打回工单缺陷 1）。
+    // 渲染失败可视 surfaced（不静默卡加载）：向导区显示原因，视图切换本身已完成。
+    import('./mimic-original/main.js')
+      .then((mo) => mo.mountMimicOriginal($('mimicOriginal'), { onExit: () => switchMimicView(false) }))
+      .then((moState) => {
+        state.mimicState = moState || true;
+      })
+      .catch((err) => {
+        const w = $('mimicOriginal');
+        if (w) w.textContent = `向导加载失败：${err.message}`;
+        console.error('[mimic] 复制层加载失败:', err);
+      });
   }
 }
 
@@ -3230,8 +3529,6 @@ function switchFaersView(on) {
   if (dm) dm.hidden = on;
   const lm = $('litMain');
   if (lm) lm.hidden = true;
-  const qm = $('qaMain');
-  if (qm) qm.hidden = true;
   const mm = $('mimicMain');
   if (mm) mm.hidden = true;
   document.querySelectorAll('.nav').forEach((nav) => {
@@ -3377,24 +3674,17 @@ async function startGeneration() {
       const baseVal = String(values[baseCell.param] || '').trim();
       values[groupKey] = [baseVal, ...extraArr].filter((x) => x.length > 0);
     }
-    // STEP 2 工单补偿（2026-11-25）：数据集个数格已从表单移除——模板仍含 [1个]/[2个]/[3个]
-    // 时，用「训练集条数+验证集条数」自动填；算不出 → 不填（诚实保留占位标记）并如实提示。
-    const countKeys = [
-      ...new Set(
-        [...(t.curlyVars || []), ...(t.userMarkers || []), ...(t.aiMarkers || [])].filter(
-          isDatasetCountParam
-        )
-      ),
-    ];
-    let countFillNote = '';
-    if (countKeys.length) {
-      const total = trainValTotalOf(datasetGroupValuesAll());
-      if (total != null) {
-        for (const k of countKeys) values[k] = String(total);
-        showToast(`「数据集个数」已按训练集+验证集条数自动填入：${total}`);
-      } else {
-        countFillNote = `；「数据集个数」（${countKeys.join('、')}）未能自动填入——表单还没有训练集/验证集条目，文档将保留占位标记，可生成后在编辑器补填`;
-      }
+    // 数据集槽位重做（工单 item 37 · 2026-11-26）：行 = 整行拼装文本，随 datasets
+    // 送服务端（组键→行文本数组）；values 组键数组同步携带（生成层两条取数路等价）。
+    // 「数据集个数」概念整体废除——计数位已改为数据集组主标记（模板手术），无补偿。
+    const dsRows = collectDatasetRows();
+    for (const [key, rows] of Object.entries(dsRows)) values[key] = rows;
+    let adopted = state.datasetSelections.get(t.id) || [];
+    const stale = adopted.filter(item => !(dsRows[item.selection.targetKey] || []).includes(item.text));
+    if (stale.length) {
+      if (!window.confirm('已确认的数据集行发生变化。撤销失配的分组采用记录并继续生成吗？取消可返回重新核验。')) { updateGen(); genNote.textContent = '请重新确认数据集分组'; return; }
+      adopted = adopted.filter(item => !stale.includes(item));
+      state.datasetSelections.set(t.id, adopted);
     }
     const res = await fetch('/api/generate', {
       method: 'POST',
@@ -3402,18 +3692,25 @@ async function startGeneration() {
       body: JSON.stringify({
         templateId: t.id,
         values,
+        ...mrRequestFields($('cellGroups')),
+        datasets: Object.keys(dsRows).length ? dsRows : undefined,
+        datasetSelections: adopted.map(item => item.selection),
         exposures: Object.keys(exposures).length ? exposures : undefined,
       }),
     });
     const data = await res.json();
     if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (!data.adoptionError && data.adoption) {
+      for (const item of adopted) datasetReviewController.recordAdoption({ gse: item.selection.gse });
+    }
     state.outputFile = data.file;
+    state.generatedMrValues = (t.userMarkers || []).includes(MR_MARKER) ? { templateId: t.id, values } : null;
     // STEP 3（并入指令 2026-11-23）：文件名有值 → 清洗后作为下载文件名并自动触发下载；
     // 未填 → 回落服务端自动命名（模板名-时间戳）。落盘留存照旧（下载是前端触发）。
     const fname = sanitizeFilename(state.docFilename);
     const fallbackName = decodeURIComponent(String(data.file).split('/').pop() || '');
     const dlName = fname ? `${fname}.docx` : fallbackName;
-    genNote.textContent = `已生成 ${tplTitle(t)}（${data.bytes.toLocaleString()} 字节），已触发下载（${dlName}），编辑器加载中…${countFillNote}`;
+    genNote.textContent = data.adoptionError || `已生成 ${tplTitle(t)}（${data.bytes.toLocaleString()} 字节），已触发下载（${dlName}），编辑器加载中…`;
     updateDlLink();
     await triggerDownload(data.file, dlName);
     openEditor(data.file, `${tplTitle(t)}.docx`, 'generated');
@@ -3441,6 +3738,11 @@ async function openEditor(file, name, mode = 'generated') {
     const { html } = await docxToEditorHtml(buf);
     $('editorDoc').innerHTML = html;
     buildSyncRegistry(); // 表单⇄编辑器联动登记簿（.hl 跨度/槽段按加载态登记）
+    if (mode === 'generated' && state.generatedMrValues?.templateId === state.selectedId) {
+      for (const [param, bindings] of bindMrGeneratedPreview($('editorDoc'), state.generatedMrValues.values)) {
+        state.editorSync.spans.set(param, bindings);
+      }
+    }
     // 修复③（2026-11-23）：打开编辑器后立即补一次全量同步——把打开前已填的表单值
     // 补进文档（预览即所见）；防抖与选区保护照旧。
     scheduleEditorSync();
@@ -3609,22 +3911,6 @@ function wire() {
 
   document.querySelectorAll('.nav[data-nav]').forEach((nav) => {
     nav.addEventListener('click', () => {
-      if (nav.dataset.nav === '方案答疑') {
-        // 方案答疑由 qa.js 接管；这里只负责退出文献/分析视图（qa-mode CSS 会隐藏其余栏）
-        const app = document.querySelector('.app');
-        if (app) app.classList.remove('lit-mode');
-        const lm = $('litMain');
-        if (lm) lm.hidden = true;
-        const mm = $('mimicMain');
-        if (mm) mm.hidden = true;
-        const fm = $('faersMain');
-        if (fm) fm.hidden = true;
-        if (app) {
-          app.classList.remove('mimic-mode');
-          app.classList.remove('faers-mode');
-        }
-        return;
-      }
       if (nav.dataset.nav === '文献计量学调研') return; // 已单独接线（下方）
       if (nav.dataset.nav === 'MIMIC 数据分析') return; // 已单独接线（下方）
       if (nav.dataset.nav === 'FAERS 药物安全') return; // 已单独接线（下方）
@@ -3640,7 +3926,7 @@ function wire() {
     });
   const designNav = $('navDesign');
   if (designNav)
-    designNav.addEventListener('click', () => { switchLitView(false); switchMimicView(false); }); // 与 qa.js 的 design 切换并存，兼容不冲突
+    designNav.addEventListener('click', () => { switchLitView(false); switchMimicView(false); }); // 切回方案设计视图
   const mimicNav = document.querySelector('.nav[data-nav="MIMIC 数据分析"]');
   if (mimicNav)
     mimicNav.addEventListener('click', (e) => {

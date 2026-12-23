@@ -4,6 +4,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
@@ -20,7 +21,8 @@ import type { EntryRootInjected } from './entry/contract.ts'
 import { EntryRoot } from './entry/EntryRoot.tsx'
 import { createEntryChoiceStore } from './entry/store.ts'
 import { resolveEntryWorkspace } from './entry/workspace.ts'
-import type { TaoluNavigatorInjected } from './faces.ts'
+import type { SchemeTaskCommands, TaoluNavigatorInjected } from './faces.ts'
+import { schemeTaskOutcomeOf } from './scheme-task-view.ts'
 import { GBD_TOOL_NAME, GbdToolRow } from './GbdToolRow.tsx'
 import { CohortResearchPanel } from './CohortWorkspace.tsx'
 import { FaersResearchPanel } from './FaersWorkspace.tsx'
@@ -46,6 +48,11 @@ import { SchemeResearchPanel } from './SchemeWorkspace.tsx'
 import { TaoluResearchPanel } from './TaoluResearchPanel.tsx'
 import { WorkspaceNavigation } from './WorkspaceNavigation.tsx'
 import { TAOLU_HISTORY_PANEL } from './history-panel.ts'
+import { LearningWorkspace } from './LearningWorkspace.tsx'
+import { LearningVideo, learningVideoTabTitle } from './LearningVideo.tsx'
+import { TAOLU_LEARNING_VIDEO_KIND } from './modules.ts'
+import type { LearningVideoValue } from '@deepseek-ai/dsh-taolu-learning/types'
+import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import { createModuleWorkbenchStore } from './workbench-store.ts'
 import { ConnectorSettings } from './settings/ConnectorSettings.tsx'
 import { SkillsSettings } from './settings/SkillsSettings.tsx'
@@ -76,8 +83,17 @@ export type { TaoluNavigatorInjected } from './faces.ts'
 
 const NS = 'taoluResearch'
 
+declare module '@deepseek-ai/dsh-client-ui-sidebar-right/client' {
+  interface SidebarRightTabParamsMap {
+    /** The controlled video tab carries the lesson id, title, and the Host-resolved URL. */
+    'taolu-learning-video': { lessonId: string; title: string; embedUrl: string }
+  }
+}
+
+
+
 export const inject = [
-  'slots', 'locale', 'layout', 'settingsScope',
+  'slots', 'locale', 'layout', 'settingsScope', 'sidebarRightTabs', 'sidebarRight',
   'uiWorkspace', 'sessions', 'workspaces', 'remote', 'remote.directoryPicker', 'remote.agentPresets', 'remote.settings', 'remote.skills',
 ]
 
@@ -104,6 +120,7 @@ export function apply(ctx: ClientContext): void {
     onOpenFaers: () => { workbench.actions.open('faers') },
     onOpenMr: () => { workbench.actions.open('mr') },
     onOpenNetworkPharmacology: () => { workbench.actions.open('network-pharmacology') },
+    onOpenLearning: () => { workbench.actions.open('learning') },
     setModules: (line) => { void sessions.binding(sessionId)?.session.command(line) },
   })
 
@@ -130,19 +147,136 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.slots.inject('taolu.workbench.module', function* () {
     const pages = [
       ['gbd', TaoluResearchPanel], ['qa', QaResearchPanel], ['phenotype', PhenotypeResearchPanel],
-      ['bibliometrics', LitResearchPanel], ['scheme-design', SchemeResearchPanel], ['geo', GeoResearchPanel],
+      ['bibliometrics', LitResearchPanel], ['scheme-design', SchemeResearchPanel],
       ['cohort-dictionary', CohortResearchPanel], ['nhanes', NhanesResearchPanel], ['mimic', MimicResearchPanel],
       ['faers', FaersResearchPanel], ['mr', MrResearchPanel], ['network-pharmacology', NetworkPharmacologyResearchPanel],
     ] as const
     for (const [id, component] of pages) {
       yield ctx.slots.register({ name: 'taolu.workbench.module', key: id, locale: NS }, component)
     }
+    yield ctx.slots.register({
+      name: 'taolu.workbench.module', key: 'geo', locale: NS,
+      inject: () => ({
+        onSubmitted: () => {
+          workbench.actions.close()
+          ctx.sidebarRight.openTab('taolu-geo')
+        },
+      }),
+    }, GeoResearchPanel)
   }), 'ui-taolu-research: module workspaces')
+
+  ctx.effect(() => {
+    const fiber = ctx.inject(['remote.taoluSchemeTask'], scope =>
+    scope.slots.inject('taolu.workbench.module', () => scope.slots.register({
+      name: 'taolu.workbench.module', key: 'scheme-design', priority: -10, locale: NS,
+      inject: sessionId => {
+        const remote = scope.remote.taoluSchemeTask
+        const taskCommands: SchemeTaskCommands = {
+          startMatch: async request => schemeTaskOutcomeOf(await remote.startMatch({ ...request, sessionId })),
+          selectTemplate: async request => schemeTaskOutcomeOf(await remote.selectTemplate({ ...request, sessionId })),
+          cancel: async request => schemeTaskOutcomeOf(await remote.cancel({ ...request, sessionId })),
+        }
+        return { taskCommands }
+      },
+    }, SchemeResearchPanel)),
+    )
+    return () => fiber.dispose()
+  }, 'ui-taolu-research: scheme task commands')
 
   ctx.effect(() => ctx.slots.inject('taolu.workbench.module', () => ctx.slots.register({
     name: 'taolu.workbench.module', key: 'scope', locale: NS,
     inject: (sessionId) => navigatorInject(sessionId),
   }, ModuleScopeSettings)), 'ui-taolu-research: module scope')
+
+  // The learning center is global read-only content: the page loads its own
+  // catalog through the loader below (so a cold start shows the loading state
+  // and a failure offers retry, never a silent empty list), and the video tab
+  // opens only after the Host resolved an https player.bilibili.com embed URL.
+  // No Session state, no model tool.
+  ctx.effect(() => {
+    const fiber = ctx.inject(['remote.taoluLearning', 'sidebarRight'], scope => {
+      const remote = scope.remote.taoluLearning
+      const videoCache = new Map<string, Promise<LearningVideoValue>>()
+      // Learning is its own registration rather than a research-pages entry:
+      // its page reads the global Remote, so its inject face shares nothing
+      // with the Session standard kit the research pages compose.
+      return scope.slots.inject('taolu.workbench.module', () => scope.slots.register({
+        name: 'taolu.workbench.module', key: 'learning', priority: -10, locale: NS,
+        inject: () => ({
+          loadCatalog: async () => {
+            const result = await remote.catalog({})
+            if (!result.ok) throw new Error(result.error.message)
+            return result.value
+          },
+          loadLesson: async (lessonId: string) => {
+            const result = await remote.lesson({ lessonId })
+            if (!result.ok) throw new Error(result.error.message)
+            return result.value
+          },
+          loadAsset: async (lessonId: string, assetId: string) => {
+            const result = await remote.asset({ lessonId, assetId })
+            if (!result.ok) throw new Error(result.error.message)
+            return result.value
+          },
+          loadVideo: (lessonId: string) => {
+            const cached = videoCache.get(lessonId)
+            if (cached !== undefined) return cached
+            const pending = remote.video({ lessonId }).then(result => {
+              if (!result.ok) throw new Error(result.error.message)
+              return result.value
+            })
+            videoCache.set(lessonId, pending)
+            // A failed resolution must not stay cached: the retry click would
+            // otherwise re-read the same rejection forever.
+            pending.catch(() => { videoCache.delete(lessonId) })
+            return pending
+          },
+          openVideoTab: (lessonId: string, title: string, embedUrl: string) => {
+            // The workbench modal would keep covering the right column, so
+            // opening the video closes it first: one click is one transition.
+            workbench.actions.close()
+            scope.sidebarRight.openTab(TAOLU_LEARNING_VIDEO_KIND, { params: { lessonId, title, embedUrl } })
+          },
+        }),
+      }, LearningWorkspace))
+    })
+    return () => fiber.dispose()
+  }, 'ui-taolu-research: learning workspace')
+
+  // The type registration runs at apply's top level, never inside an effect:
+  // ui-sidebar-right's own registry warns that registering into it from
+  // another plugin's effect scope stalls the boot with no error at all, which
+  // is exactly the silent openTab failure the browser saw. The registry is the
+  // plugin's declared service, so ctx.get reads it synchronously here, and the
+  // disposer rides an effect so unloading takes the type back.
+  const sidebarRightTabs = ctx.get('sidebarRightTabs') as NonNullable<ClientContext['sidebarRightTabs']>
+  const disposeGeoTabType = sidebarRightTabs.register({
+    id: 'taolu-geo',
+    kind: 'taolu-geo',
+    priority: 'extension',
+    title: () => t('geo.title'),
+  })
+  ctx.effect(() => () => { disposeGeoTabType() }, 'ui-taolu-research: GEO tab type')
+
+  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+    name: 'sidebar.right.pane.tab', key: 'taolu-geo', locale: NS,
+    inject: () => ({ results: true }),
+  }, GeoResearchPanel)), 'ui-taolu-research: GEO results tab')
+
+  const disposeVideoTabType = sidebarRightTabs.register({
+    id: 'taolu-learning-video',
+    kind: TAOLU_LEARNING_VIDEO_KIND,
+    priority: 'extension',
+    // The address is the registry's own page address, not a payload: the
+    // chip's captured title is the fixed video copy, and the lesson name
+    // reaches the body through useTabInfo's navigation params.
+    title: (address: string) => learningVideoTabTitle(address, t),
+  })
+  ctx.effect(() => () => { disposeVideoTabType() }, 'ui-taolu-research: learning video tab type')
+
+  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+    name: 'sidebar.right.pane.tab', key: 'taolu-learning-video', locale: NS,
+  }, LearningVideo)), 'ui-taolu-research: learning video tab body')
 
   ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
     name: 'sidebar.footer.action', id: 'taolu-workspace-navigation', order: -100, locale: NS,
@@ -160,6 +294,7 @@ export function apply(ctx: ClientContext): void {
   }, ResearchHistoryView)), 'ui-taolu-research: history reader')
 
   const productSettings = createProductSettings(ctx, ctx.settingsScope.describe())
+  void productSettings.load()
   ctx.effect(() => productSettings.dispose, 'ui-taolu-research: settings mirror')
   const settingsInjected = (): ProductSettingsInjected => ({
     setEnabled: productSettings.setEnabled,
@@ -193,10 +328,10 @@ export function apply(ctx: ClientContext): void {
     const state = sessions.list.getSnapshot()
     return resolveEntryWorkspace(workspaces.list.getSnapshot().items, state.byId, state.current)?.workspaceId
   }
-  ctx.effect(() => ctx.slots.inject('sidebar.settings', function* () {
+  ctx.effect(() => ctx.slots.inject('sidebar.footer.action', function* () {
     const choice = createEntryChoiceStore()
     yield ctx.slots.register({
-      name: 'sidebar.settings', locale: NS, store: choice,
+      name: 'sidebar.footer.action', id: 'taolu-entry-initialization', order: 90, locale: NS, store: choice,
       inject: (storeActions): EntryRootInjected => ({
         enterEntry: async (id) => {
           const target = entryWorkspace()

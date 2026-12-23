@@ -1,0 +1,82 @@
+{
+  "taskId": "TASK-LOCALWS-008",
+  "title": "tool-literature doi-verify journal 可选属性 exactOptionalPropertyTypes 最小修复（解除全仓构建阻塞）",
+  "intentType": "production",
+  "userQuestion": "全仓构建被并行线 doi-verify.ts TS2379 阻塞，用户选择方案A（先修阻塞再构建部署）",
+  "userConfirmation": "用户在本会话直接回复“A”（方案A：先修 tool-literature 阻塞错误再全仓构建部署）。该修复是部署路径的必要前提，用户已知情该代码属并行任务线。",
+  "userVisibleResult": "全仓 tsc 链解除阻塞，typert 重生成可达，本机工作区修复可构建部署到云端 8443。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "doi-verify.ts:209 journal 赋值改为条件展开，满足 exactOptionalPropertyTypes",
+      "userVisibleResult": "tool-literature tsc 通过，全仓构建不再被此错误阻塞"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/taolu/tool-literature/src/doi-verify.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "journal 显式 undefined 改为条件展开（约2行）；不动其他逻辑"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "修改赋值 + pnpm exec tsc -b packages/taolu/tool-literature 验证退出 0",
+      "dependsOn": [],
+      "owner": "impl-localws",
+      "evidence": "diff + 命令退出码"
+    },
+    {
+      "id": "T2",
+      "action": "pnpm exec vitest run packages/taolu/tool-literature 确认无新增失败",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-localws",
+      "evidence": "用例计数"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "tool-literature tsc 退出 0，TS2379 消除",
+      "evidence": "命令原文+退出码"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "tool-literature 测试相对修改前无新增失败",
+      "evidence": "计数"
+    },
+    {
+      "id": "A3",
+      "layer": "L3",
+      "scenario": "diff 仅条件展开改动",
+      "evidence": "scope_check"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 1,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "改 tsconfig 关 exactOptionalPropertyTypes：影响面大不可取。",
+  "whyNotSmaller": "两行条件展开已是该类型错误的最小修复。",
+  "stopConditions": [
+    "修复引出 tool-literature 其他类型错误 → 停止报告",
+    "测试出现非环境新增失败 → 停止报告"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（本会话）",
+    "notes": "tsc 已复现精确错误（journal?: string 与显式 undefined 不兼容）；条件展开为该仓库 exactOptionalPropertyTypes 惯例。"
+  }
+}

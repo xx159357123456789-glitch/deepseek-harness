@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1280" viewBox="0 0 1200 1280" role="img" aria-labelledby="title desc">
+<title id="title">课程架构：问题推动知识，同一助手贯穿，DSH作为实现案例</title>
+<desc id="desc">六个教学阶段：说清楚需求、回答有依据、调用程序、连续完成任务、长任务可恢复、复用和扩展。每阶段从问题进入概念精讲，再回到同一研发助手。模型原理按需下钻；安全质量贯穿；新技术按所解决的问题接入。不是技术时间线。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#72829b"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#31836a"/></marker></defs>
+<rect width="1200" height="1280" fill="#f7f9fc"/>
+<g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, Arial, sans-serif" fill="#17253b">
+<text x="48" y="55" font-size="32" font-weight="700">课程架构草图｜同一个助手，逐步解决新问题</text>
+<text x="48" y="91" font-size="20" fill="#53657e">横向：问题 → 概念 → 案例　｜　纵向：同一助手持续完善，而不是更换零散案例</text>
+<rect x="48" y="112" width="1104" height="58" rx="14" fill="#203958"/>
+<text x="72" y="150" font-size="25" font-weight="600" fill="#ffffff">课程目标：理解 AI 怎样从“回答问题”，走向“有依据、可控地完成任务”</text>
+<rect x="48" y="186" width="1104" height="72" rx="14" fill="#edf0f7" stroke="#c9d2e1"/>
+<text x="68" y="215" font-size="21" font-weight="600">原理精讲：模型、Token、Transformer、训练与推理</text>
+<text x="68" y="242" font-size="18" fill="#53657e">遇到相关问题再深入；不要求开头一次学完。概念首次讲清，后续引用。</text>
+<text x="66" y="292" font-size="21" font-weight="700" fill="#285d9d">问题推动学习</text>
+<text x="416" y="292" font-size="21" font-weight="700" fill="#644aa0">概念精讲：可迁移的知识</text>
+<text x="804" y="281" font-size="21" font-weight="700" fill="#226d55">同一个研发助手持续完善</text>
+<text x="804" y="302" font-size="16" fill="#53657e">DSH 作实现示范，不限定知识范围</text>
+
+<rect x="48" y="316" width="322" height="86" rx="12" fill="#edf4ff" stroke="#b4cbed"/>
+<text x="66" y="350" font-size="22" font-weight="600">① 把需求说清楚</text><text x="66" y="382" font-size="18" fill="#53657e">要什么结果？模型能做什么？</text>
+<rect x="398" y="316" width="360" height="86" rx="12" fill="#f4f0fc" stroke="#d4c7ec"/>
+<text x="416" y="350" font-size="20">模型能力 · 输入 / 输出</text><text x="416" y="382" font-size="20">提示词 Prompt · 约束</text>
+<rect x="786" y="316" width="366" height="86" rx="12" fill="#edf8f3" stroke="#abd5c3"/>
+<text x="804" y="350" font-size="21" font-weight="600">先有一个能对话的助手</text><text x="804" y="382" font-size="18" fill="#53657e">接收需求，生成回答</text>
+
+<rect x="48" y="420" width="322" height="86" rx="12" fill="#edf4ff" stroke="#b4cbed"/>
+<text x="66" y="454" font-size="22" font-weight="600">② 让回答有依据</text><text x="66" y="486" font-size="18" fill="#53657e">已有信息不够，怎么办？</text>
+<rect x="398" y="420" width="360" height="86" rx="12" fill="#f4f0fc" stroke="#d4c7ec"/>
+<text x="416" y="454" font-size="20">上下文 · 检索增强 RAG</text><text x="416" y="486" font-size="20">资料选择 · 代码检索</text>
+<rect x="786" y="420" width="366" height="86" rx="12" fill="#edf8f3" stroke="#abd5c3"/>
+<text x="804" y="454" font-size="21" font-weight="600">给这个助手接入资料</text><text x="804" y="486" font-size="18" fill="#53657e">依据项目文档回答问题</text>
+
+<rect x="48" y="524" width="322" height="86" rx="12" fill="#edf4ff" stroke="#b4cbed"/>
+<text x="66" y="558" font-size="22" font-weight="600">③ 让助手能做事</text><text x="66" y="590" font-size="18" fill="#53657e">不只解释，还要取得执行结果</text>
+<rect x="398" y="524" width="360" height="86" rx="12" fill="#f4f0fc" stroke="#d4c7ec"/>
+<text x="416" y="558" font-size="20">函数调用 Function Calling</text><text x="416" y="590" font-size="20">参数 · 返回值 · 权限校验</text>
+<rect x="786" y="524" width="366" height="86" rx="12" fill="#edf8f3" stroke="#abd5c3"/>
+<text x="804" y="558" font-size="21" font-weight="600">让这个助手使用工具</text><text x="804" y="590" font-size="18" fill="#53657e">读取文件，运行受控查询</text>
+
+<rect x="48" y="628" width="322" height="86" rx="12" fill="#edf4ff" stroke="#b4cbed"/>
+<text x="66" y="662" font-size="22" font-weight="600">④ 连续完成多步任务</text><text x="66" y="694" font-size="18" fill="#53657e">拿到结果，下一步做什么？</text>
+<rect x="398" y="628" width="360" height="86" rx="12" fill="#f4f0fc" stroke="#d4c7ec"/>
+<text x="416" y="662" font-size="20">Agent 循环 · 固定工作流</text><text x="416" y="694" font-size="20">反馈 · 计划 · 停止条件</text>
+<rect x="786" y="628" width="366" height="86" rx="12" fill="#edf8f3" stroke="#abd5c3"/>
+<text x="804" y="662" font-size="21" font-weight="600">让这个助手按反馈继续行动</text><text x="804" y="694" font-size="18" fill="#53657e">查资料 → 分析结果 → 决定下一步</text>
+
+<rect x="48" y="732" width="322" height="86" rx="12" fill="#edf4ff" stroke="#b4cbed"/>
+<text x="66" y="766" font-size="22" font-weight="600">⑤ 长任务可控、可恢复</text><text x="66" y="798" font-size="18" fill="#53657e">失败、断线之后怎样继续？</text>
+<rect x="398" y="732" width="360" height="86" rx="12" fill="#f4f0fc" stroke="#d4c7ec"/>
+<text x="416" y="766" font-size="20">运行底座 Harness（深化）</text><text x="416" y="798" font-size="20">状态 · 记忆 · 持久化 / 恢复</text>
+<rect x="786" y="732" width="366" height="86" rx="12" fill="#edf8f3" stroke="#abd5c3"/>
+<text x="804" y="766" font-size="21" font-weight="600">给这个助手补运行保障</text><text x="804" y="798" font-size="18" fill="#53657e">记录进展，恢复被中断的任务</text>
+
+<rect x="48" y="836" width="322" height="86" rx="12" fill="#edf4ff" stroke="#b4cbed"/>
+<text x="66" y="870" font-size="22" font-weight="600">⑥ 复用方法，扩展能力</text><text x="66" y="902" font-size="18" fill="#53657e">每次都从头教，怎么办？</text>
+<rect x="398" y="836" width="360" height="86" rx="12" fill="#f4f0fc" stroke="#d4c7ec"/>
+<text x="416" y="870" font-size="20">方法包 Skills · 插件 / 协议</text><text x="416" y="902" font-size="20">协作机制与取舍（按需）</text>
+<rect x="786" y="836" width="366" height="86" rx="12" fill="#edf8f3" stroke="#abd5c3"/>
+<text x="804" y="870" font-size="21" font-weight="600">给这个助手增加复用能力</text><text x="804" y="902" font-size="18" fill="#53657e">按需装配，不强行加入所有功能</text>
+
+<g stroke="#72829b" stroke-width="2" fill="none" marker-end="url(#arrow)">
+<path d="M374 359 H392"/><path d="M762 359 H780"/><path d="M374 463 H392"/><path d="M762 463 H780"/><path d="M374 567 H392"/><path d="M762 567 H780"/><path d="M374 671 H392"/><path d="M762 671 H780"/><path d="M374 775 H392"/><path d="M762 775 H780"/><path d="M374 879 H392"/><path d="M762 879 H780"/>
+<path d="M209 405 V416"/><path d="M209 509 V520"/><path d="M209 613 V624"/><path d="M209 717 V728"/><path d="M209 821 V832"/>
+</g>
+<g stroke="#31836a" stroke-width="2" fill="none" marker-end="url(#green)"><path d="M969 405 V416"/><path d="M969 509 V520"/><path d="M969 613 V624"/><path d="M969 717 V728"/><path d="M969 821 V832"/></g>
+
+<rect x="48" y="942" width="1104" height="54" rx="13" fill="#fff5e4" stroke="#e8c992"/>
+<text x="68" y="977" font-size="21" font-weight="600" fill="#825714">全程贯穿：安全与权限 · 效果评测 · 错误处理 · 成本与资源</text>
+<rect x="48" y="1014" width="1104" height="101" rx="13" fill="#eef0ff" stroke="#c3c8ec"/>
+<text x="68" y="1045" font-size="22" font-weight="600" fill="#4e4a91">新技术来了 → 找到它改善的能力 → 比较方案 → 更新对应课节与案例</text>
+<text x="68" y="1076" font-size="18">新模型：原理与能力层　｜　新记忆机制：第⑤类问题　｜　新协议：第③ / ⑥类问题</text>
+<text x="68" y="1101" font-size="18" fill="#53657e">不必等 DSH 支持才讲，也不把所有新名字追加到“Agent 之后”。</text>
+<text x="48" y="1149" font-size="18" fill="#53657e">按需专题：模型适配、多模态、推理服务等；关联主线，不为教学强塞进产品。</text>
+<text x="48" y="1180" font-size="18" fill="#53657e">技术史解释机制为何出现，不决定所有概念的授课先后。</text>
+<text x="48" y="1213" font-size="20" font-weight="600">每节：问题 → 概念精讲 → 图解 / 演示 → 选择题　｜　不要求学员提交实操</text>
+<text x="48" y="1251" font-size="16" fill="#66758a">架构提案，非冻结课表。箭头表示教学递进，不表示技术发明顺序或每个项目的必经升级路线。</text>
+</g>
+</svg>

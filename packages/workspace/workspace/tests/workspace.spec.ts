@@ -138,6 +138,7 @@ function record(path: string, sessionIds: string[], createdAt = '2026-07-24T00:0
   return {
     path,
     title: basename(path),
+    origin: 'host',
     sessionIds: sessionIds.map(SessionId),
     createdAt,
     updatedAt: createdAt,
@@ -413,6 +414,17 @@ describe('WorkspaceRegistry create and lookup', () => {
     expect(first.title).toBe('Shared')
     expect(second.title).toBe('Shared')
     expect(registry.list()).toEqual([second, first])
+  })
+
+  it('resolves a browser workspace URI to its record without touching the host', async () => {
+    const { registry } = await harness()
+    const first = await registry.create(await makeDir('host-dir'), 'Host')
+    const created = await registry.createBrowser('Folder')
+    expect(created.path).toMatch(/^browser:\/\/workspace\//u)
+    const resolved = await registry.resolveByPath(created.path)
+    expect(resolved).toBe(created)
+    expect(resolved).not.toBe(first)
+    expect(await registry.resolveByPath('browser://workspace/22222222-2222-4333-8444-555555555555')).toBeUndefined()
   })
 
   it('rejects nonexistent and non-directory paths without changing order', async () => {

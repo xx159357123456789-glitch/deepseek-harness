@@ -1,0 +1,469 @@
+{
+  "taskId": "TASK-LOCALWS-005",
+  "title": "本机工作区合并修复：首页选目录、目标新会话精确授权、普通文本读写与真实验收",
+  "intentType": "production",
+  "userQuestion": "确认执行",
+  "userConfirmation": "直接用户在本会话阅读TASK-LOCALWS-005-PROPOSAL.md的路线图、49项允许账本及验收要求后回复“确认执行”。此前仅预检和只读基线；此次才授权冻结实施。指定编码模型zai-coding-cn/glm-5.3-flash。",
+  "userVisibleResult": "首页添加工作区仅选择本机目录；目标新会话获得精确授权；普通read/write文本读取和新建可用且不串权限；逐次确认和旧三个按钮保留；不增加本机计算、不部署未验收版本。",
+  "roadmap": [
+    {
+      "id": "R1",
+      "goal": "首页目录选择与目标新会话授权",
+      "userVisibleResult": "空白首页不再静默取消，授权不绑旧会话。"
+    },
+    {
+      "id": "R2",
+      "goal": "普通文本读写与权限隔离",
+      "userVisibleResult": "新建后按实际路径读回；同名目录、并发会话不串权限；不支持能力明确失败。"
+    },
+    {
+      "id": "R3",
+      "goal": "受影响构建及真实组合验收",
+      "userVisibleResult": "提供实际构建退出码、用例计数和正向链路证据，页面验证单独报告。"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/browser-files/src/client/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/client/WorkspaceFlow.tsx",
+      "kind": "production",
+      "operation": "add",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/client/runtime.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/client/filesystem.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/client/Access.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/client/store.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/client/locales.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/broker.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/types.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/src/protocol.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/tests/runtime.client.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/tests/filesystem.client.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/tests/workspace-flow.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/tests/browser-files.host.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/tests/workspace-real-flow.spec.ts",
+      "kind": "test",
+      "operation": "add",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/tests/access.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/package.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/tsconfig.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "浏览器目录、授权、确认与测试；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "工作区导航与挂载；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/navigation.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "工作区导航与挂载；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/tests/apply.client.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "工作区导航与挂载；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/tests/workspaces-service.client.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "工作区导航与挂载；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/tests/rename-assembly.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "工作区导航与挂载；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/tests/host-home-staleness.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "工作区导航与挂载；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/package.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "工作区导航与挂载；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/tsconfig.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "工作区导航与挂载；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/fs/fs-sandbox/src/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "本机文件路由及保护；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/fs/fs-sandbox/src/browser.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "本机文件路由及保护；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/fs/fs-sandbox/src/channel.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "本机文件路由及保护；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/fs/fs-sandbox/tests/browser-routing.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "本机文件路由及保护；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/fs/fs-sandbox/package.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "本机文件路由及保护；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/fs/fs-sandbox/tsconfig.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "本机文件路由及保护；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/workspace/workspace/tests/workspace.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "本机文件路由及保护；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/bundle/taolu-web/package.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "真实组合与必要依赖；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/bundle/taolu-web/tests/entry-composition.spec.ts",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "真实组合与必要依赖；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "真实组合与必要依赖；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/README.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/README.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/browser-files/README.i18n.yaml",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/README.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/README.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/client/ui-workspace/README.i18n.yaml",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/fs/fs-sandbox/README.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/fs/fs-sandbox/README.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": "packages/fs/fs-sandbox/README.i18n.yaml",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-10-30-browser-local-workspace-routing.i18n.yaml",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "说明文档与既有决策事实更新；仅本次已确认修复所需时修改，保留并行线既有内容"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "G1",
+      "action": "已完成：GLM-5.3-flash只读预检和计划复审；独立测试员真实基线56passed/2failed/0skip，2项Windows symlink EPERM。",
+      "dependsOn": [],
+      "owner": "impl-localws",
+      "evidence": "预检ec70faa6-3384-4e3a-907f-076f106fbfff；方案accepted消息e50614b9；基线run21e4cbec-a234-4a63-a325-b728f5e34970。"
+    },
+    {
+      "id": "G2",
+      "action": "用户确认后注册、冻结基线、绑定同一编码员。",
+      "dependsOn": [
+        "G1"
+      ],
+      "owner": "impl-localws",
+      "evidence": "注册和基线工具成功输出、真实agentId绑定。"
+    },
+    {
+      "id": "G3",
+      "action": "R1→R2顺序实施，后台执行。普通write不能静默改名，read-only策略有效；不支持的大文件、编辑等显式拒绝。源码预计≤1000行。",
+      "dependsOn": [
+        "G2"
+      ],
+      "owner": "impl-localws",
+      "evidence": "账本内diff；不动其它并行任务。"
+    },
+    {
+      "id": "G4",
+      "action": "构建与验收：pnpm exec tsc -b packages/client/browser-files packages/client/ui-workspace packages/fs/fs-sandbox packages/workspace/workspace；两客户端各bundle；pnpm exec vitest run明确tests含workspace-real-flow；必要test:gui需实际修改前后基线。任何新增相关失败返修。",
+      "dependsOn": [
+        "G3"
+      ],
+      "owner": "impl-localws",
+      "evidence": "每条真实命令、真实进程退出码、passed/failed/skipped与测试版本；正向组合不跳过。"
+    },
+    {
+      "id": "G5",
+      "action": "根会话同步普通说明文档，核查范围和证据；实际浏览器验证不假称通过，不修改云端部署。",
+      "dependsOn": [
+        "G4"
+      ],
+      "owner": "impl-localws",
+      "evidence": "文档回读、范围报告、实际页面证据；未验证项明确列出。"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L2",
+      "scenario": "R1：不加载宿主目录服务仍能挂载工作区导航；taolu只提供本机添加入口，旧工作区和旧授权按钮保持可用。",
+      "evidence": "真实组合挂载测试，不能只有固定成功回调。"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "R1/R2：无current会话时选择目录→创建并选中目标会话→精确授权→普通read→普通write新建→从成功返回的实际同一路径读回。",
+      "evidence": "真实Loader/host broker/client runtime/文件工具组合；仅外部目录选择使用替身，内部RPC与grant不替身；0失败0跳过。"
+    },
+    {
+      "id": "A3",
+      "layer": "L2",
+      "scenario": "R2：同名目录、工作区重命名、并发会话不串权限；第二笔授权失败完整回滚；撤销/断线/只读策略拒绝。",
+      "evidence": "最小安全回归，断言原数据未改、授权未残留。"
+    },
+    {
+      "id": "A4",
+      "layer": "L2",
+      "scenario": "R2：未知browser target、Windows/POSIX绝对路径和不支持的大文件分支都不落宿主；普通write不静默改名、不覆盖既有文件、不宣称跨进程atomic；旧副本导出语义不变。",
+      "evidence": "正向与拒绝路径断言；不以删除保护/放宽断言伪造通过。"
+    },
+    {
+      "id": "A5",
+      "layer": "L3",
+      "scenario": "R3：受影响构建通过，真实组合用例数非0不跳过；其余测试相对56/2/0基线无新增相关失败；范围按源码实际归因报告，VIOLATION不冒称工具通过。",
+      "evidence": "构建与测试真实输出；符号链接两项环境失败如实说明；页面验证尚未完成时不称整体完成。"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 24,
+    "writingAgents": 1,
+    "newBusinessStates": 2,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 2,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "只修菜单不能修复新会话授权和读写；回退专用工具不能满足用户确认的普通工具目标。",
+  "whyNotSmaller": "七项缺陷跨目录选择、授权、导航、文件路由；只做部分会保留不可验收链路。账本含可选必要依赖和文档，不要求为计数制造改动。",
+  "stopConditions": [
+    "需要账本外源码或公共接口时停机报告，不擅自扩大。",
+    "需要执行器、计算或OS级跨进程新建原子性时停机，不新增功能。",
+    "验收命令无法运行，或新增相关失败无法解决时如实报告。",
+    "实际源码改动明显超过约1000行时报告；不用stash/reset/clean。"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "GLM-5.3-flash编码员ec70faa6-3384-4e3a-907f-076f106fbfff",
+    "notes": "已全文复审107行草案、49项路径无必须增补；accepted仅针对修复方案，非旧实现或功能验收通过。真实回报消息e50614b9。补workspace包tsc检查以吸收非阻断建议。"
+  }
+}

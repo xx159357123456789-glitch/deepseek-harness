@@ -1,0 +1,558 @@
+{
+  "provenance": {
+    "generatedAt": "2026-11-02T07:30:03.340Z",
+    "source": "云端 DuckDB v2.0.0 实查快照"
+  },
+  "query": "diabetes",
+  "cycles": [
+    "99-00",
+    "01-02",
+    "03-04",
+    "05-06",
+    "07-08",
+    "09-10",
+    "11-12",
+    "13-14",
+    "15-16",
+    "17-18"
+  ],
+  "availability": {
+    "indicators": {
+      "DIQ010": {
+        "label": "自报糖尿病",
+        "table_range": "DIQ_*",
+        "weight_col": "WTMEC2YR",
+        "cycles": {
+          "99-00": {
+            "exists": true,
+            "nn": 9488,
+            "weight_pos": null
+          },
+          "01-02": {
+            "exists": true,
+            "nn": 10468,
+            "weight_pos": null
+          },
+          "03-04": {
+            "exists": true,
+            "nn": 9645,
+            "weight_pos": null
+          },
+          "05-06": {
+            "exists": true,
+            "nn": 9822,
+            "weight_pos": null
+          },
+          "07-08": {
+            "exists": true,
+            "nn": 9666,
+            "weight_pos": null
+          },
+          "09-10": {
+            "exists": true,
+            "nn": 10109,
+            "weight_pos": null
+          },
+          "11-12": {
+            "exists": true,
+            "nn": 9363,
+            "weight_pos": null
+          },
+          "13-14": {
+            "exists": true,
+            "nn": 9769,
+            "weight_pos": null
+          },
+          "15-16": {
+            "exists": true,
+            "nn": 9575,
+            "weight_pos": null
+          },
+          "17-18": {
+            "exists": true,
+            "nn": 8897,
+            "weight_pos": null
+          }
+        },
+        "totals": {
+          "nn": 96802,
+          "weight_pos": null
+        }
+      },
+      "DIQ160": {
+        "label": "自报糖尿病前期",
+        "table_range": "DIQ_*",
+        "weight_col": "WTMEC2YR",
+        "cycles": {
+          "99-00": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "01-02": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "03-04": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "05-06": {
+            "exists": true,
+            "nn": 6651,
+            "weight_pos": null
+          },
+          "07-08": {
+            "exists": true,
+            "nn": 6305,
+            "weight_pos": null
+          },
+          "09-10": {
+            "exists": true,
+            "nn": 6692,
+            "weight_pos": null
+          },
+          "11-12": {
+            "exists": true,
+            "nn": 6000,
+            "weight_pos": null
+          },
+          "13-14": {
+            "exists": true,
+            "nn": 6287,
+            "weight_pos": null
+          },
+          "15-16": {
+            "exists": true,
+            "nn": 6045,
+            "weight_pos": null
+          },
+          "17-18": {
+            "exists": true,
+            "nn": 5694,
+            "weight_pos": null
+          }
+        },
+        "totals": {
+          "nn": 43674,
+          "weight_pos": null
+        }
+      },
+      "LBXGH": {
+        "label": "HbA1c (%)",
+        "table_range": "GHB_*",
+        "weight_col": "WTMEC2YR",
+        "cycles": {
+          "99-00": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "01-02": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "03-04": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "05-06": {
+            "exists": true,
+            "nn": 6493,
+            "weight_pos": null
+          },
+          "07-08": {
+            "exists": true,
+            "nn": 6427,
+            "weight_pos": null
+          },
+          "09-10": {
+            "exists": true,
+            "nn": 6930,
+            "weight_pos": null
+          },
+          "11-12": {
+            "exists": true,
+            "nn": 6145,
+            "weight_pos": null
+          },
+          "13-14": {
+            "exists": true,
+            "nn": 6643,
+            "weight_pos": null
+          },
+          "15-16": {
+            "exists": true,
+            "nn": 6326,
+            "weight_pos": null
+          },
+          "17-18": {
+            "exists": true,
+            "nn": 6045,
+            "weight_pos": null
+          }
+        },
+        "totals": {
+          "nn": 45009,
+          "weight_pos": null
+        }
+      },
+      "LBXGLU": {
+        "label": "空腹血糖 (mg/dL)",
+        "table_range": "GLU_*",
+        "weight_col": "WTSAF2YR",
+        "cycles": {
+          "99-00": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "01-02": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "03-04": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "05-06": {
+            "exists": true,
+            "nn": 3128,
+            "weight_pos": 2870
+          },
+          "07-08": {
+            "exists": true,
+            "nn": 3110,
+            "weight_pos": 2800
+          },
+          "09-10": {
+            "exists": true,
+            "nn": 3386,
+            "weight_pos": 3185
+          },
+          "11-12": {
+            "exists": true,
+            "nn": 3033,
+            "weight_pos": 2842
+          },
+          "13-14": {
+            "exists": true,
+            "nn": 3172,
+            "weight_pos": 2927
+          },
+          "15-16": {
+            "exists": true,
+            "nn": 2972,
+            "weight_pos": 2743
+          },
+          "17-18": {
+            "exists": true,
+            "nn": 2891,
+            "weight_pos": 2711
+          }
+        },
+        "totals": {
+          "nn": 21692,
+          "weight_pos": 20078
+        }
+      },
+      "LBXGLT": {
+        "label": "2hPG 口服糖耐量 (mg/dL)",
+        "table_range": "OGTT_*",
+        "weight_col": "WTSOG2YR",
+        "cycles": {
+          "99-00": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "01-02": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "03-04": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          },
+          "05-06": {
+            "exists": true,
+            "nn": 2319,
+            "weight_pos": 2497
+          },
+          "07-08": {
+            "exists": true,
+            "nn": 2233,
+            "weight_pos": 2527
+          },
+          "09-10": {
+            "exists": true,
+            "nn": 2574,
+            "weight_pos": 2864
+          },
+          "11-12": {
+            "exists": true,
+            "nn": 2287,
+            "weight_pos": 2571
+          },
+          "13-14": {
+            "exists": true,
+            "nn": 2345,
+            "weight_pos": 2600
+          },
+          "15-16": {
+            "exists": true,
+            "nn": 2084,
+            "weight_pos": 2414
+          },
+          "17-18": {
+            "exists": false,
+            "nn": null,
+            "weight_pos": null
+          }
+        },
+        "totals": {
+          "nn": 13842,
+          "weight_pos": 15473
+        }
+      }
+    }
+  },
+  "literature": [
+    {
+      "id": "menke-2015",
+      "citation": "Menke A, Casagrande S, Geiss L, Cowie CC. Prevalence of and Trends in Diabetes Among Adults in the United States, 1988-2012. JAMA. 2015;314(10):1021-9",
+      "journal": "JAMA",
+      "year": 2015,
+      "pmid": "26348752",
+      "if_note": "IF 未核验",
+      "quote": null,
+      "recommend": true,
+      "definitions": [
+        {
+          "name": "自报糖尿病",
+          "logic": {
+            "type": "AND",
+            "conditions": [
+              {
+                "var": "DIQ010",
+                "expr": "= 1",
+                "cycle_cover": "all"
+              }
+            ]
+          },
+          "note": "问卷自报『是』，全周期可用"
+        },
+        {
+          "name": "未诊断·口径一（不含 2hPG）",
+          "logic": {
+            "type": "AND",
+            "conditions": [
+              {
+                "var": "DIQ010",
+                "expr": "IN (2, 3)",
+                "cycle_cover": "all",
+                "note": "无自报糖尿病 = 回答否(2)或临界(3)；7=拒绝/9=不知道按规格在分析内置缺失，不进入该口径"
+              }
+            ],
+            "groups": [
+              {
+                "type": "OR",
+                "conditions": [
+                  {
+                    "var": "LBXGH",
+                    "expr": ">= 6.5",
+                    "cycle_cover": [
+                      "05-06",
+                      "07-08",
+                      "09-10",
+                      "11-12",
+                      "13-14",
+                      "15-16",
+                      "17-18"
+                    ]
+                  },
+                  {
+                    "var": "LBXGLU",
+                    "expr": ">= 126",
+                    "cycle_cover": [
+                      "05-06",
+                      "07-08",
+                      "09-10",
+                      "11-12",
+                      "13-14",
+                      "15-16",
+                      "17-18"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "note": "AND 无自报 + 任一（OR 子组：HbA1c≥6.5% 或 FPG≥126 mg/dL）"
+        },
+        {
+          "name": "总患病率",
+          "logic": {
+            "type": "OR",
+            "conditions": [
+              {
+                "var": "DIQ010",
+                "expr": "= 1",
+                "cycle_cover": "all"
+              },
+              {
+                "var": "LBXGH/LBXGLU",
+                "expr": "无自报 AND (LBXGH>=6.5 OR LBXGLU>=126)",
+                "cycle_cover": [
+                  "05-06",
+                  "07-08",
+                  "09-10",
+                  "11-12",
+                  "13-14",
+                  "15-16",
+                  "17-18"
+                ]
+              }
+            ]
+          },
+          "note": "总患病率 = 口径① 自报 ∪ 口径② 未诊断"
+        }
+      ]
+    },
+    {
+      "id": "selvin-2014",
+      "citation": "Selvin E, Parrinello CM, Sacks DB, Coresh J. Trends in Prevalence and Control of Diabetes in the United States, 1988-1994 and 1999-2010. Ann Intern Med. 2014;160(8):517-25",
+      "journal": "Ann Intern Med",
+      "year": 2014,
+      "pmid": "24733192",
+      "if_note": "IF 未核验",
+      "quote": {
+        "text": "Undiagnosed diabetes was defined as no self-reported diagnosis and HbA1c ≥ 6.5% or FPG ≥ 126 mg/dL.",
+        "loc": "Methods, p.518"
+      },
+      "recommend": false,
+      "definitions": [
+        {
+          "name": "未诊断糖尿病",
+          "logic": {
+            "type": "AND",
+            "conditions": [
+              {
+                "var": "DIQ010",
+                "expr": "IN (2, 3)",
+                "cycle_cover": "all",
+                "note": "无自报糖尿病 = 回答否(2)或临界(3)；7=拒绝/9=不知道按规格在分析内置缺失，不进入该口径"
+              },
+              {
+                "var": "LBXGH",
+                "expr": ">= 6.5",
+                "cycle_cover": [
+                  "05-06",
+                  "07-08",
+                  "09-10",
+                  "11-12",
+                  "13-14",
+                  "15-16",
+                  "17-18"
+                ]
+              },
+              {
+                "var": "LBXGLU",
+                "expr": ">= 126",
+                "cycle_cover": [
+                  "05-06",
+                  "07-08",
+                  "09-10",
+                  "11-12",
+                  "13-14",
+                  "15-16",
+                  "17-18"
+                ]
+              },
+              {
+                "var": "LBXGLT",
+                "expr": ">= 200",
+                "cycle_cover": [
+                  "05-06",
+                  "07-08",
+                  "09-10",
+                  "11-12",
+                  "13-14",
+                  "15-16"
+                ]
+              }
+            ]
+          },
+          "note": "AND 无自报 + OR（HbA1c≥6.5% / FPG≥126 / 2hPG≥200）；LBXGLT 仅 6 周期（OGTT_D~I，无 OGTT_J），部分周期条件"
+        }
+      ]
+    },
+    {
+      "id": "ada-standards",
+      "citation": "American Diabetes Association. Standards of Medical Care in Diabetes—预防期口径（通行标准）",
+      "journal": "Diabetes Care（通行口径）",
+      "year": null,
+      "pmid": null,
+      "if_note": "IF 未核验",
+      "quote": null,
+      "recommend": false,
+      "definitions": [
+        {
+          "name": "糖尿病前期",
+          "logic": {
+            "type": "OR",
+            "conditions": [
+              {
+                "var": "LBXGH",
+                "expr": "BETWEEN 5.7 AND 6.4",
+                "cycle_cover": [
+                  "05-06",
+                  "07-08",
+                  "09-10",
+                  "11-12",
+                  "13-14",
+                  "15-16",
+                  "17-18"
+                ]
+              },
+              {
+                "var": "LBXGLU",
+                "expr": "BETWEEN 100 AND 125",
+                "cycle_cover": [
+                  "05-06",
+                  "07-08",
+                  "09-10",
+                  "11-12",
+                  "13-14",
+                  "15-16",
+                  "17-18"
+                ]
+              },
+              {
+                "var": "LBXGLT",
+                "expr": "BETWEEN 140 AND 199",
+                "cycle_cover": [
+                  "05-06",
+                  "07-08",
+                  "09-10",
+                  "11-12",
+                  "13-14",
+                  "15-16"
+                ]
+              }
+            ]
+          },
+          "note": "三指标互为 OR，满足其一即前期"
+        }
+      ]
+    }
+  ]
+}

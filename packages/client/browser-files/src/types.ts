@@ -33,12 +33,17 @@ export interface BrowserFileGrant {
   readonly sessionId: SessionId
   readonly mode: BrowserFileMode
   readonly label: string
+  /** Owning browser workspace URI; absent for the composer's separate read/write buttons. */
+  readonly workspaceUri?: string
 }
 /** A single bounded operation; paths are browser-relative, never host filesystem paths. */
 export type BrowserFileOperation =
   | { readonly kind: 'list'; readonly path: string }
   | { readonly kind: 'read'; readonly path: string; readonly offset: number; readonly length: number; readonly encoding: 'utf8' | 'base64' }
+  /** Legacy explicit-export tool: the browser writes a fresh randomized sibling copy. */
   | { readonly kind: 'write'; readonly name: string; readonly text: string }
+  /** Ordinary workspace write from the session's file tools: the confirmed file is exactly `name`. */
+  | { readonly kind: 'workspaceWrite'; readonly name: string; readonly text: string }
 /** Request delivered only over its granting browser's private stream. */
 export interface BrowserFileRequest {
   readonly id: BrowserFileRequestId

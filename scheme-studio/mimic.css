@@ -1,0 +1,157 @@
+/* DS-MIMIC-UI-001 · MIMIC 视图样式（2026-11-25 六卡流程改版；设计源 mimic-mock.html，克制风）
+   作用域：全部选择器限定在 #mimicWizard 内（mm- 前缀），不与宿主 styles.css 互相污染。
+   mock 两处毛病的落地修正（工单要求）：
+   ① 列表不设 max-height/overflow 内滚——分组可折叠、页面只保留外层滚动；
+   ② 右侧列说明（单位/公式）只在分组表头出现一次，行内不再重复文案。 */
+
+#mimicWizard{--mmb:#1d6ee0;--mmb-bg:#eaf3ff;--mmb-bg-hover:#dbebff;--mmb-border:#9cc3f0;
+  --mmline:#e5e7eb;--mmtext:#1f2328;--mmuted:#6b7280;--mmamber-border:#ead9b0;--mmamber-bg:#fffaf0;
+  --mmamber-text:#8a6d1f;color:var(--mmtext);font-size:13px;line-height:1.65;overflow-x:hidden}
+#mimicWizard *{box-sizing:border-box}
+
+#mimicWizard .mm-page{display:flex;flex-direction:column;gap:16px}
+#mimicWizard .mm-card{border:1px solid var(--mmline);border-radius:10px;padding:14px 16px;background:#fff;
+  box-shadow:0 1px 3px rgba(31,35,40,.05)}
+#mimicWizard .mm-card-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;font-weight:600;font-size:13px}
+#mimicWizard .mm-card-head .mm-sub{font-weight:400;font-size:12px;color:var(--mmuted)}
+#mimicWizard .mm-src{border:1px solid var(--mmline);border-left:3px solid var(--mmb-border);background:#f8fbff;
+  border-radius:6px;padding:8px 12px;font-size:12.5px;color:var(--mmuted);margin-bottom:2px}
+#mimicWizard .mm-src b{color:var(--mmtext);font-weight:600}
+
+/* 按钮 / 输入 */
+#mimicWizard .mm-btn{border:1px solid var(--mmline);background:#fff;color:var(--mmtext);border-radius:6px;
+  padding:5px 14px;font-size:13px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+#mimicWizard .mm-btn:hover{background:#f6f8fa}
+#mimicWizard .mm-btn.primary{background:var(--mmb-bg);border-color:var(--mmb-border);color:var(--mmb);font-weight:500}
+#mimicWizard .mm-btn.primary:hover{background:var(--mmb-bg-hover)}
+#mimicWizard .mm-btn.sm{padding:2px 10px;font-size:12px}
+#mimicWizard .mm-btn:disabled{opacity:.45;cursor:not-allowed}
+#mimicWizard .mm-btn:disabled:hover{background:var(--mmb-bg)}
+#mimicWizard .mm-ic{flex:none;width:14px;height:14px;position:relative;display:none}
+#mimicWizard .mm-btn.busy .mm-ic{display:inline-block;border:2px solid var(--mmb-bg);border-top-color:var(--mmb);
+  border-radius:50%;animation:mmrot .8s linear infinite}
+@keyframes mmrot{to{transform:rotate(360deg)}}
+#mimicWizard .mm-input{border:1px solid var(--mmline);border-radius:6px;padding:5px 10px;font-size:13px;
+  font-family:inherit;color:var(--mmtext);background:#fff;min-width:0}
+#mimicWizard .mm-input:focus{outline:none;border-color:var(--mmb-border);box-shadow:0 0 0 2px var(--mmb-bg)}
+#mimicWizard .mm-input::placeholder{color:#9aa1ab}
+#mimicWizard input[type=number].mm-input{width:72px;text-align:center}
+#mimicWizard select.mm-input{padding:2px 6px;font-size:12px}
+#mimicWizard .mm-chipbtn{border:1px solid var(--mmline);background:#fff;border-radius:999px;padding:1px 10px;
+  font-size:12px;color:var(--mmuted);cursor:pointer;font-family:inherit}
+#mimicWizard .mm-chipbtn:hover{background:#f6f8fa;color:var(--mmtext)}
+
+/* 锁定态（暴露未选） */
+#mimicWizard .mm-lockhint{font-size:12px;color:var(--mmamber-text);background:var(--mmamber-bg);
+  border:1px solid var(--mmamber-border);border-radius:6px;padding:4px 10px;margin-bottom:8px}
+#mimicWizard .mm-locked{opacity:.55}
+#mimicWizard .mm-locked *{pointer-events:none}
+
+/* ① 暴露因素：标签 / 可折叠分组列表（无内层滚动条） */
+#mimicWizard .mm-tagline{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap;margin:10px 0;min-height:24px}
+#mimicWizard .mm-tagx{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mmb);
+  background:var(--mmb-bg);border:1px solid var(--mmb-border);border-radius:999px;padding:1px 6px 1px 10px}
+#mimicWizard .mm-tagx i{font-style:normal;cursor:pointer;padding:0 3px;opacity:.7}
+#mimicWizard .mm-tagx i:hover{opacity:1}
+#mimicWizard .mm-tagx .mm-tagbadge{font-size:10.5px;color:var(--mmb);background:#fff;border:1px solid var(--mmb-border);
+  border-radius:4px;padding:0 4px;line-height:15px}
+#mimicWizard .mm-grp{border:1px solid var(--mmline);border-radius:6px;margin-top:8px}
+#mimicWizard .mm-grp:first-of-type{margin-top:0}
+#mimicWizard .mm-grp-h{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;cursor:pointer;
+  padding:8px 12px;font-family:inherit;font-size:13px;font-weight:600;color:var(--mmtext);text-align:left}
+#mimicWizard .mm-grp-h:hover{background:#fafbfc}
+#mimicWizard .mm-grp-h .mm-chev{font-style:normal;color:#9aa1ab;width:12px}
+#mimicWizard .mm-grp-h .mm-cnt{margin-left:auto;font-size:11.5px;color:var(--mmuted);border:1px solid var(--mmline);
+  border-radius:999px;padding:1px 9px;font-weight:400;background:#fff;white-space:nowrap}
+#mimicWizard .mm-grp-h .mm-cnt.on{color:var(--mmb);background:var(--mmb-bg);border-color:var(--mmb-border);font-weight:600}
+#mimicWizard .mm-grp-h .mm-colcap{margin-left:8px;font-size:11.5px;color:#9aa1ab;font-weight:400;white-space:nowrap}
+#mimicWizard .mm-grp.closed .mm-grp-b{display:none}
+#mimicWizard .mm-grp-b{padding:2px 12px 8px}
+#mimicWizard .mm-row{display:flex;align-items:center;gap:8px;padding:5px 4px;border-top:1px dashed #f0f1f4;cursor:pointer}
+#mimicWizard .mm-row:hover{background:#fafbfc}
+#mimicWizard .mm-row input[type=checkbox]{width:14px;height:14px;flex:none;margin:0}
+#mimicWizard .mm-row .mm-rowname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mimicWizard .mm-row .mm-rowmeta{margin-left:auto;color:#9aa1ab;font-size:11.5px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;max-width:46%}
+#mimicWizard .mm-row.hide{display:none}
+#mimicWizard .mm-none{color:var(--mmuted);padding:8px 4px}
+#mimicWizard .mm-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+#mimicWizard .mm-exp{border-top:1px dashed var(--mmline);margin:2px 0 4px 22px;padding:8px 0 4px 8px}
+#mimicWizard .mm-exp-nameen{font-size:11.5px;color:var(--mmuted);margin:0 0 4px}
+#mimicWizard .mm-desc{font-size:12px;color:var(--mmuted);margin:4px 0}
+#mimicWizard .mm-formula{background:#f8fbff;border:1px solid var(--mmline);border-left:3px solid var(--mmb-border);
+  border-radius:6px;padding:6px 10px;font-size:12.5px;color:var(--mmtext);margin:4px 0;overflow-wrap:anywhere}
+#mimicWizard .mm-formula b{color:var(--mmb);font-weight:600}
+#mimicWizard .mm-pmids{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
+#mimicWizard .mm-pmids .mm-pmid-lab{font-size:11.5px;color:var(--mmuted)}
+#mimicWizard .mm-pmid{display:inline-block;font-size:11px;color:var(--mmb);background:var(--mmb-bg);
+  border:1px solid var(--mmb-border);border-radius:4px;padding:0 6px;line-height:18px;text-decoration:none}
+#mimicWizard .mm-pmid:hover{background:var(--mmb-bg-hover)}
+#mimicWizard .mm-metric{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 4px;border-top:1px dashed #f0f1f4}
+#mimicWizard .mm-metric .mm-metric-name{font-size:12.5px;min-width:0}
+#mimicWizard .mm-metric .mm-unit{font-size:11.5px;color:#9aa1ab;white-space:nowrap}
+#mimicWizard .mm-metric select.mm-input{width:auto;flex:none}
+#mimicWizard .mm-metric .mm-kv{margin-left:auto;font-size:11px;color:#9aa1ab;text-align:right;overflow-wrap:anywhere;max-width:100%}
+#mimicWizard .mm-exp-empty{font-size:12px;color:var(--mmuted);padding:8px;margin:0}
+/* 参数确认区（生成后展示提交口径：与旧项目字段同名同义） */
+#mimicWizard .mm-params{margin-top:12px;border-top:1px dashed var(--mmline);padding-top:10px}
+#mimicWizard .mm-params-h{font-weight:600;font-size:12.5px;margin-bottom:6px}
+#mimicWizard .mm-param{border:1px solid var(--mmline);border-radius:6px;padding:8px 10px;margin-bottom:6px;background:#fafbfc}
+#mimicWizard .mm-param-h{display:flex;align-items:center;gap:8px;margin-bottom:2px;flex-wrap:wrap}
+#mimicWizard .mm-param-h b{font-size:13px}
+#mimicWizard .mm-param-badge{font-size:11px;color:var(--mmb);background:var(--mmb-bg);border:1px solid var(--mmb-border);
+  border-radius:4px;padding:0 6px;line-height:16px;white-space:nowrap}
+#mimicWizard .mm-param-line{font-size:12px;color:var(--mmuted);line-height:1.6;overflow-wrap:anywhere}
+
+/* ② 结局卡片 */
+#mimicWizard .mm-ocards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#mimicWizard .mm-ocard{border:1px solid var(--mmline);border-radius:8px;background:#fff;padding:10px 12px;cursor:pointer;
+  text-align:left;font-family:inherit;font-size:13px;color:var(--mmtext)}
+#mimicWizard .mm-ocard:hover{background:#f6f8fa}
+#mimicWizard .mm-ocard.sel{background:var(--mmb-bg);border-color:var(--mmb-border)}
+#mimicWizard .mm-ocard b{display:block;font-weight:600}
+
+/* ④ 筛选条件 */
+#mimicWizard .mm-filt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mimicWizard .mm-filt select.mm-input{width:auto;flex:none}
+#mimicWizard .mm-fl{color:var(--mmuted);font-size:12.5px}
+#mimicWizard .mm-warn{font-size:12px;color:var(--mmamber-text);background:var(--mmamber-bg);
+  border:1px solid var(--mmamber-border);border-radius:6px;padding:4px 10px;margin-top:8px}
+#mimicWizard .mm-check{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:6px}
+#mimicWizard .mm-check input[type=checkbox]{width:14px;height:14px;flex:none;margin:0}
+#mimicWizard .mm-status{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mmuted)}
+#mimicWizard .mm-status .mm-statchip{border:1px solid var(--mmline);border-radius:999px;padding:1px 9px;
+  font-size:12px;background:#fff;color:var(--mmtext)}
+#mimicWizard .mm-status .mm-statchip.on{color:var(--mmb);background:var(--mmb-bg);border-color:var(--mmb-border);font-weight:600}
+
+/* ⑤ 人群 N */
+#mimicWizard .mm-nbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#mimicWizard .mm-nhint{font-size:12px;color:var(--mmuted)}
+#mimicWizard .mm-stats{display:flex;flex-wrap:wrap;margin-top:12px;border-top:1px dashed var(--mmline);padding-top:12px}
+#mimicWizard .mm-stat{flex:1;min-width:170px;padding:2px 18px;border-left:1px solid var(--mmline)}
+#mimicWizard .mm-stat:first-child{border-left:none;padding-left:2px}
+#mimicWizard .mm-stat i{font-style:normal;font-size:12px;color:var(--mmuted);display:block}
+#mimicWizard .mm-stat b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.35}
+#mimicWizard .mm-stat span{display:block;font-size:11.5px;color:#9aa1ab;margin-top:2px;line-height:1.55}
+#mimicWizard .mm-stale{font-size:12px;color:var(--mmamber-text);background:var(--mmamber-bg);
+  border:1px solid var(--mmamber-border);border-radius:6px;padding:4px 10px;margin-top:10px}
+#mimicWizard .mm-fade{animation:mmfin .35s ease}
+@keyframes mmfin{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+
+/* ⑥ 基线表 */
+#mimicWizard .mm-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;background:#fff}
+#mimicWizard .mm-table th,#mimicWizard .mm-table td{border-bottom:1px solid #f0f1f4;padding:7px 10px;text-align:left;
+  vertical-align:top;word-break:break-word}
+#mimicWizard .mm-table th{background:#fafbfc;font-weight:500;color:var(--mmuted);border-bottom:1px solid var(--mmline);font-size:12.5px}
+#mimicWizard .mm-table td.num,#mimicWizard .mm-table th.num{text-align:right;font-variant-numeric:tabular-nums}
+#mimicWizard .mm-table tbody tr:hover{background:#fafbfc}
+#mimicWizard .mm-rowname{font-weight:500}
+#mimicWizard .mm-hi{color:var(--mmamber-text);font-weight:600}
+#mimicWizard .mm-empty{color:#9aa1ab}
+#mimicWizard .mm-foot{font-size:12px;color:var(--mmuted);margin-top:10px;line-height:1.7}
+#mimicWizard .mm-sklnote{font-size:12px;color:var(--mmuted);margin-top:6px}
+#mimicWizard .mm-sk{height:13px;border-radius:6px;background:linear-gradient(90deg,#eef2f6 25%,#f8fafc 50%,#eef2f6 75%);
+  background-size:200% 100%;animation:mmsh 1.1s infinite}
+@keyframes mmsh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+#mimicWizard .mm-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1f2328;color:#fff;
+  border-radius:999px;padding:6px 18px;font-size:12.5px;z-index:99;pointer-events:none}

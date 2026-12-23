@@ -56,6 +56,7 @@ const MODULE_GLYPHS = {
   'cohort-dictionary': IconQueueOutline14,
   nhanes: IconDataOutline16,
   'scheme-design': IconListPenOutline16,
+  learning: IconBrowseOutline16,
 } as const satisfies Record<TaoluModuleId, ComponentType<IconProps>>
 
 /**

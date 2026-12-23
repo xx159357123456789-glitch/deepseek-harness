@@ -18,6 +18,8 @@ import { CONFIG_CEILINGS } from './wire.ts'
 export const Config: z<TaoluGeoDatasetConfig> = z.object({
   gatewayUrl: z.string().default('').description('Base URL of the taolu gateway; empty runs the local index.'),
   gatewayRequestTimeoutMs: z.natural().default(60_000).description('Budget of one remote gateway request, in milliseconds.'),
+  curatedPath: z.string().default('').description('Path of the curated Geo dataset library; empty runs the search without it.'),
+  maxCuratedBytes: z.natural().default(0).description('Upper bound on the curated library file size in bytes, consulted while curatedPath is set.'),
   libraryPath: z.string().required().description('The built JSONL index to read, in place.'),
   maxLibraryBytes: z.natural().required().description('Upper bound on the index file size in bytes.'),
   maxRecords: z.natural().required().description('Upper bound on records read from the index.'),
@@ -28,7 +30,10 @@ export const Config: z<TaoluGeoDatasetConfig> = z.object({
 })
 
 /** The configured local numeric fields, whose values must be positive integers. */
-type GeoNumericField = Exclude<keyof TaoluGeoDatasetConfig, 'libraryPath' | 'gatewayUrl' | 'gatewayRequestTimeoutMs'>
+type GeoNumericField = Exclude<
+  keyof TaoluGeoDatasetConfig,
+  'libraryPath' | 'gatewayUrl' | 'gatewayRequestTimeoutMs' | 'curatedPath' | 'maxCuratedBytes'
+>
 
 /** One configured field and the clause its value violates, or `undefined` when it holds. */
 type GeoConfigRule = readonly [field: keyof TaoluGeoDatasetConfig, violates: (config: TaoluGeoDatasetConfig) => string | undefined]
@@ -76,6 +81,16 @@ const CONFIG_RULES: readonly GeoConfigRule[] = [
   withinCeiling('maxTermChars', CONFIG_CEILINGS.maxTermChars),
   withinCeiling('maxMatches', CONFIG_CEILINGS.maxMatches),
   withinCeiling('cacheTtlMs', CONFIG_CEILINGS.cacheTtlMs),
+  ['maxCuratedBytes', config => {
+    // The curated bound is inert until a path selects the library, so it is
+    // checked exactly then, against its own ceiling.
+    if (!isCuratedConfig(config)) return undefined
+    const value = config.maxCuratedBytes
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= CONFIG_CEILINGS.maxCuratedBytes) {
+      return undefined
+    }
+    return `must be a positive integer no greater than ${String(CONFIG_CEILINGS.maxCuratedBytes)}, got ${String(value)} when curatedPath is set`
+  }],
 ]
 
 /**
@@ -86,6 +101,17 @@ const CONFIG_RULES: readonly GeoConfigRule[] = [
  */
 export function isRemoteConfig(config: TaoluGeoDatasetConfig): boolean {
   return config.gatewayUrl !== undefined && config.gatewayUrl !== null && config.gatewayUrl.trim() !== ''
+}
+
+/**
+ * Whether the deployment runs its searches over a curated library ahead of the
+ * index: any non-blank `curatedPath` selects it.
+ * @param config - the schema-validated configuration.
+ * @returns `true` when the tool must read the curated library first.
+ */
+export function isCuratedConfig(config: TaoluGeoDatasetConfig): boolean {
+  const path = config.curatedPath
+  return typeof path === 'string' && path.trim() !== ''
 }
 
 /**

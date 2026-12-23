@@ -77,3 +77,7 @@ whenToUse: 问题属于"知识可直接答"类，或需要用公司历史答疑�
 ---
 
 > 副本说明：正本在 qa-service 仓库 `D:\fady\qa-service\.dsh\skills\knowledge-base-qa\SKILL.md`（随答疑业务维护）。修改先改正本，再同步本副本，勿单侧演化。
+
+---
+
+> **已合并（2026-12-02）**：本技能内容已并入唯一答疑技能 C:/Users/xiaozhan/Desktop/答疑测试/方案答疑Skill/（主文件 SKILL.md 及 references/）。本文件保留作历史参照；新技能正式部署前，现行运行规则仍以本文件为准，部署后本文件退役。

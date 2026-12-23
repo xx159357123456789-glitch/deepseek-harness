@@ -1,12 +1,6 @@
-/**
- * The workbench's one injected face: the navigator's navigation verbs.
- *
- * The page components need no injected business face at all — their copy arrives
- * through the locale seat, their projections and Session liveness through
- * framework standard hooks, and their submit paths through the Session standard
- * kit's input actions. A registrant-private face is added here only where a
- * component genuinely cannot reach the fact it needs.
- */
+/** Private callbacks supplied by the workbench registrations. */
+import type { SchemeTaskStartRequest, SchemeTaskSelectRequest, SchemeTaskCancelRequest } from '@deepseek-ai/dsh-taolu-scheme-task/types'
+import type { SchemeTaskCommandOutcome } from './scheme-task-view.ts'
 
 /** What the sidebar footer navigator receives. */
 export interface TaoluNavigatorInjected {
@@ -40,6 +34,8 @@ export interface TaoluNavigatorInjected {
   onOpenMr(): void
   /** Open the network-pharmacology page in the right column. */
   onOpenNetworkPharmacology(): void
+  /** Open the learning center in the right column. */
+  onOpenLearning(): void
   /**
    * Replace this session's research-module selection by submitting one command line.
    *
@@ -50,4 +46,31 @@ export interface TaoluNavigatorInjected {
    * @param line - the complete command line, command name included.
    */
   setModules(line: string): void
+}
+
+/** Human operations bound to the Session at the registration's injection point. */
+export interface SchemeTaskCommands {
+  /**
+   * Start a new requirement version; the target Session is captured by injection.
+   * @param request - Requirements or the versioned run identity last observed by the page.
+   * @returns Acceptance or the generated Remote refusal.
+   */
+  startMatch(request: Omit<SchemeTaskStartRequest, 'sessionId'>): Promise<SchemeTaskCommandOutcome>
+  /**
+   * Record a choice from the current run, not from the local preview alone.
+   * @param request - Requirements or the versioned run identity last observed by the page.
+   * @returns Acceptance or the generated Remote refusal.
+   */
+  selectTemplate(request: Omit<SchemeTaskSelectRequest, 'sessionId'>): Promise<SchemeTaskCommandOutcome>
+  /**
+   * Stop the addressed run without rolling back completed operations.
+   * @param request - Requirements or the versioned run identity last observed by the page.
+   * @returns Acceptance or the generated Remote refusal.
+   */
+  cancel(request: Omit<SchemeTaskCancelRequest, 'sessionId'>): Promise<SchemeTaskCommandOutcome>
+}
+
+/** Optional task support does not prevent the existing template workflow from mounting. */
+export interface TaoluSchemeTaskInjected {
+  taskCommands?: SchemeTaskCommands
 }

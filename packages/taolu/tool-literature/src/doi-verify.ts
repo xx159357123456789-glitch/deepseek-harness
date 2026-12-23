@@ -201,12 +201,13 @@ export async function verifyDois(
     const parsed = crossrefWorkSchema.safeParse(work)
     if (parsed.success) {
       const m = parsed.data.message
+      const journal = (m['container-title']?.[0] ?? '').slice(0, config.maxFieldChars)
       results.push({
         ok: true,
         title: (m.title?.[0] ?? '').slice(0, config.maxFieldChars),
         authors: shortAuthors((m.author ?? []).map(a => a.family ?? a.name ?? '')),
         year: crossrefYear(m),
-        journal: (m['container-title']?.[0] ?? '').slice(0, config.maxFieldChars) || undefined,
+        ...(journal === '' ? {} : { journal }),
         retracted: isRetracted(m),
         registry: 'crossref',
       })

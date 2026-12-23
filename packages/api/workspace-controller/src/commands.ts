@@ -38,6 +38,26 @@ export class WorkspaceCommands {
    */
   create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue> {
     return this.enqueue(async () => {
+      if (request.origin === 'browser') {
+        if (request.label === undefined || request.label.trim() === '') {
+          throw new RemoteError('gateway/bad-request', 'Workspace browser adoption requires a non-blank label', {})
+        }
+        try {
+          const workspace = await this.ctx.workspaceRegistry.createBrowser(request.label)
+          return { workspace: workspaceView(workspace), created: true }
+        } catch (error) {
+          if (remoteErrorOf(error) !== undefined) throw error
+          throw new RemoteError(
+            'workspace/invalid-path',
+            `cannot create a browser Workspace for "${request.label}": ${errorMessage(error)}`,
+            { path: request.label },
+            { cause: error },
+          )
+        }
+      }
+      if (request.path === undefined) {
+        throw new RemoteError('gateway/bad-request', 'Workspace adoption requires a host path or origin: "browser"', {})
+      }
       try {
         const existing = await this.ctx.workspaceRegistry.resolveByPath(request.path)
         if (existing !== undefined) {

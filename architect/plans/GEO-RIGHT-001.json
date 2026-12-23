@@ -1,0 +1,180 @@
+{
+  "taskId": "GEO-RIGHT-001",
+  "title": "GEO 提交后移交右侧栏",
+  "intentType": "production",
+  "userQuestion": "弹窗只用于 GEO 配置，提交后退出弹窗并在右侧栏显示该模块内容，中间区域保留调研过程，同时修正表格密度。",
+  "userConfirmation": "用户确认“正确，按此做”，并在原样路线图、执行顺序与文件范围展示后回复“确认实施”。",
+  "userVisibleResult": "两种 GEO 表单成功提交后均关闭弹窗并自动打开右侧 GEO 页；右侧持续显示现有结果表格，长文本紧凑省略。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "GEO 表单提交移交右侧栏",
+      "userVisibleResult": "弹窗关闭，右侧 GEO 页打开，中间调研继续。"
+    },
+    {
+      "id": "M2",
+      "goal": "右侧只保留结果并压缩行高",
+      "userVisibleResult": "状态、统计、固定列表格与限制说明集中呈现，长文本不再撑高整行。"
+    },
+    {
+      "id": "M3",
+      "goal": "真实页面验证",
+      "userVisibleResult": "3180 SQTL 页面可看到移交后的 GEO 结果页。"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "packages/client/ui-taolu-research/src/client/index.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "注册 GEO 右侧页类型，提交成功后关闭弹窗并打开对应右侧页。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/GeoWorkspace.tsx",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "拆分弹窗表单与右侧结果视图，共用现有投影，紧凑展示表格长文本。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/GeoWorkspace.module.css",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "固定表格列宽、单行省略和面板内部滚动。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/src/client/locales.ts",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "补充中英文右侧页标题、结果区与长文本辅助文案。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/geo-workspace.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "验证两种表单成功提交后回调、右侧无重复表单及结果记录保留。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/tests/browser-plugin.client.spec.tsx",
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "验证 GEO tab 注册与提交后 close/openTab 的装配动作。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "同步 GEO 弹窗配置与右侧结果交互。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.zh.md",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "同步中文 GEO 交互说明。"
+    },
+    {
+      "path": "packages/client/ui-taolu-research/README.i18n.yaml",
+      "kind": "documentation",
+      "operation": "modify",
+      "owner": "impl-geo",
+      "purpose": "更新 README 配对记录。"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-11-02-geo-submit-to-right-sidebar.md",
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-geo",
+      "purpose": "记录提交移交右侧栏的决策与验证。"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-11-02-geo-submit-to-right-sidebar.zh.md",
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-geo",
+      "purpose": "中文决策记录。"
+    },
+    {
+      "path": ".agents/notes/implemented/feature/2026-11-02-geo-submit-to-right-sidebar.i18n.yaml",
+      "kind": "documentation",
+      "operation": "add",
+      "owner": "impl-geo",
+      "purpose": "Agent Note 配对记录。"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "单个编码员修改 GEO 视图、注册、样式、词典和两组测试。",
+      "dependsOn": [],
+      "owner": "impl-geo",
+      "evidence": "GEO 组件与装配聚焦测试。"
+    },
+    {
+      "id": "T2",
+      "action": "同步 README 三件套和新 Agent Note 三件套。",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-geo",
+      "evidence": "文档与实现一致。"
+    },
+    {
+      "id": "T3",
+      "action": "构建并在 3180 真实页面验证右侧 GEO 表格。",
+      "dependsOn": [
+        "T1",
+        "T2"
+      ],
+      "owner": "root",
+      "evidence": "真实页面截图与 DOM 行数。"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "GEO 核验或数据集检索有效提交后，只执行一次关闭弹窗和打开 taolu-geo 右侧页，请求仍走原 composer。",
+      "evidence": "geo-workspace 与 browser-plugin 组件测试。"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "右侧 GEO 页不显示表单，继续显示同一会话已有运行、统计、全部返回行、链接与限制说明。",
+      "evidence": "组件测试与真实页面 DOM。"
+    },
+    {
+      "id": "A3",
+      "layer": "L1",
+      "scenario": "表格长文本单行省略并保留完整内容提示，窄面板内部横向滚动；不修改工具或公共接口。",
+      "evidence": "构建、真实页面截图与范围核查。"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 4,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "仅压缩原弹窗表格仍让结果被长表单遮住，不能满足用户明确的提交后关闭弹窗与右侧展示。",
+  "whyNotSmaller": "单包内复用现有投影与 sidebarRight 页签机制即可满足，不改其他模块、服务或 wire。",
+  "stopConditions": [
+    "需要修改账本外文件或公共接口则停止。",
+    "现有 sidebarRight 机制不能复用则停止并报告。",
+    "验收命令无法执行则停止。"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师 L1 自审",
+    "notes": "单包现有 UI 组合调整，无公共接口、数据迁移或新模型行为；同一编码员实现并自测，根会话做真实页面验收。"
+  }
+}

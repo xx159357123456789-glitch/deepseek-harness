@@ -1,7 +1,7 @@
 import type { ProductSettingsProps } from './props.ts'
 import css from './SettingsSections.module.css'
 
-/** Privacy controls for the two independent session-upload paths. */
+/** Explicit opt-in for official-model Session Log submission. */
 export function UploadSettings({ useProductSettings, save, t }: ProductSettingsProps) {
   const state = useProductSettings(snapshot => snapshot)
   return (
@@ -12,14 +12,12 @@ export function UploadSettings({ useProductSettings, save, t }: ProductSettingsP
       <div className={css.privacyList}>
         <label className={css.preference}>
           <span><strong>{t('settings.upload.official')}</strong><small>{t('settings.upload.official.desc')}</small></span>
-          <input type="checkbox" checked={state.officialLogUpload} disabled={!state.writable || state.status === 'saving'} onChange={event => { void save('session-log-deepseek', event.target.checked) }} />
-        </label>
-        <label className={css.preference}>
-          <span><strong>{t('settings.upload.telemetry')}</strong><small>{t('settings.upload.telemetry.desc')}</small></span>
-          <input type="checkbox" checked={state.telemetryUpload} disabled={!state.writable || state.status === 'saving'} onChange={event => { void save('session-telemetry-otel', event.target.checked) }} />
+          <input type="checkbox" checked={state.officialLogUpload} disabled={!state.writable || !state.officialAvailable || state.status === 'saving'} onChange={event => { void save('session-log-deepseek', event.target.checked) }} />
         </label>
       </div>
       <p className={css.notice}>{t('settings.upload.notice')}</p>
+      {!state.officialAvailable && <p className={css.notice} role="status">{t('settings.unavailable')}</p>}
+      {state.saved && <p role="status">{t('settings.saved')}</p>}
       {state.message !== null && <p className={css.error} role="alert">{state.message}</p>}
     </section>
   )

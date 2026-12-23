@@ -1,0 +1,92 @@
+{
+  "taskId": "TASK-LOCALWS-002",
+  "title": "M1 入口切换：taolu-web 组合层禁用 host 目录选择器，启用 browser-files 本机目录流",
+  "intentType": "production",
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 1,
+    "writingAgents": 1
+  },
+  "userQuestion": "TASK-LOCALWS-001 T1 发现入口占用者由组合层 yml 决定，账本外文件是移除服务器目录入口的必需改动",
+  "userConfirmation": "用户已裁定「服务器目录入口不保留」（本会话）；本任务为该裁定的组合层落点，业务范围与 001 一致，无新增业务决策。按硬规则（计划注册后不可编辑、范围变化换新任务 ID）开本任务而非改 001。",
+  "userVisibleResult": "taolu-web 部署下「添加工作区」仅出现浏览器本机目录选择；native/browse 目录选择器不再占用 directoryFlow 槽；web-app 默认组合不受影响。",
+  "roadmap": [
+    {
+      "milestone": "M1",
+      "goal": "taolu-web patch 层对 directory-picker 行施加 disabled 覆盖，使 browser-files 侧本机目录流（001 已实现）成为唯一槽占用者",
+      "userVisibleResult": "添加工作区只能选本机文件夹"
+    }
+  ],
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/bundle/taolu-web/cordis.patch.yml",
+      "purpose": "对 directory-picker 相关行（host directory-picker-auto 与 client ui-directory-picker-native/browse，以 001 T1 扫描确认的行 id 为准）施加 disabled:true 覆盖；注意该文件基线时已脏（指纹 c944fd9…），只追加本卡相关行，不动他人脏改"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "在 taolu-web cordis.patch.yml 对 host directory-picker 与 client ui-directory-picker（auto/native/browse）行施加 disabled:true 覆盖（依 001 T1 扫描确认的行 id）",
+      "dependsOn": [],
+      "evidence": "yml diff 仅本卡行",
+      "owner": "impl-localws"
+    },
+    {
+      "id": "T2",
+      "action": "验证：taolu-web 组合测试（entry-composition 等）相对基线无新增失败；组合 dump 或测试断言确认槽占用为 browser-files 且无 double-occupy 冲突",
+      "dependsOn": [
+        "T1"
+      ],
+      "evidence": "退出码",
+      "owner": "impl-localws"
+    },
+    {
+      "id": "T3",
+      "action": "范围核查准备：报告 yml 最终 diff（仅本卡行），scope_check 由架构师执行",
+      "dependsOn": [
+        "T2"
+      ],
+      "evidence": "diff 摘要",
+      "owner": "impl-localws"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "taolu-web 组合下 directoryFlow 双槽唯一占用者为 browser-files 本机目录流；无 single 槽 double-occupy 加载冲突",
+      "evidence": "组合测试 + dump-config 输出"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "web-app 默认组合（非 taolu）行为不变：其组合测试相对基线无新增失败",
+      "evidence": "web-app 组合测试退出码"
+    },
+    {
+      "id": "A3",
+      "layer": "L3",
+      "scenario": "围栏与脏文件隔离：yml 改动仅含本卡 disabled 行；文件中他人既有脏改行一字不动（指纹对账可证）",
+      "evidence": "architect_scope_check + 基线指纹比对"
+    }
+  ],
+  "stopConditions": [
+    "disabled 覆盖不被该行接受（patch 语义按整行替换）→ 停止并报告，不自造新机制",
+    "需改 web-app 默认 yml → 停止并报告",
+    "需动 yml 中本卡以外的既有脏改行 → 停止并报告"
+  ],
+  "smallestAlternative": "直接删 web-app yml 的 directory-picker 行：影响所有非 taolu 部署，被排除；不动 yml 只改代码侧：single 槽 double-occupy 加载冲突，不可行。",
+  "whyNotSmaller": "仅剩的更小方案是不可行的（加载冲突）或越界的（动 web-app 默认）。",
+  "planReview": {
+    "reviewer": "根架构师（本会话）",
+    "status": "accepted",
+    "notes": "001 T1 停机回报核实成立；按硬规则开新任务而非改冻结计划。与 001 顺序执行（001 的 browser-files 槽注册代码先行，本卡最后翻开关），同一实现者，无并行写冲突。注册门对 002 首版报 acceptanceScenarios 数量越界（2<3），补 A3 后重写。"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "taskId": "TASK-LOCALWS-004",
+  "title": "resolveByPath 对 browser:// URI 的幂等查找（菜单 occupant adopt 前置）",
+  "intentType": "production",
+  "complexityBudget": {
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPersistentArtifacts": 0,
+    "newPublicInterfaces": 0,
+    "newSchedulers": 0,
+    "productionFiles": 1,
+    "writingAgents": 1
+  },
+  "userQuestion": "003 T1 发现 owner adopt 契约（createWorkspace({path})→resolveByPath→realpath）对 browser:// URI 必抛 ENOENT，菜单入口链路被断",
+  "userConfirmation": "架构师裁定 A 案（实现者提出并推荐）：resolveByPath 对 browser:// 前缀按 path 字符串相等在既有实体中幂等查找，命中即返回、未命中走既有拒绝；host 路径逻辑零影响。003 账本已冻结，按硬规则开本任务。业务范围不变（用户裁定的菜单入口接管）。",
+  "userVisibleResult": "菜单“添加工作区…”选择本机目录后，owner 的 createWorkspace 幂等复用既有 browser 工作区（001 已创建）而非报 invalid-path。",
+  "roadmap": [
+    {
+      "milestone": "M1",
+      "goal": "packages/workspace/workspace/src/index.ts resolveByPath 开头识别 browser:// 前缀，按 path 相等在实体中查找，命中返回既有实体，未命中保持既有错误",
+      "userVisibleResult": "adopt 链路通"
+    }
+  ],
+  "fileLedger": [
+    {
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/workspace/workspace/src/index.ts",
+      "purpose": "resolveByPath 开头 browser:// 前缀幂等查找（约 10 行）；JSDoc 补充 URI 分支语义"
+    },
+    {
+      "kind": "test",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "path": "packages/workspace/workspace/tests/workspace.spec.ts",
+      "purpose": "browser:// 已存在实体命中复用；未命中 URI 拒绝两条断言"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "resolveByPath browser:// 幂等查找 + workspace.spec.ts 两条断言",
+      "dependsOn": [],
+      "evidence": "pnpm --filter @deepseek-ai/dsh-workspace test exit=0",
+      "owner": "impl-localws"
+    },
+    {
+      "id": "T2",
+      "action": "回归：workspace 包 tsc --noEmit + vitest；003 T1 的端到端 occupant 链路验证（如 browser-files 测试依赖此行为则一并转绿）",
+      "dependsOn": [
+        "T1"
+      ],
+      "evidence": "退出码",
+      "owner": "impl-localws"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "resolveByPath('browser://workspace/<已有id>') 返回既有实体不 realpath；未命中的 browser:// URI 走既有拒绝语义",
+      "evidence": "workspace.spec.ts 新断言绿"
+    },
+    {
+      "id": "A2",
+      "layer": "L1",
+      "scenario": "host 路径行为零变化：既有 resolveByPath 测试全绿",
+      "evidence": "包 vitest exit=0"
+    },
+    {
+      "id": "A3",
+      "layer": "L3",
+      "scenario": "围栏：diff 仅账本两文件；scope_check 自身越界为零",
+      "evidence": "scope_check"
+    }
+  ],
+  "stopConditions": [
+    "browser:// 查找需要触碰 entities 之外的内部结构 → 停止并报告改由 controller 层 B 案",
+    "diff 超约 2 倍（预期 ±10 行源码 + 测试）→ 停止并报告"
+  ],
+  "smallestAlternative": "B 案（controller create 层分流）：在 controller 拆两条幂等路径，重复 resolveByPath 语义，被实现者与本卡共同排除。",
+  "whyNotSmaller": "无更小方案——不修补丁则菜单 adopt 链路必炸。",
+  "planReview": {
+    "reviewer": "根架构师（本会话）",
+    "status": "accepted",
+    "notes": "实现者停机回报核实成立；A 案为最小且幂等语义归位。与 003 顺序执行（003 T2/T3 完成后 rebind 执行本卡），同一实现者。"
+  }
+}

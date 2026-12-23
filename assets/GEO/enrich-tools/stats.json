@@ -1,0 +1,12 @@
+{
+  "sourceRows": 3250,
+  "uniqueSets": 1692,
+  "rowsHigh": 3012,
+  "rowsLow": 238,
+  "rowsSkipped": 0,
+  "reviewSetCount": 134,
+  "llmCalls": 60,
+  "batchesTotal": 60,
+  "batchesFailed": 0,
+  "smoke": false
+}

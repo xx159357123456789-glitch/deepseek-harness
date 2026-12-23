@@ -15,8 +15,8 @@
  * template id, the human-filled values verbatim, and the AI slot names — to
  * the owning Session's own composer input path (the same draft write and
  * submit the center composer's Send button performs, the QaWorkspace
- * precedent), so this page talks to no Remote, HTTP endpoint, or tool of its
- * own (DEC-008): the agent drafts the AI materials from the session's
+ * precedent). The manual generation action calls no tool or HTTP endpoint:
+ * the agent drafts the AI materials from the session's
  * research context and calls `taolu_scheme_generate`. The generation's state
  * and its settled artifact path arrive back through the `taoluScheme` Session
  * projection (see `scheme-view.ts`); export goes as far as copying the draft
@@ -24,12 +24,13 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { SchemeFormPage } from './SchemeFormPage.tsx'
 import { clsx } from 'clsx'
 import { renderAsync } from 'docx-preview'
 import {
   Button, IconChevronDownOutline14, IconCopyOutline16, IconListPenOutline16, Input, Menu, Modal, writeClipboard,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { SCHEME_MANIFEST } from './scheme-manifest.generated.ts'
 import {
   buildSchemeCatalog, formatSchemePrice, matchSchemeEntries, parseSchemeBudget,
@@ -40,6 +41,8 @@ import {
   composeSchemeRequest, SCHEME_STATE_KEYS, schemeGenerationViewOf, schemeZeroResidueFree,
   type TaoluSchemeProjection, type TaoluSchemeResult,
 } from './scheme-view.ts'
+import type {} from '@deepseek-ai/dsh-taolu-scheme-task'
+import type { TaoluSchemeTaskInjected } from './faces.ts'
 import { composerIsFree } from './TaoluResearchPanel.tsx'
 import type { TaoluResearchKey } from './locales.ts'
 import css from './SchemeWorkspace.module.css'
@@ -70,6 +73,7 @@ export interface SchemeWorkspaceProps extends PropsLocale<'taoluResearch'> {
 export type SchemeResearchPanelProps =
   PropsRuntime<'taolu.workbench.module'>
   & PropsLocale<'taoluResearch'>
+  & InjectFace<TaoluSchemeTaskInjected>
 
 /**
  * Render the right column's scheme-design page: the tab's own reads, then the
@@ -82,24 +86,18 @@ export type SchemeResearchPanelProps =
  * @param props - the Session standard kit and copy.
  * @returns the page element.
  */
-export function SchemeResearchPanel({
-  useSession, useProjection, useInput, inputActions, t,
-}: SchemeResearchPanelProps) {
+export function SchemeResearchPanel({ useSession, useProjection, useInput, inputActions, taskCommands, t }: SchemeResearchPanelProps) {
   const running = useSession(state => state.running)
   const input = useInput(state => state)
-  const projection = useProjection('taoluScheme')
-  return (
-    <SchemeWorkspace
-      running={running}
-      projection={projection}
-      composerFree={composerIsFree(input)}
-      onSubmitRequest={(request) => {
-        inputActions.setDraft(request)
-        inputActions.submit()
-      }}
-      t={t}
-    />
-  )
+  return <SchemeFormPage
+    running={running}
+    projection={useProjection('taoluScheme')}
+    draftProjection={useProjection('taoluSchemeTask')}
+    composerFree={composerIsFree(input)}
+    commands={taskCommands}
+    onSubmitRequest={(request) => { inputActions.setDraft(request); inputActions.submit() }}
+    t={t}
+  />
 }
 
 /** Localized chip label key for each selectable module id. */
@@ -475,7 +473,7 @@ interface PreviewFit {
  * @param props.t - the workspace's translate thunk.
  * @returns the loading, failure, or rendered document region.
  */
-function CandidateDocument({ relativePath, t }: {
+export function CandidateDocument({ relativePath, t }: {
   readonly relativePath: string
   readonly t: SchemeT
 }) {
@@ -735,7 +733,7 @@ function FillView({ entry, disease, values, setValues, onRepick, running, projec
  * @param props.t - the workspace's translate thunk.
  * @returns the status block element.
  */
-function GenerationStatus({ projection, running, t }: {
+export function GenerationStatus({ projection, running, t }: {
   readonly projection: TaoluSchemeProjection | undefined
   readonly running: boolean
   readonly t: SchemeT

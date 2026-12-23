@@ -86,6 +86,10 @@ export class WorkspaceEntity implements Workspace {
     return this.record.path
   }
 
+  get origin(): 'host' | 'browser' {
+    return this.record.origin ?? 'host'
+  }
+
   get title(): string {
     return this.record.title
   }
@@ -118,6 +122,21 @@ export class WorkspaceEntity implements Workspace {
           `cannot attach session '${sessionId}' to workspace '${this.record.path}': `
           + 'its stored header carries no cwd to validate against',
         )
+      }
+      // A browser workspace has no host directory to realpath: its URI is
+      // opaque, so membership compares the header cwd string verbatim.
+      if (this.origin === 'browser') {
+        if (header.cwd !== this.record.path) {
+          throw new Error(
+            `cannot attach session '${sessionId}' to workspace '${this.record.path}': `
+            + `its cwd '${header.cwd}' does not name this browser workspace`,
+          )
+        }
+        this.host.rememberSessionPath(sessionId, this.record.path)
+        await this.mutate(record => record.sessionIds.includes(sessionId)
+          ? record
+          : { ...record, sessionIds: [sessionId, ...record.sessionIds] })
+        return
       }
       let cwd: string
       try {
@@ -178,6 +197,9 @@ export class WorkspaceEntity implements Workspace {
   }
 
   async status(): Promise<'ok' | 'missing-dir'> {
+    // A browser workspace's directory lives in the authorizing browser; the
+    // host cannot observe it, so presence is not a host-verifiable fact.
+    if (this.origin === 'browser') return 'ok'
     try {
       return (await stat(this.record.path)).isDirectory() ? 'ok' : 'missing-dir'
     } catch {

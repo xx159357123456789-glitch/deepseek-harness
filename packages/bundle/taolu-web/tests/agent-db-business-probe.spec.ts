@@ -41,7 +41,7 @@ const QUESTIONS = [
   '请查询SEMAGLUTIDE在女性、18至65岁报告中的报告数和主要不良反应，并说明报告数能否当作发生率。只查询相关数据库，不做文献或方案生成。',
 ] as const
 const ANCHOR = fileURLToPath(new URL('../../../../apps/cli/package.json', import.meta.url))
-const PRESET = fileURLToPath(new URL('../presets/fangan/', import.meta.url))
+const PRESET = fileURLToPath(new URL('../presets/shouqian/', import.meta.url))
 const enabled = process.env.TAOLU_AGENT_DB_PROBE === '1'
 const bootOnly = process.env.TAOLU_AGENT_DB_BOOT_ONLY === '1'
 const object = (value: unknown): Row => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Row : {}
@@ -140,7 +140,7 @@ describe.skipIf(!enabled)('real Agent database business probe (opt-in)', () => {
       timer = setTimeout(() => stop(new Error('probe deadline; cleanup reserve reached')), Math.max(1, deadline - cleanupMs - Date.now()))
       evidencePath = join(await mkdtemp(join(tmpdir(), 'taolu-agent-db-evidence-')), 'evidence.json')
       root = await mkdtemp(join(tmpdir(), 'taolu-agent-db-probe-'))
-      const home = join(root, 'home'), presets = join(root, 'presets'), privatePreset = join(presets, 'fangan')
+      const home = join(root, 'home'), presets = join(root, 'presets'), privatePreset = join(presets, 'shouqian')
       await mkdir(privatePreset, { recursive: true })
       await copyFile(join(PRESET, 'preset.yml'), join(privatePreset, 'preset.yml'))
       const text = await readFile(join(PRESET, 'agent.cordis.yml'), 'utf8')
@@ -174,9 +174,9 @@ describe.skipIf(!enabled)('real Agent database business probe (opt-in)', () => {
       handle = await bounded(runtime.agents.create({
         sessionId: SessionId('agent-db-business-probe'),
         agentOptions: { provider: 'deepseek-official', model: 'deepseek-flash' },
-        meta: { cwd: root, agentPreset: 'fangan' },
+        meta: { cwd: root, agentPreset: 'shouqian' },
         setup: async (agentCtx) => {
-          const mounted = await runtime.agentPresets.mount(agentCtx, 'fangan')
+          const mounted = await runtime.agentPresets.mount(agentCtx, 'shouqian')
           catalogue.mountedPreset = mounted.id
           agentCtx.tools.presentAs('native')
           installMask = () => { agentCtx.tools.restrict({ allow: [MIMIC, FAERS] }) }

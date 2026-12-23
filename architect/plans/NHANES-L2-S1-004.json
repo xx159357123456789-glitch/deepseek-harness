@@ -1,0 +1,246 @@
+{
+  "taskId": "NHANES-L2-S1-004",
+  "title": "NHANES S1 受控内存修复、504缺项补入与最终验收",
+  "intentType": "production",
+  "userQuestion": "已确认S1全量补齐及可控技术调整由架构师评估批注，剩余504表在旧预算下反复失败如何恢复？",
+  "userConfirmation": "来源分开：用户明确要求“S1 全量补齐”；此前明确授权“架构师评估可以批准的就可以批注，A是在可控范围之内的，接受”。本次512MiB任务总RSS、宿主内存门槛与单worker为架构师依该授权作出的可控技术批准，不冒称用户亲自逐项确认512MiB。业务范围、机器、单库、原值保真、不动原服务不变。",
+  "userVisibleResult": "已归档1599组原件不重下，工作库1095表上补齐真实缺失集合（当前504），任务合计RSS≤512MiB且保留宿主余量，全部严格核验与独立验收后才发布v2.0.0；旧v1.0.0与CURRENT在验收前保持不变。",
+  "smallestAlternative": "保持旧294.18MiB预算重复尝试CTAS或只交付原件/1095表；或拆为周期子库。",
+  "whyNotSmaller": "根会话只读元数据探针亦观测约310.1MiB峰值超旧预算，执行员543遍历中504内存失败；重复整批不能完成S1。分库改交付结构，本方案仅有限资源控制与恢复，先两表验证不接受不完整交付。",
+  "roadmap": {
+    "goal": "在宿主余量保护下恢复S1第二层完整入库，保持原值、单库与已发布版本，不降低保真验收。",
+    "milestones": [
+      {
+        "id": "R1",
+        "userVisibleResult": "资源控制、失败即停和断点恢复可用；GLU_J隔离试验与P_DR1IFF工作库试验通过，才批量。"
+      },
+      {
+        "id": "R2",
+        "userVisibleResult": "按实际集合补齐缺504表，目标并集1599无遗漏/额外，旧133完整；每表有效保真证据。"
+      },
+      {
+        "id": "R3",
+        "userVisibleResult": "全目标严格核验、独立T2、受控v2.0.0发布及交接，原v1.0.0可回退。"
+      }
+    ]
+  },
+  "actionChecklist": [
+    {
+      "id": "A1",
+      "owner": "impl-nhanes-s1",
+      "action": "R1：在既有源码实现受控512MiB任务总RSS与宿主门槛、每文件独立worker、内存错误即停；修复现有短清单IndexError基线；单写者顺序施工。",
+      "dependsOn": [],
+      "evidence": "目标Python3.11语法/导入与受影响聚焦测试；基线16测试exit1，test_rejects_malformed_line_count现有IndexError，不把旧通过冒充当前。"
+    },
+    {
+      "id": "A2",
+      "owner": "impl-nhanes-s1",
+      "action": "R1：GLU_J只在项目隔离库检验已知路径；P_DR1IFF在当前工作库缺表位置检验大库写入；不覆盖原GLU_J。两试点完后停下待根会话放行。",
+      "dependsOn": [
+        "A1"
+      ],
+      "evidence": "两表原值/字段/行数严格核验、任务合计RSS峰值、MemAvailable起始/最低、退出码、失败恢复证据。"
+    },
+    {
+      "id": "A3",
+      "owner": "impl-nhanes-s1",
+      "action": "R2：仅R1通过后按最新缺失集合后台顺序补入，每表新worker；不重复下载原件，不以表存在或rc0冒充通过。",
+      "dependsOn": [
+        "A2"
+      ],
+      "evidence": "剩余集合归零、1599目标无额外旧133完整，失败清单与有效每表保真状态，全部受管job终态。"
+    },
+    {
+      "id": "A4",
+      "owner": "impl-nhanes-s1",
+      "action": "R3：X3全目标严格核验，字符编码差异逐项解释；数值不得扩大容差或静默降级为同源聚合。",
+      "dependsOn": [
+        "A3"
+      ],
+      "evidence": "1599个目标的有效核验结果恰等冻结并集、独立读取路径及源/代码/依赖/候选版本证据。"
+    },
+    {
+      "id": "A5",
+      "owner": "test-nhanes-s1",
+      "action": "R3：原指定GLM独立测试员以只读路径T2核对覆盖、跨分组样例、资源记录、只读拒写、重跑不追加与隔离重建；不写源码。",
+      "dependsOn": [
+        "A4"
+      ],
+      "evidence": "acceptance专用子目录的独立结果，未解释失真/缺项为0，未通过不得发布。"
+    },
+    {
+      "id": "A6",
+      "owner": "impl-nhanes-s1",
+      "action": "R3：独立验收及根会话放行后受控发布v2.0.0，版本哈希核对后才切CURRENT；保留v1.0.0回退。",
+      "dependsOn": [
+        "A5"
+      ],
+      "evidence": "受验/发布指纹一致，目标1599表、旧133与关键零权重只读核验，CURRENT正确。"
+    },
+    {
+      "id": "A7",
+      "owner": "architect",
+      "action": "R3：根会话范围检查及普通文档回读交付，不写实现或测试代码。",
+      "dependsOn": [
+        "A6"
+      ],
+      "evidence": "真实scope_check/远端指纹账本，未通过或机制缺口如实披露，读取说明与验收报告。"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "architect/launch/nhanes-layer2/requirements.txt",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s1",
+      "purpose": "受控预算/调度恢复与必要基线修复，逐文件单worker，保真口径与冻结目录不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/cli.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s1",
+      "purpose": "受控预算/调度恢复与必要基线修复，逐文件单worker，保真口径与冻结目录不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/catalog.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s1",
+      "purpose": "受控预算/调度恢复与必要基线修复，逐文件单worker，保真口径与冻结目录不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/download.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s1",
+      "purpose": "受控预算/调度恢复与必要基线修复，逐文件单worker，保真口径与冻结目录不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/store.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s1",
+      "purpose": "受控预算/调度恢复与必要基线修复，逐文件单worker，保真口径与冻结目录不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/verify.py",
+      "operation": "modify",
+      "kind": "production",
+      "owner": "impl-nhanes-s1",
+      "purpose": "受控预算/调度恢复与必要基线修复，逐文件单worker，保真口径与冻结目录不变。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/test_pipeline.py",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "impl-nhanes-s1",
+      "purpose": "仅受影响聚焦测试及内存门槛/失败即停必要断言，不复制真实NHANES原件。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/test_fidelity.py",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "impl-nhanes-s1",
+      "purpose": "仅受影响聚焦测试及内存门槛/失败即停必要断言，不复制真实NHANES原件。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/tests/fixtures/",
+      "operation": "modify",
+      "kind": "test",
+      "owner": "impl-nhanes-s1",
+      "purpose": "仅受影响聚焦测试及内存门槛/失败即停必要断言，不复制真实NHANES原件。"
+    },
+    {
+      "path": "architect/launch/nhanes-layer2/README.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "真实授权来源、预算修订、复审/基线/断点/验证证据、导航和交接，由根会话维护。"
+    },
+    {
+      "path": "architect/specs/nhanes-layer2-plan.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "真实授权来源、预算修订、复审/基线/断点/验证证据、导航和交接，由根会话维护。"
+    },
+    {
+      "path": "architect/codemap.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "真实授权来源、预算修订、复审/基线/断点/验证证据、导航和交接，由根会话维护。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-ACCEPTANCE.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "真实授权来源、预算修订、复审/基线/断点/验证证据、导航和交接，由根会话维护。"
+    },
+    {
+      "path": "architect/audits/NHANES-L2-S1-MANIFESTS.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "真实授权来源、预算修订、复审/基线/断点/验证证据、导航和交接，由根会话维护。"
+    },
+    {
+      "path": "architect/tasks/NHANES-L2-S1-004.md",
+      "operation": "modify",
+      "kind": "documentation",
+      "owner": "architect",
+      "purpose": "真实授权来源、预算修订、复审/基线/断点/验证证据、导航和交接，由根会话维护。"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 6,
+    "writingAgents": 2,
+    "newPublicInterfaces": 0,
+    "newBusinessStates": 3,
+    "newPersistentArtifacts": 3,
+    "newModelCalls": 0,
+    "newSchedulers": 0
+  },
+  "acceptanceScenarios": [
+    {
+      "id": "S1",
+      "layer": "L2",
+      "scenario": "R1资源阈值与失败即停：任务同时存活进程RSS合计≤536870912B；重作业启动MemAvailable≥768MiB，运行<512MiB或任务超额停止，不继续数百次失败。DuckDB192MiB/线程1/磁盘10GiB不变。",
+      "evidence": "聚焦断言、实际RSS/宿主起始与最低余量、停止与断点证据；监测阈值不冒称操作系统硬隔离。"
+    },
+    {
+      "id": "S2",
+      "layer": "L3",
+      "scenario": "R1两表小试：GLU_J隔离副本、P_DR1IFF工作库缺失表；原字段/行数/值严格比对，失败不留半成品且不覆盖原件/旧表。",
+      "evidence": "目标3.11新测试通过、两表源/库/代码版本/真实命令退出码；不得修改对比规则凑pass。"
+    },
+    {
+      "id": "S3",
+      "layer": "L3",
+      "scenario": "R2与R3全目标：按真实集合补齐1599表，旧133完整、未知额外0、每表有效严格核验，原件/冻结manifest不变。",
+      "evidence": "1095+当前504缺项及后续实际差集、归档哈希、1599有效核验集合、失败清单与job终态。"
+    },
+    {
+      "id": "S4",
+      "layer": "L3",
+      "scenario": "R3独立验收通过后受控发布v2；只读拒写/重跑不追加/隔离重建/版本指纹和CURRENT有效，原服务配置不改。",
+      "evidence": "指定GLM独立测试报告、发布/候选指纹、只读查询与范围核查、缺口如实报告。"
+    }
+  ],
+  "stopConditions": [
+    "总RSS超512MiB、启动宿主MemAvailable不足768MiB、运行可用不足512MiB、磁盘余量不足10GiB时暂停并留断点；不得继续升限/改swap。",
+    "内存错误立即停止重作业，不作为普通文件失败继续循环数百项；同库只允许一个写入者。",
+    "R1两表试验未验证并经架构师放行前，不批量补504项。",
+    "源格式/缺失/零值/编码差异未解释时阻断，不扩大容差或同源聚合冒充保真。",
+    "原件/冻结manifest/旧v1.0.0/原服务和系统配置禁改；独立T2前CURRENT禁切换。",
+    "需要额外文件、依赖安装、范围/存储架构变化或付费资源时报告，不以脚本绕过写入范围。",
+    "长作业登记并收取真实job终态，每5分钟短心跳；单表验收超10分钟停止报告并拆成有界可核验批，不无限等候。"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "GLM-5.3-flash真实会话95d61dd5-0ab7-40ae-a8e6-7d6088e21bc8；消息c3632945",
+    "summary": "004独立于001/003的真实只读复审accepted、0阻断；采纳任务合计RSS而非DuckDB限额、宿主门槛、失败留断点、GLU_J隔离小试等非阻断建议。新发现catalog短行IndexError已列为既有基线缺陷，修复限制在原6文件范围，不冒称当前测试通过。"
+  }
+}

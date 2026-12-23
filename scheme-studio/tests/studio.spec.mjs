@@ -18,7 +18,6 @@ import {
   computeFillCount,
   paramCellsOf,
   datasetCellGroup,
-  DATASET_COUNT_PARAMS,
   computeParamCount,
   gateState,
   clampSplitRatio,
@@ -96,11 +95,13 @@ test('④ HTML 引用了 styles.css 与 app.js', async () => {
 
 /* ---------- D2 纯函数（不依赖浏览器，清单用 /api/manifest 的 52 条真实数据） ---------- */
 
-test('⑤ filterTemplates：按「单细胞」过滤 >0 且每条 id 含该词', () => {
+test('⑤ filterTemplates：按「单细胞」过滤 >0 且每条 id 或单细胞槽标记含该词', () => {
   const rows = filterTemplates(manifest, { type: 'all', source: 'all', query: '单细胞' });
   assert.ok(rows.length > 0, '命中数应 > 0');
   for (const t of rows) {
-    assert.ok(t.id.includes('单细胞'), `id 应含「单细胞」：${t.id}`);
+    const byId = t.id.includes('单细胞');
+    const byMarker = (t.userMarkers || []).includes('[单细胞数据集]');
+    assert.ok(byId || byMarker, `id 或 [单细胞数据集] 标记应含「单细胞」：${t.id}`);
   }
 });
 
@@ -117,9 +118,12 @@ test('⑤ filterTemplates：研究类型/数据方向分类与真实清单对得
   const faers = filterTemplates(manifest, { type: 'faers' });
   assert.ok(faers.length === 1 && faers[0].id.includes('FAERS'), 'FAERS 应恰好命中 1 条');
   const tcga = filterTemplates(manifest, { source: 'TCGA' });
-  assert.ok(tcga.length === 2, 'TCGA 经 aiMarkers 应命中 2 条');
+  // 槽位重做（工单 item 37）：[TCGA个数] 计数位已改为 [数据集] 组主标记，TCGA 字样退出标记
+  // → 回到 2 条 [TCGA-疾病]（网毒 + 孟德尔 8+ 转录组MR）
+  assert.ok(tcga.length === 2, `TCGA 应命中 2 条：实配 ${tcga.length}`);
   const sc = filterTemplates(manifest, { type: 'singlecell' });
-  assert.ok(sc.length === 12 && sc.every((t) => t.id.includes('单细胞')), '单细胞应命中 12 条（10 存量 + 2026-11 通讯拟时序 1 份 + v11月 标靶通讯 1 份）');
+  // 槽位重做（工单 item 37）：多组学×3/孟德尔 8+9/6+三重 拥有 [单细胞数据集] 组槽 → 归入单细胞类（16 条）
+  assert.ok(sc.length === 16 && sc.every((t) => t.id.includes('单细胞') || (t.userMarkers || []).includes('[单细胞数据集]')), '单细胞类应命中 16 条（id 或组槽含单细胞）');
 });
 
 test('⑥ 下拉每个选项：命中 ≥1，或标注 (0)；标注与命中数一致', () => {
@@ -179,10 +183,12 @@ test('⑧ countFilled：非空值计数', () => {
 test('⑨ markersOf：待填标记 = curlyVars + userMarkers 逐条', () => {
   const sc = manifest.find((t) => t.id === '单细胞/肿瘤/2+单细胞方案');
   const ms = markersOf(sc);
-  assert.equal(ms.length, 5, '2+单细胞方案应有 5 个待填标记');
+  // 槽位重做（工单 item 37 · 2026-11-26）：计数位改为组主标记、子字段废除
+  // → 2+单细胞方案待填标记 = 2 curly + 3 数据集主标记 = 5
+  assert.equal(ms.length, 5, '2+单细胞方案应有 5 个待填标记（2 curly + 单细胞/训练/验证三组主标记）');
   assert.deepEqual(
     ms.map((m) => m.name),
-    ['疾病', '表型', '[1个]', '[训练集 1个]', '[验证集 1个]']
+    ['疾病', '表型', '[单细胞数据集]', '[训练集 1个]', '[验证集 1个]']
   );
   for (const t of manifest) {
     assert.equal(
@@ -227,45 +233,51 @@ test('⑨ computeFillCount：三格联动写入后计数，手动全填可达 M/
 
 /* ---------- 迭代 3：模板是唯一出题人（参数逐一成格） ---------- */
 
-test('⑪ paramCellsOf：FAERS 恰好一格「药物名称」，其余为 AI 起草格', () => {
+test('⑪ paramCellsOf：FAERS 药物、商品名、通用名和药物英文名独立手填', () => {
   const faers = manifest.find((t) => t.id.includes('FAERS'));
   const cells = paramCellsOf(faers);
   assert.equal(cells.filter((c) => c.name === '药物名称').length, 1, '药物名称格恰好 1 个');
-  assert.deepEqual(cells.map((c) => c.name), ['药物名称', '英文名']);
-  assert.deepEqual(cells.map((c) => c.aiDraft), [false, true]);
+  assert.deepEqual(cells.map((c) => c.name), ['药物名称', '商品名', '通用名', '药物英文名']);
+  assert.deepEqual(cells.map((c) => c.param), ['药物', '[商品名]', '[通用名]', '[药物英文名]']);
+  assert.deepEqual(cells.map((c) => c.aiDraft), [false, false, false, false]);
 });
 
-test('⑪ paramCellsOf：单细胞模板无自创格，参数一一对应成格（数据集个数键除外）', () => {
+test('⑪ paramCellsOf：单细胞模板无自创格，参数一一对应成格（数据集槽位重做）', () => {
   const sc = manifest.find((t) => t.id === '单细胞/肿瘤/2+单细胞方案');
   const cells = paramCellsOf(sc);
-  // STEP 2 工单（2026-11-25）：数据集个数键 [1个] 从表单参数集排除（不再成格），
-  // 其余 5 格在列；[英文名] AI 格照旧（工单映射表明确要求）
+  // 工单 item 37（2026-11-26）：计数位改为组主标记 [单细胞数据集]（个数概念废除）；
+  // [英文名] 已拆 key → [疾病英文名]/[表型英文名] 两个独立 AI 格（疾病位/表型位各自一格）
   assert.deepEqual(
     cells.map((c) => c.name),
-    ['疾病', '表型/研究焦点', '训练集', '验证集', '英文名']
+    ['疾病', '表型/研究焦点', '单细胞数据集', '训练集', '验证集', '疾病英文名', '表型英文名']
   );
   assert.equal(cells.some((c) => c.name === '单细胞数据集来源'), false, '自创格必须消失');
-  assert.equal(cells.some((c) => c.name === '数据集个数'), false, '数据集个数格已按工单摘除');
   assert.deepEqual(
     cells.map((c) => c.param),
-    ['疾病', '表型', '[训练集 1个]', '[验证集 1个]', '[英文名]']
+    ['疾病', '表型', '[单细胞数据集]', '[训练集 1个]', '[验证集 1个]', '[疾病英文名]', '[表型英文名]']
   );
   assert.deepEqual(
     cells.map((c) => c.groupKey),
-    ['generic', 'generic', 'singlecell', 'singlecell', 'singlecell']
+    ['generic', 'generic', 'singlecell', 'singlecell', 'singlecell', 'generic', 'generic']
+  );
+  assert.deepEqual(
+    cells.map((c) => c.aiDraft),
+    [false, false, false, false, false, true, true],
+    '两个英文名位是 AI 起草格，数据集组是用户必填格'
   );
 });
 
 test('⑪ paramCellsOf：双疾病模板出「疾病 1」「疾病 2」两格', () => {
   const dual = manifest.find((t) => t.id.includes('双疾病网毒'));
   const cells = paramCellsOf(dual);
+  // 拆 key（工单 2026-11-26）：[英文] 三宿主位拆成 [疾病英文名]/[疾病2英文名]/[毒物英文名]
   assert.deepEqual(
     cells.map((c) => c.name),
-    ['疾病', '疾病 1', '疾病 2', '毒物来源', '英文名']
+    ['疾病', '疾病 1', '疾病 2', '毒物来源', '疾病英文名', '疾病 2 英文名', '毒物英文名']
   );
   assert.deepEqual(
     cells.map((c) => c.groupKey),
-    ['generic', 'generic', 'generic', 'tox', 'transcriptome']
+    ['generic', 'generic', 'generic', 'tox', 'generic', 'generic', 'generic']
   );
 });
 
@@ -276,28 +288,24 @@ test('⑪ paramCellsOf：文献计量学 = 研究对象 + 英文检索式（AI �
   assert.equal(cells[1].param, '[英文检索式]');
 });
 
-test('⑪ paramCellsOf：52 条逐条格子数=参数数（扣除数据集个数键）；未知参数原名兜底', () => {
+test('⑪ paramCellsOf：54 条逐条格子数=参数数（子字段/计数键已退出登记，工单 item 37）', () => {
   for (const t of manifest) {
     const paramCount =
       (t.curlyVars || []).length + (t.userMarkers || []).length + (t.aiMarkers || []).length;
-    const excluded = [
-      ...(t.curlyVars || []),
-      ...(t.userMarkers || []),
-      ...(t.aiMarkers || []),
-    ].filter((p) => DATASET_COUNT_PARAMS.includes(p)).length;
     const cells = paramCellsOf(t);
-    assert.equal(
-      cells.length,
-      paramCount - excluded,
-      `格子数应=参数数−数据集个数键（${t.id}）`
-    );
+    assert.equal(cells.length, paramCount, `格子数应=参数数（${t.id}）`);
     for (const c of cells) {
       assert.ok(c.param, `每格应带参数原名：${t.id}`);
       assert.ok(c.groupKey, `每格应有分组：${t.id}`);
       assert.equal(
-        DATASET_COUNT_PARAMS.includes(c.param),
+        /·(物种|组织|分组|测序类型)\]$/.test(c.param),
         false,
-        `数据集个数键不得成格：${t.id} → ${c.param}`
+        `子字段键不得出现（已废除）：${t.id} → ${c.param}`
+      );
+      assert.equal(
+        /^\[\d+个\]$|个数\]$/.test(c.param),
+        false,
+        `计数键不得出现（已废除）：${t.id} → ${c.param}`
       );
     }
   }
@@ -310,12 +318,12 @@ test('⑪ paramCellsOf：52 条逐条格子数=参数数（扣除数据集个数
   assert.deepEqual(unknown.map((c) => c.name), ['奇怪参数'], '未知参数按原名出格');
 });
 
-test('⑪ computeParamCount：手动可填满 M/M（数据集个数键除外）', () => {
+test('⑪ computeParamCount：手动可填满 M/M（数据集行计数=组内非空行）', () => {
   const sc = manifest.find((t) => t.id === '单细胞/肿瘤/2+单细胞方案');
   const total = paramCellsOf(sc).length;
   assert.deepEqual(
-    computeParamCount(sc, ['2 型糖尿病', '免疫浸润', 'GSE1', 'GSE2', 'diabetes mellitus']),
-    { filled: 5, total }
+    computeParamCount(sc, ['2 型糖尿病', '免疫浸润', 'GSE111111', 'GSEA1', 'GSEA2', 'diabetes mellitus']),
+    { filled: 6, total }
   );
   assert.deepEqual(computeParamCount(sc, Array(total).fill('')), { filled: 0, total });
 });
@@ -391,22 +399,36 @@ test('⑫② 跨片段占位符合并：句中碎片 / 跨样式 / 连续多个�
   assert.ok(!rc.includes('{{'), '不应残留任何占位符');
 });
 
-test('⑫③ AI 项：无值保留原样、有值替换（真实模板 generateDocx）', () => {
+test('⑫③ AI 项：无值各自保留、有值各自替换、互不借用（拆 key 后真实模板 generateDocx）', () => {
   const values = { 疾病: '2 型糖尿病', 中药: '黄芪' };
   const origDoc = parseZip(realDocx).find((e) => e.name === 'word/document.xml').data.toString('utf8');
   const kept = generateDocx(realDocx, wangyaoMeta, values);
   const doc = parseZip(kept).find((e) => e.name === 'word/document.xml').data.toString('utf8');
   assert.ok(doc.includes('2 型糖尿病'), '必填项已替换');
   assert.ok(doc.includes('黄芪'), '必填项已替换');
-  assert.ok(doc.includes('[英文名]'), 'AI 项无值应保留原样标记');
+  // 拆 key：疾病位与中药位各有独立标记；空值各自保留自己的原文，不互相借用
+  assert.ok(doc.includes('[疾病英文名]'), '疾病英文位空值保留自己的标记');
+  assert.ok(doc.includes('[中药英文名]'), '中药英文位空值保留自己的标记');
+  assert.ok(!doc.includes('[英文名]'), '旧 [英文名] 不应再出现在拆 key 模板');
   // 结构完整性回归：替换不得吞并片段间的 run/段落标记
   assert.ok(!doc.includes('<w:t><w:t'), '不得出现嵌套 w:t');
   assert.ok(doc.length > origDoc.length * 0.9, `文档长度不得塌缩：原 ${origDoc.length} → 新 ${doc.length}`);
 
-  const filled = generateDocx(realDocx, wangyaoMeta, { ...values, '[英文名]': 'Aspirin' });
-  const doc2 = parseZip(filled).find((e) => e.name === 'word/document.xml').data.toString('utf8');
-  assert.ok(doc2.includes('Aspirin'), 'AI 项有值应替换');
-  assert.ok(!doc2.includes('[英文名]'), 'AI 项有值后标记不残留');
+  // 只填疾病英文：疾病位替换、中药位绝不借用疾病英文值（本工单核心不变量）
+  const filledDisease = generateDocx(realDocx, wangyaoMeta, { ...values, '[疾病英文名]': 'Aspirin' });
+  const doc2 = parseZip(filledDisease).find((e) => e.name === 'word/document.xml').data.toString('utf8');
+  assert.ok(doc2.includes('Aspirin'), '疾病英文位有值应替换');
+  assert.ok(!doc2.includes('[疾病英文名]'), '疾病英文位有值后标记不残留');
+  assert.ok(doc2.includes('[中药英文名]'), '中药英文位未填必须保留自己的标记');
+  // 再填中药英文：两位分别正确、互不串值
+  const filledBoth = generateDocx(realDocx, wangyaoMeta, {
+    ...values,
+    '[疾病英文名]': 'Type 2 Diabetes',
+    '[中药英文名]': 'Astragalus',
+  });
+  const doc3 = parseZip(filledBoth).find((e) => e.name === 'word/document.xml').data.toString('utf8');
+  assert.ok(doc3.includes('Type 2 Diabetes') && doc3.includes('Astragalus'), '两位分别替换');
+  assert.ok(!doc3.includes('[疾病英文名]') && !doc3.includes('[中药英文名]'), '两标记均不残留');
 });
 
 test('⑫④ 只替换清单登记标记：普通方括号文字不误伤', () => {
@@ -436,19 +458,25 @@ test('⑫⑤ POST /api/generate 端到端：真实模板生成→解包验证含
   const buf = Buffer.from(await dl.arrayBuffer());
   const doc = parseZip(buf).find((e) => e.name === 'word/document.xml').data.toString('utf8');
   assert.ok(doc.includes('2 型糖尿病') && doc.includes('黄芪'), '端到端文档含填入值');
-  assert.ok(doc.includes('[英文名]'), 'AI 项保留');
+  // 拆 key：两个英文位各自保留（端到端链路不串值）
+  assert.ok(doc.includes('[疾病英文名]') && doc.includes('[中药英文名]'), '两个英文位各自保留');
+  assert.ok(!doc.includes('[英文名]'), '旧标记不残留');
 });
 
-test('⑫⑥ 生成门槛：AI 格留空可亮、必填缺失禁用', () => {
+test('⑫⑥ 生成门槛：AI 格留空可亮、必填缺失禁用、数据集组缺失列缺项（工单 item 37）', () => {
   const sc = manifest.find((t) => t.id === '单细胞/肿瘤/2+单细胞方案');
-  const cells = paramCellsOf(sc); // 4 必填 + 1 AI（英文名）；数据集个数键已不成格（工单 2026-11-25）
-  const g = gateState(cells, ['2 型糖尿病', '免疫浸润', 'GSE1', 'GSE2', '']);
-  assert.equal(g.aiCount, 1);
-  assert.deepEqual([g.requiredFilled, g.requiredTotal], [4, 4]);
+  const cells = paramCellsOf(sc); // 5 必填（疾病/表型/单细胞数据集/训练集/验证集）+ 2 AI（疾病/表型英文名）
+  const g = gateState(cells, ['2 型糖尿病', '免疫浸润', 'GSE0（人，组织，分组，测序类型）', 'GSE1', 'GSE2', '', '']);
+  assert.equal(g.aiCount, 2);
+  assert.deepEqual([g.requiredFilled, g.requiredTotal], [5, 5]);
   assert.equal(g.canGenerate, true, '必填满、AI 留空 → 可生成');
-  const g2 = gateState(cells, ['2 型糖尿病', '', 'GSE1', 'GSE2', '']);
+  const g2 = gateState(cells, ['2 型糖尿病', '', 'GSE0（人，组织，分组，测序类型）', 'GSE1', 'GSE2', '', '']);
   assert.equal(g2.canGenerate, false, '必填缺失 → 禁用');
   assert.deepEqual(g2.missing, ['表型/研究焦点'], '缺失项提示');
+  // 工单不变量：数据集组槽必须有来源，缺失禁生成（不再「保留占位标记放行」）
+  const g3 = gateState(cells, ['2 型糖尿病', '免疫浸润', '', 'GSE1', 'GSE2', '', '']);
+  assert.equal(g3.canGenerate, false, '数据集组缺失 → 禁用');
+  assert.deepEqual(g3.missing, ['单细胞数据集'], '组槽缺失如实列缺项');
 });
 
 test('⑫⑦ /wordcraft/ 静态路由与 wasm/字体 MIME（产物名按目录枚举，不写死构建哈希）', async () => {
@@ -637,11 +665,29 @@ test('⑮① 清单登记：54 条；原 46 条存量按 ID 锚定逐字零改�
   // 旧断言「前 46 位切片=存量」的前提不成立（切片切到新件套上误报）；改为按 ID 锚定
   // 逐条深比较，编码新合法状态：46 条存量逐字零改动（实测全部一致），新件套另行登记断言。
   const onDiskById = new Map(onDisk.map((t) => [t.id, t]));
+  // 数据集槽位重做（工单 item 37 · 2026-11-26）：凡含数据集组主标记或语义英文标记的
+  // 模板都已重算（计数位改组槽、内联子字段全库废除、拆 key 保留）——历史快照逐字比对
+  // 对这批条目整体豁免；正确性由冲突扫描守卫 + 数据集槽位 spec + GEO⑰⑧' 主标记清点覆盖。
+  const isMigratedEntry = (t) =>
+    [
+      ...(t.userMarkers || []),
+      ...(t.aiMarkers || []),
+    ].some(
+      (p) =>
+        /^\[(?:(?:单细胞|转录组)?数据集|(?:训练集|验证集)\s*\d+个|疾病\d+(?:训练集|验证集)\d+)\]$/.test(p) ||
+        /^\[(?:疾病2?|表型|肿瘤|毒物|中药|药物)英文名\]$/.test(p)
+    );
+  let exempted = 0;
   for (const b of before) {
     const n = onDiskById.get(b.id);
     assert.ok(n, `存量条目应仍在：${b.id}`);
+    if (isMigratedEntry(n)) {
+      exempted += 1;
+      continue;
+    }
     assert.deepEqual(n, b, `存量条目零改动：${b.id}`);
   }
+  assert.ok(exempted >= 24, `迁移豁免应覆盖数据集模板全集（实测 ${exempted} 条）`);
   for (const id of NEW_IDS) {
     const t = manifest.find((x) => x.id === id);
     assert.ok(t, `新模板应已登记：${id}`);
@@ -731,7 +777,7 @@ test('⑮⑤ paramCellsOf：新模板分组解析（MIMIC/AI 虚拟筛选新方�
   const mimic = manifest.find((x) => x.id === 'MIMIC/4+MIMIC回顾性研究');
   // 依据：2026-11-23 v6 块化改造版转正（管家核实）——MIMIC 条目随重算，curlyVars=
   // [暴露因素1, 暴露因素2, 疾病]、aiMarkers=[英文名]；格子 2→4：两暴露格与英文名
-  // 随 id 命中 MIMIC 方法组，疾病归通用组。
+  // 随 id 命中 MIMIC 方法组，疾病归通用组。MIMIC 的 [英文名] 单宿主语义明确，拆 key 不动它。
   assert.deepEqual(
     paramCellsOf(mimic).map((c) => c.name),
     ['暴露因素1', '暴露因素2', '疾病', '英文名'],
@@ -746,13 +792,22 @@ test('⑮⑤ paramCellsOf：新模板分组解析（MIMIC/AI 虚拟筛选新方�
   const aiKeys = paramCellsOf(ai).map((c) => c.groupKey);
   assert.ok(aiKeys.includes('aiscreen'), `数据槽应归入 AI 虚拟筛选组：${aiKeys.join(',')}`);
   const dual = manifest.find((x) => x.id === '转录组/非肿瘤/3+双疾病方案');
-  // 依据：2026-11-23 数据集标记分类规则修正（管家核实）——[疾病1训练集1] 等四个编号类
-  // 标记由 userMarkers 移入 aiMarkers，aiMarkers 中 [英文名] 居首，故「英文名」格
-  // 排在数据集四格之前（curly 在前、user 已空、ai 按登记序）。
+  // 依据：拆 key（工单 2026-11-26）——疾病 1/2 位改用 [疾病英文名]/[疾病2英文名] 两个
+  // 独立语义标记（aiMarkers），各自成格、各自起草，疾病 1 的英文不再串进疾病 2 位。
+  // 格序 = curly → user（数据集单元）→ ai（英文名），英文名格居末。
   assert.deepEqual(
     paramCellsOf(dual).map((c) => c.name),
-    ['疾病 1', '疾病 2', '英文名', '疾病1 · 训练集', '疾病1 · 验证集', '疾病2 · 训练集', '疾病2 · 验证集'],
-    '双疾病模板：疾病 1/2 + 英文名（现居 aiMarkers 首位）+ 按疾病分开的数据集组各两格'
+    [
+      '疾病 1',
+      '疾病 2',
+      '疾病1 · 训练集',
+      '疾病1 · 验证集',
+      '疾病2 · 训练集',
+      '疾病2 · 验证集',
+      '疾病英文名',
+      '疾病 2 英文名',
+    ],
+    '双疾病模板：疾病 1/2 + 按疾病分开的数据集组各两格 + 两个独立英文名格（aiMarkers 居末）'
   );
   assert.deepEqual(
     paramCellsOf(dual).filter((c) => datasetCellGroup(c.param)).map((c) => datasetCellGroup(c.param)),
@@ -825,18 +880,57 @@ test('⑰① 组键识别：普通数据集类出组键，双疾病与非数据�
   assert.equal(datasetCellGroup('[训练集 2个]'), '[训练集]', '任意数量词都剥掉');
   assert.equal(datasetCellGroup('[疾病1训练集1]'), '[疾病1训练集]', '迭代10 组键不回退');
   assert.equal(datasetCellGroup('[疾病2验证集3]'), '[疾病2验证集]');
-  assert.equal(datasetCellGroup('[1个]'), null, '个数提示不是数据集列表');
-  assert.equal(datasetCellGroup('[2个]'), null);
+  assert.equal(datasetCellGroup('[单细胞数据集]'), '[单细胞数据集]', '命名主标记自成一组（拆 key）');
+  assert.equal(datasetCellGroup('[转录组数据集]'), '[转录组数据集]');
   assert.equal(datasetCellGroup('[英文名]'), null);
+  assert.equal(datasetCellGroup('[疾病英文名]'), null);
   assert.equal(datasetCellGroup('疾病'), null);
   assert.equal(datasetCellGroup(''), null);
   assert.equal(datasetCellGroup(null), null);
   // 生成层镜像（Phase B 用）：只认新数据集类，双疾病类归 Phase A
   assert.equal(datasetParamGroup('[数据集]'), '[数据集]');
+  assert.equal(datasetParamGroup('[单细胞数据集]'), '[单细胞数据集]');
+  assert.equal(datasetParamGroup('[转录组数据集]'), '[转录组数据集]');
   assert.equal(datasetParamGroup('[训练集 1个]'), '[训练集]');
   assert.equal(datasetParamGroup('[验证集 3个]'), '[验证集]');
   assert.equal(datasetParamGroup('[疾病1训练集1]'), null, '双疾病类不入新组');
-  assert.equal(datasetParamGroup('[1个]'), null);
+  // 子字段机制废除（工单 item 37）：子字段形态不再归组、不再存在
+  assert.equal(datasetParamGroup('[训练集 1个·物种]'), null, '子字段形态已废除');
+  assert.equal(datasetCellGroup('[数据集·组织]'), null, '子字段形态已废除');
+});
+
+/* ---------- 数据集五项贯通（2026-11-25 续单）：迁移全集动态清单锚 ---------- */
+
+test('⑰⑧ 数据集主标记清点（工单 item 37）：全库零子字段键、零计数键；组主标记全部登记为 userMarkers', () => {
+  const MAIN = /^\[(?:(?:单细胞|转录组)?数据集|(?:训练集|验证集)\s*\d+个|疾病\d+(?:训练集|验证集)\d+)\]$/;
+  const SUB = /·(?:物种|组织|分组|测序类型)\]$/;
+  let withMain = 0;
+  let mainsTotal = 0;
+  for (const t of manifest) {
+    const all = [...(t.userMarkers || []), ...(t.aiMarkers || []), ...(t.curlyVars || [])];
+    const subs = all.filter((p) => SUB.test(p));
+    assert.deepEqual(subs, [], `子字段键必须为 0（已废除）：${t.id} → ${subs.join('、')}`);
+    for (const p of all) {
+      assert.equal(
+        /^\[\d+个\]$/.test(p) || /个数\]$/.test(p),
+        false,
+        `计数键必须为 0（已废除）：${t.id} → ${p}`
+      );
+    }
+    const mains = (t.userMarkers || []).filter((p) => MAIN.test(p));
+    if (!mains.length) continue;
+    withMain += 1;
+    mainsTotal += mains.length;
+    for (const mk of mains) {
+      assert.equal(
+        (t.userMarkers || []).includes(mk),
+        true,
+        `组主标记必须登记为 userMarkers：${t.id} → ${mk}`
+      );
+    }
+  }
+  assert.equal(withMain, 41, `含数据集主标记的模板应 41 套：实测 ${withMain}`);
+  assert.ok(mainsTotal >= 70, `组主标记总数应符合手术台账（实测 ${mainsTotal}）`);
 });
 
 /* ---------- 文献计量学工单（业主 2026-11-25）：邻近主题候选整块下线 + 插入按钮删除 +
@@ -879,12 +973,12 @@ test('⑱② 删块证明：邻近主题候选与「插入编辑器」在页面/
   assert.ok(bmSrc.includes('export function buildCandidateSeeds'), 'bibliometrics.js 导出保留（工单 D 条）');
 });
 
-test('⑰② paramCellsOf：单细胞/14DAY 模板的数据集格经组键映射（表单据此出＋），格子名不变', () => {
+test('⑰② paramCellsOf：单细胞/14DAY 模板的数据集格经组键映射（表单据此出＋），名称简洁', () => {
   const sc = manifest.find((t) => t.id === '单细胞/肿瘤/2+单细胞方案');
   const scDs = paramCellsOf(sc).filter((c) => datasetCellGroup(c.param));
-  assert.deepEqual(scDs.map((c) => c.param), ['[训练集 1个]', '[验证集 1个]']);
-  assert.deepEqual(scDs.map((c) => datasetCellGroup(c.param)), ['[训练集]', '[验证集]']);
-  assert.deepEqual(scDs.map((c) => c.name), ['训练集', '验证集'], '格子名不变（首行必填语义不变）');
+  assert.deepEqual(scDs.map((c) => c.param), ['[单细胞数据集]', '[训练集 1个]', '[验证集 1个]'], '计数位已改为单细胞组主标记');
+  assert.deepEqual(scDs.map((c) => datasetCellGroup(c.param)), ['[单细胞数据集]', '[训练集]', '[验证集]']);
+  assert.deepEqual(scDs.map((c) => c.name), ['单细胞数据集', '训练集', '验证集'], '格子名使用简洁名称');
   const wy = manifest.find((t) => t.id === '14DAY/20250625-5+肿瘤-网络药理学+WGCNA+机器学习');
   assert.deepEqual(
     paramCellsOf(wy).filter((c) => datasetCellGroup(c.param)).map((c) => c.param),
@@ -894,29 +988,41 @@ test('⑰② paramCellsOf：单细胞/14DAY 模板的数据集格经组键映射
   assert.equal(paramCellsOf(bib).some((c) => datasetCellGroup(c.param)), false);
 });
 
-test('⑰③ 生成-多条：单细胞训练集 2 条 → 转录组行两条展开，验证集单条不复制', () => {
+test('⑰③ 生成-多条：训练集 2 条按行展开、验证集行不复制不丢失；datasets 行文本逐字（业主截图 bug 回归）', () => {
   const t = manifest.find((x) => x.id === '单细胞/肿瘤/2+单细胞方案');
   const buf = readFileSync(templatePath(t));
   const values = {
-    疾病: '2 型糖尿病', 表型: '免疫浸润', '[1个]': '2',
-    '[训练集]': ['GSE100001', 'GSE100002'], '[训练集 1个]': 'GSE100001',
-    '[验证集]': ['GSE200001'], '[验证集 1个]': 'GSE200001',
-    '[英文名]': '',
+    疾病: '2 型糖尿病', 表型: '免疫浸润',
+    '[单细胞数据集]': 'GSE0（人，组织，分组0，测序0）',
+    '[训练集]': ['GSE100001（人，胰腺 Islet，30例 vs 20例，转录组）', 'GSE100002（小鼠，肾组织，8例模型鼠 vs 8例对照鼠，单细胞转录组）'],
+    '[验证集]': ['GSE200001（人，血清，60例 vs 30例，转录组）'],
   };
-  const out = generateDocx(buf, t, values);
+  const rows = { '[训练集]': values['[训练集]'], '[验证集]': values['[验证集]'] };
+  const out = generateDocx(buf, t, values, null, rows);
   const entries = parseZip(out);
   const text = concatDocText(entries);
-  assert.ok(text.includes('转录组：GSE100001 GSE200001'), `第 1 行 = 训练集第 1 条 + 验证集单条：${text}`);
-  assert.ok(text.includes('转录组：GSE100002'), '第 2 行 = 训练集第 2 条（一条一行）');
-  assert.equal((text.match(/转录组：GSE/g) || []).length, 2, '展开行数 = 填写条数');
-  for (const mk of ['[训练集 1个]', '[验证集 1个]']) {
-    assert.ok(!text.includes(mk), `展开后标记清零：${mk}`);
+  // 第 1 行 = 训练集第 1 条 + 验证集条（行文本逐字）；第 2 行 = 训练集第 2 条
+  assert.ok(
+    text.includes(
+      '转录组：GSE100001（人，胰腺 Islet，30例 vs 20例，转录组） GSE200001（人，血清，60例 vs 30例，转录组）转录组：GSE100002（小鼠，肾组织，8例模型鼠 vs 8例对照鼠，单细胞转录组）'
+    ),
+    `行展开逐字：${text.slice(text.indexOf('转录组：'), text.indexOf('转录组：') + 220)}`
+  );
+  assert.equal((text.match(/转录组：GSE/g) || []).length, 2, '展开行数 = 最大行数（训练集 2 行）');
+  for (const mk of ['[训练集 1个]', '[验证集 1个]', '[单细胞数据集]', '[1个]', '[TCGA个数]']) {
+    assert.ok(!text.includes(mk), `展开后计数键/标记清零：${mk}`);
   }
   for (const e of entries) {
     if (!e.dir && /^word\/(document|header[^/]*|footer[^/]*)\.xml$/.test(e.name)) {
       assertXmlWellFormed(e.data.toString('utf8'), `${t.id}:${e.name}`);
     }
   }
+  // 行文本路径 = datasets 直调路径（两路等价）
+  const outValuesOnly = generateDocx(buf, t, values);
+  assert.ok(
+    Buffer.from(outValuesOnly).equals(Buffer.from(out)),
+    'values 组键数组与 datasets 行文本两路产物逐字节一致'
+  );
 });
 
 test('⑰④ 生成-单条/0 条零变化：表单数组单条与老字符串路径逐字节一致；0 条标记诚实保留', () => {
@@ -924,7 +1030,7 @@ test('⑰④ 生成-单条/0 条零变化：表单数组单条与老字符串路
   const buf = readFileSync(templatePath(t));
   const docOf = (values) =>
     parseZip(generateDocx(buf, t, values)).find((e) => e.name === 'word/document.xml').data;
-  const base = { 疾病: '2 型糖尿病', 表型: '免疫浸润', '[1个]': '1', '[英文名]': '' };
+  const base = { 疾病: '2 型糖尿病', 表型: '免疫浸润' };
   const strPath = docOf({ ...base, '[训练集 1个]': 'GSE1', '[验证集 1个]': 'GSE2' });
   const arrPath = docOf({
     ...base,
@@ -935,45 +1041,59 @@ test('⑰④ 生成-单条/0 条零变化：表单数组单条与老字符串路
   const zero = concatDocText(parseZip(generateDocx(buf, t, { ...base, '[训练集]': [], '[验证集]': [] })));
   assert.ok(zero.includes('[训练集 1个]') && zero.includes('[验证集 1个]'), '0 条：标记诚实保留');
   assert.equal((zero.match(/转录组：/g) || []).length, 1, '0 条不展开出新行');
+  const docTextOf = (values) =>
+    concatDocText(parseZip(generateDocx(buf, t, values)));
+  const strText = docTextOf({ ...base, '[训练集 1个]': 'GSE1', '[验证集 1个]': 'GSE2' });
+  assert.ok(strText.includes('转录组：GSE1 GSE2'), '单条路径：组槽标记逐字填入（不残留标记）');
+  assert.ok(!strText.includes('[训练集 1个]'), '单条路径主标记不残留');
 });
 
 test('⑰⑤ 生成-[数据集] 单印格模板：0/1/3 条三形态（多行一条一行、单条不展开）', () => {
   const t = manifest.find((x) => x.id === '14DAY/20250625-5+肿瘤-网络药理学+WGCNA+机器学习');
   const buf = readFileSync(templatePath(t));
   const textOf = (ds) =>
-    concatDocText(parseZip(generateDocx(buf, t, { 疾病: '2 型糖尿病', 药物: '黄芪', '[数据集]': ds, '[英文名]': '' })));
+    concatDocText(parseZip(generateDocx(buf, t, { 疾病: '2 型糖尿病', 药物: '黄芪', '[数据集]': ds })));
   const zero = textOf([]);
   assert.ok(zero.includes('[数据集]'), '0 条：标记诚实保留');
-  const one = textOf(['GSE1']);
-  assert.ok(one.includes('GEO数据库：GSE1'), '1 条：等价老占位替换');
+  const one = textOf(['GSE1（人，组织，分组1，RNA-seq）']);
+  assert.ok(one.includes('GEO数据库：GSE1（人，组织，分组1，RNA-seq）'), '1 条：行文本逐字填入');
   assert.equal((one.match(/GEO数据库：GSE1/g) || []).length, 1, '1 条不展开出新行');
-  const many = textOf(['GSE1', 'GSE2', 'GSE3']);
-  for (const s of ['GEO数据库：GSE1', 'GEO数据库：GSE2', 'GEO数据库：GSE3']) {
-    assert.ok(many.includes(s), `应含展开行「${s}」`);
+  const many = textOf(['GSE1（人，组织，分组1，RNA-seq）', 'GSE2（人，组织，分组2，RNA-seq）', 'GSE3（人，组织，分组3，RNA-seq）']);
+  for (const s of ['GEO数据库：GSE1（人，组织，分组1，RNA-seq）', 'GEO数据库：GSE2（人，组织，分组2，RNA-seq）', 'GEO数据库：GSE3（人，组织，分组3，RNA-seq）']) {
+    assert.ok(many.includes(s), `应含展开行「${s}…」`);
   }
   assert.ok(!many.includes('[数据集]'), '多条展开后标记清零');
 });
 
-test('⑰⑥ 生成-多印格段（[数据集] [数据集]）：段内位置顺填、溢出条目成行', () => {
+test('⑰⑥ 生成-单印格唯一化模板（网毒）：N 条按行展开、行文本逐字、标记恰一', () => {
   const t = manifest.find((x) => x.id === '14DAY/20250711-5+非肿瘤网络毒理学+WGCNA+机器学习');
   const buf = readFileSync(templatePath(t));
+  // 复测缺陷① 修复后：正文该组标记恰 1 个（唯一性守卫另见 conflict-scan）
+  const rows = ['GSE1（人，全血，g1，RNA-seq）', 'GSE2（人，血清，g2，RNA-seq）', 'GSE3（小鼠，肾组织，g3，单细胞转录组）'];
   const text = concatDocText(parseZip(generateDocx(buf, t, {
-    疾病: 'X', 毒物: 'Y', '[数据集]': ['GSE1', 'GSE2', 'GSE3'], '[英文名]': '',
+    疾病: 'X', 毒物: 'Y', '[数据集]': rows,
   })));
-  assert.ok(text.includes('GEO数据集：GSE1 GSE2'), `段内 2 个印格位置顺填前 2 条：${text}`);
-  assert.ok(text.includes('GEO数据集：GSE3'), '溢出第 3 条单独成行');
+  const at = text.indexOf('GEO数据集：');
+  assert.ok(
+    text.slice(at, at + 150).includes('GEO数据集：GSE1（人，全血，g1，RNA-seq）GEO数据集：GSE2（人，血清，g2，RNA-seq）GEO数据集：GSE3（小鼠，肾组织，g3，单细胞转录组）'),
+    'N 条按行展开、行文本逐字（一行一条）'
+  );
   assert.ok(!text.includes('[数据集]'), '标记清零');
 });
 
-test('⑰⑦ 生成-散文句不展开：limma 句不复制、标记诚实保留，独立数据集行照常展开', () => {
+test('⑰⑦ 生成-散文句不展开：limma 句原样（唯一化后无标记）、条目由标签位行展开', () => {
   const t = manifest.find((x) => x.id === '多组学/4+多组学+AI虚拟筛选');
   const buf = readFileSync(templatePath(t));
   const text = concatDocText(parseZip(generateDocx(buf, t, {
-    疾病: 'X', 表型: 'Y', '[1个]': '2',
-    '[训练集]': ['T1', 'T2'], '[验证集 1个]': 'V1', '[英文名]': '',
+    疾病: 'X', 表型: 'Y',
+    '[单细胞数据集]': 'GSE0（人，组织，分组0，测序0）',
+    '[训练集]': ['T1（人，组织，分组t1，RNA-seq）', 'T2（人，组织，分组t2，RNA-seq）'], '[验证集]': 'V1（人，血清，分组v1，RNA-seq）',
   })));
-  assert.ok(text.includes('T1') && text.includes('T2'), '独立数据集行按条数展开');
+  // 槽位唯一化（复测缺陷① 修复）：limma 散文句内的组标记已随手术删除——句子原样保留，
+  // 不展开不复制；训练集条目由「训练集：[训练集 1个]」标签位槽按行展开承载。
   assert.equal((text.match(/采用 limma 包对/g) || []).length, 1, '嵌入散文句的分析段不复制');
-  assert.ok(text.includes('包对 T1、T2 队列'), '散文句内标记以顿号串联填入（不丢条目）');
-  assert.ok(text.includes('V1'), '验证集单条照常填入');
+  assert.ok(text.includes('采用 limma 包对 队列进行疾病组与对照组的差异表达分析'), '散文句原样（冗余标记已删、条目不再进散文句）');
+  assert.ok(text.includes('训练集：T1（人，组织，分组t1，RNA-seq）'), '标签位槽第 1 行');
+  assert.ok(text.includes('T2（人，组织，分组t2，RNA-seq）'), '标签位槽第 2 行');
+  assert.ok(text.includes('V1（人，血清，分组v1，RNA-seq）'), '验证集单条照常填入');
 });

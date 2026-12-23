@@ -46,15 +46,16 @@ export function validateBrowserOperation(operation: BrowserFileOperation, limits
         throw new BrowserFileProtocolError('READ_BOUND', 'Read a nonnegative safe byte offset and a positive length within the configured byte-window cap.')
       }
       return
-    case 'write': {
+    case 'write':
+    case 'workspaceWrite': {
       const parts = browserPathParts(operation.name, limits.maxPathChars)
       if (parts.length !== 1 || operation.name.startsWith('.')
         || !/\.(?:txt|md|csv|tsv|json|log)$/iu.test(operation.name)
         || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(operation.name)) {
-        throw new BrowserFileProtocolError('WRITE_NAME', 'Export one new .txt, .md, .csv, .tsv, .json, or .log file; no hidden files, executable files, or directory paths.')
+        throw new BrowserFileProtocolError('WRITE_NAME', 'Write one new .txt, .md, .csv, .tsv, .json, or .log file; no hidden files, executable files, or directory paths.')
       }
       if (operation.text.length > limits.maxWriteBytes || new TextEncoder().encode(operation.text).byteLength > limits.maxWriteBytes) {
-        throw new BrowserFileProtocolError('WRITE_BOUND', 'The UTF-8 text exceeds the configured export byte cap.')
+        throw new BrowserFileProtocolError('WRITE_BOUND', 'The UTF-8 text exceeds the configured write byte cap.')
       }
       return
     }

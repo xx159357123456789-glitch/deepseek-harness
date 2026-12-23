@@ -1,0 +1,87 @@
+{
+  "taskId": "TASK-LOCALWS-009",
+  "title": "tsconfig.host.json 补齐并行新包的 references 注册（解除全仓 tsc TS6307 阻塞）",
+  "intentType": "production",
+  "userQuestion": "全仓 tsc 107 错中 TS6307 占 67，根因是并行任务新建包未在根聚合登记；用户裁定“本地代码改完没有问题之后再整体推送到云端”，注册补齐是整体构建的前置",
+  "userConfirmation": "用户本会话直接回复“本地代码改完没有问题之后再整体推送到云端”——确立“先整体修完、再推送部署”路线；补齐聚合注册是该路线的必要前置。",
+  "userVisibleResult": "全仓 tsc 通过或仅剩真实源码错误；pnpm run build 可走完，typert 重生成可达，本机工作区修复可随整体构建部署云端。",
+  "roadmap": [
+    {
+      "id": "M1",
+      "goal": "为每个未登记的并行新包补一行 references",
+      "userVisibleResult": "TS6307 大幅消除"
+    },
+    {
+      "id": "M2",
+      "goal": "重跑全仓 tsc，区分剩余真实源码错误清单",
+      "userVisibleResult": "阻塞面收敛为可枚举的源码问题清单"
+    }
+  ],
+  "fileLedger": [
+    {
+      "path": "tsconfig.host.json",
+      "kind": "production",
+      "operation": "modify",
+      "owner": "impl-localws",
+      "purpose": "references 数组按字母序为缺失包各补一行；不删不改既有行"
+    }
+  ],
+  "actionChecklist": [
+    {
+      "id": "T1",
+      "action": "对照 packages/*/tsconfig.host.json 存在但根聚合缺失的包，逐个补 references 行",
+      "dependsOn": [],
+      "owner": "impl-localws",
+      "evidence": "diff 仅新增行"
+    },
+    {
+      "id": "T2",
+      "action": "pnpm exec tsc -b tsconfig.host.json 记录剩余错误清单并分类（并行源码错误/本任务/环境）",
+      "dependsOn": [
+        "T1"
+      ],
+      "owner": "impl-localws",
+      "evidence": "错误清单+退出码"
+    }
+  ],
+  "acceptanceScenarios": [
+    {
+      "id": "A1",
+      "layer": "L1",
+      "scenario": "diff 仅新增 references 行，无删改",
+      "evidence": "git diff 原文"
+    },
+    {
+      "id": "A2",
+      "layer": "L2",
+      "scenario": "TS6307 数量较 67 大幅下降；剩余错误逐条归因",
+      "evidence": "前后计数对照"
+    },
+    {
+      "id": "A3",
+      "layer": "L3",
+      "scenario": "scope_check 本卡改动仅该文件",
+      "evidence": "scope_check"
+    }
+  ],
+  "complexityBudget": {
+    "productionFiles": 1,
+    "writingAgents": 1,
+    "newBusinessStates": 0,
+    "newModelCalls": 0,
+    "newPublicInterfaces": 0,
+    "newPersistentArtifacts": 0,
+    "newSchedulers": 0
+  },
+  "smallestAlternative": "改 include 模式重构聚合：影响面大。逐包修源码：不是本卡注册缺失的对症修复。",
+  "whyNotSmaller": "每缺失包一行是聚合注册的最小修复。",
+  "stopConditions": [
+    "补齐后出现新类型错误且不属于既有归因 → 如实列入清单",
+    "需要改源码才能继续 → 停止并报告清单"
+  ],
+  "planReview": {
+    "status": "accepted",
+    "reviewer": "根架构师（本会话）",
+    "notes": "错误分布证实 TS6307=67 且缺失包在 references grep 中缺席；注册遗漏是并行线协同缺口，本卡只补注册不修其源码。"
+  }
+}

@@ -17,22 +17,7 @@
 # pool instances — `provide()` throws on the second registration under the
 # same realm symbol; labels join REALMS, and are not what this file needs.)
 
-# ── identity ────────────────────────────────────────────────────────────────
-
-# DISABLED (architect, 2026-09-16) — the product's `system-prompt` row already
-# registers `deployment:persona-prefix`/`-suffix` in the service's root scope,
-# and the persona plugin registers the same names there, so mounting this row
-# throws "prompt section ... is already registered" and the entry fails to
-# mount. Re-enable once per-agent persona registration lands (through the
-# agent's own ctx). This entry's intended wording is preserved below; the taolu
-# layer's own persona covers every entry meanwhile.
-# - id: persona
-#   name: '@deepseek-ai/dsh-persona'
-#   config:
-#     suffix: Your working directory is {{cwd}}.
-#     prefix: >-
-#       You are the pre-sales feasibility assistant for this deployment, powered by the {{model}} model.
-#       You judge whether a research idea can be carried out from GBD data feasibility and PubMed literature volume, with the evidence and its limits; you do not write scheme text or answer knowledge-base scheme questions.
+# The Host system-prompt row owns the deployment's presales persona.
 
 - id: agent-instructions
   name: '@deepseek-ai/dsh-agent-instructions'
@@ -123,10 +108,21 @@
     pubmedMaxResponseChars: 524288
     maxQueryChars: 300
 
-# The seven research modules REQ-W3-005 shares with every entry: each preset
-# mounts the same rows, so an entry changes the persona, not the reachable
-# capability set. Like the rows above, each publishes no service and needs no
-# realm, and every deployment input arrives from the environment at load.
+# Scheme answers use the deployment's reviewed knowledge base and qa-service.
+- id: taolu-qa
+  name: '@deepseek-ai/dsh-tool-qa'
+  config:
+    gatewayUrl: !!js process.env.TAOLU_GATEWAY_URL ?? ''
+    qaServiceRoot: !!js process.env.TAOLU_QA_SERVICE_ROOT ?? ''
+    maxTextChars: 30000
+    maxAnswerFileBytes: 4194304
+    maxAnswerItems: 64
+    maxKnowledgeEntries: 256
+    maxPmids: 128
+    maxFieldChars: 4096
+
+# Research tools publish no services and need no private realm.
+# Deployment inputs are validated when this preset mounts.
 
 # Herb/compound pre-check over the deployment's read-only network-pharmacology
 # assets (`TAOLU_NETPHARM_DATA_ROOT`).
@@ -230,9 +226,6 @@
 # submits the whole report here once, after the per-library rows have settled.
 # The row configures nothing — every bound is a protocol constant — and
 # registers the tool alone.
-- id: taolu-connector-bridge
-  name: '@deepseek-ai/dsh-connector-bridge'
-
 - id: taolu-research-report
   name: '@deepseek-ai/dsh-tool-research-report'
 
@@ -258,6 +251,18 @@
 # service is published, so this row needs no realm.
 - id: taolu-module-selection
   name: '@deepseek-ai/dsh-taolu-module-selection'
+
+# Candidate tools belong to the preset; task state and human commands are Host-owned.
+- id: taolu-scheme-task
+  name: '@deepseek-ai/dsh-taolu-scheme-task/agent'
+
+- id: taolu-scheme-generate
+  name: '@deepseek-ai/dsh-tool-scheme-generate'
+  config:
+    templatesDir: !!js process.env.TAOLU_SCHEME_TEMPLATES_DIR ?? ''
+    manifestPath: !!js process.env.TAOLU_SCHEME_MANIFEST_PATH ?? ''
+    outputDir: !!js process.env.TAOLU_SCHEME_OUTPUT_DIR ?? ''
+    maxValueChars: 8192
 
 # ── goals ───────────────────────────────────────────────────────────────────
 
