@@ -124,10 +124,10 @@ export function createFeishuAuth(options) {
       url.searchParams.set('start_time', String(Math.floor(range.start.getTime() / 1000)));
       url.searchParams.set('end_time', String(Math.floor(range.end.getTime() / 1000)));
       url.searchParams.set('sort_type', latest ? 'ByCreateTimeDesc' : 'ByCreateTimeAsc');
-      url.searchParams.set('page_size', '100');
+      url.searchParams.set('page_size', '50');
       let pageToken = '';
       const messages = [];
-      for (let page = 0; page < 10; page += 1) {
+      for (let page = 0; page < 50; page += 1) {
         if (pageToken) url.searchParams.set('page_token', pageToken);
         const result = await requestJson(fetcher, url, {
           headers: { Authorization: `Bearer ${record.token}` }, cache: 'no-store', ...(signal ? { signal } : {})
@@ -138,7 +138,7 @@ export function createFeishuAuth(options) {
           const body = parseMessageBody(item.body?.content);
           const msgType = typeof item.msg_type === 'string' ? item.msg_type : '';
           const fileName = msgType === 'file' && typeof body?.file_name === 'string' ? body.file_name.slice(0, 240) : '';
-          const text = typeof body?.text === 'string' ? body.text.slice(0, 4000) : '';
+          const text = msgType === 'post' ? postText(body) : typeof body?.text === 'string' ? body.text.slice(0, 4000) : '';
           if (!text && !fileName) continue;
           const rawTime = Number(item.create_time);
           const createTime = Number.isFinite(rawTime) && rawTime > 0 ? (rawTime < 1e12 ? rawTime * 1000 : rawTime) : 0;
@@ -247,6 +247,21 @@ async function requestJson(fetcher, url, init) {
   } catch {
     throw authError('FEISHU_RESPONSE_INVALID');
   }
+}
+
+function postText(body) {
+  const lines = typeof body?.title === 'string' ? [body.title] : [];
+  if (Array.isArray(body?.content)) {
+    for (const row of body.content) {
+      if (!Array.isArray(row)) continue;
+      const line = row.map(block => {
+        if (block?.tag === 'at') return block.user_name ?? block.text;
+        if (block?.tag === 'text' || block?.tag === 'a') return block.text;
+      }).filter(text => typeof text === 'string').join('');
+      if (line) lines.push(line);
+    }
+  }
+  return lines.join('\n').trim().slice(0, 4000);
 }
 
 function parseMessageBody(content) {

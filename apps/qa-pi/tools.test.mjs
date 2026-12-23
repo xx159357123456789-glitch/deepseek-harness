@@ -17,7 +17,9 @@ def respond(self, request):
         raise ConnectionRefusedError()
     targets.append(request.host)
     data = b'{"esearchresult":{"count":"0","idlist":[]}}'
-    return urllib.response.addinfourl(io.BytesIO(data), {}, request.full_url, 200)
+    response = urllib.response.addinfourl(io.BytesIO(data), {}, request.full_url, 200)
+    response.msg = "OK"
+    return response
 
 targets = []
 urllib.request.proxy_bypass = lambda host: False

@@ -376,7 +376,12 @@ function toolAuthorization(message, requestedTools, applicableRecordIds, activeR
 }
 
 function recentMessageMatches(messages, query) {
-  const terms = [...new Set(String(query).toLocaleLowerCase().match(/[\p{L}\p{N}._-]{2,}/gu) || [])].slice(0, 16);
+  const tokens = query.toLocaleLowerCase().split(/(\p{Script=Han}+)/u).flatMap((chunk, index) => {
+    if (index % 2 === 0) return chunk.match(/[\p{L}\p{N}._-]{2,}/gu) || [];
+    const chars = [...chunk];
+    return chars.slice(1).map((char, i) => chars[i] + char);
+  });
+  const terms = [...new Set(tokens)].slice(0, 16);
   if (!terms.length) return '检索词太短，未执行指定群检索。';
   if (!Array.isArray(messages)) throw new TypeError('INVALID_GROUP_MESSAGES');
   const matches = messages.filter(message => {
@@ -538,9 +543,10 @@ export function createTeamHandler(options = {}) {
       if (typeof auth?.lookupMessages !== 'function') throw new Error('当前只读群接口未提供安全文件索引。');
       const end = Date.now();
       const start = end - 31 * 24 * 60 * 60 * 1000 + 1000;
-      const messages = await auth.lookupMessages(actor.session.authId, { start: new Date(start), end: new Date(end) }, { signal: signal || controller.signal, latest: query === 'latest:3' });
+      const latest = query.trim() === 'latest:3';
+      const messages = await auth.lookupMessages(actor.session.authId, { start: new Date(start), end: new Date(end) }, { signal: signal || controller.signal, latest });
       if (signal?.aborted || !await revalidate()) throw new Error('身份、群权限、会话或本次请求已失效。');
-      if (query === 'latest:3') {
+      if (latest) {
         recentCards = messages.slice().sort((a,b) => b.createTime - a.createTime).slice(0,3).map(({text,fileName,createTime}) => ({
           text:String(text || fileName || '').slice(0,4000), createTime
         }))

@@ -39,7 +39,11 @@ host.test.mjs 启动两个产物进程，使用合成配置、回环模型 HTTP 
 
 模型只走所配的 OpenAI 兼容 chat completions。每个账号的 history 映射会话 ID 到已授权的只读 .jsonl.zstd 副本，支持 0 和 3 号头、连续 seq 和至多 64 MiB 解压结果。附件可在该账号 attachments 下按会话 ID、附件 ID 映射到该账号 attachmentRoot 下的隔离文件。旧 SHA256 标识按原始字节核对，新 UUID 引用需要 sha256 或可信的账号 attachmentHashes[会话][标识]。新日志只追加至 root 下账号哈希目录。上传上限 8 MiB，read 只读本会话已引用的 UTF-8 文本，至多 1 MiB。skills 是技能名到授权文件绝对路径的映射。/modules 按原模块表限制技能。未实现旧日志所有事件的投影、跨版本迁移、完整图像解码、持久队列或完整控制流。禁止指向在线库。
 
-答疑运行 `node dist/formal/module/backend/start.mjs`。沿用 TEAM_PORT、TEAM_EMPLOYEE_ROLES_FILE、TEAM_EXPECTED_ORIGIN、TEAM_FEISHU_APP_SECRET、TEAM_FEISHU_TENANT_KEY、TEAM_FEISHU_CALLBACK_URL、TEAM_FEISHU_GROUP_ID、TEAM_STORE_PATH、TEAM_RUNTIME_PYTHON、TEAM_ENGINE_DATA_DIR、TEAM_ENGINE_TOOLS、TEAM_HINDSIGHT_BASE_URL。目录及文件使用绝对路径，Hindsight 为 http://127.0.0.1:18889。角色、支持技能、记忆读取器、检索工具默认来自 dist/assets。知识库授权还需 TEAM_KB_PATH。沿用原设备签名配置。/hermes-qa/ 仅为既有 URL。群最近三条从近 31 天倒序分页，正文只送当前页面临时卡片。登录重定向后的实际飞书及设备授权未验证。
+答疑运行 `node dist/formal/module/backend/start.mjs`。沿用 TEAM_PORT、TEAM_EMPLOYEE_ROLES_FILE、TEAM_EXPECTED_ORIGIN、TEAM_FEISHU_APP_SECRET、TEAM_FEISHU_TENANT_KEY、TEAM_FEISHU_CALLBACK_URL、TEAM_FEISHU_GROUP_ID、TEAM_STORE_PATH、TEAM_RUNTIME_PYTHON、TEAM_ENGINE_DATA_DIR、TEAM_ENGINE_TOOLS、TEAM_HINDSIGHT_BASE_URL。目录及文件使用绝对路径，Hindsight 为 http://127.0.0.1:18889。角色、支持技能、记忆读取器、检索工具默认来自 dist/assets。知识库授权还需 TEAM_KB_PATH。PubMed 默认直连，可通过 HTTPS_PROXY 或 https_proxy 指定 HTTP 或 HTTPS 代理。沿用原设备签名配置。/hermes-qa/ 仅为既有 URL。登录重定向后的实际飞书及设备授权未验证。
+
+飞书群检索覆盖近 31 天，每页 50 条，读完 50 页仍有下一页时返回 GROUP_QUERY_LIMIT。检索范围包括文本、富文本标题与可见文字、文件名。中文连续汉字按相邻两字匹配，任一词命中即计数，每条消息只计一次。普通检索只返回数量。`latest:3` 按时间倒序读取最近三条可展示消息，正文只送当前页面临时卡片，不进入模型请求或 store.json。
+
+答疑引擎接受纯 JSON 和 Markdown 代码块中的 JSON 提案。每次模型回复最多包含三个工具调用。因长度限制截断时保留已有文本，丢弃工具调用。
 
 ## 工具与限制
 

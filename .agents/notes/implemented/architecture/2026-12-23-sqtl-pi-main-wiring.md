@@ -14,6 +14,8 @@ An explicit `SQTL_PI_CONFIG` mounts both Pi handlers on the site listener. The w
 
 The mounted workbench accepts a single shared account with `browserAuth: "open"` only when `gatewayAuth: true` explicitly delegates authentication to the reverse proxy. A matching public origin alone cannot establish who may read the shared history. The handler requires a loopback listener and rejects forwarded Authorization headers in this mode.
 
+The employee handler matches group text, rich posts and filenames locally. The model sees counts only. Recent message cards go directly to the current page so neither the relay nor the session store receives group bodies. A search that reaches the page limit with more results fails to avoid reporting a partial count as complete.
+
 ## Alternatives considered
 
 **Separate upstream listeners** require extra origin and upgrade forwarding and leave the root path conflict unresolved on a shared domain.

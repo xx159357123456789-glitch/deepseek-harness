@@ -69,6 +69,12 @@ test('Feishu reads more than 500 messages and keeps only visible post text',asyn
   assert.equal(rows[500].text,'答疑\n参考资料\n同事')
   assert.equal(rows[501].fileName,'需求表')
 })
+test('Feishu rejects an unfinished search after 50 pages',async()=>{
+  let pages=0
+  const lookup=await feishuMessages(()=>({items:[],has_more:true,page_token:String(++pages)}))
+  await assert.rejects(lookup({start:new Date(0),end:new Date(86400000)}),{code:'GROUP_QUERY_LIMIT'})
+  assert.equal(pages,50)
+})
 test('module-scoped skill, draft slots and science package',async()=>{
   const signal=new AbortController().signal
   const skills={'intent-triage':new URL('./assets/support-skills/intent-triage/SKILL.md',import.meta.url)}
