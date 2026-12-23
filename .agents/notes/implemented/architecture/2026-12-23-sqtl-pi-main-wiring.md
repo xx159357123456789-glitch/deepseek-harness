@@ -12,6 +12,8 @@ Scheme Studio owns the root page. The standalone workbench also serves its page 
 
 An explicit `SQTL_PI_CONFIG` mounts both Pi handlers on the site listener. The workbench serves `/workbench/` and handles session HTTP and WebSocket traffic. The employee handler retains its OAuth callback and cookie path. Supported API aliases redirect with HTTP 307 to preserve request methods and bodies. Both handlers import the same Pi core and keep separate stores and grants.
 
+The mounted workbench accepts a single shared account with `browserAuth: "open"` only when `gatewayAuth: true` explicitly delegates authentication to the reverse proxy. A matching public origin alone cannot establish who may read the shared history. The handler requires a loopback listener and rejects forwarded Authorization headers in this mode.
+
 ## Alternatives considered
 
 **Separate upstream listeners** require extra origin and upgrade forwarding and leave the root path conflict unresolved on a shared domain.

@@ -21,7 +21,9 @@ host.test.mjs 启动两个产物进程，使用合成配置、回环模型 HTTP 
 
 ## 启动
 
-工作台运行 `node dist/taolu/index.js <隔离配置.json>`，默认 127.0.0.1:3180，测试 port 为 0。配置由操作者管理，禁止提交真实凭据。以下仅给出字段示例，模型和端口需对应授权的原传输。browserAuth 为 open 时只能配置一个回环账号。多账号由各自 Bearer 令牌的 SHA256 十六进制 digest 区分，网页通过 POST /login 换取签名 Cookie，303 跳回工作台。保留 root 下的 .auth 以便重启后恢复有效登录。cookieSeconds 默认 86400。POST /logout、换号或过期会撤销旧票并关闭对应连接。没有开放公网监听。
+工作台运行 `node dist/taolu/index.js <隔离配置.json>`，默认 127.0.0.1:3180，测试 port 为 0。配置由操作者管理，禁止提交真实凭据。以下仅给出字段示例，模型和端口需对应授权的原传输。多账号由各自 Bearer 令牌的 SHA256 十六进制 digest 区分，网页通过 POST /login 换取签名 Cookie，303 跳回工作台。保留 root 下的 .auth 以便重启后恢复有效登录。cookieSeconds 默认 86400。POST /logout、换号或过期会撤销旧票并关闭对应连接。
+
+`"browserAuth": "open"` 只允许一个账号，默认仅用于无 publicOrigin 的独立回环根页面。挂载到主站或设置 publicOrigin 时还须显式配置 `"gatewayAuth": true`。仅当网关对全部工作台路径（含会话 API 和 WebSocket）执行 IP 白名单和身份认证、剥离 Authorization 且上游仅监听回环地址时才能启用。所有获准访问者共享该账号的历史和工具权限。GET /login 以 303 跳回工作台，登录和退出由网关管理。代理须保留 Host、Origin 和 Sec-Fetch-Site，POST 和 WebSocket 必须携带匹配的 Origin。
 
 ```json
 {

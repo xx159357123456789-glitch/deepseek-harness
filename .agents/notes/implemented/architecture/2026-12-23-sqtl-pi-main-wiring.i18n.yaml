@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-23-sqtl-pi-main-wiring.md
-2026-12-23-sqtl-pi-main-wiring.md: b3d45e1cafb042d386fd20c4a6071a1aa1ada1e2
-2026-12-23-sqtl-pi-main-wiring.zh.md: fcdf3e760b1f1ca265c2b2ac8999031760781645
+2026-12-23-sqtl-pi-main-wiring.md: 82afaf609755811876ece355a6f12625f3a08299
+2026-12-23-sqtl-pi-main-wiring.zh.md: ea2d6e59516e5c69a76b8dbbb580180a370423ba

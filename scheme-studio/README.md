@@ -5,9 +5,9 @@
 
 ## Pi 答疑与工作台
 
-按 [Pi 说明](../apps/qa-pi/README.md) 安装独立依赖并配置答疑所需的 TEAM_* 环境变量。将 SQTL_PI_CONFIG 设为工作台 JSON 配置的绝对路径，再启动 serve.mjs。publicOrigin 必须与 TEAM_EXPECTED_ORIGIN 相同并使用 HTTPS。配置账号 digest、独立持久 root 和授权工具。反向代理需保留 Host、Origin、Cookie、查询字符串、流式响应及 /api/remote.mux 的 WebSocket 升级。未设置 SQTL_PI_CONFIG 时主站隐藏两个入口，无需加载 Pi。
+按 [Pi 说明](../apps/qa-pi/README.md) 安装独立依赖并配置答疑所需的 TEAM_* 环境变量。将 SQTL_PI_CONFIG 设为工作台 JSON 配置的绝对路径，再启动 serve.mjs。publicOrigin 必须与 TEAM_EXPECTED_ORIGIN 相同并使用 HTTPS。配置独立持久 root 和授权工具。默认配置账号 digest。单账号由网关认证时按 [Pi 启动说明](../apps/qa-pi/README.md#启动) 设置 browserAuth 和 gatewayAuth。反向代理需保留 Host、Origin、Cookie、查询字符串、流式响应及 /api/remote.mux 的 WebSocket 升级。未设置 SQTL_PI_CONFIG 时主站隐藏两个入口，无需加载 Pi。
 
-员工从 /hermes-qa/ 进入，未登录时跳转至飞书授权页，回调路径为 /hermes-qa/team/callback。工作台从 /workbench/ 进入，使用独立的 /login 和 /logout。/api/qa/me、/api/qa/sessions、/api/qa/sessions/{id}/chat 以及 team/、relay/ 别名通过 307 跳转到原 Cookie 路径。客户端须跟随同源跳转，写请求携带 CSRF 令牌。未登录的会话 API 返回 401。旧版文档答疑接口仍未挂载。
+员工从 /hermes-qa/ 进入，未登录时跳转至飞书授权页，回调路径为 /hermes-qa/team/callback。工作台从 /workbench/ 进入，默认使用独立的 /login 和 /logout。/api/qa/me、/api/qa/sessions、/api/qa/sessions/{id}/chat 以及 team/、relay/ 别名通过 307 跳转到原 Cookie 路径。客户端须跟随同源跳转，写请求携带 CSRF 令牌。未登录的会话 API 返回 401。旧版文档答疑接口仍未挂载。
 
 ## 数据集调研
 

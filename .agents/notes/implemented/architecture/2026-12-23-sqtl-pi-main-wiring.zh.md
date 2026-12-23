@@ -12,6 +12,8 @@ Status: implemented
 
 主站设置 `SQTL_PI_CONFIG` 后在同一监听端口挂载两个 Pi 处理器。工作台使用 `/workbench/`，处理会话 HTTP 请求和 WebSocket 连接。员工答疑保留 OAuth 回调与 Cookie 路径。支持的 API 别名使用 HTTP 307 跳转，以保留方法和正文。两个处理器共用 Pi 核心，各自管理存储和授权。
 
+仅当 `gatewayAuth: true` 明确将认证交给反向代理时，主站工作台才允许通过 `browserAuth: "open"` 使用单个共享账号。仅凭公开来源匹配无法判断谁有权读取共享历史。此模式下处理器要求监听回环地址，并拒绝带有 Authorization 头的请求。
+
 ## 备选方案
 
 **独立上游端口**需要额外转发来源信息和升级请求，仍需解决同域根路径冲突。

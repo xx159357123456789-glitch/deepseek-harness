@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createServer} from 'node:http'
+import {createServer,request} from 'node:http'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {createHash,randomUUID} from 'node:crypto'
@@ -9,6 +9,7 @@ import {writeFile,readFile} from 'node:fs/promises'
 import {zstdCompressSync} from 'node:zlib'
 import {WebSocket} from 'ws'
 import {mkdtemp,python} from './scratch.mjs'
+import {createWorkbench} from './taolu/index.mjs'
 
 const plain=m=>typeof m.content==='string'?m.content:m.content.map(part=>{assert.equal(part.type,'text');return part.text}).join('')
 const hash=v=>createHash('sha256').update(v).digest('hex')
@@ -35,6 +36,61 @@ test('built QA startup and Feishu login redirect without contacting Feishu',{tim
   assert.ok([302,303,307].includes(login.status))
   assert.equal(new URL(login.headers.get('location')).hostname,'open.feishu.cn')
   console.log(JSON.stringify({origin,login:login.status}))
+})
+
+test('gateway authentication admits one shared workbench account on same-origin HTTP and WebSocket requests',async t=>{
+  const root=await mkdtemp(),home='/workbench/'
+  const server=createServer()
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>server.close())
+  const publicOrigin='https://fixture.invalid:'+server.address().port
+  const model={id:'fixture',provider:'fixture',api:'openai-completions',baseUrl:'https://model.invalid'}
+  const source=resolve(root,'history.zst')
+  await writeFile(source,zstdCompressSync(await readFile('released-v0-real-shapes.jsonl')))
+  const sessionId='released-v0-real-shapes'
+  const account={id:'alice',digest:hash('a'),tools:[],history:{[sessionId]:source}}
+  const config={root,model,apiKey:'fixture',browserAuth:'open',accounts:[account]}
+  const gateway={...config,publicOrigin,gatewayAuth:true}
+  assert.throws(()=>createWorkbench(server,config,home),/gateway authentication/)
+  assert.throws(()=>createWorkbench(server,{...config,publicOrigin}),/gateway authentication/)
+  assert.throws(()=>createWorkbench(server,{...gateway,gatewayAuth:'true'},home),/gateway authentication/)
+  assert.throws(()=>createWorkbench(server,{...gateway,accounts:[account,{id:'bob',tools:[]}]},home),/one account/)
+  assert.throws(()=>createWorkbench(server,{...gateway,publicOrigin:'http://fixture.invalid'},home),/invalid request/)
+  assert.throws(()=>createWorkbench(server,{...gateway,browserAuth:undefined,accounts:[{id:'alice',tools:[]}]},home),/invalid request/)
+  server.on('request',createWorkbench(server,gateway,home))
+  const base='127.0.0.1:'+server.address().port
+  const headers={host:new URL(publicOrigin).host,origin:publicOrigin,'sec-fetch-site':'same-origin'}
+  async function send(path,headers,body){
+    const req=request('http://'+base+path,{method:body?'POST':'GET',headers})
+    req.end(body)
+    const [res]=await once(req,'response')
+    let text=''
+    for await(const chunk of res)text+=chunk
+    return {status:res.statusCode,location:res.headers.location,text}
+  }
+  const navigation={host:headers.host,'sec-fetch-site':'none'}
+  const page=await send(home,navigation)
+  assert.equal(page.status,200)
+  assert.match(page.text,/workbench.mjs/)
+  assert.deepEqual(await send('/login',navigation),{status:303,location:home,text:''})
+  assert.equal((await send('/login',headers,'token=a')).status,403)
+  const body=JSON.stringify({type:'client-request',rpcId:'1',method:'session/page',payload:{args:{request:{sessionId}}}})
+  const history=await send('/api/session/page',headers,body)
+  assert.equal(history.status,200)
+  assert.ok(JSON.parse(history.text).result.value.records.length)
+  const connect=headers=>new WebSocket('ws://'+base+'/api/remote.mux',{headers})
+  for(const invalid of [navigation,{...headers,host:base},{...headers,origin:'https://other.invalid'},{...headers,'sec-fetch-site':'cross-site'},{...headers,authorization:'Bearer a'}]){
+    assert.equal((await send('/api/session/page',invalid,body)).status,403)
+    await assert.rejects(once(connect(invalid),'open'),{code:'ECONNRESET'})
+  }
+  assert.equal((await send(home,{...navigation,host:base})).status,403)
+  const ws=connect(headers)
+  t.after(()=>ws.terminate())
+  await once(ws,'open')
+  ws.send(JSON.stringify({type:'open',streamId:'1',endpoint:'session/follow',payload:{args:{request:{address:{kind:'session',sessionId}}}}}))
+  const [frame]=await once(ws,'message')
+  assert.equal(JSON.parse(frame).value.type,'snapshot')
 })
 
 test('standalone Pi session, file and literature, stream, account denial, reopen and abort',{timeout:25000},async t=>{
