@@ -1,0 +1,42 @@
+{
+  "default": {
+    "title": "SQTL 方案答疑助手",
+    "version": "0.0",
+    "style": "default",
+    "methods": []
+  },
+  "title": {
+    "maxLength": 48,
+    "pattern": "^[\\p{L}\\p{N} ·._-]{1,48}$"
+  },
+  "version": {
+    "maxLength": 64,
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+  },
+  "styles": {
+    "default": "按问题复杂度自然组织回答，不强制固定结构。",
+    "conclusionFirst": "按提问先回应核心结论，再提供必要依据、条件和限制。"
+  },
+  "methods": [
+    {
+      "key": "conclusion_first",
+      "value": "先给结论，再列依据与限制。",
+      "instruction": "先给结论，再列依据与限制。"
+    },
+    {
+      "key": "common_method",
+      "value": "方法选择须匹配研究设计，优先采用有充分依据的常用方法并说明理由。",
+      "instruction": "方法选择须匹配研究设计，优先采用有充分依据的常用方法并说明理由。"
+    },
+    {
+      "key": "no_model_self_report",
+      "value": "不主动自报模型或厂商名称；直接追问时用岗位职责回答。",
+      "instruction": "不主动自报模型或厂商名称；直接追问时用岗位职责回答。"
+    },
+    {
+      "key": "suitable_dataset_first",
+      "value": "样本量不足或设计不匹配时，先评估是否存在更适合研究设计的数据集。",
+      "instruction": "样本量不足或设计不匹配时，先评估是否存在更适合研究设计的数据集。"
+    }
+  ]
+}

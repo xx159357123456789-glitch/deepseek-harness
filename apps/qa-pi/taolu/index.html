@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQTL 工作台</title>
+<style>
+body{font:16px/1.65 system-ui;color:#183331;background:#f4f7f6;margin:0 auto;max-width:920px;padding:24px}header,form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:20px;margin-right:auto}main{min-height:48vh}article,textarea,select,button{padding:12px 16px;border-radius:10px;border:1px solid #ceddd8;background:white;font:inherit}article,output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0}article[data-user=true]{margin-left:12%;background:#ddede9}textarea{width:100%;min-height:80px}button{cursor:pointer}button[type=submit]{background:#126556;color:white;margin-left:auto}button:disabled{opacity:.45}select{max-width:50vw}
+img{max-width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<header><h1>SQTL 工作台</h1><select aria-label="历史会话"></select><button id="create">新建对话</button><button id="logout">退出登录</button></header><details><summary>可用技能</summary><div id="skills"></div></details><div id="queue"></div>
+<details><summary>会话命令</summary><p>/goal 目标文字　·　/plan 进入计划模式　·　/plan off 退出　·　/compact 自填摘要（后续仅保留摘要与新消息，历史仍可查阅）</p></details><main></main><output aria-live="polite"></output>
+<form><textarea placeholder="输入问题，或附上文本文件" aria-label="问题"></textarea><input type="file"><button type="submit">发送</button><button type="button" id="cancel">停止</button></form>
+<script type="module" src="/workbench.mjs"></script></html>

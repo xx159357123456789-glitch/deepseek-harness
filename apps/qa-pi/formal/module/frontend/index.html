@@ -1,0 +1,1621 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SQTL BOT 内网工作台</title>
+<style>
+:root{font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif;color:#1e3028;background:#f4f6f3;font-synthesis:none;text-rendering:optimizeLegibility;--green:#1d493a;--line:#e4e9e4;--muted:#748078}*{box-sizing:border-box}body{margin:0;height:100vh;min-height:560px;overflow:hidden;background:radial-gradient(ellipse at 50% -24%,#e4eee3 0,transparent 48%),#f4f6f3}button,textarea{font:inherit}button{cursor:pointer}.app{height:100vh;display:grid;grid-template-columns:248px minmax(360px,1fr) 330px;gap:12px;padding:14px}.panel{min-width:0;border:1px solid #e4e9e4;border-radius:18px;background:#ffffffd9;box-shadow:0 10px 34px #20372b08;overflow:hidden}.sessions{display:flex;flex-direction:column;padding:18px 14px}.brand{display:flex;align-items:center;gap:10px;padding:2px 5px 17px;border-bottom:1px solid #edf0ed}.mark{width:36px;height:36px;border-radius:12px;background:#173b32;color:#edf6ec;display:grid;place-items:center;font-weight:750}.brand b{display:block;font-size:14px}.brand small{display:block;color:#87918a;font-size:10px;letter-spacing:.08em;margin-top:3px}.new-session{margin:15px 0 14px;width:100%;border:1px solid #d6e1d7;background:#f6faf6;color:#274b39;border-radius:10px;padding:10px;font-size:12px;font-weight:700;text-align:left}.new-session:hover{background:#edf4ed}.section-label{padding:0 6px;color:#929b94;font-size:10px;letter-spacing:.11em;text-transform:uppercase}.session-list{overflow:auto;flex:1;margin-top:7px;display:flex;flex-direction:column;gap:4px}.session{display:flex;align-items:center;gap:4px;border:0;border-radius:10px;background:transparent;padding:8px 6px;text-align:left;color:#536158}.session.active{background:#edf3ed;color:#1d493a}.session-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.session-delete{border:0;border-radius:6px;background:transparent;color:#9aa39c;padding:4px 6px;font-size:12px;opacity:.45}.session:hover .session-delete,.session-delete:focus{opacity:1}.session-delete:hover{background:#f9e9e6;color:#9a4b3d}.sidebar-note{border-top:1px solid #edf0ed;padding:12px 5px 0;color:#88938a;font-size:10px;line-height:1.7}.workspace{display:flex;flex-direction:column;min-height:0}.topbar{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 17px;border-bottom:1px solid #edf0ed;background:#ffffffc9}.page-title{font-weight:700;font-size:13px;color:#344a3c}.dependency{font-size:10px;color:#627367;background:#eef3ee;border:1px solid #e1e9e1;border-radius:99px;padding:6px 9px}.messages{flex:1;min-height:0;overflow:auto;padding:23px clamp(14px,4vw,42px);display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth}.welcome{margin:auto;max-width:420px;text-align:center;color:#77837a;font-size:13px;line-height:1.85}.welcome-mark{width:50px;height:50px;margin:0 auto 14px;border-radius:17px;display:grid;place-items:center;background:#edf3ed;color:#2b5841;font-size:21px}.welcome strong{display:block;color:#344a3c;font-size:17px;margin-bottom:5px}.message{width:min(100%,780px);display:flex;flex-direction:column;align-self:center;gap:6px}.message.user{align-items:flex-end}.message.assistant{align-items:flex-start}.speaker{padding:0 5px;color:#849087;font-size:10px}.bubble{max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:13px;padding:12px 15px;border-radius:15px;background:#f0f3ef;color:#29372f}.user .bubble{background:#1e493b;color:#f5f8f5;border-bottom-right-radius:5px}.assistant .bubble{border-bottom-left-radius:5px}.message-files{display:flex;flex-wrap:wrap;gap:5px;max-width:88%}.file-chip{border:1px solid #e0e7e0;background:#fff;border-radius:8px;padding:5px 8px;color:#516256;font-size:10px}.msg-actions{display:flex;flex-wrap:wrap;gap:5px;padding:0 3px}.mini-btn{border:1px solid #e3e9e3;background:#fff;color:#68766c;border-radius:7px;padding:5px 8px;font-size:10px}.mini-btn:hover{border-color:#bdcfbf;color:#1d493a}.pending .bubble{color:#708074}.composer{flex:none;border-top:1px solid #edf0ed;background:#fff;padding:12px clamp(12px,3vw,28px) 14px}.send-scope{margin:0 auto 8px;max-width:780px;display:flex;align-items:flex-start;gap:6px;color:#77847a;font-size:10px;line-height:1.55}.send-scope strong{color:#516356;white-space:nowrap}.compose-wrap{max-width:780px;margin:auto;border:1px solid #dce3dc;border-radius:13px;padding:9px 10px 9px 13px;transition:border-color .15s,box-shadow .15s}.compose-wrap:focus-within{border-color:#87a18e;box-shadow:0 0 0 3px #e9f0e9}.compose-row{display:flex;align-items:flex-end;gap:10px}.compose-row textarea{flex:1;min-width:0;min-height:44px;max-height:150px;resize:none;outline:0;border:0;background:transparent;color:#26342c;font-size:13px;line-height:1.7}.compose-row textarea::placeholder{color:#9aa49c}.send{flex:none;border:0;border-radius:9px;background:var(--green);color:white;font-size:12px;font-weight:700;padding:10px 15px;min-width:73px}.send:hover{background:#28604c}.send:disabled{opacity:.55;cursor:wait}.compose-tools{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:#969f98;font-size:10px}.compose-tools div{display:flex;gap:12px;align-items:center}.text-btn{border:0;padding:3px 0;background:transparent;color:#77847a;font-size:10px}.text-btn:hover{color:#1d493a}.error{display:none;max-width:780px;margin:8px auto 0;padding:8px 10px;border:1px solid #f0d5cf;background:#fff5f2;color:#9b493c;border-radius:9px;font-size:11px;line-height:1.6}.error.show{display:block}.research-host{max-width:780px;margin:9px auto 0;width:100%}.tool-details{width:min(100%,780px);margin:0 auto 6px;color:#657269;font-size:10px}.tool-details summary{cursor:pointer;color:#647368;padding:5px 2px;user-select:none}.tool-details[open]{padding-bottom:4px}.attachment-list{display:flex;flex-direction:column;gap:6px;margin:0 2px 14px}.attachment-row{display:flex;align-items:center;gap:7px;padding:7px;border:1px solid #e7ece7;border-radius:9px;background:#fff}.attachment-row span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#607064;font-size:10px}.inspector{display:flex;flex-direction:column;min-height:0}.inspector-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:15px 15px 12px;border-bottom:1px solid #edf0ed}.inspector-head b{font-size:12px;color:#344a3c}.collapse{border:0;background:transparent;color:#7c897f;font-size:10px;padding:5px}.inspector-content{min-height:0;overflow:auto;padding:13px;flex:1}.preview-box{min-height:220px;border:1px dashed #dce4dc;border-radius:13px;background:#f8faf8;display:grid;place-items:center;overflow:hidden}.preview-empty{text-align:center;padding:20px;color:#909a91;font-size:11px;line-height:1.7}.preview-host{width:100%;height:100%;min-height:220px}.preview-host img{display:block;max-width:100%;max-height:58vh;object-fit:contain;margin:auto}.preview-host iframe{display:block;width:100%;height:340px;border:0;background:white}.preview-caption{margin:9px 2px 14px;color:#69766c;font-size:10px;overflow-wrap:anywhere}.version-head{display:flex;align-items:center;justify-content:space-between;margin:19px 2px 8px}.version-head b{font-size:11px;color:#4d5d51}.version-head span{font-size:9px;color:#9aa39b}.version-list{display:flex;flex-direction:column;gap:7px}.version{display:flex;align-items:center;gap:7px;padding:9px;border:1px solid #e7ece7;border-radius:10px;background:#fff}.version-info{flex:1;min-width:0}.version-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b5b4e;font-size:10px}.version-info small{display:block;color:#929b93;margin-top:3px;font-size:9px}.version-actions{display:flex;gap:4px}.version-empty{color:#9aa39b;font-size:10px;line-height:1.7;padding:4px 2px}.scope-card{margin-top:16px;padding:11px;border-radius:11px;background:#f2f6f2;color:#69766c;font-size:10px;line-height:1.7}.scope-card b{display:block;margin-bottom:3px;color:#4b5f50;font-size:10px}.hidden{display:none!important}.app.right-hidden{grid-template-columns:248px minmax(360px,1fr) 42px}.right-hidden .inspector-content,.right-hidden .inspector-head b{display:none}.right-hidden .inspector-head{justify-content:center;padding:12px 0}.right-hidden .collapse{writing-mode:vertical-rl}.app.left-hidden{grid-template-columns:42px minmax(360px,1fr) 330px}.left-hidden .sessions>*:not(.brand){display:none}.left-hidden .sessions{padding:10px 5px}.left-hidden .brand{border:0;justify-content:center;padding:0}.left-hidden .brand div:last-child{display:none}.notice-line{text-align:center;padding:6px 10px;color:#88938a;font-size:9px;border-top:1px solid #f0f2f0;background:#fbfcfb}@media(max-width:1050px){.app{grid-template-columns:210px minmax(330px,1fr) 280px}.app.right-hidden{grid-template-columns:210px minmax(330px,1fr) 42px}}@media(max-width:780px){body{height:auto;min-height:100vh;overflow:auto}.app,.app.right-hidden,.app.left-hidden{height:auto;min-height:100vh;grid-template-columns:1fr;padding:10px;gap:9px}.sessions{min-height:0;max-height:220px}.session-list{max-height:110px}.workspace{height:calc(100vh - 250px);min-height:520px}.inspector{min-height:300px}.right-hidden .inspector-head{justify-content:center}.right-hidden .collapse{writing-mode:initial}.left-hidden .sessions>*:not(.brand){display:initial}.left-hidden .sessions{padding:13px}.left-hidden .brand{justify-content:flex-start;padding:2px 5px 13px}.left-hidden .brand div:last-child{display:initial}.bubble{max-width:96%}.message-files{max-width:96%}}
+@media(max-width:1050px){.app{grid-template-columns:190px minmax(300px,1fr) 250px;padding:10px;gap:8px}.app.right-hidden{grid-template-columns:190px minmax(300px,1fr) 42px}}@media(max-width:780px){body{height:auto;min-height:100vh;overflow:auto}.app,.app.right-hidden,.app.left-hidden{height:auto;min-height:100vh;grid-template-columns:1fr;padding:8px;gap:8px}.sessions{min-height:0;max-height:160px}.session-list{max-height:68px}.workspace{height:calc(100vh - 190px);min-height:430px}.inspector{min-height:240px}.bubble{max-width:96%}.message-files{max-width:96%}}.connect{border:1px solid #c8d8c9;border-radius:9px;background:#edf5ed;color:#1d493a;padding:8px 13px;font-weight:700;font-size:12px}.connect:hover{background:#dcebdd}.topbar{height:48px;padding:0 12px}.composer{padding:8px 12px}.send-scope{margin-bottom:4px}.compose-wrap{padding:7px 8px 7px 10px}.compose-row textarea{min-height:38px;max-height:120px}.send{padding:8px 12px}.messages{padding:14px clamp(10px,2vw,24px);gap:12px}.inspector-content{padding:9px}.preview-box,.preview-host{min-height:160px}.tool-details{display:none}.notice-line,.scope-card,.sidebar-note{display:none}.attachment-list{margin-bottom:6px}.version-head{margin:10px 2px 6px}.session{padding:6px 5px}.new-session{margin:9px 0;padding:8px}#fileHost section{padding:4px 0!important;border:0!important;background:transparent!important}#fileHost section>strong,#fileHost section>div:nth-of-type(1){display:none}#fileHost section>div:nth-of-type(2){gap:5px!important}#fileHost section>div:nth-of-type(2)>button:nth-of-type(2){display:none!important}#fileHost section>div:nth-of-type(2)>button{padding:5px 9px!important;font-size:12px}#fileHost section>div:nth-of-type(3){margin-top:3px!important}#fileHost section>ul{margin:4px 0!important;gap:3px!important;max-height:72px;overflow:auto}#fileHost section>div:last-child{margin-top:4px!important;padding:5px!important;font-size:10px!important}#fileHost section>div:last-child:empty{display:none}#fileHost section>div:last-child{padding:4px!important}.connect{white-space:nowrap}.right-hidden .inspector-content,.right-hidden .inspector-head b{display:none}.right-hidden .inspector-head{justify-content:center;padding:10px 0}.right-hidden .collapse{writing-mode:vertical-rl}
+@media (min-width:901px) and (max-width:1050px){.app,.app.right-hidden{grid-template-columns:minmax(160px,200px) minmax(0,1fr) minmax(200px,240px);gap:8px;padding:10px}}@media (min-width:781px) and (max-width:900px){body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto}.app,.app.right-hidden{height:auto;min-height:100vh;grid-template-columns:minmax(160px,210px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:10px}.sessions,.workspace{min-height:500px;height:auto}.session-list{max-height:none}.inspector{grid-column:1/-1;min-height:240px}}@media (max-width:780px){body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto}.app,.app.right-hidden,.app.left-hidden{height:auto;min-height:100vh;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px}.sessions{min-height:0;max-height:160px}.session-list{max-height:68px}.workspace{height:calc(100vh - 190px);min-height:430px}.inspector{min-height:240px}.right-hidden .inspector-head{justify-content:center}.right-hidden .collapse{writing-mode:initial}.bubble,.message-files{max-width:96%}}@media (max-width:780px){.sessions{max-height:200px}.session-list{min-height:52px;max-height:110px;overflow-y:auto}}@media (max-width:480px){.sessions{max-height:185px}.session-list{min-height:48px;max-height:80px}}
+</style>
+<style>
+.message.work-log-entry{align-items:flex-start}.work-log{width:min(100%,780px);margin:0;color:#718076;font-size:12px}.work-log summary{cursor:pointer;padding:5px 2px;font-size:12px}.work-log ol{margin:2px 0 5px;padding-left:22px;line-height:1.7;font-size:12px}.work-log .elapsed{font-variant-numeric:tabular-nums}.message.assistant .bubble{white-space:normal}.message.assistant .bubble p:first-child{margin-top:0}.message.assistant .bubble p:last-child{margin-bottom:0}.message.assistant .bubble pre{overflow:auto;padding:10px;border-radius:8px;background:#e7ece7}.message.assistant .bubble table{border-collapse:collapse;display:block;overflow:auto}.message.assistant .bubble th,.message.assistant .bubble td{border:1px solid #d6dfd6;padding:5px 8px}.message.assistant .local-tool-bubble{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<style>
+:root{--green:#174b3a;--line:#e4e9e5;--preview-width:360px;--history-width:250px}body{background:#fff;color:#26352c}.app,.app.right-hidden,.app.left-hidden,.app.left-hidden.right-hidden{gap:0;padding:0;border-radius:0}.app{grid-template-columns:minmax(190px,var(--history-width)) minmax(0,1fr) var(--preview-width);background:#fff}.app.right-hidden{grid-template-columns:minmax(190px,var(--history-width)) minmax(0,1fr) 42px}.app.left-hidden{grid-template-columns:42px minmax(0,1fr) var(--preview-width)}.app.left-hidden.right-hidden{grid-template-columns:42px minmax(0,1fr) 42px}.panel{border:0;border-radius:0;box-shadow:none;background:#fff}.sessions{border-right:1px solid #e9ede9;padding:18px 16px}.workspace{border-right:1px solid #e9ede9}.inspector{position:relative;border-left:1px solid #e9ede9}.topbar{height:56px;padding:0 20px;border-bottom:1px solid #edf0ed}.topbar-nav{display:flex;align-items:center;gap:8px}.nav-btn{border:1px solid transparent;border-radius:7px;background:transparent;color:#607066;padding:7px 9px;font-size:11px}.nav-btn:hover,.nav-btn[aria-expanded=true]{border-color:#dce5dd;background:#f4f7f4;color:#174b3a}.page-title{font-size:13px;letter-spacing:.02em}.messages{padding:28px clamp(18px,5vw,72px);gap:22px}.message{width:min(100%,900px);gap:8px}.message.assistant .speaker{color:#174b3a;font-weight:650}.assistant .bubble{max-width:100%;padding:0;background:transparent;border:0;border-radius:0;color:#26352c;font-size:14px;line-height:1.9}.assistant .bubble:has(.stream-render){padding:0}.user .bubble{max-width:82%;padding:9px 13px;border:1px solid #e2e9e3;border-radius:12px;background:#f3f6f3;color:#34463a}.msg-actions{opacity:.65;transition:opacity .15s}.message:hover .msg-actions,.msg-actions:focus-within{opacity:1}.mini-btn{border-color:#e7ebe7;background:#fff;color:#65746a}.composer{padding:10px clamp(14px,4vw,42px) 14px;border-top:1px solid #e9ede9}.send-scope{display:none}.compose-wrap{border-radius:12px;max-width:900px;padding:10px 12px}.compose-row textarea{font-size:14px;min-height:48px}.send{border-radius:8px;background:#174b3a;padding:8px 13px;min-width:64px}.compose-tools{margin-top:7px}.text-btn{font-size:11px}#fileHost{max-width:900px;margin:0 auto 5px}#fileHost section{font:12px/1.4 inherit!important;color:#55675b!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}#fileHost section>strong,#fileHost section>div:nth-of-type(1){display:none!important}#fileHost section>div:nth-of-type(2){display:flex!important;gap:6px!important;align-items:center!important}#fileHost section>div:nth-of-type(2)>button{border:1px solid #dce5dd!important;border-radius:7px!important;background:#fff!important;color:#526459!important;padding:6px 9px!important;font-size:11px!important}#fileHost section>div:nth-of-type(2)>button:hover{background:#f4f7f4!important;color:#174b3a!important}#fileHost section>div:nth-of-type(2)>button:nth-of-type(2){display:inline-flex!important}#fileHost section>div:nth-of-type(3){margin-top:4px!important}#fileHost section>ul{display:flex!important;flex-wrap:wrap!important;margin:5px 0!important;gap:4px!important;max-height:70px!important;overflow:auto!important}#fileHost section>ul>li{font-size:10px!important}#fileHost section>ul>li button{padding:3px 6px!important;font-size:10px!important}#fileHost section>div:last-child{margin-top:4px!important;padding:5px!important;border:1px dashed #d5dfd6!important;border-radius:7px!important;background:#fafcfa!important;color:#87948a!important;font-size:10px!important}#fileHost section>div:last-child:empty{display:none!important}.inspector-head{height:56px;padding:0 14px;border-bottom:1px solid #edf0ed}.inspector-head b{font-size:12px}.collapse{border-radius:6px;padding:6px 8px;color:#637368}.inspector-content{padding:12px}.preview-box{border:1px solid #e8ede8;border-radius:10px;background:#fbfcfb}.preview-host img{max-height:65vh}.resize-preview{position:absolute;left:-4px;top:0;z-index:5;width:8px;height:100%;border:0;background:transparent;cursor:col-resize;touch-action:none}.resize-preview:hover,.resize-preview:focus-visible{outline:0;background:#d6e5d9}.app.right-hidden .inspector-content,.app.right-hidden .inspector-head b{display:none!important}.app.right-hidden .inspector-head{justify-content:center;padding:0}.app.right-hidden .collapse{writing-mode:vertical-rl}.app.right-hidden .resize-preview{display:none}.app.left-hidden .sessions{padding:10px 4px}.app.left-hidden .sessions>*:not(.brand){display:none}.app.left-hidden .brand{justify-content:center;padding:0;border:0}.app.left-hidden .brand div:last-child{display:none}.welcome{max-width:520px}.welcome strong{font-size:18px}@media(max-width:1050px) and (min-width:781px){.app{--history-width:210px;--preview-width:300px}.messages{padding-inline:clamp(18px,3vw,42px)}}@media(max-width:780px){body{height:auto;min-height:100vh;overflow:auto}.app,.app.right-hidden,.app.left-hidden,.app.left-hidden.right-hidden{height:auto;min-height:100vh;grid-template-columns:minmax(0,1fr);padding:0;gap:0}.sessions{max-height:none;min-height:0;border-right:0;border-bottom:1px solid #e9ede9;padding:10px 14px}.session-list{max-height:120px}.workspace{height:calc(100vh - 190px);min-height:430px;border-right:0}.inspector{min-height:260px;border-left:0;border-top:1px solid #e9ede9}.app.right-hidden .inspector{display:none}.app.left-hidden .sessions{display:none}.app.left-hidden.right-hidden .inspector{display:none}.app.left-hidden .workspace{grid-row:1}.bubble,.message-files{max-width:100%}.inspector-head{height:48px}.resize-preview{display:none}.composer{padding:9px 12px 12px}.topbar{padding:0 12px}.nav-btn{padding:6px 7px}}
+</style>
+<style>
+#learningDialog{width:min(680px,calc(100vw - 28px));max-height:min(82vh,760px);border:1px solid #dde5de;border-radius:14px;padding:0;color:#26352c;box-shadow:0 24px 80px #173b321f}#learningDialog::backdrop{background:#10231b66;backdrop-filter:blur(2px)}.learning-error{margin:0 22px 12px;padding:8px 10px;border-radius:8px;background:#fff4f1;color:#9b493c;font-size:12px;line-height:1.6}#learningForm{padding:20px 22px 16px}.learning-dialog-head,.learning-list-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.learning-dialog-head h2{margin:0;color:#174b3a;font-size:18px}.learning-dialog-head p{max-width:520px;margin:8px 0 14px;color:#6b796f;font-size:12px;line-height:1.7}#learningForm label{display:grid;gap:6px;margin:12px 0;color:#506056;font-size:12px;font-weight:600}#learningForm input,#learningForm select,#learningForm textarea{width:100%;border:1px solid #dfe6df;border-radius:8px;padding:9px 10px;background:#fff;color:#26352c;font:inherit;font-weight:400}#learningForm textarea{resize:vertical;line-height:1.65}.learning-form-actions{display:flex;justify-content:flex-end;margin-top:12px}.learning-form-actions .send{border:0}.learning-list-section{border-top:1px solid #edf0ed;padding:14px 22px 20px}.learning-list-head{align-items:center;color:#45584a;font-size:12px}.learning-records{display:grid;gap:8px;max-height:260px;overflow:auto;margin-top:10px}.learning-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:10px;border:1px solid #e5ebe5;border-radius:9px;background:#fbfcfb}.learning-row b{font-size:11px;color:#3f5145}.learning-row p{grid-column:1/-1;margin:0;color:#65746a;font-size:11px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}#roleVersion{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#627367;background:#eef3ee;border:1px solid #e1e9e1;border-radius:99px;padding:6px 9px;font-size:10px}.role-version.error{color:#9b493c;background:#fff5f2;border-color:#f0d5cf}.learning-scope{color:#8b968d;font-size:10px}.learning-status{font-size:10px;color:#8b6d30}.learning-row .mini-btn{align-self:start}.learning-hint{display:inline-flex;align-items:center;gap:5px;margin:0 4px 1px;padding:3px 7px;border-radius:99px;background:#edf5ef;color:#37644a;font-size:10px}.local-hint-card{max-width:82%;margin-top:7px;padding:8px 10px;border-left:3px solid #8ea993;border-radius:0 8px 8px 0;background:#f5f8f5;color:#56675b;font-size:11px;line-height:1.6}.local-hint-card summary{cursor:pointer;color:#4b6853}.local-hint-card p{margin:6px 0 0;white-space:pre-wrap}.local-reference summary{cursor:pointer;color:#45634d}.local-reference pre{max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 inherit;color:#536358}.message.assistant:has(.learning-hint) .speaker{display:inline-flex;align-items:center;gap:6px}.app{--history-width:230px;--preview-width:360px}@media(max-width:480px){#learningForm{padding:16px}.learning-list-section{padding:12px 16px 16px}.learning-row{grid-template-columns:minmax(0,1fr)}.learning-row .mini-btn{justify-self:start}}
+</style>
+<style>
+#fileHost{margin:0 auto 6px!important}.scope-control{display:flex;align-items:center;gap:4px;color:#718076;font-size:10px}.scope-control input{width:72px;min-width:0;border:1px solid #e1e8e1;border-radius:6px;padding:5px 6px;color:#4c5e51;background:#fff;font:inherit}.scope-control .nav-btn{padding:5px 6px}.topbar-nav{gap:5px}#fileHost section{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;align-items:center!important;gap:5px 10px!important}#fileHost section>div:nth-of-type(2){grid-column:1;grid-row:1}#fileHost section>div:nth-of-type(3){grid-column:1/-1;grid-row:2;margin:0!important}#fileHost section>ul{grid-column:1/-1;grid-row:2;margin:0!important}#fileHost section>div:last-child{grid-column:2;grid-row:1;margin:0!important;padding:2px 0!important;border:0!important;background:transparent!important;text-align:left!important;color:#8b968d!important;font-size:10px!important}#fileHost section>div:last-child:empty{display:none!important}#fileHost section>div:nth-of-type(2)>button:first-of-type{font-size:10px!important}#fileHost section>div:nth-of-type(2)>button:nth-of-type(2){font-size:10px!important}.compose-wrap{display:flex;flex-direction:column;gap:0;padding:8px 10px}.compose-row textarea{min-height:50px}.compose-tools{padding-top:5px;border-top:1px solid #f0f2f0}.drop-active .compose-wrap{border-color:#789b82;background:#f7fbf7;box-shadow:0 0 0 3px #e8f1e9}.welcome{display:grid;gap:11px}.welcome strong{margin:0}.welcome-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:4px}.welcome-action{border:1px solid #d9e4db;border-radius:8px;background:#fff;color:#315744;padding:9px 12px;font-size:12px}.welcome-action.primary{background:#174b3a;color:#fff;border-color:#174b3a}.welcome-commands{margin-top:3px;text-align:left;color:#728076;font-size:11px}.welcome-commands summary{cursor:pointer;text-align:center;color:#7c897f}.welcome-commands p{margin:8px 0 0;line-height:1.7;text-align:left}.session-delete{opacity:0;transition:opacity .15s}.session:hover .session-delete,.session-delete:focus-visible{opacity:1}@media(hover:none){.session-delete{opacity:1;background:#f7f9f7;color:#68766d}.session-delete:focus-visible{outline:2px solid #789b82;outline-offset:1px}}@media(max-width:780px){#fileHost section>div:last-child{grid-column:2}.compose-wrap{padding:7px 9px}.welcome{max-width:440px}}
+</style>
+<style>
+.pair-status{padding:0 4px 8px;color:#7a897d;font-size:10px}.error.success{border-color:#cbdccd;background:#f0f7f0;color:#315744}.pair-row input:disabled{background:#f4f6f4;color:#89958b}.identity-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 4px 4px;color:#56675b;font-size:11px}.identity-card span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pair-row{display:flex;gap:5px;margin:6px 0 10px}.pair-row input{min-width:0;flex:1;border:1px solid #dfe6df;border-radius:7px;padding:7px;color:#34463a;font:11px inherit}.pair-row .nav-btn{border-color:#dfe6df;background:#f8faf8}.scope-control[hidden]{display:none!important}
+</style>
+<style>
+.role-learning-receipt{width:min(100%,900px);padding:8px 10px;border:1px solid #d8e5da;border-radius:8px;background:#f3f8f3;color:#315744;font-size:11px;line-height:1.6;overflow-wrap:anywhere}#roleInfoDialog{width:min(560px,calc(100vw - 28px));max-height:80vh;border:1px solid #dde5de;border-radius:14px;padding:0;color:#26352c;box-shadow:0 24px 80px #173b321f}#roleInfoDialog::backdrop{background:#10231b66;backdrop-filter:blur(2px)}#roleInfoDialog .learning-list-section{border:0}
+</style>
+</head>
+<body>
+<div class="app right-hidden" id="app">
+<aside class="panel sessions" aria-label="个人会话"><div class="brand"><div class="mark" aria-hidden="true">B.</div><div><b>SQTL BOT</b><small>TEAM WORKSPACE</small></div></div><div id="identity" class="identity-card"><span id="identityName">正在核验登录身份…</span><button class="text-btn" id="logout" type="button">退出</button></div><div id="pairStatus" class="pair-status" role="status" aria-live="polite">正在检查本机自动连接…</div><button class="new-session" id="newSession" type="button">＋ 新建会话</button><div class="section-label">个人会话历史</div><div class="session-list" id="sessionList"></div></aside>
+<main class="panel workspace"><header class="topbar"><div class="topbar-nav"><span class="page-title" id="roleTitle">岗位信息核验中…</span><span class="role-version" id="roleVersion" aria-live="polite">岗位信息核验中…</span></div><nav class="topbar-nav" aria-label="工作区面板"><label class="scope-control">项目<input id="projectScope" maxlength="48" aria-label="当前本机项目范围" value="SQTL"><button class="nav-btn" id="applyProjectScope" type="button">切换</button></label><button class="nav-btn" id="showRoleInfo" type="button">版本与生效规则</button><button class="nav-btn" id="toggleLeft" type="button" aria-expanded="true" aria-controls="sessionList">历史</button><button class="nav-btn" id="togglePreview" type="button" aria-expanded="false" aria-controls="inspector">预览</button><button class="nav-btn" id="openLearning" type="button" disabled>学习记录</button></nav></header><dialog id="learningDialog" aria-labelledby="learningTitle"><form id="learningForm"><div class="learning-dialog-head"><div><h2 id="learningTitle">本机经验</h2><p>内容仅保存在本机此浏览器。普通答复方式仅映射为固定安全提示；项目事实和其它更正审核后只在本机匹配，记忆原文不会进入模型请求。当前范围：<b id="learningScopeLabel"></b></p></div><button class="nav-btn" id="closeLearning" type="button">关闭</button></div><div id="learningError" class="learning-error" role="alert" hidden></div><label>个人经验记录<select id="learningKind"><option value="private">本人私有</option><option value="shared">团队共享提案</option></select></label><label>经验标题<input id="learningCondition" maxlength="120" required placeholder="简短说明这条经验"></label><label>要记住的经验<textarea id="learningContent" rows="3" maxlength="1200" required placeholder="安全风格如“以后回答时先给结论，再列依据”会自动采用；其它经验先在本机审核"></textarea></label><div class="learning-form-actions"><button class="send" type="submit">保存本机经验</button></div></form><section class="learning-list-section"><div class="learning-list-head"><b>岗位带教记录</b></div><div id="teamRoleRecords" class="learning-records"></div></section><section class="learning-list-section"><div class="learning-list-head"><b>本人私有记录、团队共享经验与提案</b><button class="text-btn" id="undoLearning" type="button">撤销上一条经验</button></div><div id="learningRecords" class="learning-records"></div></section></dialog><dialog id="roleInfoDialog" aria-labelledby="roleInfoHeading"><div class="learning-list-section"><div class="learning-dialog-head"><div><h2 id="roleInfoHeading">页面与岗位信息</h2><p id="pageVersion">页面版本 v2026-12-15.1</p></div><button class="nav-btn" id="closeRoleInfo" type="button">关闭</button></div><div class="learning-row"><b id="roleInfoTitle">岗位信息暂不可用</b><p id="roleInfoScope">当前岗位版本及生效规则未核实。</p></div><div class="learning-row"><b>生效方法</b><p id="roleInfoMethods">岗位信息未核验。</p></div></div></dialog><section class="messages" id="messages" role="log" aria-live="polite"></section><form class="composer" id="form"><div id="sendNotice" role="status" style="max-width:900px;margin:0 auto 8px;color:#617166;font-size:11px;line-height:1.6">发送时仅提交问题、你手动填写的摘录（如有）及所选文件名/随机关联编号；原件和未填写的文件正文留在本机，不上传。</div><div class="compose-wrap"><div id="fileHost"></div><div class="compose-row"><textarea id="input" rows="2" aria-label="输入问题" placeholder="输入问题，或粘贴方案内容…"></textarea><button class="send" id="send" type="submit">发送</button></div><div class="compose-tools"><div><span>Enter 发送 · Shift + Enter 换行</span></div><div><button class="text-btn" id="stop" type="button" hidden>停止</button><button class="text-btn" id="clear" type="button" disabled title="云端清理接口未接通">清空（暂不可用）</button></div></div></div><div class="error" id="error" role="alert"></div></form></main>
+<aside class="panel inspector" id="inspector"><button class="resize-preview" id="resizePreview" type="button" role="separator" aria-label="调整预览栏宽度" aria-orientation="vertical" aria-valuemin="240" aria-valuemax="620" aria-valuenow="360" tabindex="0"></button><header class="inspector-head"><b>预览与下载</b><button class="collapse" id="toggleRight" type="button" aria-expanded="false">展开预览</button></header><div class="inspector-content"><div class="preview-box"><div class="preview-empty" id="previewEmpty">选择附件或生成文件，在此预览。</div><div class="preview-host" id="artifactHost"></div></div><div class="preview-caption" id="previewCaption"></div><div class="attachment-list" id="attachmentList"></div><div class="version-head"><b>生成文件</b><span id="versionCount">0 个版本</span></div><div class="version-list" id="versionList"></div></div></aside>
+</div>
+<script type="module">
+import { mountFiles } from './files.mjs';
+import { mountArtifacts } from './artifacts.mjs';
+import { renderMessage, plainText } from './render.mjs';
+import { customerExportText } from './export-policy.mjs';
+import { createDeviceLink } from './device-link.mjs';
+
+const STORE_KEY = 'sqtl-bot-workspace-v1';
+const PROJECT_SCOPE_KEY = 'sqtl-bot-project-scope-v1';
+const DB_NAME = 'sqtl-bot-workspace';
+const DB_VERSION = 1;
+const WORK_DB_NAME = 'sqtl-bot-worklogs-v1';
+const WORK_DB_VERSION = 1;
+const LEARN_DB_NAME = 'sqtl-bot-learning-v1';
+const LEARN_DB_VERSION = 1;
+const SAFE_STYLE_PROMPTS = {
+  conclusionFirst: '先用第一句直接给结论，再按需要列依据、边界和下一步。',
+  evidenceBoundary: '区分已确认、待核与建议；信息不足时明确说明，不把推测写成事实。'
+};
+const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
+const app = document.querySelector('#app');
+const sessionList = document.querySelector('#sessionList');
+const messagesHost = document.querySelector('#messages');
+const input = document.querySelector('#input');
+const form = document.querySelector('#form');
+const sendButton = document.querySelector('#send');
+const stopButton = document.querySelector('#stop');
+const errorBox = document.querySelector('#error');
+const versionList = document.querySelector('#versionList');
+const previewEmpty = document.querySelector('#previewEmpty');
+const previewCaption = document.querySelector('#previewCaption');
+const artifactHost = document.querySelector('#artifactHost');
+let currentScope = 'SQTL';
+function sameProjectScope(left, right) {
+  return String(left || '').trim().toLocaleLowerCase() === String(right || '').trim().toLocaleLowerCase();
+}
+let database;
+let workDatabase;
+let learningDatabase;
+let learningRecords = [];
+let sessions = [];
+let activeId = null;
+let selectedFiles = [];
+let pendingFileRef = null;
+let previewSourceFileId = null;
+let previewGeneration = 0;
+const workLogs = new Map();
+const attachmentBlobs = new Map();
+let requestController = null;
+let waiting = false;
+let activeWork = null;
+let artifactApi;
+let fileApi;
+let versions = [];
+
+function displayUserContent(value) {
+  const text = String(value || '');
+  const markers = ['\n\n[本次所选文件：', '\n\n答复方式提醒（本机固定规则，不含经验原文）：'];
+  const cut = markers.map(marker => text.indexOf(marker)).filter(index => index >= 0).reduce((first, index) => Math.min(first, index), text.length);
+  return text.slice(0, cut).trim();
+}
+function stripStyleReminder(value) {
+  const text = String(value || '');
+  const marker = '\n\n答复方式提醒（本机固定规则，不含经验原文）：';
+  const index = text.indexOf(marker);
+  return index < 0 ? text : text.slice(0, index);
+}
+function normalizeSessions(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter(item => item && typeof item.id === 'string' && Array.isArray(item.messages)).map(item => {
+    const previous = sessions.find(session => session.id === item.id);
+    const previousMessages = previous?.messages || [];
+    const usedIds = new Set();
+    const messages = item.messages.filter(message => message && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string').map(message => {
+      const old = previousMessages.find(candidate => !usedIds.has(candidate.id) && candidate.role === message.role && (message.role === 'user' ? displayUserContent(candidate.content) === displayUserContent(message.content) : candidate.content === message.content));
+      if (old) usedIds.add(old.id);
+      return {
+        id: typeof message.id === 'string' ? message.id : old?.id || crypto.randomUUID(),
+        role: message.role,
+        content: message.content,
+        display: message.role === 'user' ? displayUserContent(typeof message.display === 'string' ? message.display : message.content) : typeof message.display === 'string' ? message.display : message.content,
+        contextExcluded: message.contextExcluded === true || message.roleLearning === true || message.localTool === true || message.localLearningAnswer === true || message.localCommand === true || message.content.startsWith('【本机工具答复】') || (message.role === 'user' && isLocalCommandInput(message.content)),
+        localTool: message.localTool === true || (message.role === 'assistant' && message.content.startsWith('【本机工具答复】')),
+        localLearningAnswer: message.localLearningAnswer === true,
+        roleLearning: message.roleLearning === true,
+        roleLearningReceipt: message.roleLearningReceipt && typeof message.roleLearningReceipt === 'object' ? normalizeRoleLearning(message.roleLearningReceipt) : old?.roleLearningReceipt || null,
+        localReference: message.localReference === true,
+        localCommand: message.localCommand === true || (message.role === 'user' && isLocalCommandInput(message.content)),
+        learningHint: typeof message.learningHint === 'string' ? message.learningHint : old?.learningHint || '',
+        localHints: Array.isArray(message.localHints) ? message.localHints.filter(hint => typeof hint === 'string').slice(0, 8) : old?.localHints || [],
+        fileRefs: Array.isArray(message.fileRefs) ? message.fileRefs.filter(file => file && typeof file.id === 'string' && typeof file.name === 'string').map(file => ({ id: file.id, name: file.name })) : Array.isArray(message.files) ? message.files.filter(file => file && typeof file.name === 'string').map(file => ({ id: typeof file.id === 'string' ? file.id : '', name: file.name })) : old?.fileRefs || old?.files || [],
+        files: Array.isArray(message.fileRefs) ? message.fileRefs.filter(file => file && typeof file.id === 'string' && typeof file.name === 'string').map(file => ({ id: file.id, name: file.name })) : Array.isArray(message.files) ? message.files.filter(file => file && typeof file.name === 'string').map(file => ({ id: typeof file.id === 'string' ? file.id : '', name: file.name })) : old?.files || [],
+        artifacts: Array.isArray(message.artifacts) ? message.artifacts.filter(entry => entry && (entry.kind === 'docx' || entry.kind === 'image') && typeof entry.name === 'string' && typeof entry.text === 'string').map(entry => ({ kind: entry.kind, name: entry.name, text: entry.text, revision: Number.isFinite(entry.revision) ? entry.revision : 1, createdAt: Number.isFinite(entry.createdAt) ? entry.createdAt : 0 })) : old?.artifacts || [],
+      };
+    });
+    const firstUser = messages.find(message => message.role === 'user');
+    return {
+      id: item.id,
+      projectScope: typeof item.projectScope === 'string' && item.projectScope.trim() ? item.projectScope.trim() : previous?.projectScope || 'SQTL',
+      title: firstUser ? escapeTitle(firstUser.display) : typeof item.title === 'string' ? item.title : '新会话',
+      updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : 0,
+      messages,
+    };
+  });
+}
+async function teamRequest(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  headers.set('Accept', 'application/json');
+  if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+  if (csrfToken && options.method && options.method !== 'GET') headers.set('X-CSRF-Token', csrfToken);
+  const response = await fetch(path, { ...options, headers, credentials: 'same-origin', redirect: 'error' });
+  if (response.status === 401) {
+    clearIdentityState();
+    location.assign('/hermes-qa/team/');
+    throw new Error('登录已过期，请重新登录。');
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(typeof data?.error === 'string' ? data.error : '团队服务暂不可用。');
+  return data;
+}
+function setupGroupSearch() {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'groupSearchDialog';
+  dialog.style.cssText = 'width:min(680px,calc(100vw - 28px));max-height:82vh;border:1px solid #dde5de;border-radius:14px;padding:20px;color:#26352c';
+  const heading = appendText(dialog, 'h2', '', '方案设计群只读查询');
+  heading.style.marginTop = '0';
+  appendText(dialog, 'p', '', '仅查询当前登录账号已授权的群；结果仅显示在此处，不进入个人会话或模型请求。日期范围最多 31 天。');
+  const form = document.createElement('form');
+  const start = document.createElement('input');
+  start.type = 'date';
+  start.required = true;
+  start.setAttribute('aria-label', '查询开始日期');
+  const end = document.createElement('input');
+  end.type = 'date';
+  end.required = true;
+  end.setAttribute('aria-label', '查询结束日期');
+  const fields = document.createElement('div');
+  fields.style.cssText = 'display:flex;gap:8px;align-items:center;margin:12px 0';
+  fields.append(start, end);
+  const run = appendText(form, 'button', 'send', '查询');
+  run.type = 'submit';
+  const close = appendText(form, 'button', 'nav-btn', '关闭');
+  close.type = 'button';
+  close.addEventListener('click', () => dialog.close());
+  const output = appendText(dialog, 'pre', '', '');
+  output.style.cssText = 'white-space:pre-wrap;overflow:auto;max-height:50vh;background:#f7f9f7;padding:12px;border-radius:8px';
+  form.prepend(fields);
+  dialog.append(form);
+  document.body.append(dialog);
+  const open = appendText(document.querySelector('.topbar-nav'), 'button', 'nav-btn', '群记录查询');
+  open.type = 'button';
+  open.addEventListener('click', () => dialog.showModal());
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const from = Date.parse(`${start.value}T00:00:00.000Z`);
+    const to = Date.parse(`${end.value}T23:59:59.999Z`);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to < from || to - from >= 31 * 24 * 60 * 60 * 1000) {
+      output.textContent = '日期无效。请选择顺序正确且不超过 31 天的范围。';
+      return;
+    }
+    run.disabled = true;
+    output.textContent = '正在查询授权群…';
+    try {
+      const result = await teamRequest('/hermes-qa/team/group-search', { method: 'POST', body: JSON.stringify({ start: new Date(from).toISOString(), end: new Date(to).toISOString() }) });
+      output.textContent = typeof result.result === 'string' ? result.result : JSON.stringify(result.result, null, 2);
+    } catch (error) {
+      output.textContent = `群查询不可用：${error.message}`;
+      if (/未配置|未接通|不可用/u.test(error.message)) {
+        open.disabled = true;
+        open.title = '授权群查询接口不可用';
+      }
+    } finally { run.disabled = false; }
+  });
+}
+function clearIdentityState() {
+  deviceLink?.stop();
+  deviceLink = null;
+  sessions = [];
+  activeId = null;
+  versions = [];
+  workLogs.clear();
+  selectedFiles = [];
+  pendingFileRef = null;
+  attachmentBlobs.clear();
+  requestController?.abort();
+  waiting = false;
+  identity = null;
+  experiences.shared = [];
+  experiences.mine = [];
+  experiences.pending = [];
+  experiences.private = [];
+  teamRole = null;
+  teamRoleRecords = [];
+  teamRoleState = 'error';
+  cleanEngineMode = false;
+  workspaceMode = 'unconfirmed';
+  renderRoleIdentity();
+  csrfToken = '';
+  document.querySelector('#identityName').textContent = '未登录';
+  document.querySelector('#learningDialog')?.close();
+  document.querySelector('#roleInfoDialog')?.close();
+  if (fileApi) fileApi.clear();
+  renderAll();
+}
+let csrfToken = '';
+let identity = null;
+let relayStatus = { available: false, paired: null };
+let deviceLink = null;
+const experiences = { shared: [], mine: [], pending: [], private: [] };
+let teamRole = null;
+let teamRoleRecords = [];
+let teamRoleState = 'loading';
+let cleanEngineMode = false;
+let workspaceMode = 'unconfirmed';
+function currentRoleTitle() {
+  return teamRoleState === 'ready' && teamRole?.title ? teamRole.title : '岗位信息未核验';
+}
+function roleKindLabel(kind) {
+  return ({ identity: '岗位身份', style: '答复风格', method: '工作方法', methods: '工作方法', preference: '答复格式偏好', workflow: '工作流程', procedure: '操作步骤', alias: '动态文字别称', knowledge: '知识经验', policy: '岗位规则' })[kind] || kind || '岗位带教';
+}
+function roleScopeLabel(scope) {
+  return ({ company: '共享范围（服务端跨账号生效）', personal: '本人岗位或偏好（服务端同人跨会话）', private: '本人私有（服务端同人跨会话）', local: '仅本机' })[scope] || scope || '未注明范围';
+}
+function roleStyleLabel(style) {
+  return ({ default: '默认答复方式', conclusionFirst: '先给结论', evidenceBoundary: '区分已确认、待核与建议' })[style] || style || '未注明';
+}
+function roleMethodLabel(method) {
+  return roleStyleLabel(method);
+}
+function experienceContentLabel(content) {
+  if (!String(content || '').startsWith('style:')) return String(content || '');
+  return `答复风格：${roleStyleLabel(String(content).slice('style:'.length))}`;
+}
+function renderRoleIdentity() {
+  const title = document.querySelector('#roleTitle');
+  const version = document.querySelector('#roleVersion');
+  title.textContent = currentRoleTitle();
+  const welcomeTitle = document.querySelector('.welcome strong');
+  if (welcomeTitle) welcomeTitle.textContent = currentRoleTitle();
+  document.querySelectorAll('#messages .message.assistant .speaker').forEach(speaker => {
+    if (speaker.firstChild) speaker.firstChild.textContent = currentRoleTitle();
+  });
+  version.classList.toggle('error', teamRoleState === 'error');
+  version.textContent = teamRoleState === 'ready' ? cleanEngineMode ? teamRole.title : `${teamRole.title} · v${teamRole.version}` : teamRoleState === 'loading' ? '岗位信息核验中…' : '岗位信息暂不可用';
+  document.querySelector('#roleInfoTitle').textContent = teamRoleState === 'ready' ? cleanEngineMode ? teamRole.title : `${teamRole.title} · 岗位版本 v${teamRole.version}` : '岗位信息暂不可用';
+  document.querySelector('#roleInfoScope').textContent = teamRoleState === 'ready' ? cleanEngineMode ? '当前答疑与旧岗位学习记录相互独立。' : `生效规则：${roleStyleLabel(teamRole.style)}` : '当前岗位版本及生效规则未核实。';
+  const methods = teamRoleState === 'ready' ? teamRole.methods.map(roleMethodLabel) : [];
+  const references = [];
+  if (teamRoleState === 'ready' && teamRole.duties) references.push(`本人岗位职责（用户提供的参考资料）：\n${teamRole.duties}`);
+  for (const procedure of teamRoleState === 'ready' ? teamRole.procedures : []) references.push(`操作步骤参考：${procedure.topic}${procedure.project ? `（项目：${procedure.project}）` : ''}；适用条件：${procedure.condition}\n${procedure.steps}\n例外：${procedure.exception}`);
+  document.querySelector('#roleInfoMethods').textContent = teamRoleState === 'ready' ? [...references, ...methods].join('\n\n') || '暂无已登记方法。' : '岗位信息未核验。';
+}
+async function refreshTeamRole() {
+  try {
+    const data = await teamRequest('/hermes-qa/team/role');
+    if (!data?.role || typeof data.role.title !== 'string' || !data.role.title.trim() || !['string', 'number'].includes(typeof data.role.version) || String(data.role.version).trim() === '' || typeof data.role.style !== 'string' || !Array.isArray(data.role.methods) || !Array.isArray(data.records)) throw new Error('岗位服务返回的数据格式无效。');
+    cleanEngineMode = data.mode === 'clean-engine';
+    workspaceMode = cleanEngineMode ? 'clean-engine' : data.mode === undefined ? 'legacy' : 'unconfirmed';
+    teamRole = {
+      title: data.role.title.trim(),
+      version: String(data.role.version),
+      style: data.role.style,
+      methods: data.role.methods.filter(value => typeof value === 'string'),
+      duties: typeof data.role.duties === 'string' ? data.role.duties : '',
+      procedures: Array.isArray(data.role.procedures) ? data.role.procedures.filter(item => item && typeof item.topic === 'string' && typeof item.steps === 'string' && typeof item.condition === 'string' && typeof item.exception === 'string') : [],
+    };
+    teamRoleRecords = cleanEngineMode ? [] : data.records.filter(record => record && typeof record.id === 'string' && typeof record.kind === 'string' && typeof record.scope === 'string' && typeof record.status === 'string' && typeof record.summary === 'string' && ['string', 'number'].includes(typeof record.version) && typeof record.canApprove === 'boolean' && typeof record.canRevoke === 'boolean').map(record => ({ ...record, version: String(record.version) }));
+    teamRoleState = 'ready';
+    renderRoleIdentity();
+  } catch (error) {
+    teamRole = null;
+    teamRoleRecords = [];
+    teamRoleState = 'error';
+    cleanEngineMode = false;
+    workspaceMode = 'unconfirmed';
+    renderRoleIdentity();
+    throw error;
+  }
+}
+function teamRoleRecordStatus(record) {
+  return roleLearningStatusLabel(record.status === 'replaced' ? 'superseded' : record.status);
+}
+function renderTeamRoleRecords() {
+  const host = document.querySelector('#teamRoleRecords');
+  host.replaceChildren();
+  if (teamRoleState !== 'ready') return appendText(host, 'p', 'version-empty', teamRoleState === 'error' ? '岗位带教记录暂不可用，未能核实当前状态。' : '正在读取岗位带教记录…');
+  appendText(host, 'p', 'version-empty', '公司岗位规则跨账号生效；带项目条件的共享知识和操作步骤需负责人审核，并仅在对应项目条件下使用；本人岗位职责与偏好仅本人跨会话使用。');
+  if (!teamRoleRecords.length) return appendText(host, 'p', 'version-empty', '暂无岗位带教记录。');
+  teamRoleRecords.slice().reverse().forEach(record => {
+    const row = document.createElement('article');
+    row.className = 'learning-row';
+    const summary = document.createElement('div');
+    appendText(summary, 'b', '', `${roleKindLabel(record.kind)} · 记录号 ${record.version || '—'}`);
+    const scopeLabel = record.targetLabel ? `个人岗位（${record.targetLabel}）` : record.project ? `项目限定共享（${record.project}）` : roleScopeLabel(record.scope);
+    appendText(summary, 'div', 'learning-status', `${teamRoleRecordStatus(record)} · ${scopeLabel}`);
+    row.append(summary);
+    const actions = document.createElement('div');
+    if (record.canApprove && record.status === 'pending') addAction(actions, '批准', () => void decideTeamRoleRecord(record, 'approve'));
+    if (record.canRevoke && record.status !== 'revoked') addAction(actions, '撤销', () => void decideTeamRoleRecord(record, 'revoke'));
+    row.append(actions);
+    appendText(row, 'p', '', record.summary || '（无摘要）');
+    const review = record.reviewDetails;
+    if (review && typeof review.steps === 'string' && typeof review.condition === 'string' && typeof review.exception === 'string') {
+      appendText(row, 'p', '', `待批项目：${typeof review.project === 'string' ? review.project : '未限定'}\n适用条件：${review.condition}\n步骤原文：\n${review.steps}\n例外：${review.exception}`);
+    }
+    host.append(row);
+  });
+}
+async function decideTeamRoleRecord(record, action) {
+  try {
+    await teamRequest(`/hermes-qa/team/role/${encodeURIComponent(record.id)}/${action}`, { method: 'POST', body: JSON.stringify({}) });
+    await refreshTeamRole();
+    renderTeamRoleRecords();
+    showSuccess(action === 'approve' ? '已提交批准，岗位状态已刷新。' : '已提交撤销，岗位状态已刷新。');
+  } catch (error) {
+    renderTeamRoleRecords();
+    showLearningError(`岗位变更未确认：${error.message}`);
+  }
+}
+function teamHintsFor(query) {
+  const normalized = String(query || '').toLocaleLowerCase();
+  const terms = normalized.match(/[\p{Script=Han}]{2,4}|[a-z0-9.-]{2,}/gu) || [];
+  return experiences.shared.filter(item => typeof item.content === 'string' && terms.some(term => item.content.toLocaleLowerCase().includes(term))).map(item => item.content).slice(0, 4);
+}
+function saveWorklog(log) {
+  workLogs.set(log.assistantId, { ...log, events: log.events.map(event => ({ ...event })) });
+}
+function deleteWorklogsForSession(sessionId) {
+  for (const [id, log] of workLogs) if (log.sessionId === sessionId) workLogs.delete(id);
+}
+async function refreshRelayStatus() {
+  const result = await teamRequest('/hermes-qa/relay/status');
+  relayStatus = { available: result.available === true, paired: result.paired === true ? true : result.paired === false ? false : null };
+  const status = document.querySelector('#pairStatus');
+  status.textContent = !relayStatus.available ? '本机自动连接服务未配置。' : relayStatus.paired ? '本机连接已建立，等待本机设备状态确认。' : '正在验证受信本机并自动连接…';
+}
+async function initializeSessions() {
+  const me = await teamRequest('/hermes-qa/team/me');
+  identity = me;
+  csrfToken = me.csrf;
+  document.querySelector('#identityName').textContent = me.userId;
+  document.querySelector('#openLearning').disabled = true;
+  setupGroupSearch();
+  try { await refreshRelayStatus(); }
+  catch {
+    relayStatus = { available: false, paired: null };
+    document.querySelector('#pairStatus').textContent = '本机自动连接状态未能确认。';
+  }
+  deviceLink?.stop();
+  deviceLink = createDeviceLink({ teamRequest, onStatus: status => {
+    const labels = { connecting: '正在验证已登记的本机设备并自动连接…', connected: '本机设备已验证并自动连接。', reconnecting: '连接中断，正在自动恢复；未完成的问题不会自动重发。', request_failed: '本次请求失败，未自动重发。', disconnected: '本机连接已断开。' };
+    if (status === 'connected' && errorBox.textContent.startsWith('受信本机当前未连接，本次请求未发送。')) showError('本机已重新连接。之前的问题未发送且不会自动重发，请检查内容后重新点击发送。');
+    document.querySelector('#pairStatus').textContent = labels[status] || '本机连接状态待确认。';
+  } });
+  void deviceLink.start();
+  await refreshExperiences();
+  try { await refreshTeamRole(); }
+  catch { teamRole = null; teamRoleRecords = []; teamRoleState = 'error'; renderRoleIdentity(); }
+  document.querySelector('#openLearning').disabled = cleanEngineMode || teamRoleState !== 'ready';
+  if (cleanEngineMode) document.querySelector('#openLearning').title = '当前岗位学习记录暂不可用';
+  const data = await teamRequest('/hermes-qa/team/sessions');
+  return normalizeSessions(data.sessions);
+}
+async function refreshExperiences() {
+  experiences.shared = (await teamRequest('/hermes-qa/team/experience')).items || [];
+  experiences.mine = (await teamRequest('/hermes-qa/team/experience/mine')).items || [];
+  experiences.private = (await teamRequest('/hermes-qa/team/learning')).items || [];
+  if (identity?.reviewer) experiences.pending = (await teamRequest('/hermes-qa/team/experience/pending')).items || [];
+}
+function openTeamLearningDialog(question = '') {
+  document.querySelector('#learningTitle').textContent = '个人与团队学习记录';
+  renderTeamRoleRecords();
+  document.querySelector('#undoLearning').hidden = true;
+  document.querySelector('#learningRecords').previousElementSibling.querySelector('b').textContent = '本人私有记录、团队共享经验与提案';
+  document.querySelector('#learningForm .learning-dialog-head p').firstChild.textContent = '本人偏好保存在服务端，限本人跨会话使用；公司岗位规则保存在服务端并跨账号生效，仅有权限者可变更。岗位与个人偏好状态均以服务端记录为准，文件等明确标注的本机内容只保存在设备上。团队经验需单独提交审核，审核通过后才会共享。旧本机记忆不会导入。账号：';
+  document.querySelector('#learningScopeLabel').textContent = identity?.userId || '未确认';
+  document.querySelector('#learningCondition').value = String(question || '').replace(/\\s+/g, ' ').trim().slice(0, 120);
+  document.querySelector('#learningContent').value = '';
+  const localKindLabel = document.querySelector('#learningKind').closest('label');
+  localKindLabel.hidden = true;
+  localKindLabel.style.display = 'none';
+  document.querySelector('#learningCondition').closest('label').firstChild.textContent = '经验标题';
+  document.querySelector('#learningCondition').placeholder = '简短说明这条经验';
+  document.querySelector('#learningContent').closest('label').firstChild.textContent = '个人经验内容';
+  document.querySelector('#learningContent').placeholder = '仅保存给本人使用；不会自动进入模型答复。';
+  const privateButton = document.querySelector('#learningForm button[type="submit"]');
+  privateButton.id = 'savePrivateExperience';
+  privateButton.textContent = '保存为本人私有经验';
+  let shareButton = document.querySelector('#shareExperienceProposal');
+  if (!shareButton) {
+    shareButton = document.createElement('button');
+    shareButton.id = 'shareExperienceProposal';
+    shareButton.type = 'submit';
+    shareButton.className = 'nav-btn';
+    privateButton.parentElement.append(shareButton);
+  }
+  shareButton.textContent = '提交团队共享审核';
+  document.querySelector('#learningRecords').replaceChildren();
+  const entries = [...experiences.private.map(item => ({ ...item, private: true, status: 'private' })), ...experiences.shared.map(item => ({ ...item, status: 'approved' })), ...experiences.mine, ...(identity?.reviewer ? experiences.pending : [])];
+  for (const item of entries) {
+    const row = document.createElement('article');
+    row.className = 'learning-row';
+    const label = item.private ? '本人私有' : item.status === 'approved' ? '已共享' : item.status === 'revoked' ? '已撤销' : '待审核';
+    const kindLabel = typeof item.kind === 'string' ? `${roleKindLabel(item.kind)} · ` : '';
+    appendText(row, 'b', '', `${kindLabel}${label} · ${item.authorId || identity?.userId || '团队'}`);
+    appendText(row, 'p', '', experienceContentLabel(item.content));
+    if (item.private) addAction(row, '删除', () => void deletePrivateExperience(item.id));
+    if (identity?.reviewer && item.status === 'pending') addAction(row, '审核共享', () => void decideExperience(item.id, 'approve'));
+    if (item.status !== 'revoked' && (item.authorId === identity?.userId || identity?.reviewer)) addAction(row, '撤销', () => void decideExperience(item.id, 'revoke'));
+    document.querySelector('#learningRecords').append(row);
+  }
+  document.querySelector('#learningDialog').showModal();
+}
+async function decideExperience(id, decision) {
+  try {
+    await teamRequest(`/hermes-qa/team/experience/${encodeURIComponent(id)}/${decision}`, { method: 'POST', body: JSON.stringify({}) });
+    await refreshExperiences();
+    openTeamLearningDialog();
+  } catch (error) { showLearningError(error.message); }
+}
+async function deletePrivateExperience(id) {
+  try {
+    await teamRequest(`/hermes-qa/team/learning/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await refreshExperiences();
+    openTeamLearningDialog();
+  } catch (error) { showLearningError(error.message); }
+}
+function currentSession() {
+  return sessions.find(item => item.id === activeId) || null;
+}
+async function createSession() {
+  if (waiting || selectedFiles.length) return showError('请先结束请求并移除当前附件，再新建会话。');
+  try {
+    const data = await teamRequest('/hermes-qa/team/sessions', { method: 'POST', body: JSON.stringify({}) });
+    const session = normalizeSessions([data.session])[0];
+    sessions.unshift(session);
+    activeId = session.id;
+    clearError();
+    versions = [];
+    resetPreview();
+    renderAll();
+    input.focus();
+    try { await refreshTeamRole(); }
+    catch (error) { showError(`岗位版本刷新失败：${error.message}`); }
+  } catch (error) { showError(error.message); }
+}
+async function selectSession(id) {
+  if (waiting || id === activeId) return;
+  if (selectedFiles.length) return showError('请先发送或移除当前附件，再切换会话。');
+  try {
+    const data = await teamRequest(`/hermes-qa/team/sessions/${encodeURIComponent(id)}`);
+    const loaded = normalizeSessions([data.session])[0];
+    sessions = [loaded, ...sessions.filter(item => item.id !== id)];
+    activeId = id;
+    clearError();
+    updateSessionArtifacts();
+    resetPreview();
+    renderAll();
+  } catch (error) { showError(error.message); }
+}
+function activateProjectScope(scope) {
+  const next = String(scope || '').trim().slice(0, 48);
+  if (!next) return false;
+  currentScope = next;
+  document.querySelector('#projectScope').value = currentScope;
+  activeId = sessions.find(item => sameProjectScope(item.projectScope, currentScope))?.id || null;
+  updateSessionArtifacts();
+  resetPreview();
+  clearError();
+  renderAll();
+  if (!currentSession()) createSession();
+  return true;
+}
+function applyProjectScope() {
+  if (waiting || selectedFiles.length) {
+    document.querySelector('#projectScope').value = currentScope;
+    return showError('请先结束当前请求并发送或移除附件，再切换项目范围。');
+  }
+  const next = document.querySelector('#projectScope').value.trim().slice(0, 48);
+  if (!next) {
+    document.querySelector('#projectScope').value = currentScope;
+    return showError('项目范围不能为空。');
+  }
+  activateProjectScope(next);
+}
+async function deleteSession(id) {
+  if (waiting || selectedFiles.length && id === activeId) return showError('请先结束请求并移除当前附件，再删除会话。');
+  try {
+    await teamRequest(`/hermes-qa/team/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    sessions = sessions.filter(item => item.id !== id);
+    deleteWorklogsForSession(id);
+    if (activeId === id) {
+      activeId = sessions[0]?.id || null;
+      if (activeId) {
+        const data = await teamRequest(`/hermes-qa/team/sessions/${encodeURIComponent(activeId)}`);
+        Object.assign(sessions[0], normalizeSessions([data.session])[0]);
+      }
+      updateSessionArtifacts();
+      resetPreview();
+    }
+    renderAll();
+  } catch (error) { showError(error.message); }
+}
+function showError(message) {
+  errorBox.textContent = String(message || '操作未完成');
+  errorBox.classList.remove('success');
+  errorBox.classList.add('show');
+}
+function showSuccess(message) {
+  errorBox.textContent = String(message || '操作已完成');
+  errorBox.classList.add('show', 'success');
+}
+function showLearningError(message) {
+  const box = document.querySelector('#learningError');
+  box.textContent = String(message || '本机经验操作未完成。');
+  box.hidden = false;
+}
+function clearLearningError() {
+  const box = document.querySelector('#learningError');
+  box.textContent = '';
+  box.hidden = true;
+}
+function clearError() {
+  errorBox.textContent = '';
+  errorBox.classList.remove('show', 'success');
+}
+function setWaiting(value) {
+  waiting = value;
+  sendButton.disabled = value;
+  document.querySelector('#newSession').disabled = value;
+  input.disabled = value;
+  stopButton.hidden = !value;
+  sendButton.textContent = value ? '等待中…' : '发送';
+}
+function escapeTitle(value) {
+  const title = String(value || '').trim().replace(/\s+/g, ' ');
+  return [...title].slice(0, 32).join('') || '新会话';
+}
+function renderSessions() {
+  sessionList.replaceChildren();
+  sessions.filter(session => sameProjectScope(session.projectScope, currentScope)).forEach(session => {
+    const row = document.createElement('div');
+    row.className = `session${session.id === activeId ? ' active' : ''}`;
+    const choose = document.createElement('button');
+    choose.type = 'button';
+    choose.className = 'session session-title';
+    choose.textContent = session.title || '新会话';
+    choose.disabled = waiting;
+    choose.addEventListener('click', () => selectSession(session.id));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'session-delete';
+    remove.textContent = '删除';
+    remove.setAttribute('aria-label', `删除会话 ${session.title || '新会话'}`);
+    remove.disabled = waiting;
+    remove.addEventListener('click', () => deleteSession(session.id));
+    row.replaceChildren(choose, remove);
+    sessionList.append(row);
+  });
+}
+function appendText(parent, tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+function renderWorkLog(parent, log, live = false) {
+  if (!log) return;
+  const details = document.createElement('details');
+  details.className = 'work-log';
+  details.open = live || log.state === 'running';
+  const summary = document.createElement('summary');
+  summary.textContent = `工作过程 · ${log.state === 'running' ? '进行中' : log.state === 'complete' ? '已完成' : log.state === 'stopped' ? '已停止' : '未完成'} · `;
+  const elapsed = document.createElement('span');
+  elapsed.className = 'elapsed';
+  const endAt = log.endedAt || Date.now();
+  elapsed.textContent = `${Math.max(0, Math.floor((endAt - log.startedAt) / 1000))} 秒`;
+  summary.append(elapsed);
+  details.append(summary);
+  const list = document.createElement('ol');
+  log.events.forEach(entry => appendText(list, 'li', '', entry.text));
+  if (log.state === 'failed' || log.state === 'stopped') appendText(list, 'li', '', log.state === 'stopped' ? '本次请求已中断，未保存未完成答复。' : '本次请求未完成，未保存未完成答复。');
+  details.append(list);
+  parent.append(details);
+  return { details, elapsed, list };
+}
+function renderMessages() {
+  messagesHost.replaceChildren();
+  const session = currentSession();
+  if (!session || !session.messages.length) {
+    const welcome = document.createElement('div');
+    welcome.className = 'welcome';
+    const mark = appendText(welcome, 'div', 'welcome-mark', '✦');
+    mark.setAttribute('aria-hidden', 'true');
+    appendText(welcome, 'strong', '', currentRoleTitle());
+    appendText(welcome, 'span', '', teamRoleState === 'ready' ? `上传方案，或粘贴客户问题开始答疑。你可以先预览材料；只有点击发送后，内容才会作为本次问题提交。` : '岗位信息暂不可用，当前无法核实答疑岗位；上传方案或粘贴问题仍可继续。');
+    const actions = document.createElement('div');
+    actions.className = 'welcome-actions';
+    const upload = appendText(actions, 'button', 'welcome-action primary', '上传方案');
+    upload.type = 'button';
+    upload.addEventListener('click', () => document.querySelector('#fileHost input[type="file"]')?.click());
+    const ask = appendText(actions, 'button', 'welcome-action', '粘贴客户问题');
+    ask.type = 'button';
+    ask.addEventListener('click', () => input.focus());
+    welcome.append(actions);
+    const commands = document.createElement('details');
+    commands.className = 'welcome-commands';
+    appendText(commands, 'summary', '', '展开云端共享和群检索说明');
+    appendText(commands, 'p', '', '当前登录身份用于隔离个人云端会话。共享建议由指定审核人审核；未连接的本机中转、群检索或资料功能不会改走旧本机记忆。');
+    welcome.append(commands);
+    messagesHost.append(welcome);
+    return;
+  }
+  session.messages.forEach((item, index) => {
+    const row = document.createElement('article');
+    row.className = `message ${item.role}`;
+    row.dataset.messageId = item.id;
+    const workRows = [];
+    const speaker = appendText(row, 'span', 'speaker', item.localTool ? item.localReference ? '本机资料编号' : '本机工具答复' : item.localLearningAnswer ? '本机知识直答' : item.role === 'user' ? '你' : currentRoleTitle());
+    if (item.learningHint) appendText(speaker, 'span', 'learning-hint', item.learningHint);
+    if (item.roleLearningReceipt) appendText(row, 'div', 'role-learning-receipt', `岗位带教回执 · ${roleKindLabel(item.roleLearningReceipt.kind)} · ${roleLearningStatusLabel(item.roleLearningReceipt.status)} · ${item.roleLearningReceipt.summary}${item.roleLearningReceipt.status === 'unconfirmed' ? '' : ` · 范围：${roleScopeLabel(item.roleLearningReceipt.scope)}${item.roleLearningReceipt.version ? ` · 记录号 ${item.roleLearningReceipt.version}` : ''}`}${item.roleLearningReceipt.refreshFailed ? ' · 岗位信息刷新失败，请稍后查看学习记录' : ''}`);
+    const bubble = document.createElement('div');
+    bubble.className = item.localTool ? 'bubble local-tool-bubble' : 'bubble';
+    if (item.localTool) {
+      const localText = item.display ?? item.content;
+      const answer = localText.startsWith('【本机工具答复】') ? localText.slice('【本机工具答复】'.length).replace(/^\n/, '') : localText;
+      if (item.localReference) {
+        const details = document.createElement('details');
+        details.className = 'local-reference';
+        appendText(details, 'summary', '', '展开本机参考资料（仅本机查看）');
+        appendText(details, 'pre', '', answer);
+        bubble.append(details);
+      } else bubble.textContent = answer;
+    } else if (item.role === 'assistant') renderMessage(bubble, item.display ?? item.content);
+    else bubble.textContent = item.display ?? item.content;
+    row.append(bubble);
+    if (item.localHints?.length) {
+      const hintCard = document.createElement('details');
+      hintCard.className = 'local-hint-card';
+      appendText(hintCard, 'summary', '', `已批准团队经验提示 · ${item.localHints.length} 条（仅供当前答复参考，不进入模型请求）`);
+      item.localHints.forEach(text => appendText(hintCard, 'p', '', text));
+      row.append(hintCard);
+    }
+    if (item.role === 'user') {
+      const logs = [...workLogs.values()].filter(log => log.sessionId === session.id && log.userMessageId === item.id).sort((a, b) => a.startedAt - b.startedAt);
+      logs.forEach(log => {
+        const workRow = document.createElement('article');
+        workRow.className = 'message work-log-entry';
+        workRow.dataset.messageId = item.id;
+        renderWorkLog(workRow, log);
+        workRows.push(workRow);
+      });
+    }
+    if (item.files?.length) {
+      const files = document.createElement('div');
+      files.className = 'message-files';
+      item.files.forEach(file => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'file-chip';
+        chip.textContent = `${file.name} · 本机文件关联`;
+        chip.addEventListener('click', () => {
+          const local = selectedFiles.find(candidate => candidate.id === file.id || candidate.name === file.name);
+          const blob = local?.blob || attachmentBlobs.get(file.id);
+          if (blob) void showPreview(blob, file.name, file.id);
+          else {
+            pendingFileRef = file;
+            document.querySelector('#fileHost input[type="file"]')?.click();
+            showError(`「${file.name}」仅为服务器中的关联记录。请选择本人本机原件重新关联；不匹配的文件不会读取或发送。`);
+          }
+        });
+        files.append(chip);
+      });
+      row.append(files);
+    }
+    if (item.role === 'assistant' && !item.localTool) {
+      const actions = document.createElement('div');
+      actions.className = 'msg-actions';
+      addAction(actions, '复制', () => copyText(plainText(item.display ?? item.content)));
+      if (!item.localLearningAnswer && !item.roleLearning) {
+        if (index === session.messages.length - 1 && session.messages[index - 1]?.role === 'user' && !session.messages[index - 1]?.localCommand) {
+          addAction(actions, '重新生成', () => regenerate(item.id));
+        }
+        addAction(actions, '生成 Word', () => exportReply(item.id, 'docx'));
+        addAction(actions, '生成图片', () => exportReply(item.id, 'image'));
+        const sourceQuestion = session.messages.slice(0, index).reverse().find(message => message.role === 'user' && !message.localCommand);
+        addAction(actions, '更正', () => openTeamLearningDialog(sourceQuestion?.display || ''));
+      }
+      row.append(actions);
+    }
+    if (item.role === 'user' && !item.localCommand && !item.roleLearning && index === session.messages.length - 1 && !waiting) {
+      const actions = document.createElement('div');
+      actions.className = 'msg-actions';
+      addAction(actions, '生成答复', () => regenerate(item.id));
+      row.append(actions);
+    }
+    messagesHost.append(row);
+    workRows.forEach(workRow => messagesHost.append(workRow));
+  });
+  messagesHost.scrollTop = messagesHost.scrollHeight;
+}
+function addAction(parent, label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'mini-btn';
+  button.textContent = label;
+  button.addEventListener('click', action);
+  parent.append(button);
+}
+function appendPreviewSelection(file) {
+  if (previewSourceFileId !== file.id) return showError('请先打开该文件的本机预览，再选择需要发送的文字。');
+  const selection = window.getSelection?.();
+  const selected = String(selection?.toString() || '').trim();
+  if (!selected || !selection.rangeCount || !artifactHost.contains(selection.getRangeAt(0).commonAncestorContainer)) return showError('请先在本机预览中用鼠标或键盘选中摘录文字。');
+  file.excerpt = [file.excerpt, selected].filter(Boolean).join('\n');
+  renderAttachmentList();
+  updateSendNotice();
+  clearError();
+}
+function appendParsedComments(file) {
+  if (previewSourceFileId !== file.id) return showError('请先打开该文件的本机预览，再导入其中已解析的批注。');
+  const section = [...artifactHost.querySelectorAll('section')].find(item => item.querySelector('strong')?.textContent?.startsWith('批注与回复'));
+  const fromPreview = section ? [...section.children].slice(1).map(item => item.textContent.trim()).filter(Boolean).join('\n') : '';
+  const marker = '\n\n批注线程（回复缩进表示关联）：\n';
+  const offset = String(file.text || '').indexOf(marker);
+  const fromText = offset < 0 ? '' : String(file.text).slice(offset + marker.length).trim();
+  const comments = fromPreview || fromText;
+  if (!comments) return showError(`「${file.name}」的本机预览没有可解析批注；正文和表格未加入摘录。`);
+  file.excerpt = [file.excerpt, comments].filter(Boolean).join('\n\n');
+  renderAttachmentList();
+  updateSendNotice();
+  clearError();
+}
+function renderAttachmentList() {
+  const host = document.querySelector('#attachmentList');
+  host.replaceChildren();
+  selectedFiles.forEach(file => {
+    const row = document.createElement('div');
+    row.className = 'attachment-row';
+    appendText(row, 'span', '', `${file.name} · 本机文件 · 不会自动发送`);
+    const excerpt = document.createElement('textarea');
+    excerpt.rows = 2;
+    excerpt.maxLength = 12000;
+    excerpt.placeholder = '在本机预览中选中文字，或加入本机解析批注；发送前可在此核对、编辑或清空。';
+    excerpt.setAttribute('aria-label', `${file.name} 本次发送摘录`);
+    excerpt.value = file.excerpt || '';
+    excerpt.addEventListener('input', () => { file.excerpt = excerpt.value; updateSendNotice(); });
+    row.append(excerpt);
+    addAction(row, '本机预览', () => { void showPreview(file.blob, file.name, file.id); });
+    addAction(row, '加入预览选中文字', () => appendPreviewSelection(file));
+    addAction(row, '加入本机解析批注', () => appendParsedComments(file));
+    addAction(row, '清空摘录', () => { file.excerpt = ''; excerpt.value = ''; updateSendNotice(); });
+    host.append(row);
+  });
+  updateSendNotice();
+}
+function resetPreview() {
+  previewGeneration++;
+  previewSourceFileId = null;
+  previewEmpty.classList.remove('hidden');
+  artifactHost.classList.add('hidden');
+  previewCaption.textContent = '预览由当前页面本机生成，不会因打开预览而再次发送聊天请求。';
+  app.classList.add('right-hidden');
+  document.querySelector('#toggleRight').textContent = '展开预览';
+  document.querySelector('#toggleRight').setAttribute('aria-expanded', 'false');
+  document.querySelector('#togglePreview').setAttribute('aria-expanded', 'false');
+}
+function renderVersions() {
+  versionList.replaceChildren();
+  document.querySelector('#versionCount').textContent = `${versions.length} 个版本`;
+  if (!versions.length) {
+    appendText(versionList, 'div', 'version-empty', '生成的文件版本会列在这里，可再次预览或下载。');
+    return;
+  }
+  versions.slice().reverse().forEach(version => {
+    const row = document.createElement('div');
+    row.className = 'version';
+    const detail = document.createElement('div');
+    detail.className = 'version-info';
+    appendText(detail, 'b', '', `${version.name} · v${version.revision}`);
+    appendText(detail, 'small', '', new Date(version.createdAt).toLocaleString('zh-CN'));
+    const actions = document.createElement('div');
+    actions.className = 'version-actions';
+    addAction(actions, '预览', () => buildVersionBlob(version).then(blob => showPreview(blob, version.name)).catch(showError));
+    addAction(actions, '下载', () => buildVersionBlob(version).then(blob => downloadBlob(blob, version.name)).catch(showError));
+    row.append(detail, actions);
+    versionList.append(row);
+  });
+}
+function renderAll() {
+  renderSessions();
+  renderMessages();
+  renderAttachmentList();
+  renderVersions();
+}
+function isDirectCustomerReplyRequest(query) {
+  return /(?:直接(?:回复|答复|回答)(?:给)?客户|(?:给|向)客户直接(?:回复|答复|回答)|直接给客户(?:写|生成)?(?:一段)?(?:回复|答复)|直接面向客户的答复|只给客户正文)/u.test(String(query || ''));
+}
+function stripProjectScopeLabel(value) {
+  return String(value || '').replace(/^【项目[:：]\s*[^】]+】\s*/u, '').trim();
+}
+function getSendText(prompt) {
+  return stripProjectScopeLabel(prompt).replace(/\r\n?/g, '\n');
+}
+function selectedContext(files) {
+  return files.filter(file => String(file.excerpt || '').trim()).map(file => `[本次明确选择的摘录：${file.name}]\n${String(file.excerpt).trim()}`).join('\n\n');
+}
+function updateSendNotice() {
+  const chosen = selectedFiles.filter(file => String(file.excerpt || '').trim());
+  const question = getSendText(input.value.trim());
+  const scope = `${question ? `问题「${question}」` : '当前输入框中的问题'}${chosen.length ? ` + ${chosen.map(file => `${file.name}（${file.excerpt.trim().length}字摘录）`).join('、')}` : ' + 无摘录正文'} + ${selectedFiles.length} 个文件名/关联编号。`;
+  document.querySelector('#sendNotice').textContent = `${scope}原件、未选中文本和空白摘录留在本机，不上传。发送无需二次确认；可在附件区清空摘录。`;
+}
+function historyEntries(items) {
+  return items.filter(item => item.contextExcluded !== true).map(item => ({ role: item.role, content: item.content }));
+}
+function renderLearningRecords() {
+  const host = document.querySelector('#learningRecords');
+  host.replaceChildren();
+  const entries = [
+    ...APPROVED_LOCAL_FACTS.map(item => ({ id: item.id, condition: item.condition, content: item.answer, status: 'approved', revision: 1, source: 'confirmed' })),
+    ...learningRecords.filter(item => sameProjectScope(item.scope, currentScope)).slice().reverse()
+  ];
+  if (!entries.length) return appendText(host, 'p', 'version-empty', '暂无本机学习记录。');
+  entries.forEach(record => {
+    const row = document.createElement('article');
+    row.className = 'learning-row';
+    const summary = document.createElement('div');
+    appendText(summary, 'b', '', `${record.condition || '本机经验'} · v${record.revision || 1}`);
+    appendText(summary, 'div', 'learning-status', `${record.source === 'confirmed' ? '已确认规则' : record.status === 'approved' ? record.source === 'user-auto' ? '已自动启用' : '已审核并采用' : record.status === 'revoked' ? '已撤销' : record.status === 'replaced' ? '已被新版替代' : '待审核'} · ${record.kind === 'style' ? '答复方式' : record.kind === 'hint' ? '本机提示（不作为答复）' : '本机答复'}`);
+    row.append(summary);
+    const actions = document.createElement('div');
+    if (record.source !== 'confirmed' && record.status === 'pending') addAction(actions, '审核并采用', () => reviewLearningRecord(record.id));
+    if (record.source !== 'confirmed' && ['pending', 'approved'].includes(record.status)) addAction(actions, '撤销', () => revokeLearningRecord(record.id));
+    row.append(actions);
+    appendText(row, 'p', '', record.content);
+    host.append(row);
+  });
+}
+function openLearningDialog(question = '') {
+  const dialog = document.querySelector('#learningDialog');
+  clearLearningError();
+  document.querySelector('#learningScopeLabel').textContent = currentScope;
+  document.querySelector('#learningCondition').value = String(question || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  document.querySelector('#learningContent').value = '';
+  document.querySelector('#learningKind').value = 'local';
+  renderLearningRecords();
+  dialog.showModal();
+}
+function conditionMatches(condition, query) {
+  if (condition === '所有问题') return true;
+  const terms = String(condition || '').toLocaleLowerCase().split(/[、,，;；\s]+/u).filter(Boolean);
+  const normalized = String(query || '').toLocaleLowerCase();
+  return terms.length > 0 && terms.every(term => term === '样本量' ? /(?:样本量|样本数|样本.{0,8}(?:不足|不够|偏少|太少|够不够)|(?:病例数|例数|人数|受试者数).{0,8}(?:不足|不够|偏少|太少)|数据量.{0,8}(?:不足|不够|偏少)|(?:验证集|验证数据集).{0,20}(?:怎么选|如何选|应该选|选择|病例|样本|人数|扩大|更大)|(?:怎么选|如何选|选择).{0,12}(?:验证集|验证数据集))/u.test(normalized) : normalized.includes(term));
+}
+function hasMultipleQuestions(query) {
+  const parts = String(query || '').split(/[?？。；;\n]+|另外|此外|其次|再问|还有|第二个问题|另一个问题|同时/u).filter(Boolean);
+  const questionParts = parts.filter(part => /(?:多少|吗|呢|怎么|如何|怎样|是否|能否|可不可以|应该|应不应该|有没有|选|选择)/u.test(part));
+  return questionParts.length > 1;
+}
+function localAnswerFor(query) {
+  if (isDirectCustomerReplyRequest(query) || hasMultipleQuestions(query) || String(query || '').length > 72 || /(?:详细|展开|具体步骤|比较|区别|为什么|如何设计|整套|下游|表型|文献|数据源|麻烦列|请分析|有哪些方案)/u.test(query)) return null;
+  const fixed = APPROVED_LOCAL_FACTS.find(item => item.match(query));
+  if (fixed) return { answer: fixed.answer, hint: '本机已确认 · 本地直答' };
+  const learned = learningRecords.filter(item => sameProjectScope(item.scope, currentScope) && item.kind === 'local' && item.status === 'approved' && conditionMatches(item.condition, query)).sort((a, b) => b.createdAt - a.createdAt)[0];
+  return learned ? { answer: learned.content, hint: `本机已采用 · v${learned.revision}` } : null;
+}
+function localHintsFor(query) {
+  return learningRecords.filter(item => sameProjectScope(item.scope, currentScope) && item.kind === 'hint' && item.status === 'approved' && conditionMatches(item.condition, query)).sort((a, b) => b.createdAt - a.createdAt).map(item => item.content).slice(0, 4);
+}
+function suppressedStyleDirective(content) {
+  return /(?:不要|不应|别|无需|不用).{0,12}(?:先说|结论)/u.test(String(content || '')) ? 'conclusionFirst' : null;
+}
+function safeStyleDirective(content) {
+  const text = String(content || '');
+  if (/[?？]/u.test(text) || /(?:不要|不应|别|无需|不用).{0,12}(?:先说|结论|推荐|建议|核对)/u.test(text)) return null;
+  if (/(?:结论|结果).{0,18}(?:第一句|首句|开头|先说|优先)|(?:先|首先).{0,12}(?:给出|说清|写明)?(?:结论|结果)/u.test(text)) return 'conclusionFirst';
+  if (/(?:样本量|数据量).{0,36}(?:数据库|数据集).{0,24}(?:推荐|建议|主动|先找|提供|匹配)|(?:样本量|数据量).{0,24}(?:推荐|建议|主动).{0,24}(?:数据库|数据集)|(?:遇到|关于).{0,12}(?:样本量|数据量).{0,24}(?:数据库|数据集).{0,24}(?:推荐|建议|主动|先找|提供)/u.test(text)) return 'sampleSizeNextStep';
+  if (/(?:区分|标注|说明).{0,16}(?:已确认|待核|建议|证据)|(?:不把|不要把).{0,12}(?:推测|未知|待核).{0,12}(?:当成|写成|说成).{0,8}(?:事实|已确认)/u.test(text)) return 'evidenceBoundary';
+  return null;
+}
+function approvedStylePromptsFor(query) {
+  const latest = new Map();
+  learningRecords.filter(item => sameProjectScope(item.scope, currentScope) && item.kind === 'style' && item.status === 'approved' && conditionMatches(item.condition, query)).sort((a, b) => a.createdAt - b.createdAt).forEach(item => {
+    if (item.directive?.startsWith('disabled:')) latest.set(item.directive.slice('disabled:'.length), null);
+    else if (SAFE_STYLE_PROMPTS[item.directive]) latest.set(item.directive, SAFE_STYLE_PROMPTS[item.directive]);
+  });
+  return [...new Set([...latest.values()].filter(Boolean))];
+}
+function hasApprovedStyleFor(query) {
+  return approvedStylePromptsFor(query).length > 0;
+}
+function isSafeAutomaticHint(condition, content) {
+  return !/[0-9]|https?:|PMID|GSE|PMCID|金额|价格|费用|报价|客户|项目|周期|个月|样本|药物|基因|阈值|结果|数据库|数据集/u.test(`${condition} ${content}`);
+}
+function parseImplicitStyleCorrection(prompt) {
+  const source = String(prompt || '').trim();
+  const project = source.match(/^【项目[:：]\s*([^】]+)】\s*([\s\S]+)$/u);
+  const text = project ? project[2].trim() : source;
+  if (/[?？]/u.test(text) || /^(?:客户问|用户问|客户询问|用户询问)/u.test(text)) return null;
+  const suppressed = suppressedStyleDirective(text);
+  const instruction = Boolean(suppressed) || ( /^(?:(?:以后|今后|下次).{0,50}(?:回答|答复|遇到|处理|请)|(?:遇到|处理).{2,30}(?:时|，|,))/u.test(text) && /(?:先|再|应|要|请|建议|推荐|检查|核对|不要|别)/u.test(text));
+  if (!instruction) return null;
+  const scope = project ? project[1].trim() : currentScope;
+  if (suppressed) return { kind: 'style', condition: '所有问题', content: text, directive: null, scope };
+  const directive = safeStyleDirective(text);
+  if (directive) return { kind: 'style', condition: directive === 'sampleSizeNextStep' ? '样本量' : '所有问题', content: text, directive, scope };
+  const conditional = text.match(/^(?:(?:以后|今后|下次))?(?:遇到|处理)(.{2,30}?)(?:时|，|,)\s*(.+)$/u);
+  if (conditional) {
+    const condition = conditional[1].trim();
+    const content = conditional[2].trim();
+    return { kind: 'hint', condition, content: content.replace(/^[,，;；:：\s]+/u, ''), directive: isSafeAutomaticHint(condition, content) ? 'localPrompt' : null, scope };
+  }
+  return { kind: 'style', condition: '所有问题', content: text, directive: null, scope };
+}
+async function addLocalExchange(session, prompt, answer, hint = '') {
+  const userMessage = { id: crypto.randomUUID(), role: 'user', content: prompt, display: prompt, contextExcluded: true, localCommand: true, files: [] };
+  session.messages.push(userMessage, { id: crypto.randomUUID(), role: 'assistant', content: answer, display: answer, contextExcluded: true, localLearningAnswer: true, learningHint: hint, files: [], artifacts: [] });
+  if (session.messages.length === 2) session.title = escapeTitle(prompt);
+  session.updatedAt = Date.now();
+  await writeStoredSession(session);
+  renderAll();
+}
+function sameLearningKey(left, right) {
+  if (!sameProjectScope(left.scope, right.scope) || left.kind !== right.kind || left.condition !== right.condition) return false;
+  if (left.kind === 'style') return left.directive === right.directive;
+  if (left.kind === 'hint') return left.content === right.content;
+  return true;
+}
+function saveNewLearning(kind, condition, content, directive = null, scope = currentScope) {
+  const resolvedDirective = directive || (kind === 'style' ? safeStyleDirective(content) : null);
+  const candidate = { kind, condition, content, directive: resolvedDirective, scope };
+  const prior = learningRecords.filter(item => sameLearningKey(item, candidate));
+  const revisions = prior.map(item => item.revision || 0);
+  const autoApproved = (kind === 'hint' && resolvedDirective === 'localPrompt') || Boolean(resolvedDirective && (SAFE_STYLE_PROMPTS[resolvedDirective] || resolvedDirective.startsWith('disabled:')));
+  const record = { id: crypto.randomUUID(), scope, kind, condition, content, directive: resolvedDirective, revision: Math.max(0, ...revisions) + 1, status: autoApproved ? 'approved' : 'pending', source: autoApproved ? 'user-auto' : 'user', createdAt: Date.now(), reviewedAt: autoApproved ? Date.now() : 0 };
+  const replaced = autoApproved ? prior.filter(item => item.status === 'approved' || item.status === 'pending').map(item => ({ ...item, status: 'replaced', replacedAt: record.createdAt })) : [];
+  return saveLearningRecord(record, replaced).then(() => {
+    for (const item of replaced) Object.assign(learningRecords.find(old => old.id === item.id), item);
+    learningRecords.push(record);
+    renderLearningRecords();
+    return record;
+  });
+}
+async function reviewLearningRecord(id) {
+  const record = learningRecords.find(item => item.id === id && item.status === 'pending');
+  if (!record) return;
+  if (record.kind === 'style' && !record.directive) {
+    const safe = safeStyleDirective(record.content);
+    const suppressed = suppressedStyleDirective(record.content);
+    if (safe) record.directive = safe;
+    else if (suppressed) record.directive = `disabled:${suppressed}`;
+    else { record.kind = 'hint'; record.directive = 'localPrompt'; }
+  }
+  const replaced = learningRecords.filter(item => item.id !== record.id && item.status === 'approved' && sameLearningKey(item, record)).map(item => ({ ...item, status: 'replaced', replacedAt: Date.now() }));
+  record.status = 'approved';
+  record.reviewedAt = Date.now();
+  await saveLearningRecord(record, replaced);
+  for (const item of replaced) Object.assign(learningRecords.find(old => old.id === item.id), item);
+  renderLearningRecords();
+}
+async function revokeLearningRecord(id) {
+  const record = learningRecords.find(item => item.id === id && ['pending', 'approved'].includes(item.status));
+  if (!record) return;
+  record.status = 'revoked';
+  record.revokedAt = Date.now();
+  await saveLearningRecord(record);
+  renderLearningRecords();
+}
+function latestActiveLearningRecord() {
+  return learningRecords.filter(item => sameProjectScope(item.scope, currentScope) && item.source !== 'confirmed' && ['pending', 'approved'].includes(item.status)).sort((a, b) => a.createdAt - b.createdAt).at(-1) || null;
+}
+async function handleLearningCommand(session, prompt) {
+  if (/^查看学习记录$/u.test(prompt.trim())) {
+    const active = learningRecords.filter(item => sameProjectScope(item.scope, currentScope) && ['approved', 'pending'].includes(item.status)).sort((a, b) => a.createdAt - b.createdAt);
+    const answer = active.length ? active.map(item => `• ${item.condition} · v${item.revision} · ${item.status === 'approved' ? '已采用' : '待审核'}`).join('\n') : '目前没有用户新增的本机经验。已确认的固定规则可在「学习记录」中查看。';
+    await addLocalExchange(session, prompt, answer, '本机记录 · 未进入模型上下文');
+    return;
+  }
+  if (/^撤销上(?:一|一条|条)经验$/u.test(prompt.trim())) {
+    const latest = latestActiveLearningRecord();
+    if (latest) await revokeLearningRecord(latest.id);
+    await addLocalExchange(session, prompt, latest ? `已撤销「${latest.condition}」v${latest.revision}，该经验不再参与本机匹配。` : '没有可撤销的用户经验。', '本机操作 · 未进入模型上下文');
+    return;
+  }
+  const match = prompt.match(/^(?:教答法|纠正|更正)[:：]\s*([\s\S]+)$/u);
+  if (!match) return false;
+  const raw = match[1].trim();
+  const explicitScope = raw.match(/^【项目[:：]\s*([^】]+)】/u)?.[1]?.trim();
+  if (explicitScope && !sameProjectScope(explicitScope, currentScope)) throw new Error(`更正标注的项目是「${explicitScope}」，当前范围是「${currentScope}」，未写入。请先切换到对应项目范围。`);
+  const trainingText = stripProjectScopeLabel(raw);
+  const parsed = parseImplicitStyleCorrection(raw);
+  if (parsed?.scope && !sameProjectScope(parsed.scope, currentScope)) throw new Error(`更正标注的项目是「${parsed.scope}」，当前范围是「${currentScope}」，未写入。请先切换到对应项目范围。`);
+  const targetScope = explicitScope || parsed?.scope || currentScope;
+  const directive = parsed?.directive || safeStyleDirective(trainingText);
+  const parts = trainingText.split(/\s*(?:=>|->|；|，改为|，应为|时应|时先)\s*/u);
+  const condition = (parsed?.condition || (directive ? directive === 'sampleSizeNextStep' ? '样本量' : '所有问题' : parts.length > 1 ? parts.shift() : trainingText.slice(0, 48))).trim().slice(0, 120);
+  const content = (parsed?.content || (parts.length > 1 ? parts.join('；') : trainingText)).trim().slice(0, 1200);
+  if (!condition || !content) throw new Error('请写清适用关键词和更正内容。');
+  const kind = parsed?.kind || (directive || prompt.startsWith('教答法') ? 'style' : 'local');
+  const record = await saveNewLearning(kind, condition, content, directive, targetScope);
+  const applied = record.status === 'approved';
+  await addLocalExchange(session, prompt, `${applied ? '已按本机规则自动采用' : '已在本机记录为待审核经验'} v${record.revision}。审核前不会用于匹配；经验原文不会发送给模型。`, applied ? '已记 · 自动采用' : '已记录 · 等待审核');
+  return true;
+}
+function byteSize(value) {
+  return new TextEncoder().encode(value).byteLength;
+}
+function isLocalCommandInput(value) {
+  const text = String(value || '').trim();
+  return /^(?:本机资料(?:编号)?[:：]|资料编号[:：])/u.test(text);
+}
+function localReferenceId(value) {
+  const match = String(value || '').trim().match(/^(?:回忆[:：]\s*|本机资料(?:编号)?[:：]\s*|资料编号[:：]\s*)(GSE\d+|PMID\s*\d+|PMCID\s*PMC\d+)$/iu);
+  return match ? match[1].replace(/\s+/g, '').toUpperCase() : '';
+}
+function datasetRecallTarget(query, files) {
+  if (!sameProjectScope(currentScope, 'SQTL') || files.length) return null;
+  const identifiers = String(query || '').match(/\b(?:GSE\d+|PMID\s*\d+|PMCID\s*PMC\d+)\b/giu) || [];
+  if (identifiers.length !== 1) return null;
+  const id = identifiers[0].replace(/\s+/g, '').toUpperCase();
+  return Object.hasOwn(DATASET_RECALL_FACTS, id) ? id : null;
+}
+function verifiedDatasetFact(id, data) {
+  if (!data || data.source !== 'local_tool' || data.context_excluded !== true || typeof data.answer !== 'string' || !data.answer.startsWith('【本机工具答复】')) return null;
+  const answer = data.answer.slice('【本机工具答复】'.length).replace(/^\n/u, '');
+  const records = answer.split(/\r?\n- /u);
+  const matches = records.filter(record => {
+    const identifiers = [...record.matchAll(/\bGSE\d+\b/giu)].map(match => match[0].toUpperCase());
+    if (new Set(identifiers).size !== 1 || identifiers[0] !== id) return false;
+    const sentence = record.split(/[。！？\n]+/u).find(value => value.includes(id)) || '';
+    if (id === 'GSE27678') {
+      return /逐条核对/u.test(sentence)
+        && /正常.{0,12}15/u.test(sentence)
+        && /GPL571.{0,8}(?:共)?12/u.test(sentence)
+        && /3.{0,8}GPL570/u.test(sentence)
+        && /记录(?:数|条数)(?:不是|不等于).{0,12}(?:独立供体数|供体数)/u.test(record);
+    }
+    if (id === 'GSE180693') {
+      return /体外.{0,12}人单核细胞/u.test(sentence)
+        && /甲状腺激素/u.test(sentence)
+        && /PMID\s*35327410/iu.test(sentence)
+        && /脓毒症/u.test(sentence)
+        && /甲状腺功能.{0,8}分组/u.test(sentence)
+        && /(?:不可当|不能当|不是|不能代替).{0,12}(?:患者|脓毒症)/u.test(sentence);
+    }
+    return false;
+  });
+  return matches.length === 1 ? DATASET_RECALL_FACTS[id] : null;
+}
+function datasetRecallCommand(id) {
+  const project = id === 'GSE27678' ? '带教04' : '带教05';
+  return `回忆：【项目：${project}】${id}`;
+}
+async function fetchDatasetRecall() {
+  return null;
+}
+function isLearningCommandInput(value) {
+  return /^(?:查看学习记录|撤销上一条经验|撤销上条经验|教答法[:：]|纠正[:：]|更正[:：])/u.test(value.trim());
+}
+function requestLocalCommand() {
+  showError('本机记忆与资料命令已禁用；未发送任何请求。');
+}
+async function submit() {
+  const prompt = input.value.trim();
+  if (!prompt || waiting) return;
+  const session = currentSession();
+  if (!session) return showError('请先新建一个个人会话。');
+  const files = selectedFiles.slice();
+  if (isLocalCommandInput(prompt)) return showError('本机资料命令未接通，未发送模型。');
+  const message = getSendText(prompt);
+  const context = selectedContext(files);
+  const fileRefs = files.map(file => ({ id: file.id, name: file.name }));
+  if (byteSize(JSON.stringify({ message, ...(context ? { context } : {}), fileRefs })) > MAX_REQUEST_BYTES) return showError('问题和所选摘录超过 16 MiB 安全传输上限，请减少内容后重试。');
+  clearError();
+  const userMessage = { id: crypto.randomUUID(), role: 'user', content: message, display: prompt, localHints: teamHintsFor(prompt), fileRefs, files: fileRefs };
+  if (!session.messages.some(item => item.role === 'user')) session.title = escapeTitle(prompt);
+  session.messages.push(userMessage);
+  renderAll();
+  input.value = '';
+  input.style.height = '';
+  await requestAnswer(session, userMessage, historyEntries(session.messages.slice(0, -1)), { context, fileRefs });
+}
+
+function addWorkEvent(log, text) {
+  log.events.push({ at: Date.now(), text });
+  saveWorklog(log);
+  if (activeWork?.log === log) {
+    appendText(activeWork.list, 'li', '', text);
+    if (!activeWork.answer) activeWork.bubble.textContent = text;
+  }
+}
+function workText(event) {
+  if (event.type === 'stage') return ({ preparing: '正在准备请求', thinking: '正在整理问题', answering: '正在生成答复' })[event.phase];
+  const names = { pubmed_search: 'PubMed 检索', kb_search: '知识库检索', feishu_search: '方案设计群查询' };
+  const status = { start: '开始', complete: '完成', success_hit: '找到相关内容', success_empty: '未找到相关内容', failed: '未能完成' };
+  return `${names[event.name]}：${status[event.status]}`;
+}
+function normalizeRoleLearning(value) {
+  if (value === true) return { status: 'pending', scope: '团队岗位', summary: '服务端已确认岗位带教', version: '', kind: '岗位带教' };
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value.record && typeof value.record === 'object' && !Array.isArray(value.record) ? value.record : value;
+  const status = ['pending', 'approved', 'superseded', 'revoked', 'unconfirmed'].includes(record.status) ? record.status : 'pending';
+  const unconfirmed = status === 'unconfirmed';
+  return {
+    status,
+    scope: unconfirmed ? '' : typeof record.scope === 'string' ? record.scope : '团队岗位',
+    summary: unconfirmed ? '服务端无法确认保存，此条未保存。' : typeof record.summary === 'string' ? record.summary : typeof record.content === 'string' ? record.content : '岗位带教已提交，状态已读取。',
+    version: unconfirmed ? '' : typeof record.version === 'string' || typeof record.version === 'number' ? String(record.version) : '',
+    kind: typeof record.kind === 'string' ? record.kind : '岗位带教',
+  };
+}
+function roleLearningStatusLabel(status) {
+  return ({ pending: '待核', approved: '生效', superseded: '已替代', revoked: '已撤销', unconfirmed: '未保存' })[status] || '状态待确认';
+}
+function parseStreamEvent(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || typeof value.type !== 'string') return null;
+  if (value.type === 'stage' && ['preparing', 'thinking', 'answering'].includes(value.phase)) return { type: 'stage', phase: value.phase };
+  if (value.type === 'tool' && ['pubmed_search', 'kb_search', 'feishu_search'].includes(value.name) && ['start', 'complete', 'success_hit', 'success_empty', 'failed'].includes(value.status)) return { type: 'tool', name: value.name, status: value.status };
+  if (value.type === 'delta' && typeof value.text === 'string') return { type: 'delta', text: value.text };
+  if (value.type === 'done' && typeof value.answer === 'string') return { type: 'done', answer: value.answer, recentCards:value.recentCards, draftRejected: value.draftRejected === true, roleLearning: normalizeRoleLearning(value.roleLearning) };
+  if (value.type === 'error' && ['context_limit_exceeded', 'cost_limit_exceeded', 'generation_failed'].includes(value.code)) return { type: 'error', code: value.code };
+  if (value.type === 'ping') return { type: 'ping' };
+  return null;
+}
+function streamErrorMessage(code) {
+  return ({ context_limit_exceeded: '内容超过可处理容量，请精简材料或新建会话后重试。', cost_limit_exceeded: '本次处理预计超过用量预算，请精简材料或拆分任务后重试。', generation_failed: '答复生成未完成，请检查后重试。' })[code] || '答复生成未完成，请检查后重试。';
+}
+async function readNdjson(response, onEvent) {
+  if (!response.body) throw new Error('当前浏览器无法读取增量答复。');
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = '';
+  let terminal = false;
+  const acceptLine = line => {
+    if (!line.trim() || terminal) return;
+    let raw;
+    try { raw = JSON.parse(line); } catch { throw new Error('流式响应格式无效。'); }
+    const event = parseStreamEvent(raw);
+    if (!event) throw new Error('流式响应包含不支持的数据。');
+    if (event.type === 'done' || event.type === 'error') terminal = true;
+    onEvent(event);
+  };
+  while (true) {
+    const { value, done } = await reader.read();
+    pending += decoder.decode(value || new Uint8Array(), { stream: !done });
+    let newline;
+    while ((newline = pending.indexOf('\n')) >= 0) {
+      const line = pending.slice(0, newline).replace(/\r$/, '');
+      pending = pending.slice(newline + 1);
+      acceptLine(line);
+    }
+    if (done) break;
+  }
+  if (pending.trim()) acceptLine(pending.replace(/\r$/, ''));
+  if (!terminal) throw new Error('流式响应在完成前中断。');
+}
+async function requestAnswer(session, userMessage, history, { replaceAssistantId = null, context = selectedContext(selectedFiles), fileRefs = userMessage.fileRefs || userMessage.files || [] } = {}) {
+  const message = userMessage.content;
+  const requestMessage = message;
+  if (byteSize(JSON.stringify({ message: requestMessage, history, ...(context ? { context } : {}), fileRefs })) > MAX_REQUEST_BYTES) return showError('本次请求超过 16 MiB 安全传输上限，请减少问题或已选摘录后重试。');
+  setWaiting(true);
+  clearError();
+  const log = { userMessageId: userMessage.id, sessionId: session.id, assistantId: crypto.randomUUID(), startedAt: Date.now(), endedAt: 0, state: 'running', events: [] };
+  const row = document.createElement('article');
+  row.className = 'message assistant pending';
+  appendText(row, 'span', 'speaker', currentRoleTitle());
+  const bubble = appendText(row, 'div', 'bubble', '正在连接答疑服务…');
+  const logView = renderWorkLog(row, log, true);
+  activeWork = { log, answer: '', bubble, list: logView.list, details: logView.details, elapsed: logView.elapsed };
+  saveWorklog(log);
+  messagesHost.append(row);
+  messagesHost.scrollTop = messagesHost.scrollHeight;
+  const timer = setInterval(() => {
+    if (activeWork?.log === log) activeWork.elapsed.textContent = `${Math.max(0, Math.floor((Date.now() - log.startedAt) / 1000))} 秒`;
+  }, 1000);
+  requestController = new AbortController();
+  let finalAnswer = null;
+  let recentCards;
+  let draftRejected = false;
+  let roleLearning = null;
+  try {
+    const response = await fetch(`/hermes-qa/team/sessions/${encodeURIComponent(session.id)}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken, 'Accept': 'application/x-ndjson, application/json' },
+      body: JSON.stringify({ message: requestMessage, ...(context ? { context } : {}), ...(fileRefs.length ? { fileRefs } : {}) }),
+      redirect: 'error',
+      credentials: 'same-origin',
+      signal: requestController.signal,
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      throw new Error(data && typeof data.error === 'string' ? data.error : '服务暂时无法完成请求。');
+    }
+    if ((response.headers.get('content-type') || '').toLowerCase().includes('application/x-ndjson')) {
+      await readNdjson(response, event => {
+        if (event.type === 'stage' || event.type === 'tool') {
+          addWorkEvent(log, workText(event));
+        } else if (event.type === 'delta') {
+          activeWork.answer += event.text;
+          renderMessage(activeWork.bubble, activeWork.answer);
+          messagesHost.scrollTop = messagesHost.scrollHeight;
+        } else if (event.type === 'done') {
+          finalAnswer = event.answer;
+          recentCards = event.recentCards;
+          draftRejected = event.draftRejected;
+          roleLearning = event.roleLearning;
+        } else if (event.type === 'error') {
+          throw new Error(streamErrorMessage(event.code));
+        }
+      });
+    } else {
+      const data = await response.json().catch(() => null);
+      if (!data || typeof data.answer !== 'string') throw new Error('服务暂时无法完成请求。');
+      finalAnswer = data.answer;
+      draftRejected = data.draftRejected === true;
+      roleLearning = normalizeRoleLearning(data.roleLearning);
+    }
+    if (draftRejected) throw new Error('服务端一致性复核未通过，本次未生成客户答复；已保留问题，请修改后重试。');
+    if (typeof finalAnswer !== 'string') throw new Error('服务未返回完整答复。');
+    let roleLearningRefreshFailed = false;
+    if (roleLearning) {
+      userMessage.roleLearning = true;
+      userMessage.contextExcluded = true;
+    }
+    try { await refreshTeamRole(); }
+    catch { roleLearningRefreshFailed = true; }
+    if (roleLearning && roleLearningRefreshFailed) roleLearning.refreshFailed = true;
+    if (replaceAssistantId) {
+      const existing = session.messages.find(item => item.id === replaceAssistantId && item.role === 'assistant');
+      if (!existing) throw new Error('原答复已变化，未覆盖会话记录。');
+      existing.content = finalAnswer;
+      existing.display = finalAnswer;
+      existing.learningHint = '';
+      existing.roleLearning = Boolean(roleLearning);
+      existing.contextExcluded = Boolean(roleLearning);
+      existing.roleLearningReceipt = roleLearning;
+    } else {
+      session.messages.push({ id: crypto.randomUUID(), role: 'assistant', content: finalAnswer, display: finalAnswer, learningHint: '', roleLearning: Boolean(roleLearning), contextExcluded: Boolean(roleLearning), roleLearningReceipt: roleLearning, artifacts: [] });
+      session.updatedAt = Date.now();
+    }
+    userMessage.contextExcluded = Boolean(roleLearning);
+    log.state = 'complete';
+    log.endedAt = Date.now();
+    saveWorklog(log);
+        if (!replaceAssistantId) clearSelectedFiles();
+    clearError();
+  } catch (error) {
+    const cancelled = Boolean(requestController?.signal.aborted);
+    log.state = cancelled ? 'stopped' : 'failed';
+    log.endedAt = Date.now();
+    saveWorklog(log);
+    if (!replaceAssistantId) {
+      userMessage.contextExcluded = true;
+            input.value = userMessage.display;
+      input.style.height = 'auto';
+      input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+    }
+    if (!cancelled && requestController) requestController.abort();
+    if (cancelled) showError('已停止本次请求。未完成答复不会保存；服务端也会尽力中止上游调用。');
+    else showError(error.name === 'TimeoutError' ? '等待答疑网站响应超时，请检查网站连接后重试。' : error instanceof TypeError ? '无法连接答疑网站，请检查网站网络连接后重试。' : error.message || '答疑失败，请稍后重试。');
+  } finally {
+    clearInterval(timer);
+    row.remove();
+    requestController = null;
+    activeWork = null;
+    setWaiting(false);
+    renderAll();
+    if (currentSession() === session && log.state === 'complete' && Array.isArray(recentCards)) {
+      const card = document.createElement('section');
+      card.textContent = '方案设计群 · 近期消息（仅本次显示）';
+      for (const item of recentCards) {
+        const line = document.createElement('p');
+        line.textContent = new Date(item.createTime).toLocaleString() + ' ' + item.text;
+        card.append(line);
+      }
+      messagesHost.append(card);
+      card.scrollIntoView();
+    }
+  }
+}
+function regenerate(messageId) {
+  if (waiting) return;
+  const session = currentSession();
+  if (!session) return;
+  const index = session.messages.findIndex(item => item.id === messageId);
+  if (index < 0 || session.messages[index].roleLearning || session.messages[index - 1]?.roleLearning) return;
+  let userIndex;
+  let replaceAssistantId = null;
+  if (session.messages[index].role === 'assistant' && index === session.messages.length - 1 && session.messages[index - 1]?.role === 'user') {
+    userIndex = index - 1;
+    replaceAssistantId = session.messages[index].id;
+  } else if (session.messages[index].role === 'user' && index === session.messages.length - 1) {
+    userIndex = index;
+  } else {
+    return;
+  }
+  const original = session.messages[userIndex];
+  const history = historyEntries(session.messages.slice(0, userIndex));
+  void requestAnswer(session, original, history, { replaceAssistantId });
+}
+function findAssistant(messageId) {
+  return currentSession()?.messages.find(item => item.id === messageId && item.role === 'assistant') || null;
+}
+async function exportReply(messageId, kind) {
+  const item = findAssistant(messageId);
+  if (!item) return;
+  if (item.localLearningAnswer || item.localTool) return showError('本机学习内容和本机参考记录不可生成客户文件。');
+  try {
+    const text = plainText(customerExportText(item, workspaceMode));
+    const blob = kind === 'docx' ? await artifactApi.exportDocx(text) : await artifactApi.exportImage(text);
+    const revision = (item.artifacts || []).filter(entry => entry.kind === kind).length + 1;
+    const extension = kind === 'docx' ? 'docx' : 'png';
+    const version = { id: crypto.randomUUID(), messageId, kind, revision, name: `SQTL-客户答复-v${revision}.${extension}`, text, createdAt: Date.now() };
+    item.artifacts = [...(item.artifacts || []), { kind, revision, name: version.name, text, createdAt: version.createdAt }];
+    versions.push(version);
+        downloadBlob(blob, version.name);
+    showPreview(blob, version.name);
+    renderVersions();
+  } catch (error) {
+    showError(error?.message || '文件生成失败，请稍后重试。');
+  }
+}
+async function buildVersionBlob(version) {
+  return version.kind === 'docx' ? artifactApi.exportDocx(version.text) : artifactApi.exportImage(version.text);
+}
+function downloadBlob(blob, name) {
+  if (!(blob instanceof Blob)) throw new Error('文件模块未返回有效文件。');
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function showPreview(blob, name, sourceFileId = null) {
+  const generation = ++previewGeneration;
+  previewSourceFileId = null;
+  previewEmpty.classList.add('hidden');
+  artifactHost.classList.remove('hidden');
+  previewCaption.textContent = `当前预览：${name}。文件未因预览而提交给聊天服务。`;
+  app.classList.remove('right-hidden');
+  document.querySelector('#toggleRight').textContent = '收起';
+  document.querySelector('#toggleRight').setAttribute('aria-expanded', 'true');
+  document.querySelector('#togglePreview').setAttribute('aria-expanded', 'true');
+  await artifactApi.preview(blob, name);
+  if (generation === previewGeneration) previewSourceFileId = sourceFileId;
+}
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    showError('复制失败。请在安全页面上下文中重试。');
+  }
+}
+function updateSessionArtifacts() {
+  const session = currentSession();
+  versions = [];
+  for (const item of session?.messages || []) {
+    for (const artifact of item.artifacts || []) {
+      versions.push({ ...artifact, messageId: item.id, id: `${item.id}-${artifact.kind}-${artifact.revision}` });
+    }
+  }
+}
+function clearSelectedFiles() {
+  fileApi.clear();
+  selectedFiles = [];
+  renderAttachmentList();
+  resetPreview();
+}
+form.addEventListener('submit', event => {
+  if (event.target !== form) return;
+  event.preventDefault();
+  void submit();
+});
+input.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+  updateSendNotice();
+});
+document.querySelector('#newSession').addEventListener('click', createSession);
+document.querySelector('#clear').addEventListener('click', () => {
+  if (waiting) return;
+  const session = currentSession();
+  if (!session) return;
+  session.messages = [];
+  deleteWorklogsForSession(session.id);
+  session.title = '新会话';
+  session.updatedAt = Date.now();
+  versions = [];
+  resetPreview();
+    renderAll();
+  input.focus();
+});
+stopButton.addEventListener('click', () => requestController?.abort());
+document.querySelector('#toggleLeft').addEventListener('click', event => {
+  const collapsed = app.classList.toggle('left-hidden');
+  event.currentTarget.setAttribute('aria-expanded', String(!collapsed));
+});
+function togglePreviewPanel(open = app.classList.contains('right-hidden')) {
+  app.classList.toggle('right-hidden', !open);
+  const expanded = String(open);
+  document.querySelector('#toggleRight').textContent = open ? '收起' : '展开预览';
+  document.querySelector('#toggleRight').setAttribute('aria-expanded', expanded);
+  document.querySelector('#togglePreview').setAttribute('aria-expanded', expanded);
+}
+document.querySelector('#togglePreview').addEventListener('click', () => togglePreviewPanel());
+document.querySelector('#toggleRight').addEventListener('click', () => togglePreviewPanel());
+document.querySelector('#openLearning').addEventListener('click', () => openTeamLearningDialog());
+document.querySelector('#showRoleInfo').addEventListener('click', () => document.querySelector('#roleInfoDialog').showModal());
+document.querySelector('#closeRoleInfo').addEventListener('click', () => document.querySelector('#roleInfoDialog').close());
+document.querySelector('#roleInfoDialog').addEventListener('click', event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
+document.querySelector('#applyProjectScope').addEventListener('click', applyProjectScope);
+document.querySelector('#projectScope').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); applyProjectScope(); }
+});
+document.querySelector('#closeLearning').addEventListener('click', () => document.querySelector('#learningDialog').close());
+document.querySelector('#learningDialog').addEventListener('click', event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
+const resizePreview = document.querySelector('#resizePreview');
+let resizingPreview = false;
+resizePreview.addEventListener('pointerdown', event => {
+  if (app.classList.contains('right-hidden')) return;
+  resizingPreview = true;
+  resizePreview.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+resizePreview.addEventListener('pointermove', event => {
+  if (!resizingPreview) return;
+  const width = Math.max(240, Math.min(620, innerWidth - event.clientX));
+  document.documentElement.style.setProperty('--preview-width', `${width}px`);
+  resizePreview.setAttribute('aria-valuenow', String(Math.round(width)));
+});
+resizePreview.addEventListener('pointerup', () => { resizingPreview = false; });
+resizePreview.addEventListener('pointercancel', () => { resizingPreview = false; });
+resizePreview.addEventListener('keydown', event => {
+  const current = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--preview-width')) || 360;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home') {
+    event.preventDefault();
+    const width = event.key === 'Home' ? 360 : Math.max(240, Math.min(620, current + (event.key === 'ArrowLeft' ? 20 : -20)));
+    document.documentElement.style.setProperty('--preview-width', `${width}px`);
+    resizePreview.setAttribute('aria-valuenow', String(Math.round(width)));
+  }
+});
+async function logout() {
+  const button = document.querySelector('#logout');
+  button.disabled = true;
+  try {
+    const result = await teamRequest('/hermes-qa/team/logout', { method: 'POST', body: JSON.stringify({}) });
+    if (result?.ok !== true) throw new Error('服务器未确认退出。');
+    clearIdentityState();
+    location.assign('/hermes-qa/team/');
+  } catch (error) {
+    if (!identity) return;
+    sessions = [];
+    activeId = null;
+    versions = [];
+    selectedFiles = [];
+    pendingFileRef = null;
+    attachmentBlobs.clear();
+    workLogs.clear();
+    experiences.shared = [];
+    experiences.mine = [];
+    experiences.pending = [];
+    experiences.private = [];
+    teamRole = null;
+    teamRoleRecords = [];
+    teamRoleState = 'error';
+    renderRoleIdentity();
+    document.querySelector('#learningDialog').close();
+    document.querySelector('#roleInfoDialog').close();
+    document.querySelector('#groupSearchDialog')?.close();
+    document.querySelector('#learningCondition').value = '';
+    document.querySelector('#learningContent').value = '';
+    const groupOutput = document.querySelector('#groupSearchDialog pre');
+    if (groupOutput) groupOutput.textContent = '';
+    if (fileApi) fileApi.clear();
+    renderAll();
+    for (const selector of ['.workspace', '.inspector', '#sessionList', '#newSession', '.section-label', '.pair-row', '#pairStatus']) {
+      const element = document.querySelector(selector);
+      if (element) element.hidden = true;
+    }
+    let notice = document.querySelector('#logoutPending');
+    if (!notice) {
+      notice = appendText(document.querySelector('.sessions'), 'div', 'error show', '');
+      notice.id = 'logoutPending';
+      notice.setAttribute('role', 'alert');
+    }
+    notice.textContent = `退出未确认，请勿交给下一位；请重试退出。${error.message || ''}`;
+    document.querySelector('#identityName').textContent = '退出未确认';
+    button.textContent = '重试退出';
+    button.disabled = false;
+  }
+}
+document.querySelector('#logout').addEventListener('click', () => void logout());
+document.querySelector('#learningForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const title = document.querySelector('#learningCondition').value.trim();
+  const body = document.querySelector('#learningContent').value.trim();
+  if (!title || !body) return showLearningError('请填写经验标题和内容。');
+  const content = `${title}\n${body}`;
+  try {
+    if (event.submitter?.id === 'shareExperienceProposal') {
+      const session = currentSession();
+      if (!session) throw new Error('请先选择个人会话，再提交团队共享建议。');
+      await teamRequest(`/hermes-qa/team/sessions/${encodeURIComponent(session.id)}/share`, { method: 'POST', body: JSON.stringify({ content }) });
+      showError('已提交团队共享审核；审核通过前不会进入共享经验。');
+    } else {
+      await teamRequest('/hermes-qa/team/learning', { method: 'POST', body: JSON.stringify({ content }) });
+      showError('已保存到本人账号私有记录；不会自动进入模型答复。');
+    }
+    await refreshExperiences();
+    openTeamLearningDialog();
+    clearLearningError();
+  } catch (error) { showLearningError(error.message); }
+}, true);
+fileApi = mountFiles(document.querySelector('#fileHost'), files => {
+  const inputFiles = Array.isArray(files) ? files : [];
+  if (pendingFileRef) {
+    const matches = inputFiles.filter(file => file.name === pendingFileRef.name);
+    if (matches.length !== 1) {
+      const name = pendingFileRef.name;
+      pendingFileRef = null;
+      fileApi.clear();
+      return showError(`未能唯一匹配历史文件「${name}」；本次选择已清除，未加入发送。`);
+    }
+  }
+  const relink = pendingFileRef;
+  selectedFiles = inputFiles.map(file => {
+    const previous = selectedFiles.find(item => item.blob === file.blob);
+    const id = relink && relink.name === file.name ? relink.id : previous?.id || crypto.randomUUID();
+    attachmentBlobs.set(id, file.blob);
+    return { ...file, id, excerpt: previous?.blob === file.blob ? previous.excerpt || '' : '' };
+  });
+  pendingFileRef = null;
+  if (relink) clearError();
+  renderAttachmentList();
+  const latest = selectedFiles.at(-1);
+  if (latest?.blob instanceof Blob) void showPreview(latest.blob, latest.name, latest.id);
+  else if (!selectedFiles.length) resetPreview();
+}, showError);
+artifactApi = mountArtifacts(artifactHost, showError);
+for (const type of ['dragenter', 'dragover']) form.addEventListener(type, event => {
+  if (!event.dataTransfer?.types?.includes('Files')) return;
+  event.preventDefault();
+  form.classList.add('drop-active');
+});
+form.addEventListener('dragleave', event => {
+  if (!form.contains(event.relatedTarget)) form.classList.remove('drop-active');
+});
+form.addEventListener('drop', event => {
+  form.classList.remove('drop-active');
+  if (event.target.closest('#fileHost') || !event.dataTransfer?.files?.length) return;
+  event.preventDefault();
+  void fileApi.addFiles(event.dataTransfer.files);
+});
+document.querySelector('.scope-control').hidden = true;
+resetPreview();
+void initializeSessions().then(async loaded => {
+  sessions = loaded;
+  activeId = sessions[0]?.id || null;
+  if (!currentSession()) await createSession();
+  else {
+    updateSessionArtifacts();
+    renderAll();
+  }
+}).catch(error => {
+  if (!identity) location.assign('/hermes-qa/team/');
+  else showError(error.message || '个人工作区暂不可用。');
+});
+</script>
+</body>
+</html>

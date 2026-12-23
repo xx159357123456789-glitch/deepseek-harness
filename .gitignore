@@ -58,6 +58,7 @@ packages/bundle/taolu-web/skills/
 .kb-data/
 scheme-studio/qa-engine/config.local.json
 
+/.proofs/verify-qa-bot/
 /.proofs/verify-cli/
 /.proofs/verify-taolu-*/
 /.proofs/verify-gateway/

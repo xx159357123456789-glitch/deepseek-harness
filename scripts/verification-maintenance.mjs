@@ -15,6 +15,7 @@ const coverage = [
   ['verify-taolu-scope', /^packages\/taolu\/module-selection\//],
   ['verify-desktop', /^apps\/desktop\//],
   ['verify-gateway', /^apps\/gateway\//],
+  ['verify-qa-bot', /^(apps\/qa-pi\/|scheme-studio\/(serve\.mjs|index\.html|pi-routes\.mjs)$)/],
   ['verify-scheme-studio', /^scheme-studio\//],
   ['formal-verification', /^(packages\/[^/]+\/[^/]+\/src\/|scripts\/.*invariant|.*\/invariant[.-])/],
 ]
