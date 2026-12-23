@@ -6,6 +6,7 @@
 // 工单 DS-GEO-CURATED-001：每轮先查精选库 curated-library.jsonl，不足再扫全量索引）、
 // GET /output/*（成品下载）、/wordcraft/* 与 /fonts/*（静态，MIME 补全）。
 import http from 'node:http';
+import { loadPi, mountPi } from './pi-routes.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -570,7 +571,7 @@ function rewriteJsModuleImports(js) {
 
 export { ASSET_VERSION };
 
-function serveFile(res, absPath, rawUrl = '') {
+function serveFile(res, absPath, rawUrl = '', piEnabled = false) {
   try {
     let body = readFileSync(absPath);
     const type = MIME[path.extname(absPath).toLowerCase()] || 'application/octet-stream';
@@ -585,8 +586,11 @@ function serveFile(res, absPath, rawUrl = '') {
     else if (HTML_REF_ASSETS.includes(base) || JS_MODULE_IMPORTS.includes(base)) {
       cc = versioned ? 'public, max-age=31536000, immutable' : 'no-cache';
     }
-    if (base === 'index.html') body = Buffer.from(rewriteHtmlAssetRefs(body.toString('utf8')), 'utf8');
-    else if (HTML_REF_ASSETS.includes(base) || JS_MODULE_IMPORTS.includes(base)) {
+    if (base === 'index.html') {
+      let html = rewriteHtmlAssetRefs(body.toString('utf8'));
+      if (piEnabled) html = html.replace('id="piLinks" hidden', 'id="piLinks"');
+      body = Buffer.from(html, 'utf8');
+    } else if (HTML_REF_ASSETS.includes(base) || JS_MODULE_IMPORTS.includes(base)) {
       body = Buffer.from(rewriteJsModuleImports(body.toString('utf8')), 'utf8');
     }
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cc });
@@ -645,9 +649,9 @@ export function createApp(opts = {}) {
   if (!Array.isArray(manifest)) {
     throw new Error('manifest.json 应为 JSON 数组');
   }
-  mkdirSync(OUTPUT_DIR, { recursive: true });
   // 产物目录：opts 注入（测试独立目录，不污染生产 output/）；生成/保存/下载三条路由同源
   const outDir = opts.outputDir || OUTPUT_DIR;
+  mkdirSync(outDir, { recursive: true });
   // 暴露标准件库（工单：双暴露下拉）：启动一次性加载常驻内存；
   // 缺文件/坏文件降级为无标准件模式（下拉降级为文本输入），不崩——日志注明。
   const exposureBlocksPath = opts.exposureBlocksPath || resolveExposureBlocksPath();
@@ -785,6 +789,7 @@ export function createApp(opts = {}) {
   const server = http.createServer(async (req, res) => {
     const url = (req.url || '/').split('?')[0];
     try {
+      if (pi && await pi(req, res, url)) return;
       // MIMIC 后端（item 43）：对照模式（MIMIC_ORIGINAL_UPSTREAM 显式设置）时全量转发原站、本地实现不介入；
       // 生产默认（无该 env）：本地 19 条进程内实现接管，proxy 不启用。
       if (isMimicOriginalPath(url)) {
@@ -1796,7 +1801,7 @@ export function createApp(opts = {}) {
       // ---- 静态与产物 ----
       const entry = STATIC_FILES[url];
       if (entry) {
-        if (!serveFile(res, path.join(ROOT, entry.file), req.url)) {
+        if (!serveFile(res, path.join(ROOT, entry.file), req.url, Boolean(pi))) {
           res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
           res.end('404 Not Found');
         }
@@ -1824,6 +1829,7 @@ export function createApp(opts = {}) {
       sendJson(res, 500, { ok: false, error: err.message });
     }
   });
+  const pi = opts.pi && mountPi(server, opts.pi);
   server.on('close', () => { if (ownsDatasetLibrary) datasetLibrary.close(); });
   return server;
 }
@@ -1835,7 +1841,8 @@ const isMain =
 if (isMain) {
   const port = Number(process.env.PORT) || 8137;
   // 默认只绑本机回环：对外一律走 Caddy 统一入口（HTTPS+登录），不留裸端口
-createApp().listen(port, process.env.QA_BIND || '127.0.0.1', () => {
+  const pi = process.env.SQTL_PI_CONFIG && await loadPi(process.env.SQTL_PI_CONFIG);
+  createApp({ pi }).listen(port, process.env.QA_BIND || '127.0.0.1', () => {
     console.log(`scheme-studio 已启动 → http://localhost:${port}`);
   });
 }
