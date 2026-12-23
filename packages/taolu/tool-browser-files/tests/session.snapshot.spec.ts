@@ -13,7 +13,7 @@ it('records the read schema, owner-confirmed tool result, and assistant answer i
   const ctx = new Context()
   try {
     await mountAgentLoopTestDependencies(ctx)
-    const service = new BrowserFiles(ctx, Config({ maxReadBytes: 6 }))
+    const service = new BrowserFiles(ctx, Object.assign(Config(), { maxReadBytes: 6 }))
     const harness = await mountAgentLoopTestHarness(ctx)
     const agent = await harness.create(SessionId('browser-read-snapshot'), { provider: 'mock', model: 'mock' })
     await agent.ctx.plugin(BrowserFileTools)
@@ -94,7 +94,9 @@ it('records the read schema, owner-confirmed tool result, and assistant answer i
       authorization: { mode: frame.value.request.grant.mode, label: frame.value.request.grant.label },
       task: user.data.content[1],
       schema,
-      call: { name: call.data.name, path: loggedArgs.path, offset: loggedArgs.offset, length: loggedArgs.length, encoding: loggedArgs.encoding },
+      call: {
+        name: call.data.name, path: loggedArgs.path, offset: loggedArgs.offset, length: loggedArgs.length, encoding: loggedArgs.encoding,
+      },
       result: { kind: read.kind, path: read.path, size: read.size, offset: read.offset, bytes: read.bytes,
         nextOffset: read.nextOffset, eof: read.eof, encoding: read.encoding, content: read.content },
       answer: answer.data.message.content,

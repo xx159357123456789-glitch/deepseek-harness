@@ -16,7 +16,6 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { apply } from '../src/index.ts'
 import { DEFAULT_CONNECTORS } from '../src/constants.ts'
-import { loadConnectorDescriptors } from '../src/bridge.ts'
 import { describe, expect, it } from 'vitest'
 
 const enabled = process.env.TAOLU_CONNECTOR_PROBE === '1'
@@ -32,10 +31,10 @@ describe.skipIf(!enabled)('real agent connector probe (opt-in)', () => {
       const calls: { name: string; isError?: boolean }[] = []
       let registerCalls = 0
       const raw = ctx.tools.register.bind(ctx.tools)
-      ctx.tools.register = ((definition: { name: string }) => {
+      ctx.tools.register = (definition) => {
         registerCalls += 1
         return raw(definition)
-      }) as typeof ctx.tools.register
+      }
       const config = { enabledConnectors: [...DEFAULT_CONNECTORS], requestTimeoutMs: 120_000 }
       apply(ctx as never, config)
       expect(registerCalls).toBe(131)

@@ -19,10 +19,7 @@ import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-ses
 import type { InputState } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
 import type { TaoluGbdPresentedRun, TaoluGbdProjection } from '@deepseek-ai/dsh-tool-gbd/types'
-import type { TaoluModulesProjection } from '@deepseek-ai/dsh-taolu-module-selection'
 import { ModuleNavigator, type ModuleNavigatorProps } from '../src/client/ModuleNavigator.tsx'
-import { paletteGroups } from '../src/client/ModulePicker.tsx'
-import { MODULE_LABEL_KEYS, TAOLU_MODULES } from '../src/client/modules.ts'
 import { TaoluResearchPanel, composerIsFree, type TaoluResearchPanelProps } from '../src/client/TaoluResearchPanel.tsx'
 import { en, zh } from '../src/client/locales.ts'
 
@@ -91,29 +88,6 @@ function inputHook(input: InputState): TaoluResearchPanelProps['useInput'] {
   return ((selector: (value: InputState) => unknown) => selector(input)) as unknown as TaoluResearchPanelProps['useInput']
 }
 
-/**
- * The `useProjection` seats the chip reads: the `taoluGbd` page projection and
- * the `taoluModules` scope it draws its checkboxes from.
- * @param latest - the projected GBD run, or null before any call.
- * @param modules - the session's module scope, or undefined while the capability is absent.
- * @param pending - whether a submitted scope has not been recorded yet.
- * @returns the selector hook the props share declares.
- */
-function navigatorProjections(
-  latest: TaoluGbdPresentedRun | null,
-  modules?: readonly string[],
-  pending = false,
-): ModuleNavigatorProps['useProjection'] {
-  return ((key: string, selector?: (value: unknown) => unknown) => {
-    const value = key === 'taoluGbd'
-      ? projection(latest)
-      : key === 'taoluModules' && modules !== undefined
-        ? { modules: [...modules], pending } satisfies TaoluModulesProjection
-        : undefined
-    return selector === undefined ? value : selector(value)
-  }) as unknown as ModuleNavigatorProps['useProjection']
-}
-
 /** The `useProjection` seat over the `taoluGbd` key. */
 function projectionHook(latest: TaoluGbdPresentedRun | null): TaoluResearchPanelProps['useProjection'] {
   return ((key: string, selector?: (value: unknown) => unknown) => {
@@ -140,9 +114,6 @@ const useWorkspaces = ((selector: (value: unknown) => unknown) => selector({
 const useConversation = ((selector: (value: unknown) => unknown) => selector({ views: { get: () => undefined }, activeTargets: new Set() })) as unknown as TaoluResearchPanelProps['useConversation']
 const useChat = ((selector: (value: unknown) => unknown) => selector({ nodes: [], byId: {} })) as unknown as TaoluResearchPanelProps['useChat']
 const useTrajectory = ((selector: (value: unknown) => unknown) => selector({ steps: [] })) as unknown as TaoluResearchPanelProps['useTrajectory']
-
-/** The tab-information hook a tab body receives; this page no longer reads it. */
-const useTabInfo = (() => ({})) as unknown as TaoluResearchPanelProps['useTabInfo']
 
 /**
  * The Session snapshot the chip's seat stands on: open, idle, and empty.
@@ -305,7 +276,6 @@ function panelProps(
     useInput: inputHook(input),
     useProjection: projectionHook(latest),
     useSessions: sessionsHook(sessionList(SESSION_ID)),
-    useTabInfo,
     usePanelInfo,
     useResource,
     useSessionPendingInteraction,

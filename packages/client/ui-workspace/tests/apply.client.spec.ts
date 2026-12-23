@@ -90,6 +90,17 @@ describe('ui-workspace apply', () => {
     expect(hostApply).not.toThrow()
   })
 
+  it('forwards a native folder choice through the mounted directory picker', async () => {
+    const b = await bench()
+    try {
+      await b.ctx.plugin({ inject: [...inject], apply }).await()
+      await expect(b.ctx.uiWorkspace.pickDirectory()).resolves.toBe('/projects/picked')
+      expect(b.pickDirectory).toHaveBeenCalledOnce()
+    } finally {
+      await b.ctx.fiber.dispose()
+    }
+  })
+
   it('declares the services it drives', () => {
     expect(inject).toEqual([
       'slots', 'sessions', 'workspaces', 'locale', 'remote', 'layout',

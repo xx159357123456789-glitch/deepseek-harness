@@ -19,11 +19,10 @@ import { Context } from '@deepseek-ai/cordis'
 import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SessionFace, SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import type { SessionFace } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type { TaoluModulesProjection } from '@deepseek-ai/dsh-taolu-module-selection'
-import { ModuleNavigator, type ModuleNavigatorProps } from '../src/client/ModuleNavigator.tsx'
+import type { ModuleNavigatorProps } from '../src/client/ModuleNavigator.tsx'
 import { ModuleScopePicker } from '../src/client/ModuleScopePicker.tsx'
 import { MODULE_LABEL_KEYS, TAOLU_MODULES } from '../src/client/modules.ts'
 import { apply, inject } from '../src/client/index.ts'
@@ -53,26 +52,6 @@ function seat(dict: Record<string, string>): ModuleNavigatorProps['t'] {
 const enSeat = seat(en)
 const zhSeat = seat(zh)
 
-/** A Session list state with a current Session. */
-function sessionList(current: SessionId | undefined): SessionListState {
-  return {
-    ids: [],
-    byId: {},
-    current,
-    phase: 'ready',
-    subagentsByParent: {},
-    jobsBySession: {},
-    currentAddress: undefined,
-  }
-}
-
-/** The `useSessions` standard hook over one list state. */
-const sessionsHook = (state: SessionListState): ModuleNavigatorProps['useSessions'] =>
-  ((selector: (value: SessionListState) => unknown) => selector(state)) as unknown as ModuleNavigatorProps['useSessions']
-
-/** The Session seats the composer tool row supplies to its occupants. */
-const useSession = (() => undefined) as unknown as ModuleNavigatorProps['useSession']
-
 /**
  * The `useProjection` seat over the `taoluModules` key.
  *
@@ -94,18 +73,6 @@ function projectionHook(
   }) as unknown as ModuleNavigatorProps['useProjection']
 }
 
-/** The global seats other UI plugins merge into every slot component. */
-const usePanelInfo: GlobalStandardProps['usePanelInfo'] = selector => selector({ activePanelId: null })
-const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
-const useSessionPendingInteraction = (() => new Map()) as GlobalStandardProps['useSessionPendingInteraction']
-const useWorkspaces = ((selector: (value: unknown) => unknown) => selector({
-  items: [],
-  archivedSessionIds: [],
-  state: 'idle',
-  phase: 'ready',
-  error: null,
-})) as unknown as GlobalStandardProps['useWorkspaces']
-
 /** The link between the registry's module ids and the dictionary names they render. */
 const MODULE_NAMES: Readonly<Record<string, string>> = Object.fromEntries(
   TAOLU_MODULES.map(module => [module.id, en[MODULE_LABEL_KEYS[module.id]]!]),
@@ -125,47 +92,9 @@ function row(name: string): HTMLElement {
   return screen.getByRole('option', { name: new RegExp(`^${name}`) })
 }
 
-/** The chip's one trigger, named by the copy it renders. */
-function trigger(): HTMLButtonElement {
-  return screen.getByRole('button', { name: en['navigator.chip.aria']! }) as HTMLButtonElement
-}
-
 /** The line the footer states the scope with. */
 function scopeLine(): string {
   return document.querySelector('[aria-live="polite"]')?.textContent ?? ''
-}
-
-/**
- * The chip's props: every opener injected, the scope under test, and one seat.
- * @param overrides - the prop overrides one case needs.
- * @returns the composed chip props.
- */
-function navigatorProps(overrides: Partial<ModuleNavigatorProps> = {}): ModuleNavigatorProps {
-  return {
-    onOpenGbd: vi.fn(),
-    onOpenQa: vi.fn(),
-    onOpenPhenotype: vi.fn(),
-    onOpenLit: vi.fn(),
-    onOpenScheme: vi.fn(),
-    onOpenGeo: vi.fn(),
-    onOpenCohortDictionary: vi.fn(),
-    onOpenNhanes: vi.fn(),
-    onOpenMimic: vi.fn(),
-    onOpenFaers: vi.fn(),
-    onOpenMr: vi.fn(),
-    onOpenNetworkPharmacology: vi.fn(),
-    setModules: vi.fn(),
-    t: enSeat,
-    useSession,
-    sessionId: SESSION_ID,
-    useProjection: projectionHook(() => undefined),
-    useSessions: sessionsHook(sessionList(SESSION_ID)),
-    usePanelInfo,
-    useResource,
-    useSessionPendingInteraction,
-    useWorkspaces,
-    ...overrides,
-  } as ModuleNavigatorProps
 }
 
 /** Open the palette from the chip. */

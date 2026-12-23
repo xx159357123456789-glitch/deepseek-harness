@@ -1208,7 +1208,7 @@ describe('the generation status block', () => {
 function chooseUnifiedTemplate(): void {
   fireEvent.change(screen.getByRole('searchbox', { name: en['schemeDraft.search'] }), { target: { value: '2+单细胞方案' } })
   fireEvent.click(screen.getAllByRole('button', { name: /单细胞方案.*2\.8w/ })[0]!)
-  fireEvent.change(screen.getByRole('textbox', { name: '疾病', exact: true }), { target: { value: '类风湿性关节炎' } })
+  fireEvent.change(screen.getByRole('textbox', { name: '疾病' }), { target: { value: '类风湿性关节炎' } })
 }
 
 describe('SchemeResearchPanel', () => {

@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import type { ToolDefinition, ToolRunContext } from '@deepseek-ai/dsh-tools'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import { ParserEngine } from '../vendor/connector-core/dist/engine.js'
+import { ParserEngine } from '@aipoch/connector-core'
 import { CONNECTOR_MODULES, TOOL_NAME_PREFIX } from './constants.ts'
 import { readCredentials } from './credentials.ts'
 import { registryInputSchema } from './schema.ts'

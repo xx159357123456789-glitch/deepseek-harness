@@ -89,6 +89,8 @@ If a required `gh`, `pnpm`, build, test, or generator command fails because the 
 
 ### Run relevant checks locally
 
+Run `node .agents/skills/verify-cli/run.mjs` for isolated CLI profile checks and transcripts under `.proofs/verify-cli/`. Run `node scripts/verification-maintenance.mjs` after staging. It rejects new verification suppressions, unsafe casts and live ports. For each coverage warning, review the named skill and stage the updated journey or record the checked files and result in its `SYNC.md`.
+
 Run checks before pushes via [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/SKILL.md); report only commands run. After `gh stack sync`, validate immediately; do not merge before checks pass.
 
 - Match evidence to the surface: focused behavior tests, model/user-output snapshots, `doc-sync` for docs, built smokes for published paths, and real-API e2e for providers.

@@ -6,6 +6,7 @@
  * implementation moves.
  */
 
+import { provenance } from './fixtures/provenance.ts'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -165,12 +166,12 @@ describe('PubMed branch behavior', () => {
   })
 
   it('drops an article element that carries no citation or no identifier', () => {
-    const body = `<PubmedArticleSet>`
-      + `<PubmedArticle>not-an-object</PubmedArticle>`
-      + `<PubmedArticle><MedlineCitation>no-article</MedlineCitation></PubmedArticle>`
-      + `<PubmedArticle><MedlineCitation><Article><ArticleTitle>No PMID</ArticleTitle></Article></MedlineCitation></PubmedArticle>`
-      + `<PubmedArticle><MedlineCitation><PMID>3</PMID><Article><ArticleTitle></ArticleTitle></Article></MedlineCitation></PubmedArticle>`
-      + `</PubmedArticleSet>`
+    const body = '<PubmedArticleSet>'
+      + '<PubmedArticle>not-an-object</PubmedArticle>'
+      + '<PubmedArticle><MedlineCitation>no-article</MedlineCitation></PubmedArticle>'
+      + '<PubmedArticle><MedlineCitation><Article><ArticleTitle>No PMID</ArticleTitle></Article></MedlineCitation></PubmedArticle>'
+      + '<PubmedArticle><MedlineCitation><PMID>3</PMID><Article><ArticleTitle></ArticleTitle></Article></MedlineCitation></PubmedArticle>'
+      + '</PubmedArticleSet>'
     expect(readArticleFields(body, configFor('x')).articles).toEqual([])
   })
 
@@ -214,6 +215,7 @@ describe('result and rendering branch behavior', () => {
       status: 'no_match',
       metaVersion: 1,
       tool: 'taolu_gbd_feasibility',
+      provenance,
       conclusion: 'c',
       limitations: ['l'],
       readingScope: 'none',
@@ -239,6 +241,7 @@ describe('result and rendering branch behavior', () => {
       status: 'conditional',
       metaVersion: 1,
       tool: 'taolu_gbd_feasibility',
+      provenance,
       conclusion: 'table evidence stands',
       limitations: ['no abstract'],
       matches: [{
@@ -284,6 +287,7 @@ describe('result and rendering branch behavior', () => {
       status: 'no_match',
       metaVersion: 1,
       tool: 'taolu_gbd_feasibility',
+      provenance,
       conclusion: 'nothing matched',
       limitations: [],
       readingScope: 'none',

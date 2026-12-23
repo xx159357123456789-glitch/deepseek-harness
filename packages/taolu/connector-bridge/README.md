@@ -4,6 +4,8 @@ Bridges the vendored Open-Science scientific data connectors into DSH Agent tool
 
 ## Vendored code
 
+The bridge imports the parser engine from the local `@aipoch/connector-core` dependency so source tests and the compiled host resolve the same vendored package.
+
 `vendor/connector-core/` and `vendor/connector-builtins/` carry compiled copies of the upstream `@aipoch/connector-core` and `@aipoch/connector-builtins` packages, both licensed **Apache-2.0** (license files live in each vendor directory). This package does not modify upstream behavior; the bridge only adapts the call surface.
 
 ## Configuration

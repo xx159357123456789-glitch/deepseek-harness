@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { taoluSchemeTaskProjectionDefinition } from '../src/projection.ts'
-import { validateSchemeDraft } from '../src/service.ts'
+import { SessionSeq } from '@deepseek-ai/dsh-session/types'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { taoluSchemeTaskProjectionDefinition, validateSchemeDraft, type RunId, type RouteId } from '../src/index.ts'
 
 const catalog = [{ id: '转录组/肿瘤/肿瘤 4+方案', fileName: '肿瘤 4+方案.docx', curlyVars: ['肿瘤', '表型'], userMarkers: ['[1个]'] }]
 const draft = { templateId: catalog[0]!.id, values: { 肿瘤: '乳腺癌' }, rationale: '符合转录组需求' }
@@ -14,11 +14,11 @@ describe('shared scheme draft', () => {
   })
   it('restores the latest AI or human draft and never turns released routes into templates', () => {
     let state = taoluSchemeTaskProjectionDefinition.init()
-    const event = { type: 'taolu/scheme-task/drafted', time: 1, seq: 1, data: { draft: validateSchemeDraft(catalog, draft, 'ai') } } as SessionEvent
+    const event = { type: 'taolu/scheme-task/drafted', time: 1, seq: SessionSeq(1), data: { draft: validateSchemeDraft(catalog, draft, 'ai') } } as const
     state = taoluSchemeTaskProjectionDefinition.apply(state, event)
     state = taoluSchemeTaskProjectionDefinition.apply(state, { ...event, data: { draft: validateSchemeDraft(catalog, { ...draft, rationale: '' }, 'human') } })
     expect(taoluSchemeTaskProjectionDefinition.wire.view(state)).toMatchObject({ revision: 0, requirement: '', draft: { templateId: draft.templateId, source: 'human' } })
-    state = taoluSchemeTaskProjectionDefinition.apply(state, { ...event, type: 'taolu/scheme-task/selected', data: { routeId: 'old' } })
+    state = taoluSchemeTaskProjectionDefinition.apply(state, { ...event, type: 'taolu/scheme-task/selected', data: { inputRevision: 1, runId: brandString<RunId>('run'), routeId: brandString<RouteId>('old') } })
     expect(state.draft?.source).toBe('human')
   })
 })

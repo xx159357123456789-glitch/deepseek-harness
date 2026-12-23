@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ParserEngine } from '../vendor/connector-core/dist/engine.js'
 import { CONNECTOR_MODULES, DEFAULT_CONNECTORS } from '../src/constants.ts'
 import { descriptorToTool, loadConnectorDescriptors } from '../src/bridge.ts'
-import type { ConnectorBridgeConfig, ConnectorToolDescriptor } from '../src/types.ts'
+import type { ConnectorBridgeConfig } from '../src/types.ts'
 
 const config: ConnectorBridgeConfig = { enabledConnectors: [...DEFAULT_CONNECTORS], requestTimeoutMs: 5_000 }
 
@@ -30,7 +30,7 @@ describe('loadConnectorDescriptors', () => {
 })
 
 describe('descriptorToTool', () => {
-  const descriptor: ConnectorToolDescriptor = {
+  const descriptor = {
     id: 'probe',
     connector: 'clinical-trials',
     description: 'probe tool',

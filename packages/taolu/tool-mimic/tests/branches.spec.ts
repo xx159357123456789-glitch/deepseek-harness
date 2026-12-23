@@ -280,6 +280,10 @@ describe('degraded and boundary rendering', () => {
 
   it('renders a result without limitations', () => {
     const text = renderFeasibilityResult({
+      provenance: {
+        sourceId: 's', query: 'x', queriedAt: '2026-02-11T08:00:00.000Z',
+        dataVersion: 'v', toolName: 'taolu_mimic_cohort_feasibility',
+      },
       status: 'observed',
       metaVersion: 1,
       tool: 'taolu_mimic_cohort_feasibility',

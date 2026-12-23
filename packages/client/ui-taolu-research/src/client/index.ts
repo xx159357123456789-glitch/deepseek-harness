@@ -52,7 +52,6 @@ import { LearningWorkspace } from './LearningWorkspace.tsx'
 import { LearningVideo, learningVideoTabTitle } from './LearningVideo.tsx'
 import { TAOLU_LEARNING_VIDEO_KIND } from './modules.ts'
 import type { LearningVideoValue } from '@deepseek-ai/dsh-taolu-learning/types'
-import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import { createModuleWorkbenchStore } from './workbench-store.ts'
 import { ConnectorSettings } from './settings/ConnectorSettings.tsx'
 import { SkillsSettings } from './settings/SkillsSettings.tsx'
@@ -126,7 +125,7 @@ export function apply(ctx: ClientContext): void {
 
   ctx.effect(() => ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
     name: 'conversation.input.left', id: 'taolu-research', order: 20, locale: NS,
-    inject: (sessionId) => ({ ...navigatorInject(sessionId), hooks: { moduleWorkbench: workbench.source } }),
+    inject: sessionId => ({ ...navigatorInject(sessionId), hooks: { moduleWorkbench: workbench.source } }),
   }, ModuleNavigator)), 'ui-taolu-research: module entry')
 
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
@@ -167,25 +166,25 @@ export function apply(ctx: ClientContext): void {
 
   ctx.effect(() => {
     const fiber = ctx.inject(['remote.taoluSchemeTask'], scope =>
-    scope.slots.inject('taolu.workbench.module', () => scope.slots.register({
-      name: 'taolu.workbench.module', key: 'scheme-design', priority: -10, locale: NS,
-      inject: sessionId => {
-        const remote = scope.remote.taoluSchemeTask
-        const taskCommands: SchemeTaskCommands = {
-          startMatch: async request => schemeTaskOutcomeOf(await remote.startMatch({ ...request, sessionId })),
-          selectTemplate: async request => schemeTaskOutcomeOf(await remote.selectTemplate({ ...request, sessionId })),
-          cancel: async request => schemeTaskOutcomeOf(await remote.cancel({ ...request, sessionId })),
-        }
-        return { taskCommands }
-      },
-    }, SchemeResearchPanel)),
+      scope.slots.inject('taolu.workbench.module', () => scope.slots.register({
+        name: 'taolu.workbench.module', key: 'scheme-design', priority: -10, locale: NS,
+        inject: (sessionId) => {
+          const remote = scope.remote.taoluSchemeTask
+          const taskCommands: SchemeTaskCommands = {
+            startMatch: async request => schemeTaskOutcomeOf(await remote.startMatch({ ...request, sessionId })),
+            selectTemplate: async request => schemeTaskOutcomeOf(await remote.selectTemplate({ ...request, sessionId })),
+            cancel: async request => schemeTaskOutcomeOf(await remote.cancel({ ...request, sessionId })),
+          }
+          return { taskCommands }
+        },
+      }, SchemeResearchPanel)),
     )
     return () => fiber.dispose()
   }, 'ui-taolu-research: scheme task commands')
 
   ctx.effect(() => ctx.slots.inject('taolu.workbench.module', () => ctx.slots.register({
     name: 'taolu.workbench.module', key: 'scope', locale: NS,
-    inject: (sessionId) => navigatorInject(sessionId),
+    inject: sessionId => navigatorInject(sessionId),
   }, ModuleScopeSettings)), 'ui-taolu-research: module scope')
 
   // The learning center is global read-only content: the page loads its own
@@ -194,7 +193,7 @@ export function apply(ctx: ClientContext): void {
   // opens only after the Host resolved an https player.bilibili.com embed URL.
   // No Session state, no model tool.
   ctx.effect(() => {
-    const fiber = ctx.inject(['remote.taoluLearning', 'sidebarRight'], scope => {
+    const fiber = ctx.inject(['remote.taoluLearning', 'sidebarRight'], (scope) => {
       const remote = scope.remote.taoluLearning
       const videoCache = new Map<string, Promise<LearningVideoValue>>()
       // Learning is its own registration rather than a research-pages entry:
@@ -221,7 +220,7 @@ export function apply(ctx: ClientContext): void {
           loadVideo: (lessonId: string) => {
             const cached = videoCache.get(lessonId)
             if (cached !== undefined) return cached
-            const pending = remote.video({ lessonId }).then(result => {
+            const pending = remote.video({ lessonId }).then((result) => {
               if (!result.ok) throw new Error(result.error.message)
               return result.value
             })
@@ -317,11 +316,11 @@ export function apply(ctx: ClientContext): void {
   }, UploadSettings)), 'ui-taolu-research: upload settings')
 
   ctx.effect(() => ctx.slots.inject('sidebar.panellist', function* () {    yield ctx.slots.register({
-      name: 'sidebar.panellist', id: 'conversation', order: -100, label: () => t('workspace.presales'),
-    }, PresalesPanelIcon)
-    yield ctx.slots.register({
-      name: 'sidebar.panellist', id: TAOLU_HISTORY_PANEL, order: -90, label: () => t('workspace.history'),
-    }, HistoryPanelIcon)
+    name: 'sidebar.panellist', id: 'conversation', order: -100, label: () => t('workspace.presales'),
+  }, PresalesPanelIcon)
+  yield ctx.slots.register({
+    name: 'sidebar.panellist', id: TAOLU_HISTORY_PANEL, order: -90, label: () => t('workspace.history'),
+  }, HistoryPanelIcon)
   }), 'ui-taolu-research: global navigation')
 
   const entryWorkspace = () => {

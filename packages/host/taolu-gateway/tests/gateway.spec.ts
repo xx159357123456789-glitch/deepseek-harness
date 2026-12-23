@@ -348,7 +348,7 @@ describe('the NHANES research availability endpoint', () => {
       })
       expect(body.cycles).toEqual(['99-00', '01-02'])
       const availability = body.availability as { indicators: Record<string, { totals: { nn: number } }> }
-      expect(availability.indicators.DIQ010.totals.nn).toBe(19956)
+      expect(availability.indicators.DIQ010?.totals.nn).toBe(19956)
       expect(Array.isArray(body.literature)).toBe(true)
       expect(Array.isArray(body.limitations)).toBe(true)
     }

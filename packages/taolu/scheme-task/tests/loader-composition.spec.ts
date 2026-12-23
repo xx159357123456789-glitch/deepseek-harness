@@ -13,6 +13,7 @@ import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import type {} from '../src/index.ts'
 import * as SchemeTaskHost from '../src/host.ts'
 import * as SchemeTaskAgent from '../src/agent.ts'
 import { TAOLU_SCHEME_DRAFT_TOOL_NAME } from '../src/constants.ts'
@@ -20,7 +21,11 @@ import { MockAdapter, toolCallResponse, textResponse } from '../../../core/agent
 
 let context: Context | undefined
 const roots: string[] = []
-afterEach(async () => { await context?.fiber.dispose(); context = undefined; await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))) })
+afterEach(async () => {
+  await context?.fiber.dispose()
+  context = undefined
+  await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })))
+})
 
 /** Mount the real loader and loop; only the model and template manifest are fixtures. */
 async function loadComposition(): Promise<Context> {
@@ -46,9 +51,9 @@ describe('real Loader composition', () => {
     const loaded = await loadComposition()
     loaded.llm.registerAdapter(['mock'], new MockAdapter([toolCallResponse('call-draft', TAOLU_SCHEME_DRAFT_TOOL_NAME, { templateId: '转录组/肿瘤/肿瘤 4+方案', values: { 肿瘤: '乳腺癌' }, rationale: '符合疾病和组学需求' }), textResponse('done')]))
     const agent = await loaded.agentLoop.create(SessionId('draft'), { provider: 'mock', model: 'mock' })
-    const service = loaded.get('taoluSchemeTask' as never) as SchemeTaskHost.TaoluSchemeTaskService
+    const service = loaded.taoluSchemeTask
     await service.startMatch({ sessionId: agent.session.id, requirement: '乳腺癌转录组4+', expectedRevision: 0 })
-    if (agent.status === 'running') await new Promise<void>(resolve => { const dispose = loaded.on('agent/status', ({ status }) => { if (status === 'idle') { dispose(); resolve() } }) })
+    if (agent.status === 'running') await new Promise<void>((resolve) => { const dispose = loaded.on('agent/status', ({ status }) => { if (status === 'idle') { dispose(); resolve() } }) })
     expect(loaded.sessionProjections.snapshot(agent.session).values.taoluSchemeTask).toMatchObject({ revision: 1, requirement: '乳腺癌转录组4+', draft: { templateId: '转录组/肿瘤/肿瘤 4+方案', values: { 肿瘤: '乳腺癌' }, source: 'ai' } })
     await service.selectTemplate({ sessionId: agent.session.id, templateId: '转录组/肿瘤/肿瘤 4+方案', values: { 肿瘤: '肺癌', 表型: '缺氧' } })
     expect(loaded.sessionProjections.snapshot(agent.session).values.taoluSchemeTask).toMatchObject({ draft: { values: { 肿瘤: '肺癌', 表型: '缺氧' }, source: 'human' } })

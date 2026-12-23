@@ -67,6 +67,8 @@ Session 行渲染运行时的实时 `pendingInteraction` 分类：审批显示**
 
 ### 目录流子 slot
 
+主机端选择器调用 `uiWorkspace.pickDirectory()`、`listDirectory()` 和 `createDirectory()`。这些方法在调用时获取目录选择器。列出或创建目录失败时，调用方可通过 `DirectoryBrowseError.rpcError` 获取远程错误。
+
 每个注册各自声明一个**目录流子 slot**（`single` kind：`conversation.hero.workspace.directoryFlow`／`sidebar.workspaces.directoryFlow`）。组合的选择器填入对应交互：宿主 OS 目录选择器、应用内宿主目录浏览器，或[浏览器本机目录流](../browser-files/README.zh.md)。**添加工作区…** 操作仅在对应 slot 被占用时显示。占用方通过 `open`/`busy`/`onPicked`/`onCancel`/`onError` 上报一次选择，属主经对象层接纳，并在列表投影刷新后选中工作区。组合浏览器本机目录流时，工作区导航不依赖宿主目录选择命名空间。
 
 ### 视图状态

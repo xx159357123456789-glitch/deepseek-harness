@@ -69,7 +69,7 @@ describe('R05 注入防线：外部内容只作数据', () => {
     const PREFIX = '（资料内出现同名分隔行，已加前缀）'
     for (const [i, line] of guardedLines.slice(1).entries()) {
       expect(line.startsWith(PREFIX), `line ${i + 1} should be prefixed: ${line}`).toBe(true)
-      expect(line.endsWith(hostileLines[i + 1])).toBe(true) // original bytes preserved after the prefix
+      expect(line.slice(PREFIX.length)).toBe(hostileLines[i + 1])
     }
     expect(guardedLines.filter(l => l.startsWith(PREFIX))).toHaveLength(6)
   })
@@ -144,8 +144,8 @@ describe('R05 注入防线：外部内容只作数据', () => {
     })
     const result = await complete(MODEL, INTERPRETER_SYSTEM_RULES, request, fakeFetcher)
     expect(result.ok).toBe(true)
-    const userText = capturedBody?.messages.find(m => m.role === 'user')?.content ?? ''
-    const systemText = capturedBody?.messages.find(m => m.role === 'system')?.content ?? ''
+    const userText = capturedBody?.messages?.find(m => m.role === 'user')?.content ?? ''
+    const systemText = capturedBody?.messages?.find(m => m.role === 'system')?.content ?? ''
     const openIdx = userText.indexOf(fence.open)
     const closeIdx = userText.indexOf(fence.close)
     expect(userText.slice(0, openIdx)).not.toContain('rm -rf')

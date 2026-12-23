@@ -67,6 +67,8 @@ The package is one composition: both target slots are declared by other plugins,
 
 ### The directory-flow hole
 
+Host pickers call `uiWorkspace.pickDirectory()`, `listDirectory()` and `createDirectory()`. These methods resolve the directory picker when invoked. Listing and creation failures expose the Remote error through `DirectoryBrowseError.rpcError`.
+
 Each registration declares a **directory-flow child hole** (`single` kind: `conversation.hero.workspace.directoryFlow` / `sidebar.workspaces.directoryFlow`). A composed picker fills it with the chosen interaction: a Host OS chooser, an in-app Host directory browser, or the [browser-local folder flow](../browser-files/README.md). The flat **Add workspace...** action renders only while its hole is occupied. The occupant reports one selection through `open`/`busy`/`onPicked`/`onCancel`/`onError`; the owner adopts it through the object layer and selects the Workspace after its list projection refreshes. Workspace navigation does not require a Host directory-picker namespace when a browser-local flow is composed.
 
 ### View state

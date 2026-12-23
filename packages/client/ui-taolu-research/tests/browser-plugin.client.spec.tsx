@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
@@ -56,7 +57,8 @@ describe('research workbench composition', () => {
     const rightTabs = b.runtime.slots.entries('sidebar.right.pane.tab')
     expect(rightTabs.map(entry => entry.options.key).sort()).toEqual(['taolu-geo', 'taolu-learning-video'])
     expect(rightTabs.find(entry => entry.options.key === 'taolu-geo')?.component).toBe(GeoResearchPanel)
-    expect(rightTabs.find(entry => entry.options.key === 'taolu-geo')?.inject?.('session-1')).toEqual({ results: true })
+    const injectResults = rightTabs.find(entry => entry.options.key === 'taolu-geo')?.inject as (id: SessionId) => unknown
+    expect(injectResults(SessionId('session-1'))).toEqual({ results: true })
     expect(b.runtime.ctx.sidebarRightTabs.register).toHaveBeenCalledWith(expect.objectContaining({ kind: 'taolu-geo' }))
     expect(b.runtime.slots.entries('conversation.input.left')[0]?.component).toBe(ModuleNavigator)
     expect(b.runtime.slots.spec('taolu.history.session')).toEqual({ kind: 'keyed', scope: 'session' })
@@ -68,12 +70,17 @@ describe('research workbench composition', () => {
 
   it('closes the GEO dialog before opening its results tab on submission', async () => {
     const b = await bench()
-    const face = b.runtime.slots.entries('conversation.input.left')[0]?.inject?.('session-1') as { onOpenGeo(): void; hooks: { moduleWorkbench: { getSnapshot(): { active: string; open: boolean } } } }
+    const injectNavigator = b.runtime.slots.entries('conversation.input.left')[0]?.inject as (id: SessionId) => {
+      onOpenGeo(): void
+      hooks: { moduleWorkbench: { getSnapshot(): { active: string; open: boolean } } }
+    }
+    const face = injectNavigator(SessionId('session-1'))
     face.onOpenGeo()
     expect(face.hooks.moduleWorkbench.getSnapshot()).toEqual({ active: 'geo', open: true })
     expect(b.runtime.ctx.sidebarRight.openTab).not.toHaveBeenCalled()
     const geo = b.runtime.slots.entries('taolu.workbench.module').find(entry => entry.options.key === 'geo')
-    const injected = geo?.inject?.('session-1') as { onSubmitted(): void }
+    const injectGeo = geo?.inject as (id: SessionId) => { onSubmitted(): void }
+    const injected = injectGeo(SessionId('session-1'))
     const events: string[] = []
     b.runtime.ctx.sidebarRight.openTab = vi.fn(() => { events.push('openTab') })
     injected.onSubmitted()

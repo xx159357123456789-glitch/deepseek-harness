@@ -8,6 +8,7 @@
  * rendered line — so a change in behavior fails here rather than a line count.
  */
 
+import { provenance } from './fixtures/provenance.ts'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -212,7 +213,9 @@ describe('workbook reading', () => {
     const root = await ownedRoot()
     const path = join(root, 'GBD.xlsx')
     await writeFile(path, buildWorkbook([{ name: 'Sheet1', rows: [['first'], ['second'], ['third']] }]))
-    const workbook = await readWorkbook({ dataPath: path, maxWorkbookBytes: 1024 * 1024, maxWorkbookRows: 2, maxRowColumns: 4, maxCellChars: 40 })
+    const workbook = await readWorkbook({
+      dataPath: path, maxWorkbookBytes: 1024 * 1024, maxWorkbookRows: 2, maxRowColumns: 4, maxCellChars: 40,
+    })
     expect(workbook.rowsTruncated).toBe(true)
     expect(workbook.rows.map(row => row.label)).toEqual(['first', 'second'])
   })
@@ -229,7 +232,9 @@ describe('workbook reading', () => {
       { name: 'Sheet1', rows: [['结核（中文）']] },
       { name: 'Sheet2', rows: [['心血管疾病（Cardiovascular diseases）']] },
     ]))
-    const workbook = await readWorkbook({ dataPath: path, maxWorkbookBytes: 1024 * 1024, maxWorkbookRows: 10, maxRowColumns: 4, maxCellChars: 40 })
+    const workbook = await readWorkbook({
+      dataPath: path, maxWorkbookBytes: 1024 * 1024, maxWorkbookRows: 10, maxRowColumns: 4, maxCellChars: 40,
+    })
     expect(workbook.rows[0]?.nameEn).toBeUndefined()
     expect(workbook.rows[0]?.label).toBe('结核（中文）')
     expect(matchRows('结核中文', { workbook: 'GBD.xlsx', modifiedAt: '2024-01-01T00:00:00.000Z', sheet: workbook.sheet }, workbook.rows, 4))
@@ -246,7 +251,9 @@ describe('workbook reading', () => {
         ['侵袭性非伤寒沙门氏菌 (iNTS)（Invasive Non-typhoidal Salmonella (iNTS)）'],
       ],
     }]))
-    const workbook = await readWorkbook({ dataPath: path, maxWorkbookBytes: 1024 * 1024, maxWorkbookRows: 10, maxRowColumns: 4, maxCellChars: 80 })
+    const workbook = await readWorkbook({
+      dataPath: path, maxWorkbookBytes: 1024 * 1024, maxWorkbookRows: 10, maxRowColumns: 4, maxCellChars: 80,
+    })
     const source = { workbook: 'GBD.xlsx', modifiedAt: '2024-01-01T00:00:00.000Z', sheet: workbook.sheet }
     expect(matchRows('iNTS', source, workbook.rows, 4)).toMatchObject([{ matchedField: 'nameEnAbbreviation' }])
     expect(matchRows('侵袭性非伤寒沙门氏菌', source, workbook.rows, 4)).toMatchObject([{ matchedField: 'nameZh' }])
@@ -255,7 +262,7 @@ describe('workbook reading', () => {
 
 describe('the tool through the real registry', () => {
   /** Register the tool on a real registry and return its definition. */
-  async function registered(config: TaoluGbdConfig): Promise<{ ctx: Context, tool: ToolDefinition }> {
+  async function registered(config: TaoluGbdConfig): Promise<{ ctx: Context; tool: ToolDefinition }> {
     const ctx = new Context()
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
@@ -284,6 +291,7 @@ describe('the tool through the real registry', () => {
         status: 'completed',
         metaVersion: TAOLU_GBD_META_VERSION,
         tool: TAOLU_GBD_TOOL_NAME,
+        provenance,
         conclusion: 'verified',
         limitations: [],
         readingScope: 'titles-abstracts',
@@ -324,6 +332,7 @@ describe('the tool through the real registry', () => {
       status: 'conditional',
       metaVersion: TAOLU_GBD_META_VERSION,
       tool: TAOLU_GBD_TOOL_NAME,
+      provenance,
       conclusion: 'unresolved',
       limitations: [],
       readingScope: 'none',
@@ -618,6 +627,7 @@ describe('PubMed response forms', () => {
       status: 'conditional',
       metaVersion: TAOLU_GBD_META_VERSION,
       tool: TAOLU_GBD_TOOL_NAME,
+      provenance,
       conclusion: 'table evidence stands',
       limitations: ['no abstract'],
       readingScope: 'titles-only',
@@ -809,6 +819,7 @@ describe('projection fold over the events a Session writes', () => {
       status: 'completed',
       metaVersion: TAOLU_GBD_META_VERSION,
       tool: TAOLU_GBD_TOOL_NAME,
+      provenance,
       conclusion: 'verified',
       limitations: ['configured workbook only'],
       readingScope: 'titles-abstracts',

@@ -31,6 +31,10 @@ pre-commit:
       glob: '{package.json,*/package.json,*/*/package.json,*/*/*/package.json,*/*/*/*/package.json,pnpm-workspace.yaml,*/*/pnpm-workspace.yaml,pnpm-lock.yaml,vendor/README.md,python/*/pyproject.toml,scripts/gen-third-party-notices.ts,scripts/browser-bundled-externals.ts,scripts/build-exe-for-python-sdk.ts,tsconfig.base*.json,packages/*/*/src/**/*,packages/*/*/tsdown.config.ts,packages/client/tsdown.client.ts,apps/*/src/**/*,apps/*/vite.config.ts}'
       run: node_modules/.bin/tsx scripts/gen-third-party-notices.ts && git add THIRD_PARTY_NOTICES.md
 
+    - name: verification maintenance (staged)
+      glob: '{.agents/skills/verify-*/**,apps/**,packages/**,scheme-studio/**,scripts/**,**/{verify,check,test}-*,**/tests/**,**/*.{spec,test,e2e}.*}'
+      run: node scripts/verification-maintenance.mjs
+
     - name: whitespace (staged)
       run: git diff --cached --check
 

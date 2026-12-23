@@ -6,6 +6,7 @@
  * the wire value without composing the package's service injections.
  */
 
+import { provenance } from './fixtures/provenance.ts'
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createToolResultMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
@@ -27,6 +28,7 @@ function envelope(overrides: Partial<TaoluGbdResult> = {}): TaoluGbdResult {
     status: 'no_match',
     metaVersion: 1,
     tool: TOOL_NAME,
+    provenance,
     conclusion: 'no match',
     limitations: ['configured workbook only'],
     readingScope: 'none',

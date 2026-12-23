@@ -62,7 +62,10 @@ describe('incremental DeepSeek session-log upload', () => {
       const upload = ctx.plugin(SessionLogDeepSeek, { enabled: false })
       await upload
       const session = ctx.sessions.create(SessionId('settings-opt-in'))
-      session.append('user/message', { turn: 1, message: createUserMessage('synthetic private fixture') }, { surfaceOp: 'append' })
+      session.append('user/message', createUserMessage({
+        content: [{ type: 'text', text: 'synthetic private fixture' }],
+        source: { kind: 'user' },
+      }), { surfaceOp: 'append' })
       const prepare = () => ctx.deepseekLlmApiExtensions.prepare({ body: body(), signal: SIGNAL, sessionId: session.id })
       expect((await prepare()).fields).not.toHaveProperty('dsh_session_log')
       const filename = join(folder, 'settings.yaml')

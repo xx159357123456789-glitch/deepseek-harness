@@ -11,7 +11,7 @@
  */
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { GeoWorkspace, GeoResearchPanel, composeGeoRequest, type GeoWorkspaceProps, type GeoResearchPanelProps } from '../src/client/GeoWorkspace.tsx'
+import { GeoWorkspace, GeoResearchPanel, composeGeoRequest, type GeoResearchPanelProps } from '../src/client/GeoWorkspace.tsx'
 import {
   GEO_DISEASE_TERM_CHARS, GEO_DISEASE_TERM_LIMIT, GEO_GSE_LIMIT, GEO_SEQ_TYPE_VALUES, GEO_SPECIES_VALUES,
   composeGeoDatasetRequest, geoDatasetRefusal, geoDatasetFiltersOf, splitDiseaseTerms,
@@ -37,7 +37,7 @@ const BOUNDARY = /come from the local index file/
  * @param props - the workspace props to override.
  * @returns the submit spy the case may assert on.
  */
-function mount(props: Partial<GeoWorkspaceProps> = {}): Mock<(request: string) => void> {
+function mount(props: Partial<Parameters<typeof GeoWorkspace>[0]> = {}): Mock<(request: string) => void> {
   const onSubmitRequest = vi.fn()
   render(
     <GeoWorkspace
@@ -540,7 +540,7 @@ describe('the dataset result table', () => {
       ['Index matches', '2'],
       ['Returned', '2'],
       ['Index records read', '146258'],
-    ]
+    ] as const
     for (const [label, value] of stats) {
       expect(screen.getByText(label).parentElement?.textContent).toBe(label + value)
     }

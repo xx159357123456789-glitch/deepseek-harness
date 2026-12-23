@@ -26,6 +26,10 @@ const TOOL_NAME = TAOLU_MIMIC_TOOL_NAME
 /** One settled feasibility value as the tool produces it. */
 function feasibility(overrides: Partial<TaoluMimicFeasibilityResult> = {}): TaoluMimicFeasibilityResult {
   return {
+    provenance: {
+      sourceId: 'mimic-fixture', query: 'sepsis-icu', queriedAt: '2026-01-01T00:00:00.000Z',
+      dataVersion: 'MIMIC-IV 3.0', toolName: TOOL_NAME,
+    },
     status: 'observed',
     metaVersion: 1,
     tool: TOOL_NAME,

@@ -99,7 +99,9 @@ function evaluate(round: Round): void {
     const value = round.library === 'MIMIC' ? summary.finalCount : summary.matchedReportCount
     const allowed = new Set([String(value)])
     for (const item of list(summary.funnel)) allowed.add(String(object(item).count))
-    for (const section of list(summary.sections)) for (const item of list(object(section).buckets)) allowed.add(String(object(item).reportCount))
+    for (const section of list(summary.sections)) {
+      for (const item of list(object(section).buckets)) allowed.add(String(object(item).reportCount))
+    }
     const claims = [...answer.matchAll(/([0-9]+)(?:例|份|条|人)/g)].map(match => match[1])
     const countsAgree = answer.includes(String(value)) && claims.every(claim => allowed.has(String(claim)))
     const buckets = list(summary.sections).flatMap(section => list(object(section).buckets)).map(object)
@@ -189,7 +191,7 @@ describe.skipIf(!enabled)('real Agent database business probe (opt-in)', () => {
             else if (deadline - Date.now() < (exec.name === FAERS ? 310_000 : 60_000) + cleanupMs + 15_000) reason = 'insufficient full tool budget'
             if ((JSON.stringify(exec.arguments) ?? '').length > 6000) reason = 'argument evidence bound'
             if (round && round.attempts.length < 16) round.attempts.push({ name: exec.name.slice(0, 100),
-              arguments: reason === 'argument evidence bound' || ![MIMIC, FAERS].includes(exec.name) ? null : exec.arguments, denied: reason })
+              arguments: reason === 'argument evidence bound' || ![MIMIC, FAERS].includes(exec.name) ? null : exec.arguments, ...(reason ? { denied: reason } : {}) })
             if (reason) { round?.denied.push(reason); return reason }
             used.add(exec.name)
             startedCalls.set(exec.callId, Date.now())
@@ -208,8 +210,8 @@ describe.skipIf(!enabled)('real Agent database business probe (opt-in)', () => {
             if (entry) {
               entry.elapsedMs = Date.now() - (startedCalls.get(exec.callId) ?? Date.now())
               entry.isError = result.isError
-              if (result.isError) entry.errorCode = result.error.code
-              else entry.summary = summarize(exec.name, result.value)
+              if (!result.isError) entry.summary = summarize(exec.name, result.value)
+              else if (result.error.info) entry.errorCode = result.error.info.code
             }
             return undefined
           })
@@ -257,7 +259,7 @@ describe.skipIf(!enabled)('real Agent database business probe (opt-in)', () => {
         try { await ctx.fiber.dispose(); cleanup.context = 'ok' } catch (error: unknown) { cleanupFailed('context', error) }
       }
       for (const [name, value] of Object.entries(saved)) {
-        try { if (value === undefined) delete process.env[name]; else process.env[name] = value }
+        try { if (value === undefined) Reflect.deleteProperty(process.env, name); else process.env[name] = value }
         catch (error: unknown) { cleanupFailed('environment', error) }
       }
       if (root) {

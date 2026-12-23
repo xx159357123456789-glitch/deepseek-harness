@@ -89,9 +89,6 @@ const GENERAL_STACK: readonly string[] = [
   process.platform === 'win32' ? 'pwsh' : 'bash',
 ]
 
-/** Cordis fiber state for an entry whose injections resolved. */
-const FIBER_ACTIVE = 2
-
 /**
  * One record of the Geo dataset index fixture, in the built JSONL form.
  *
@@ -471,7 +468,8 @@ describe('the shipped layers', () => {
     // module holds no research-scope vote and no model surface.
     expect(rows().filter(row => /^taolu-.*-host$/.test(String(row.id))).map(row => row.id).sort())
       .toEqual(['taolu-learning-host', 'taolu-scheme-task-host'])
-    expect(ctx.tools.schemas().map(schema => schema.name).filter(name => PRODUCT_TOOL_NAMES.includes(name)).sort()).toEqual([...CONNECTOR_TOOL_NAMES].sort())
+    const tools = ctx.tools.schemas().map(schema => schema.name).filter(name => PRODUCT_TOOL_NAMES.includes(name))
+    expect(tools.sort()).toEqual([...CONNECTOR_TOOL_NAMES].sort())
   })
 
   it('keeps identity, model, and plugin settings hidden while enabling General and the settings document', () => {
@@ -484,7 +482,7 @@ describe('the shipped layers', () => {
       expect(byId.get(id)?.disabled, id).toBe(false)
     }
     expect(ctx.settings.get('session-log-deepseek')).toEqual({ enabled: false })
-    expect(ctx.settings.get('connector-bridge')?.enabledConnectors).toHaveLength(20)
+    expect(ctx.settings.get('connector-bridge')).toMatchObject({ enabledConnectors: Object.keys(CONNECTOR_MODULES) })
     expect(ctx.sessionTelemetry.sharing).toBe('disabled')
   })
 })

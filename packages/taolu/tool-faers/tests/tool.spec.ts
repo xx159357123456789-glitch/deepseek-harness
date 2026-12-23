@@ -308,6 +308,10 @@ describe('fromThrown', () => {
 describe('renderResult', () => {
   it('renders the conclusion, the source facts, the non-empty facets, and the limitations', () => {
     const record: FaersSignalPrecheckRecord = {
+      provenance: {
+        sourceId: 'faers-postgres', query: 'aspirin', queriedAt: '2026-09-14T08:00:00.000Z',
+        dataVersion: '16.2', toolName: FAERS_TOOL_NAME,
+      },
       tool: FAERS_TOOL_NAME,
       metaVersion: FAERS_META_VERSION,
       engine: 'faers-postgres',

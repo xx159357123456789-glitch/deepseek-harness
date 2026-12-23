@@ -20,6 +20,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@aipoch/connector-core": "file:vendor/connector-core",
     "ajv": "^8.20.0",
     "@xmldom/xmldom": "0.8.15",
     "zod": "^4.6.5"
@@ -33,7 +34,6 @@
     "@deepseek-ai/cordis": "workspace:^",
     "@deepseek-ai/dsh-tools": "workspace:^",
     "@deepseek-ai/dsh-settings": "workspace:^",
-    "@aipoch/connector-core": "file:vendor/connector-core",
     "@aipoch/connector-builtins": "file:vendor/connector-builtins"
   }
 }

@@ -91,6 +91,10 @@ function faersRecord() {
     metaVersion: 1 as const,
     engine: 'faers-postgres' as const,
     mode: 'drug' as const,
+    provenance: {
+      sourceId: 'faers-postgres', query: 'aspirin', queriedAt: '2026-01-01T00:00:00Z',
+      dataVersion: '17.4', toolName: 'taolu_faers_signal_precheck',
+    },
     query: 'aspirin',
     outcome: 'completed' as const,
     matchedReportCount: 42,

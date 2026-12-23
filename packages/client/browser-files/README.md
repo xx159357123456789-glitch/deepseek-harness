@@ -84,4 +84,6 @@ None; selecting a browser folder does not alter the tool catalog or inject promp
 <a id="dev-note"></a>
 ### Dev Note
 
+The browser workspace integration test compiles in `tests/tsconfig.json` against both the host broker and the client runtime. The client aggregate references that project so the host Session registry stays out of other client tests.
+
 None.
